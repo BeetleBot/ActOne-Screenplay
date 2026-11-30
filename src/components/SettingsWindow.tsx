@@ -1576,10 +1576,12 @@ export const SettingsWindow: React.FC = () => {
                       size="small"
                       onClick={async () => {
                         try {
-                          const path = await invoke<string>("get_snapshot_folder_path", {
-                            filePath: activeFilePathRef.current,
-                          });
-                          await invoke("open_folder", { path });
+                          if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+                            const path = await invoke<string>("get_snapshot_folder_path", {
+                              filePath: activeFilePathRef.current,
+                            });
+                            await invoke("open_folder", { path });
+                          }
                         } catch (e) {
                           logger.error("settingsWindow", "Failed to open snapshots folder", e);
                         }

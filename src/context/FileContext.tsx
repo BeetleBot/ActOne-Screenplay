@@ -2075,6 +2075,8 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (!autoSaveEnabled) return;
+    let idleId: number | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
     const timer = setInterval(() => {
       const currentFiles = filesRef.current;
       const currentId = activeFileIdRef.current;
@@ -2083,18 +2085,28 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const idleDuration = Date.now() - lastTypingTimeRef.current;
         if (idleDuration >= 1500) {
           if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-            (window as any).requestIdleCallback(() => {
+            idleId = (window as unknown as { requestIdleCallback: (cb: () => void) => number }).requestIdleCallback(() => {
+              idleId = null;
               saveFileRef.current();
             });
           } else {
-            setTimeout(() => {
+            timeoutId = setTimeout(() => {
+              timeoutId = null;
               saveFileRef.current();
             }, 0);
           }
         }
       }
     }, Math.min(autoSaveInterval, 3000));
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      if (idleId !== null && typeof window !== "undefined" && "cancelIdleCallback" in window) {
+        (window as unknown as { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+      }
+    };
   }, [autoSaveEnabled, autoSaveInterval]);
 
   useEffect(() => {

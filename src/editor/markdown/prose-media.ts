@@ -300,16 +300,19 @@ class TableWidget extends WidgetType {
               (label === "Delete column" && row.length === 1);
             button.onmousedown = (e) => e.preventDefault();
             button.onclick = () => {
-              menu.remove();
+              closeMenu();
               action();
             };
             menu.append(button);
           }
           document.body.append(menu);
+          const closeMenu = () => {
+            menu.remove();
+            document.removeEventListener("pointerdown", dismiss);
+          };
           const dismiss = (e: Event) => {
             if (!menu.contains(e.target as Node)) {
-              menu.remove();
-              document.removeEventListener("pointerdown", dismiss);
+              closeMenu();
             }
           };
           document.addEventListener("pointerdown", dismiss);
