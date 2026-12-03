@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.7.1] - 2026-12-03
+
+### Added / Improved
+
+- **Editor & PDF Pagination Alignment** – Desktop screenplay page counts and page jumps now use the native PDF export pagination engine (`get_page_breaks`) after a short typing debounce, falling back to parser estimates while layout is pending or in browser-only sessions.
+- **Screenplay PDF Orphan & Widow Rules** – Tightened page-break rules across screenplay exports:
+  - Scene headings, shots, and included outline sections stay attached to the following block and never sit alone at the bottom of a page.
+  - Action, lyric, centered, and synopsis paragraphs of three lines or fewer stay intact; longer blocks split with at least two lines on each page, preferring natural sentence endings.
+  - Dialogue keeps cues and parentheticals with at least two spoken lines on both sides of a break, reserves `(MORE)` inside body margins, and repeats the cue with `(CONT'D)` (keeping extensions like `(V.O.)`).
+  - Closing transitions reserve space inside the preceding block so they are not pushed onto a page by themselves.
+  - Dual dialogue stays together when it fits on a fresh page; longer pairs continue column by column without restarting a finished speaker. Impossible unsplittable elements now return an explicit error instead of looping.
+- **Shared Document Calculations & Caching** – Added a per-document calculation store for text statistics, line facts, scene indexes, search results (including regex, whole-word, and case sensitivity), and X-Ray reading-rate analysis. Timeline, Sprint, Status Bar, syntax highlighting, and UrAI context lookups reuse cached results instead of rescanning lines.
+- **X-Ray Window Data Bridge** – Precomputed document snapshots and X-Ray reports are shared between the main editor and the X-Ray window with schema validation and fallback recovery.
+- **Shared Font Inventory** – Concurrent font inventory lookups are deduplicated across windows and components.
+
+### Fixed
+
+- **Single-Page Status Bar Count** – Fixed the status bar showing stale or incorrect counts when a document has no page breaks (`Page 1 of 1`).
+- **Document Switching & Pagination Races** – Discarded late native pagination results after switching documents, editing, or unmounting so older layout passes cannot overwrite newer text.
+- **Render & CodeMirror Crashes** – Guarded `automaticInk` calls against non-hex scene colors in Outline and Timeline views, moved the `!isBundle` early return below hooks in Scripts view, clamped restored context-menu selection offsets to the document length, and deferred prose table cell commits on blur when CodeMirror is mid-update.
+- **Listener & Callback Cleanup** – Fixed a `pointerdown` listener leak when closing the prose table cell menu, guarded Tauri `invoke` calls when opening the snapshots folder from Settings, and canceled pending auto-save idle/timeout callbacks on cleanup.
+
+### Packaging / Development
+
+- **PDF Layout Fixtures & Export Tooling** – Added standalone `bee_export` and `pdf_layout_fixture` Rust examples alongside expanded PDF.js layout assertions across Letter/A4 and Courier Prime variants.
+- **Document Data Benchmarks** – Added benchmark suites (`tests/performance/`, `tests/desktop/benchmark.py`, `scripts/benchmark-document-data.mjs`), baseline results, and dev-mode calculation reuse counters.
+- **Workflow & Documentation Updates** – Removed `.github/workflows/ci.yml`, aligned `linuxWorkflow.test.ts` with tag-triggered Linux releases, and updated developer docs and writer help articles for native pagination and orphan/widow rules.
+
 ## [0.7.0] - 2026-11-09
 
 ### Added / Improved
