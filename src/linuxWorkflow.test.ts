@@ -9,31 +9,11 @@ function jobDefinition(name: string): string {
   return section.split(/\n {2}[a-z][a-z-]*:/)[0];
 }
 
-function selectsFormat(job: string, event: string, format?: string): boolean {
-  const condition = jobDefinition(job).match(/\n {4}if: (.+)/)?.[1];
-  if (!condition) throw new Error(`Missing format condition: ${job}`);
-  // Interpret only the equality/OR clauses used by these job conditions.
-  return condition.split(" || ").some((clause) => {
-    const match = clause.match(/^(github.event_name|inputs.format) (==|!=) '([^']+)'$/);
-    if (!match) throw new Error(`Unsupported workflow condition: ${clause}`);
-    const actual = match[1] === "github.event_name" ? event : format;
-    return match[2] === "==" ? actual === match[3] : actual !== match[3];
-  });
-}
-
 describe("unified Linux workflow", () => {
-  it.each([
-    ["push", undefined, true, true],
-    ["workflow_dispatch", "both", true, true],
-    ["workflow_dispatch", "appimage", true, false],
-    ["workflow_dispatch", "flatpak", false, true],
-  ])("selects packages for %s / %s", (event, format, appimage, flatpak) => {
-    expect(selectsFormat("package-appimage", event, format)).toBe(appimage);
-    expect(selectsFormat("package-flatpak", event, format)).toBe(flatpak);
-  });
-
-  it("offers all manual choices and defaults to both", () => {
-    expect(workflow).toMatch(/type: choice\s+default: both\s+options:\s+- both\s+- appimage\s+- flatpak/);
+  it("triggers on version tags and packages both AppImage and Flatpak", () => {
+    expect(workflow).toMatch(/on:\s+push:\s+tags:\s+- 'v\*'/);
+    expect(jobDefinition("package-appimage")).toContain("needs: build-bundle");
+    expect(jobDefinition("package-flatpak")).toContain("needs: build-bundle");
   });
 
   it("publishes the Flatpak repository only after successful Flatpak packaging", () => {
