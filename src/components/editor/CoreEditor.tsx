@@ -220,8 +220,12 @@ export const CoreEditor = React.memo(({ containerRef, viewRef, extraContextMenuI
     menuSelectionRef.current = null;
     setTimeout(() => {
       if (viewRef.current && savedSel && savedSel.from !== savedSel.to) {
+        const docLen = viewRef.current.state.doc.length;
         viewRef.current.dispatch({
-          selection: { anchor: savedSel.from, head: savedSel.to },
+          selection: {
+            anchor: Math.min(savedSel.from, docLen),
+            head: Math.min(savedSel.to, docLen),
+          },
           scrollIntoView: false,
         });
       }

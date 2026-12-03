@@ -7,7 +7,7 @@ import { Tooltip } from "@mui/material";
 import { Compartment, StateEffect } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { DocumentPositions } from "../editor/documentPositions";
-import { automaticInk } from "../theme/paletteEngine";
+import { automaticInk, isHexColor } from "../theme/paletteEngine";
 import { timelineLineAtX, timelinePercentAtLine, timelineSpan } from "./timelineGeometry";
 
 const getPageNumber = (lineIndex: number, pageBreaks: number[] = []) => {
@@ -599,7 +599,7 @@ export const TimelineView: React.FC = () => {
 
               const sceneBg = bg || "var(--timeline-pill)";
               const sceneInk = isMatch && timelineShowSceneColors && segment.color
-                ? segment.color.startsWith("#") ? automaticInk(segment.color) : `var(--scene-ink-${segment.color}, var(--timeline-pill-ink))`
+                ? isHexColor(segment.color) ? automaticInk(segment.color) : `var(--scene-ink-${segment.color}, var(--timeline-pill-ink))`
                 : bg ? "var(--timeline-scene-ink)" : "var(--timeline-pill-ink)";
 
               const tooltip = isDummy

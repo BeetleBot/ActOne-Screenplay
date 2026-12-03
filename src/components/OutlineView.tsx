@@ -1,4 +1,4 @@
-import { automaticInk } from "../theme/paletteEngine";
+import { automaticInk, isHexColor } from "../theme/paletteEngine";
 import { revealVirtualRow } from "./revealVirtualRow";
 import { Compartment, StateEffect } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -1280,7 +1280,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
                         border: "1px solid",
                         borderColor: isSelected ? hex || "primary.main" : "divider",
                         bgcolor: isSelected ? hex || "primary.main" : "transparent",
-                        color: isSelected ? (hex ? automaticInk(hex) : "primary.contrastText") : "text.secondary",
+                        color: isSelected ? (isHexColor(hex) ? automaticInk(hex) : "primary.contrastText") : "text.secondary",
                         cursor: "pointer",
                         "&:hover": {
                           bgcolor: isSelected ? hex || "primary.main" : "action.hover",

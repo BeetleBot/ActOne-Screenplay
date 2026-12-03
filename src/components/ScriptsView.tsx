@@ -137,8 +137,6 @@ export const ScriptsView = React.memo(() => {
       .filter(({ script }) => script.name.toLowerCase().includes(q));
   }, [scripts, searchQuery]);
 
-  if (!isBundle) return null;
-
   const handleAddClick = (e: React.MouseEvent<HTMLElement>) => {
     setAddMenuAnchor(e.currentTarget);
   };
@@ -304,6 +302,8 @@ export const ScriptsView = React.memo(() => {
     setTranslationSetupTarget({ fileId: activeFileId, scriptIndex: targetIndex });
     setIsTranslationModalOpen(true);
   };
+
+  if (!isBundle) return null;
 
   return (
     <Box

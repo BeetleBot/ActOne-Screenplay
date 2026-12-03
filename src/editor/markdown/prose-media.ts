@@ -193,7 +193,11 @@ class TableWidget extends WidgetType {
                 ? [Number(next.dataset.row), Number(next.dataset.col)]
                 : undefined;
             rows[r][c] = input.value;
-            commit(rows, alignments, focus);
+            try {
+              commit(rows, alignments, focus);
+            } catch {
+              queueMicrotask(() => commit(rows, alignments, focus));
+            }
           }
         };
         input.onkeydown = (event) => {
