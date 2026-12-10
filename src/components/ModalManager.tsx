@@ -31,7 +31,6 @@ export interface ModalManagerProps {
   toggleSidebar: () => void;
   toggleSnapshotsPanel?: () => void;
   openSettingsWindow?: (tab?: string) => void;
-  openHelpWindow?: () => void;
   openThemeManagerWindow?: () => void;
   openXrayWindow?: () => void;
   openTutorialsWindow?: () => void;
@@ -58,7 +57,6 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
   toggleSidebar,
   toggleSnapshotsPanel,
   openSettingsWindow,
-  openHelpWindow,
   openThemeManagerWindow,
   openXrayWindow,
   openTutorialsWindow,
@@ -121,7 +119,6 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
           onOpenStructureModal={() => setShowStructureModal(true)}
           onOpenSettingsModal={openSettingsWindow || (() => {})}
           onOpenTitlePageModal={() => setShowTitlePageModal(true)}
-          onOpenHelpModal={openHelpWindow || (() => {})}
           onOpenThemeManagerModal={openThemeManagerWindow || (() => {})}
           onOpenXrayModal={openXrayWindow || (() => {})}
           openTutorialsWindow={openTutorialsWindow}
@@ -145,7 +142,6 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
           <Suspense fallback={null}><QuickGuideModal
             isOpen={showShortcutsModal}
             onClose={() => setShowShortcutsModal(false)}
-            openHelpWindow={openHelpWindow}
           /></Suspense>
         )}
       </ErrorBoundary>

@@ -52,7 +52,7 @@ ActOneCode/
 │   ├── theme/                   Theme and application preference engines
 │   ├── utils/                   Archives, parser bridge, indexing, text, and diagnostics
 │   ├── workers/                 Parser worker entry point
-│   ├── data/                    In-app help articles and static data
+│   ├── data/                    Static application data
 │   └── types/                   Shared TypeScript types
 ├── src-tauri/
 │   ├── src/lib.rs               Tauri setup and IPC command registration
@@ -77,7 +77,6 @@ ActOneCode/
 |---|---|---|
 | none | `App` | Main editor window |
 | `?modal=settings` | `SettingsWindow` | General, editor, spellcheck, snapshot, and UrAI settings |
-| `?modal=help` | `HelpWindow` | Searchable in-app help guide |
 | `?modal=theme-manager` | `ThemeManagerWindow` | Custom theme editor |
 | `?modal=xray` | `XrayWindow` | Screenplay analysis and character profiles |
 | `?modal=tutorials` | `TutorialsWindow` | Interactive tutorial launcher |

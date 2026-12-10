@@ -1051,7 +1051,6 @@ pub fn run() {
                 .with_denylist(&[
                     "welcome",
                     "settings",
-                    "help",
                     "theme-manager",
                     "xray",
                     "tutorials",

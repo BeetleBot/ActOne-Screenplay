@@ -25,7 +25,6 @@ interface ShortcutActions {
   interfaceScaleOut?: () => void;
   resetInterfaceScale?: () => void;
   openSettings?: () => void;
-  openHelp?: () => void;
   openShortcuts?: () => void;
   toggleSearch: () => void;
   toggleSnapshotsPanel?: () => void;
@@ -90,7 +89,6 @@ Hook for standalone Tauri sub-windows (Settings, Help, Theme Manager, X-Ray, and
 ```typescript
 function useModalWindows(): {
   openSettingsWindow: (tab?: string) => void;
-  openHelpWindow: (articleId?: string) => void;
   openThemeManagerWindow: () => void;
   openXrayWindow: () => void;
   openTutorialsWindow: () => void;

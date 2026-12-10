@@ -90,7 +90,6 @@ const defaultProps = {
   onOpenStructureModal: vi.fn(),
   onOpenSettingsModal: vi.fn(),
   onOpenTitlePageModal: vi.fn(),
-  onOpenHelpModal: vi.fn(),
   onOpenBreakdownModal: vi.fn(),
   onOpenThemeManagerModal: vi.fn(),
 };
@@ -124,6 +123,21 @@ describe("CommandPalette Component", () => {
   it("renders command palette when isOpen is true", () => {
     render(React.createElement(CommandPalette, { ...defaultProps, isOpen: true }));
     expect(screen.getByPlaceholderText(/Type a command or search/i)).toBeTruthy();
+  });
+
+  it("opens the Wiki in the browser from the command palette", () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+
+    try {
+      render(<CommandPalette {...defaultProps} isOpen />);
+      fireEvent.click(screen.getByText("Wiki"));
+      expect(open).toHaveBeenCalledWith(
+        "https://github.com/BeetleBot/ActOne-Screenplay/wiki", "_blank", "noopener,noreferrer",
+      );
+      expect(defaultProps.onClose).toHaveBeenCalledOnce();
+    } finally {
+      open.mockRestore();
+    }
   });
 
   it("triggers onOpenBugReportModal when clicking Report a Bug", () => {

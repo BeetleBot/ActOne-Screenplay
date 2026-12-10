@@ -28,7 +28,7 @@ const params = new URLSearchParams(window.location.search);
 const action = params.get("action");
 const isEditorWindow = action === "new" || action === "open" || action === "import" || action === "template" || action === "tutorial";
 const modalParam = params.get("modal");
-const isModalWindow = modalParam === "settings" || modalParam === "help" || modalParam === "theme-manager" || modalParam === "xray" || modalParam === "tutorials";
+const isModalWindow = modalParam === "settings" || modalParam === "theme-manager" || modalParam === "xray" || modalParam === "tutorials";
 
 function AppInner() {
   const { newFile, openFile, saveFile, saveFileAs, closeFile, selectFile, openFilePath, importAsActoneProject, importScriptFromPath, updateSettings } = useFileActions();
@@ -349,7 +349,6 @@ function AppInner() {
     zoomOut: useCallback(() => setZoomLevel(zoomLevel - 10), [zoomLevel, setZoomLevel]),
     resetZoom: useCallback(() => setZoomLevel(100), [setZoomLevel]),
     openSettings: useCallback(() => { modalWindows.openSettingsWindow(); }, [modalWindows]),
-    openHelp: useCallback(() => { modalWindows.openHelpWindow(); }, [modalWindows]),
     openShortcuts: useCallback(() => setShowShortcutsModal(true), [setShowShortcutsModal]),
     toggleSearch: useCallback(() => {
       if (activeRightPane === "search") {
@@ -916,7 +915,6 @@ function AppInner() {
           }
         }}
         openSettingsWindow={isModalWindow ? undefined : modalWindows.openSettingsWindow}
-        openHelpWindow={isModalWindow ? undefined : modalWindows.openHelpWindow}
         openThemeManagerWindow={isModalWindow ? undefined : modalWindows.openThemeManagerWindow}
         openXrayWindow={isModalWindow ? undefined : modalWindows.openXrayWindow}
         openTutorialsWindow={isModalWindow ? undefined : () => setShowTutorialsModal(true)}

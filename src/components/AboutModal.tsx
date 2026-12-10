@@ -100,7 +100,7 @@ const DEPENDENCY_CREDITS: DependencyCredit[] = [
   {
     name: 'React Markdown & Remark / Rehype',
     category: 'Frontend',
-    description: 'Markdown processor powering prose notes, treatments, and help guides',
+    description: 'Markdown rendering for UrAI conversations',
     url: 'https://github.com/remarkjs/react-markdown',
   },
   {

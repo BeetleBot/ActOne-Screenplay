@@ -1,3 +1,4 @@
+import { openWiki } from "../utils/openWiki";
 import React, { useState, useEffect, useRef } from "react";
 import { copyToClipboard, readFromClipboard } from "../utils";
 import { useFile, useEditor, useScriptEditor, useUI, useCustomModal, usePageBreaks, useTheme as useAppTheme } from "../context";
@@ -93,7 +94,6 @@ interface CommandPaletteProps {
   onOpenStructureModal: () => void;
   onOpenSettingsModal: () => void;
   onOpenTitlePageModal: () => void;
-  onOpenHelpModal: () => void;
   onOpenThemeManagerModal: () => void;
   onOpenXrayModal?: () => void;
   onToggleSnapshotsPanel?: () => void;
@@ -114,7 +114,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
   onOpenStructureModal,
   onOpenSettingsModal,
   onOpenTitlePageModal,
-  onOpenHelpModal,
   onOpenThemeManagerModal,
   onOpenXrayModal,
   onToggleSnapshotsPanel,
@@ -467,7 +466,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
 
     // Help
     { id: "help-about", name: "About ActOne", category: "Help", icon: <HelpOutlinedIcon sx={{ fontSize: 16 }} />, action: () => { onOpenAboutModal?.(); onClose(); } },
-    { id: "help-guide", name: "Help Guide", category: "Help", icon: <HelpOutlinedIcon sx={{ fontSize: 16 }} />, shortcut: "F1", action: () => { onOpenHelpModal(); onClose(); } },
+    { id: "wiki", name: "Wiki", category: "Help", icon: <MenuBookIcon sx={{ fontSize: 16 }} />, action: () => { void openWiki(); onClose(); } },
     { id: "help-tutorial", name: "Interactive Tutorial...", category: "Help", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, action: () => { openTutorialsWindow?.(); onClose(); } },
     ...(isProse
       ? [{ id: "help-markdown", name: "Markdown Syntax Guide", category: "Help", icon: <MenuBookIcon sx={{ fontSize: 16 }} />, action: () => { openUrl("https://www.markdownguide.org/basic-syntax/"); onClose(); } }]

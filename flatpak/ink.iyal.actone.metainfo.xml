@@ -16,7 +16,7 @@
   </description>
   <launchable type="desktop-id">ink.iyal.actone.desktop</launchable>
   <url type="homepage">https://iyal.ink/actone/</url>
-  <url type="help">https://iyal.ink/actone/docs/</url>
+  <url type="help">https://github.com/BeetleBot/ActOne-Screenplay/wiki</url>
   <url type="bugtracker">https://github.com/BeetleBot/ActOne-Screenplay/issues</url>
   <url type="vcs-browser">https://github.com/BeetleBot/ActOne-Screenplay</url>
   <developer id="ink.iyal">

@@ -3,7 +3,6 @@ export interface ShortcutItem {
   label: string;
   category: "File & Document" | "Navigation & View" | "Editor & Formatting" | "Zoom & Interface";
   keys: string[];
-  helpDoc?: string;
 }
 
 export interface SyntaxItem {
@@ -121,7 +120,7 @@ export const SHORTCUTS_REGISTRY: ShortcutItem[] = [
   // ===== Navigation & View =====
   { id: "prev-scene", label: "Previous Scene", category: "Navigation & View", keys: ["Alt", "↑"] },
   { id: "next-scene", label: "Next Scene", category: "Navigation & View", keys: ["Alt", "↓"] },
-  { id: "shortcuts-modal", label: "Keyboard Shortcuts Modal", category: "Navigation & View", keys: ["F1"] },
+  { id: "shortcuts-modal", label: "Quick Guide", category: "Navigation & View", keys: ["F1"] },
   { id: "command-palette", label: "Command Palette", category: "Navigation & View", keys: ["Ctrl", "K"] },
   { id: "find-replace", label: "Find & Replace", category: "Navigation & View", keys: ["Ctrl", "F"] },
   { id: "toggle-sidebar", label: "Toggle Sidebar", category: "Navigation & View", keys: ["Ctrl", "\\"] },
@@ -147,32 +146,6 @@ export const SHORTCUTS_REGISTRY: ShortcutItem[] = [
   { id: "zoom-out", label: "Zoom Out Editor", category: "Zoom & Interface", keys: ["Ctrl", "-"] },
   { id: "reset-zoom", label: "Reset Editor Zoom", category: "Zoom & Interface", keys: ["Ctrl", "0"] },
 ];
-
-export function generateShortcutsHelpMarkdown(): string {
-  const categories: ShortcutItem["category"][] = [
-    "File & Document",
-    "Editor & Formatting",
-    "Navigation & View",
-    "Zoom & Interface",
-  ];
-
-  let markdown = "ActOne is designed for keyboard-driven writing. Below is the complete list of shortcuts, automatically generated from system settings.\n\n";
-
-  for (const cat of categories) {
-    const items = SHORTCUTS_REGISTRY.filter((item) => item.category === cat);
-    if (items.length === 0) continue;
-
-    markdown += `**${cat}**\n\n`;
-    markdown += `| Action | Shortcut |\n|--------|----------|\n`;
-    for (const item of items) {
-      const keysFormatted = item.keys.map((k) => `<kbd>${k}</kbd>`).join(" + ");
-      markdown += `| ${item.label} | ${keysFormatted} |\n`;
-    }
-    markdown += `\n`;
-  }
-
-  return markdown.trim();
-}
 
 
 export interface QuickActionItem {

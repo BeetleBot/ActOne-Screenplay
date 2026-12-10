@@ -1,3 +1,4 @@
+import { openWiki } from "../utils/openWiki";
 import React, { useEffect } from "react";
 import { useFile } from "../context";
 import type { RecentFile } from "../context/FileContext";
@@ -55,7 +56,7 @@ function getDirectory(path: string): string {
 
 export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standalone = false, onOpenTutorials }) => {
   const { newFile, openFile, recentFiles, openFilePath, removeFromRecent, importAsActoneProject } = useFile();
-  const { openHelpWindow, openTutorialsWindow } = useModalWindows();
+  const { openTutorialsWindow } = useModalWindows();
   const appVersion = __APP_VERSION__;
   const appChannel = __APP_CHANNEL__;
 
@@ -363,10 +364,6 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
       return;
     }
     openFilePath(path);
-  };
-
-  const handleHelp = () => {
-    openHelpWindow();
   };
 
   return (
@@ -984,10 +981,10 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
             <Typography sx={{ fontSize: 11, fontWeight: 500 }}>Discord</Typography>
           </Box>
 
-          <Tooltip title="Help & Documentation">
+          <Tooltip title="Wiki">
             <IconButton
-              onClick={handleHelp}
-              aria-label="Help"
+              onClick={() => void openWiki()}
+              aria-label="Wiki"
               size="small"
               sx={{
                 p: 0.4,

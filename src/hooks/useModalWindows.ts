@@ -3,7 +3,6 @@ import { logger } from "../utils/logger";
 
 interface ModalWindowsHook {
   openSettingsWindow: (tab?: string) => void;
-  openHelpWindow: (articleId?: string) => void;
   openThemeManagerWindow: () => void;
   openXrayWindow: () => void;
   openTutorialsWindow: () => void;
@@ -78,16 +77,6 @@ export function useModalWindows(): ModalWindowsHook {
     }
   }, []);
 
-  const openHelpWindow = useCallback(async (articleId?: string) => {
-    if (windowsRef.current.get("help")) return;
-    windowsRef.current.set("help", true);
-    const path = articleId ? `/?modal=help&article=${articleId}` : "/?modal=help";
-    const ok = await createTauriWindow("help", path, "ActOne – Help", 900, 600, true, () => windowsRef.current.delete("help"));
-    if (!ok) {
-      windowsRef.current.delete("help");
-    }
-  }, []);
-
   const openThemeManagerWindow = useCallback(async () => {
     if (windowsRef.current.get("theme-manager")) return;
     windowsRef.current.set("theme-manager", true);
@@ -116,7 +105,7 @@ export function useModalWindows(): ModalWindowsHook {
   }, []);
 
   const closeAllWindows = useCallback(async () => {
-    const labels = ["settings", "help", "theme-manager", "xray", "tutorials", "export"];
+    const labels = ["settings", "theme-manager", "xray", "tutorials", "export"];
     const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
     for (const label of labels) {
       windowsRef.current.delete(label);
@@ -133,5 +122,5 @@ export function useModalWindows(): ModalWindowsHook {
     }
   }, []);
 
-  return { openSettingsWindow, openHelpWindow, openThemeManagerWindow, openXrayWindow, openTutorialsWindow, closeAllWindows };
+  return { openSettingsWindow, openThemeManagerWindow, openXrayWindow, openTutorialsWindow, closeAllWindows };
 }

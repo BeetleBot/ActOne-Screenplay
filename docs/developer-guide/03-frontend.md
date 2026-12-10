@@ -8,7 +8,6 @@
 |-------|-----------|
 | _(none)_ | `<App />` |
 | `?modal=settings` | `<SettingsWindow />` |
-| `?modal=help` | `<HelpWindow />` |
 | `?modal=theme-manager` | `<ThemeManagerWindow />` |
 | `?modal=xray` | `<XrayWindow />` |
 | `?modal=tutorials` | `<TutorialsWindow />` |
@@ -122,7 +121,6 @@ ErrorBoundary
 | Window | File | Purpose |
 |--------|------|---------|
 | `SettingsWindow` | `SettingsWindow.tsx` | All app settings |
-| `HelpWindow` | `HelpWindow.tsx` | Searchable help articles grouped into 10 categories (88 articles) with Fuse.js search + markdown rendering |
 | `XrayWindow` | `XrayWindow.tsx` | Screenplay analysis dashboard |
 | `TutorialsWindow` | `TutorialsWindow.tsx` | Interactive tutorial launcher |
 | `ThemeManagerWindow` | `ThemeManagerWindow.tsx` | Custom theme editor |
@@ -180,7 +178,7 @@ To ensure a smooth user experience on low-spec computers when searching massive 
 ActOne uses `@phosphor-icons/react` for all system icons, replacing the legacy hardcoded SVG path definitions.
 - **Factory Wrapper (`createPhosphorIcon`)**: Defined in `src/components/Icons.tsx`. It bridges Phosphor icon components into Material UI's `SvgIcon` so they fully support MUI's `sx` styling prop (for dynamic sizing, theme-dependent colors, margins, etc.).
 - **Dynamic Styling**: The wrapper queries `UIContext` (specifically the `iconStyle` state) to dynamically control the rendering style. The application supports three modes: `duotone` (Dual Tone), `fill` (Solid), and `regular` (Stroke).
-- **Standalone Mode Resilience**: Since secondary windows (like `SettingsWindow`, `HelpWindow`, etc.) run in separate processes without a root React Context, calling `useUI()` directly would crash the DOM render. To prevent this, the wrapper catches context lookup errors and falls back to reading the icon weight directly from `localStorage`, ensuring robust standalone window rendering.
+- **Standalone Mode Resilience**: Since secondary windows (like `SettingsWindow` and `ThemeManagerWindow`) run in separate processes without a root React Context, calling `useUI()` directly would crash the DOM render. To prevent this, the wrapper catches context lookup errors and falls back to reading the icon weight directly from `localStorage`, ensuring robust standalone window rendering.
 
 ## Multi-Tab File Management
 

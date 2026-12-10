@@ -20,7 +20,6 @@ interface ShortcutActions {
   toggleSearch: () => void;
   openUrAIPane?: () => void;
   openModelPalette?: () => void;
-  openHelp?: () => void;
   openShortcuts?: () => void;
   toggleSnapshotsPanel?: () => void;
   prevScene?: () => void;
@@ -85,11 +84,7 @@ export function useKeyboardShortcuts(actions: ShortcutActions) {
 
       if (e.key === "F1") {
         e.preventDefault();
-        if (actionsRef.current.openShortcuts) {
-          actionsRef.current.openShortcuts();
-        } else {
-          actionsRef.current.openHelp?.();
-        }
+        actionsRef.current.openShortcuts?.();
         return;
       }
 

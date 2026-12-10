@@ -27,7 +27,6 @@ export { OnboardingTour } from './OnboardingTour';
 export { CrossWindowTourCard } from './CrossWindowTourCard';
 export { WindowResizeHandles } from './WindowResizeHandles';
 export { SettingsWindow } from './SettingsWindow';
-export { HelpWindow } from './HelpWindow';
 export { ThemeManagerWindow } from './ThemeManagerWindow';
 export { XrayWindow } from './XrayWindow';
 export { TutorialsWindow } from './TutorialsWindow';

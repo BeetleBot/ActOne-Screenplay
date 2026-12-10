@@ -19,7 +19,6 @@ vi.mock("../hooks/useStoreUpdateCheck", () => ({
 
 vi.mock("../context/WindowContext", () => ({
   useModalWindows: () => ({
-    openHelpWindow: vi.fn(),
     openTutorialsWindow: vi.fn(),
   }),
 }));
@@ -116,11 +115,11 @@ describe("WelcomeScreenWindow", () => {
     expect(screen.getByText("Start")).toBeInTheDocument();
   });
 
-  it("renders Discord and Help buttons", () => {
+  it("renders Discord and Wiki buttons", () => {
     render(<WelcomeScreenWindow />);
     expect(screen.getByText("Discord")).toBeInTheDocument();
     expect(screen.queryByText("Theme")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Help")).toBeInTheDocument();
+    expect(screen.getByLabelText("Wiki")).toBeInTheDocument();
   });
 
   it("renders Recent files header", () => {

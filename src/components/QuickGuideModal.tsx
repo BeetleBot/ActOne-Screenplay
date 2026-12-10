@@ -16,29 +16,26 @@ import {
   SearchIcon,
   MenuBookIcon,
 } from "./Icons";
+import { openWiki } from "../utils/openWiki";
 import { TitleBar } from "./TitleBar";
 import { SHORTCUTS_REGISTRY, SYNTAX_REGISTRY, QUICK_ACTIONS_REGISTRY, type ShortcutItem } from "../constants/shortcuts";
 interface QuickGuideModalProps {
   isOpen: boolean;
   onClose: () => void;
-  openHelpWindow?: () => void;
 }
 
 export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
   isOpen,
   onClose,
-  openHelpWindow,
 }) => {
   const muiTheme = useMuiTheme();
   const isDark = muiTheme.palette.mode === "dark";
   const [tab, setTab] = useState<"shortcuts" | "quick-actions" | "syntax">("shortcuts");
   const [search, setSearch] = useState("");
 
-  const handleOpenHelp = () => {
+  const handleOpenWiki = () => {
     onClose();
-    if (openHelpWindow) {
-      openHelpWindow();
-    }
+    void openWiki();
   };
 
   const categories = useMemo(() => {
@@ -371,7 +368,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
           )}
         </Box>
 
-        {/* Footer with Copyright Info & Help Articles Button */}
+        {/* Footer with Copyright Info & Wiki Button */}
         <Box
           sx={{
             display: "flex",
@@ -392,7 +389,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
             color="primary"
             size="small"
             startIcon={<MenuBookIcon />}
-            onClick={handleOpenHelp}
+            onClick={handleOpenWiki}
             sx={{
               borderRadius: "6px",
               textTransform: "none",
@@ -401,7 +398,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
               py: 0.6,
             }}
           >
-            Help Articles
+            Wiki
           </Button>
         </Box>
       </DialogContent>

@@ -4,7 +4,6 @@ const App = lazy(() => import("./App"));
 const NativeExportPdfWindow = lazy(() => import("./components/NativeExportPdfWindow").then(module => ({ default: module.NativeExportPdfWindow })));
 const NativeExportScriptWindow = lazy(() => import("./components/NativeExportScriptWindow").then(module => ({ default: module.NativeExportScriptWindow })));
 const SettingsWindow = lazy(() => import("./components/SettingsWindow").then(module => ({ default: module.SettingsWindow })));
-const HelpWindow = lazy(() => import("./components/HelpWindow").then(module => ({ default: module.HelpWindow })));
 const ThemeManagerWindow = lazy(() => import("./components/ThemeManagerWindow").then(module => ({ default: module.ThemeManagerWindow })));
 const XrayWindow = lazy(() => import("./components/XrayWindow").then(module => ({ default: module.XrayWindow })));
 const TutorialsWindow = lazy(() => import("./components/TutorialsWindow").then(module => ({ default: module.TutorialsWindow })));
@@ -87,8 +86,6 @@ if (modalParam === "crash") {
   rootElement = <NativeExportScriptWindow />;
 } else if (modalParam === "settings") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="settings-window"><SettingsWindow /></ErrorBoundary>);
-} else if (modalParam === "help") {
-  rootElement = modalWrapper(<ErrorBoundary fullScreen name="help-window"><HelpWindow /></ErrorBoundary>);
 } else if (modalParam === "theme-manager") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="theme-manager-window"><ThemeManagerWindow /></ErrorBoundary>);
 } else if (modalParam === "xray") {

@@ -36,9 +36,10 @@ Download the latest Windows and Linux builds from:
 
 ## Documentation
 
-- User and developer documentation: <https://iyal.ink/actone/docs/>
+- [Desktop user guide and contributor overview](https://github.com/BeetleBot/ActOne-Screenplay/wiki)
+- [Developer documentation](docs/index.md)
 - Fountain syntax: <https://fountain.io/>
-- In-app help: press `F1` or open Help from the application
+- Press `F1` for the desktop Quick Guide, then select **Wiki** for the full manual.
 
 ## Installation
 

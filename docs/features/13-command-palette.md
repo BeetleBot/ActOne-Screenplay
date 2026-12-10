@@ -55,7 +55,7 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 
 ### Help
 - About ActOne
-- Help Guide
+- Wiki (opens the GitHub Wiki in the default browser)
 - Interactive Tutorial...
 - Fountain Syntax Guide (fountain.io)
 - Report a Bug (Discord)
