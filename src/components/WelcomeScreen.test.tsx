@@ -124,6 +124,16 @@ describe("WelcomeScreenWindow", () => {
     expect(screen.getByLabelText("Wiki")).toBeInTheDocument();
   });
 
+  it("shows shortcut hints for the standalone welcome window", () => {
+    const { rerender } = render(<WelcomeScreenWindow standalone />);
+    expect(screen.getByRole("button", { name: "New Project" })).toHaveAttribute("title", "New Project (Ctrl+N)");
+    expect(screen.getByRole("button", { name: "Open Project" })).toHaveAttribute("title", "Open Project (Ctrl+O)");
+
+    rerender(<WelcomeScreenWindow />);
+    expect(screen.getByRole("button", { name: "New Project" })).not.toHaveAttribute("title");
+    expect(screen.getByRole("button", { name: "Open Project" })).not.toHaveAttribute("title");
+  });
+
   it("renders Recent files header", () => {
     render(<WelcomeScreenWindow />);
     expect(screen.getByText("Recent files")).toBeInTheDocument();

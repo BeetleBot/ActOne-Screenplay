@@ -468,7 +468,6 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
       </Box>
 
       <div className="welcome-panes">
-        {/* Right Main Panel: Centered Hero & Actions */}
         <section className="welcome-actions-pane" aria-labelledby="welcome-brand-title">
           <header className="welcome-brand">
             <span className="welcome-logo-badge" aria-hidden="true">
@@ -478,11 +477,26 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           </header>
 
           <nav className="welcome-action-band" aria-label="Project actions">
-            <button type="button" className="welcome-action-primary" onClick={handleNew}><AddIcon />New Project</button>
-            <button type="button" onClick={handleOpen}><FolderOpenIcon />Open Project</button>
-            <button type="button" onClick={() => void handleImport()}><UploadIcon />Import Script</button>
-            <button type="button" onClick={handleTemplates}><MenuBookIcon />Templates</button>
-            <button type="button" onClick={() => onOpenTutorials ? onOpenTutorials() : openTutorialsWindow()}><HelpOutlinedIcon />Tutorials</button>
+            <div className="welcome-action-group">
+              <button
+                type="button"
+                className="welcome-action-primary"
+                title={standalone ? "New Project (Ctrl+N)" : undefined}
+                aria-keyshortcuts={standalone ? "Control+N Meta+N" : undefined}
+                onClick={handleNew}
+              ><AddIcon />New Project</button>
+              <button
+                type="button"
+                title={standalone ? "Open Project (Ctrl+O)" : undefined}
+                aria-keyshortcuts={standalone ? "Control+O Meta+O" : undefined}
+                onClick={handleOpen}
+              ><FolderOpenIcon />Open Project</button>
+              <button type="button" onClick={() => void handleImport()}><UploadIcon />Import Script</button>
+            </div>
+            <div className="welcome-action-group welcome-action-group--resources">
+              <button type="button" onClick={handleTemplates}><MenuBookIcon />Templates</button>
+              <button type="button" onClick={() => onOpenTutorials ? onOpenTutorials() : openTutorialsWindow()}><HelpOutlinedIcon />Tutorials</button>
+            </div>
           </nav>
         </section>
 

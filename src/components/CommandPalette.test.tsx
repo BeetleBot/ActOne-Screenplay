@@ -2,13 +2,18 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
 
-const { editorViewRef, copySceneMock, lineNumberToggle, structureLinesToggle, openFilePathMock, scrollToLineMock } = vi.hoisted(() => ({
+const { editorViewRef, copySceneMock, lineNumberToggle, structureLinesToggle, openFilePathMock, scrollToLineMock, fileStateRef, confirmMock } = vi.hoisted(() => ({
   editorViewRef: { current: null as { state: import("@codemirror/state").EditorState } | null },
   lineNumberToggle: vi.fn(),
   structureLinesToggle: vi.fn(),
   copySceneMock: vi.fn().mockResolvedValue(true),
   openFilePathMock: vi.fn(),
   scrollToLineMock: vi.fn(),
+  confirmMock: vi.fn().mockResolvedValue("ok"),
+  fileStateRef: {
+    activeFileId: "file-1",
+    files: [] as Array<{ id: string; filePath?: string; activeScriptIndex?: number; scripts?: Array<{ name: string; fileName: string; type?: "fountain" | "markdown" | "canvas" }> }>,
+  },
 }));
 
 const nativeProjectWindow = vi.hoisted(() => ({
@@ -48,6 +53,8 @@ vi.mock("../context", () => ({
     parsedDoc: mockParsedDoc,
     scripts: [],
     scriptFileName: "test.fountain",
+    activeFileId: fileStateRef.activeFileId,
+    files: fileStateRef.files,
     recentFiles: mockRecentFiles,
     openFilePath: openFilePathMock,
     saveFile: vi.fn(),
@@ -82,7 +89,7 @@ vi.mock("../context", () => ({
     setLineFocusEnabled: vi.fn(),
   }),
   useCustomModal: () => ({
-    confirm: vi.fn().mockResolvedValue("ok"),
+    confirm: confirmMock,
     prompt: vi.fn().mockResolvedValue(""),
   }),
 }));
@@ -109,6 +116,8 @@ const defaultProps = {
 beforeEach(() => {
   vi.clearAllMocks();
   editorViewRef.current = null;
+  fileStateRef.activeFileId = "file-1";
+  fileStateRef.files = [];
 });
 
 it("removes native decorations before showing the Project Settings window", async () => {
@@ -348,5 +357,68 @@ describe("CommandPalette Component", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Hide Structure Lines" } });
     fireEvent.click(screen.getByText("Hide Structure Lines"));
     expect(structureLinesToggle).toHaveBeenCalledWith(false);
+  });
+
+  it("shows only common and canvas-specific options in Canvas mode", () => {
+    fileStateRef.files = [{
+      id: "file-1",
+      filePath: "C:/Projects/Board.actone",
+      activeScriptIndex: 0,
+      scripts: [{ name: "Moodboard", fileName: "files/Moodboard.excalidraw", type: "canvas" }],
+    }];
+
+    render(<CommandPalette {...defaultProps} isOpen />);
+
+    // Canvas-specific options
+    expect(screen.getByText("Export image...")).toBeTruthy();
+    expect(screen.getByText("Ctrl+Shift+E")).toBeTruthy();
+    expect(screen.getByText("Reset the canvas")).toBeTruthy();
+
+    // Common options
+    expect(screen.getByText("New Project")).toBeTruthy();
+    expect(screen.getByText("Save Project")).toBeTruthy();
+    expect(screen.getByText("Enable Zen Mode")).toBeTruthy();
+    expect(screen.getByText("Open Settings...")).toBeTruthy();
+    expect(screen.getByText("About ActOne")).toBeTruthy();
+
+    // Non-canvas options should be hidden
+    expect(screen.queryByText("Export Script PDF...")).toBeNull();
+    expect(screen.queryByText("Undo")).toBeNull();
+    expect(screen.queryByText("Bold Text (**)")).toBeNull();
+    expect(screen.queryByText("Go to Scene...")).toBeNull();
+    expect(screen.queryByText("Open X-Ray Analysis...")).toBeNull();
+    expect(screen.queryByText("Fountain Syntax Guide")).toBeNull();
+    expect(screen.queryByText("Set Font: Courier Prime")).toBeNull();
+    expect(screen.queryByText("Hide Line Numbers")).toBeNull();
+  });
+
+  it("dispatches canvas export and reset events from Canvas mode command palette", async () => {
+    fileStateRef.files = [{
+      id: "file-1",
+      filePath: "C:/Projects/Board.actone",
+      activeScriptIndex: 0,
+      scripts: [{ name: "Moodboard", fileName: "files/Moodboard.excalidraw", type: "canvas" }],
+    }];
+    confirmMock.mockResolvedValueOnce("reset");
+
+    const exportSpy = vi.fn();
+    const resetSpy = vi.fn();
+    window.addEventListener("actone:canvas-export-image", exportSpy);
+    window.addEventListener("actone:canvas-reset", resetSpy);
+
+    try {
+      const view = render(<CommandPalette {...defaultProps} isOpen />);
+      fireEvent.click(screen.getByText("Export image..."));
+      expect(exportSpy).toHaveBeenCalledTimes(1);
+      expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
+
+      view.rerender(<CommandPalette {...defaultProps} isOpen />);
+      fireEvent.click(screen.getByText("Reset the canvas"));
+      await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(resetSpy).toHaveBeenCalledTimes(1));
+    } finally {
+      window.removeEventListener("actone:canvas-export-image", exportSpy);
+      window.removeEventListener("actone:canvas-reset", resetSpy);
+    }
   });
 });

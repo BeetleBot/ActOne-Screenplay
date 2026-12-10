@@ -47,14 +47,16 @@ describe("StructureImportModal component", () => {
     vi.clearAllMocks();
   });
 
-  it("renders structure templates and action buttons", async () => {
+  it("renders structure templates, beat preview, and action buttons", async () => {
     vi.mocked(tauriCore.invoke).mockResolvedValueOnce(mockStructures);
 
     render(<StructureImportModal onClose={vi.fn()} />);
 
     await waitFor(() => {
-      expect(screen.getByText("Save The Cat")).toBeInTheDocument();
-      expect(screen.getByText("15 beat structure")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Save The Cat" })).toBeInTheDocument();
+      expect(screen.getAllByText("15 beat structure").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText("Opening Image")).toBeInTheDocument();
+      expect(screen.getByText("Theme Stated")).toBeInTheDocument();
       expect(screen.getByText("Hero's Journey")).toBeInTheDocument();
       expect(screen.getByText(/Insert at Cursor/i)).toBeInTheDocument();
       expect(screen.getByText(/Append to End/i)).toBeInTheDocument();
@@ -62,7 +64,7 @@ describe("StructureImportModal component", () => {
     });
   });
 
-  it("selects structure tile when clicked", async () => {
+  it("updates the beat preview when a different structure is clicked", async () => {
     vi.mocked(tauriCore.invoke).mockResolvedValueOnce(mockStructures);
 
     render(<StructureImportModal onClose={vi.fn()} />);
@@ -72,6 +74,7 @@ describe("StructureImportModal component", () => {
     });
 
     fireEvent.click(screen.getByText("Hero's Journey"));
-    expect(screen.getByText("Hero's Journey")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Hero's Journey" })).toBeInTheDocument();
+    expect(screen.getByText("Ordinary World")).toBeInTheDocument();
   });
 });

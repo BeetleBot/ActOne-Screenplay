@@ -10,6 +10,7 @@ const mock = vi.hoisted(() => ({
   apiReady: vi.fn(),
   serialize: vi.fn(),
   updateScene: vi.fn(),
+  resetScene: vi.fn(),
   change: null as null | ((e: unknown[], s: object, f: object) => void),
   setText: vi.fn(),
   files: {},
@@ -40,6 +41,7 @@ vi.mock("@excalidraw/excalidraw", async () => {
       React.useEffect(() => {
         excalidrawAPI({
           updateScene: mock.updateScene,
+          resetScene: mock.resetScene,
           addFiles: mock.addFiles,
           getSceneElements: () => mock.sceneElements,
         } as Parameters<typeof excalidrawAPI>[0]);
@@ -80,11 +82,22 @@ describe("Canvas save bridge", () => {
     expect(mock.updateScene).toHaveBeenCalledWith({ appState: { openDialog: { name: "imageExport" } } });
     view.unmount();
   });
+  it("resets the canvas when the reset event is dispatched", async () => {
+    const view = render(<CanvasEditor />);
+    await waitFor(() => expect(view.getByTestId("canvas-ready")).toBeTruthy());
+    await waitFor(() => expect(mock.apiReady).toHaveBeenCalled());
+    act(() => {
+      window.dispatchEvent(new Event("actone:canvas-reset"));
+    });
+    expect(mock.resetScene).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
   beforeEach(() => {
     mock.setText.mockClear();
     mock.serialize.mockClear();
     mock.apiReady.mockClear();
     mock.updateScene.mockClear();
+    mock.resetScene.mockClear();
   });
   it("skips serialization on initial load and repeated unchanged flushes", async () => {
     const view = render(<CanvasEditor />);

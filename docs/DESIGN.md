@@ -63,11 +63,11 @@ Adaptive meta (`ADAPTIVE_THEME_META:36`) groups: `adaptive` (Classic), `catppucc
 
 ## 4. Layout Patterns
 
-### WelcomeScreen — Floating Islands (`src/components/WelcomeScreen.tsx:634`)
-- Outer `flex p 1.25 gap 1.25 overflow hidden`.
-- Left island: Recent files `38% (240-320px)` `14px` `1px border (dark rgba(white,0.07)/light rgba(black,0.06))` + floating shadow.
-- Right: centered hero (`76x76` logo with `drop-shadow 0 6px 16px rgba(accent,0.35)`, `22px 700 title`, `11.5px disabled version`) + action list card `max 440px 14px` rows `px 2.25 py 1.25 borderBottom faint`, pill actions `20px`.
-- Footer StatusBar-style `28px` (`WelcomeScreen.tsx:1066`).
+### Welcome screen
+
+- `src/components/welcome.css` aligns the brand, full-width action band, and Recent files panel within a centered column.
+- The action band groups New Project, Open Project, and Import Script on the left. Templates and Tutorials sit on the right. The groups wrap on narrow windows.
+- Recent files uses a bordered, elevated panel with a 14px radius. The footer is 28px high.
 
 ### MainLayout (`src/components/layout/MainLayout.tsx:36`)
 - Seamless, borderless chrome frame (`background.paper`) wrapping `ActivityBar`, `HeaderBar`, `Workspace`, and `StatusBar`.

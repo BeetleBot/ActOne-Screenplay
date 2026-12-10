@@ -14,7 +14,6 @@ import {
 import { useTheme } from "@mui/material/styles";
 import {
   Excalidraw,
-  MainMenu,
   WelcomeScreen,
   loadFromBlob,
   serializeAsJSON,
@@ -94,8 +93,15 @@ export function CanvasEditor() {
       flush();
       editorApi.current?.updateScene({ appState: { openDialog: { name: "imageExport" } } });
     };
+    const resetCanvas = () => {
+      editorApi.current?.resetScene();
+    };
     window.addEventListener("actone:canvas-export-image", openImageExport);
-    return () => window.removeEventListener("actone:canvas-export-image", openImageExport);
+    window.addEventListener("actone:canvas-reset", resetCanvas);
+    return () => {
+      window.removeEventListener("actone:canvas-export-image", openImageExport);
+      window.removeEventListener("actone:canvas-reset", resetCanvas);
+    };
   }, [flush]);
   useEffect(() => {
     let cancelled = false;
@@ -306,10 +312,6 @@ export function CanvasEditor() {
             canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: false },
           }}
         >
-          <MainMenu>
-            <MainMenu.DefaultItems.SaveAsImage />
-            <MainMenu.DefaultItems.ClearCanvas />
-          </MainMenu>
           <WelcomeScreen>
             <WelcomeScreen.Center>
               <WelcomeScreen.Center.Heading>Canvas</WelcomeScreen.Center.Heading>

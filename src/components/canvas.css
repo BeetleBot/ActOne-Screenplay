@@ -63,7 +63,8 @@
   border-radius: 12px;
 }
 .actone-canvas .excalidraw .App-bottom-bar .help-icon,
-.actone-canvas .excalidraw .library-button {
+.actone-canvas .excalidraw .library-button,
+.actone-canvas .excalidraw .main-menu-trigger {
   display: none;
 }
 .excalidraw .default-sidebar-trigger,

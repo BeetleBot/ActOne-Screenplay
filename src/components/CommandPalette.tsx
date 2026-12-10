@@ -31,7 +31,7 @@ import { toggleInlineMarker } from "../editor/formatUtils";
 import { getSceneBlockAtLine } from "../editor/sceneBlock";
 import { useModalWindows } from "../hooks/useModalWindows";
 import { usePromptConfig } from "../hooks/usePromptConfig";
-import { isProseScript } from "../utils/scriptMode";
+import { isCanvasScript, isProseScript } from "../utils/scriptMode";
 
 import {
   Dialog,
@@ -150,6 +150,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
   const activeFile = files?.find(f => f.id === activeFileId);
   const activeScript = activeFile?.scripts?.[activeFile.activeScriptIndex ?? 0];
   const isProse = isProseScript(activeScript, activeFile?.filePath);
+  const isCanvas = isCanvasScript(activeScript, activeFile?.filePath);
 
   const { editorView, scrollToLine } = useEditor();
   const pageBreaks = usePageBreaks();
@@ -327,7 +328,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
         setSelectedIndex(0);
       },
     },
-    ...(!isProse ? [{ id: "file-import", name: "Import Screenplay...", category: "File", icon: <DescriptionIcon sx={{ fontSize: 16 }} />, action: handleImport }] : []),
+    ...(!isProse && !isCanvas ? [{ id: "file-import", name: "Import Screenplay...", category: "File", icon: <DescriptionIcon sx={{ fontSize: 16 }} />, action: handleImport }] : []),
     ...(activeFile?.filePath?.toLowerCase().endsWith(".actone") ? [{
       id: "project-settings", name: "Project Settings", category: "File",
       icon: <SettingsIcon sx={{ fontSize: 16 }} />,
@@ -344,32 +345,68 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     { id: "file-save", name: "Save Project", category: "File", icon: <SaveIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+S", action: () => { saveFile(); onClose(); } },
     { id: "file-save-as", name: "Save Project As...", category: "File", icon: <FileDownloadIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Shift+S", action: () => { saveFileAs(); onClose(); } },
     { id: "file-close", name: "Close Active Project", category: "File", icon: <DeleteIcon sx={{ fontSize: 16 }} />, shortcut: "Alt+Q", action: () => { closeFile(activeFileId); onClose(); } },
-    { id: "file-export-pdf", name: isProse ? "Export Prose PDF..." : "Export Script PDF...", category: "File", icon: <FileDownloadIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+P", action: () => { onExportPDF(); onClose(); } },
-    { id: "file-export-script", name: isProse ? "Export Prose..." : "Export Script...", category: "File", icon: <FileDownloadIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Shift+P", action: () => { onExportScript?.(); onClose(); } },
+    ...(isCanvas ? [
+      {
+        id: "canvas-export-image",
+        name: "Export image...",
+        category: "File",
+        icon: <FileDownloadIcon sx={{ fontSize: 16 }} />,
+        shortcut: "Ctrl+Shift+E",
+        action: () => {
+          window.dispatchEvent(new Event("actone:canvas-export-image"));
+          onClose();
+        },
+      },
+      {
+        id: "canvas-reset",
+        name: "Reset the canvas",
+        category: "Canvas",
+        icon: <DeleteIcon sx={{ fontSize: 16 }} />,
+        action: async () => {
+          onClose();
+          const result = await confirm({
+            title: "Reset the canvas",
+            message: "This will clear the entire canvas. Are you sure you want to continue?",
+            buttons: [
+              { value: "cancel", label: "Cancel" },
+              { value: "reset", label: "Reset", variant: "contained", color: "error" },
+            ],
+          });
+          if (result === "reset") {
+            window.dispatchEvent(new Event("actone:canvas-reset"));
+          }
+        },
+      },
+    ] : [
+      { id: "file-export-pdf", name: isProse ? "Export Prose PDF..." : "Export Script PDF...", category: "File", icon: <FileDownloadIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+P", action: () => { onExportPDF(); onClose(); } },
+      { id: "file-export-script", name: isProse ? "Export Prose..." : "Export Script...", category: "File", icon: <FileDownloadIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Shift+P", action: () => { onExportScript?.(); onClose(); } },
+    ]),
 
     // Edit
-    { id: "edit-undo", name: "Undo", category: "Edit", icon: <ContentCutIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Z", action: handleUndo },
-    { id: "edit-redo", name: "Redo", category: "Edit", icon: <ContentCutIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Y", action: handleRedo },
-    { id: "edit-cut", name: "Cut Selected", category: "Edit", icon: <ContentCutIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+X", action: () => handleEditorAction("cut") },
-    { id: "edit-copy", name: "Copy Selected", category: "Edit", icon: <ContentCopyIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+C", action: () => handleEditorAction("copy") },
-    ...(!isProse && editorView ? [{
-      id: "edit-copy-current-scene",
-      name: "Copy Current Scene",
-      category: "Edit",
-      icon: <ContentCopyIcon sx={{ fontSize: 16 }} />,
-      action: () => {
-        const lineNumber = editorView.state.doc.lineAt(editorView.state.selection.main.head).number;
-        const scene = getSceneBlockAtLine(editorView.state, lineNumber);
-        if (scene) void copyToClipboard(scene.text);
-        onClose();
-      },
-    }] : []),
-    { id: "edit-paste", name: "Paste Clipboard", category: "Edit", icon: <AssignmentIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+V", action: () => handleEditorAction("paste") },
-    { id: "edit-find", name: isProse ? "Find in Document" : "Find in Screenplay", category: "Edit", icon: <SearchIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+F", action: () => handleEditorAction("find") },
-    { id: "edit-spellcheck", name: spellcheckEnabled ? "Disable Spellcheck" : "Enable Spellcheck", category: "Edit", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setSpellcheckEnabled(!spellcheckEnabled); onClose(); } },
+    ...(!isCanvas ? [
+      { id: "edit-undo", name: "Undo", category: "Edit", icon: <ContentCutIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Z", action: handleUndo },
+      { id: "edit-redo", name: "Redo", category: "Edit", icon: <ContentCutIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Y", action: handleRedo },
+      { id: "edit-cut", name: "Cut Selected", category: "Edit", icon: <ContentCutIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+X", action: () => handleEditorAction("cut") },
+      { id: "edit-copy", name: "Copy Selected", category: "Edit", icon: <ContentCopyIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+C", action: () => handleEditorAction("copy") },
+      ...(!isProse && editorView ? [{
+        id: "edit-copy-current-scene",
+        name: "Copy Current Scene",
+        category: "Edit",
+        icon: <ContentCopyIcon sx={{ fontSize: 16 }} />,
+        action: () => {
+          const lineNumber = editorView.state.doc.lineAt(editorView.state.selection.main.head).number;
+          const scene = getSceneBlockAtLine(editorView.state, lineNumber);
+          if (scene) void copyToClipboard(scene.text);
+          onClose();
+        },
+      }] : []),
+      { id: "edit-paste", name: "Paste Clipboard", category: "Edit", icon: <AssignmentIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+V", action: () => handleEditorAction("paste") },
+      { id: "edit-find", name: isProse ? "Find in Document" : "Find in Screenplay", category: "Edit", icon: <SearchIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+F", action: () => handleEditorAction("find") },
+      { id: "edit-spellcheck", name: spellcheckEnabled ? "Disable Spellcheck" : "Enable Spellcheck", category: "Edit", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setSpellcheckEnabled(!spellcheckEnabled); onClose(); } },
+    ] : []),
 
     // View
-    {
+    ...(!isCanvas ? [{
       id: "view-scenes-menu",
       name: isProse ? "Go to Heading / Chapter..." : "Go to Scene...",
       category: "Navigation",
@@ -380,8 +417,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
         setSearch("");
         setSelectedIndex(0);
       },
-    },
-    ...(!isProse ? [{
+    }] : []),
+    ...(!isProse && !isCanvas ? [{
       id: "view-characters-menu",
       name: "Characters & Dialogue Pass...",
       category: "Navigation",
@@ -393,7 +430,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
         setSelectedIndex(0);
       },
     }] : []),
-    {
+    ...(!isCanvas ? [{
       id: "view-markers-menu",
       name: "Markers & Notes...",
       category: "Navigation",
@@ -404,7 +441,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
         setSearch("");
         setSelectedIndex(0);
       },
-    },
+    }] : []),
     {
       id: "view-themes-menu",
       name: "Theme Switcher...",
@@ -418,14 +455,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
       },
     },
     ...(toggleSidebar ? [{ id: "view-toggle-sidebar", name: isSidebarOpen ? "Hide Sidebar" : "Show Sidebar", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+\\", action: () => { toggleSidebar(); onClose(); } }] : []),
-    { id: "view-typewriter", name: typewriterMode ? "Disable Typewriter Mode" : "Enable Typewriter Mode", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setTypewriterMode(!typewriterMode); onClose(); } },
+    ...(!isCanvas ? [
+      { id: "view-typewriter", name: typewriterMode ? "Disable Typewriter Mode" : "Enable Typewriter Mode", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setTypewriterMode(!typewriterMode); onClose(); } },
+    ] : []),
     { id: "view-zen-mode", name: isZenMode ? "Disable Zen Mode" : "Enable Zen Mode", category: "View", icon: <FullscreenIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Alt+Enter", action: () => { setIsZenMode(!isZenMode); onClose(); } },
-    { id: "view-line-numbers", name: lineNumbersEnabled ? "Hide Line Numbers" : "Show Line Numbers", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setLineNumbersEnabled(!lineNumbersEnabled); onClose(); } },
-    { id: "view-focus-mode", name: lineFocusEnabled ? "Disable Focus Mode" : "Enable Focus Mode", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setLineFocusEnabled(!lineFocusEnabled); onClose(); } },
-    { id: "view-zoom-in", name: "Zoom In", category: "View", icon: <ZoomInIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+=", action: () => { setZoomLevel(zoomLevel + 10); onClose(); } },
-    { id: "view-zoom-out", name: "Zoom Out", category: "View", icon: <ZoomOutIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+-", action: () => { setZoomLevel(zoomLevel - 10); onClose(); } },
-    { id: "view-zoom-reset", name: `Reset Editor Scale (${zoomLevel}%)`, category: "View", icon: <RestartAltIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+0", action: () => { setZoomLevel(100); onClose(); } },
-    ...(!isProse ? [
+    ...(!isCanvas ? [
+      { id: "view-line-numbers", name: lineNumbersEnabled ? "Hide Line Numbers" : "Show Line Numbers", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setLineNumbersEnabled(!lineNumbersEnabled); onClose(); } },
+      { id: "view-focus-mode", name: lineFocusEnabled ? "Disable Focus Mode" : "Enable Focus Mode", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setLineFocusEnabled(!lineFocusEnabled); onClose(); } },
+      { id: "view-zoom-in", name: "Zoom In", category: "View", icon: <ZoomInIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+=", action: () => { setZoomLevel(zoomLevel + 10); onClose(); } },
+      { id: "view-zoom-out", name: "Zoom Out", category: "View", icon: <ZoomOutIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+-", action: () => { setZoomLevel(zoomLevel - 10); onClose(); } },
+      { id: "view-zoom-reset", name: `Reset Editor Scale (${zoomLevel}%)`, category: "View", icon: <RestartAltIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+0", action: () => { setZoomLevel(100); onClose(); } },
+    ] : []),
+    ...(!isProse && !isCanvas ? [
       { id: "view-structure-lines", name: structureLinesEnabled ? "Hide Structure Lines" : "Show Structure Lines", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setStructureLinesEnabled(!structureLinesEnabled); onClose(); } },
       { id: "view-hide-syntax", name: hideSyntaxEnabled ? "Show Fountain Markup" : "Hide Fountain Markup", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setHideSyntaxEnabled(!hideSyntaxEnabled); onClose(); } },
       { id: "view-timeline", name: showTimeline ? "Hide Timeline View" : "Show Timeline View", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, shortcut: "Alt+T", action: () => { setShowTimeline(!showTimeline); onClose(); } },
@@ -447,37 +488,41 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     ] : []),
 
     // Format - inline formatting is universal (both prose & script)
-    { id: "format-bold", name: "Bold Text (**)", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+B", action: () => { if (editorView) toggleInlineMarker(editorView, "**"); onClose(); } },
-    { id: "format-italic", name: "Italic Text (*)", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+I", action: () => { if (editorView) toggleInlineMarker(editorView, "*"); onClose(); } },
-    { id: "format-underline", name: "Underline Text (_)", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+U", action: () => { if (editorView) toggleInlineMarker(editorView, "_"); onClose(); } },
-    { id: "format-highlight", name: "Highlight Text (==)", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Shift+H", action: () => { if (editorView) toggleInlineMarker(editorView, "=="); onClose(); } },
-    ...(!isProse ? [
-      { id: "format-fix-formatting", name: "Fix Formatting", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, action: () => {
-        if (editorView) {
-          const fullText = editorView.state.doc.toString();
-          const report = fixFormatting(fullText);
-          if (report.formattedText !== fullText) {
-            editorView.dispatch({
-              changes: { from: 0, to: fullText.length, insert: report.formattedText }
-            });
+    ...(!isCanvas ? [
+      { id: "format-bold", name: "Bold Text (**)", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+B", action: () => { if (editorView) toggleInlineMarker(editorView, "**"); onClose(); } },
+      { id: "format-italic", name: "Italic Text (*)", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+I", action: () => { if (editorView) toggleInlineMarker(editorView, "*"); onClose(); } },
+      { id: "format-underline", name: "Underline Text (_)", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+U", action: () => { if (editorView) toggleInlineMarker(editorView, "_"); onClose(); } },
+      { id: "format-highlight", name: "Highlight Text (==)", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Shift+H", action: () => { if (editorView) toggleInlineMarker(editorView, "=="); onClose(); } },
+      ...(!isProse ? [
+        { id: "format-fix-formatting", name: "Fix Formatting", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, action: () => {
+          if (editorView) {
+            const fullText = editorView.state.doc.toString();
+            const report = fixFormatting(fullText);
+            if (report.formattedText !== fullText) {
+              editorView.dispatch({
+                changes: { from: 0, to: fullText.length, insert: report.formattedText }
+              });
+            }
+            onFixFormattingResult?.(report);
           }
-          onFixFormattingResult?.(report);
-        }
-        onClose();
-      } },
-      { id: "format-title-page", name: "Edit Title Page...", category: "Format", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { onOpenTitlePageModal(); onClose(); } },
-      { id: "format-import-structure", name: "Import Structure Template...", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, action: () => { onOpenStructureModal(); onClose(); } },
-      { id: "format-renumber", name: "Renumber Scene Headings", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, action: () => { autoAddSceneNumbers(); onClose(); } },
-      { id: "format-clear", name: "Clear Scene Numbers", category: "Format", icon: <DeleteIcon sx={{ fontSize: 16 }} />, action: () => { clearSceneNumbers(); onClose(); } },
+          onClose();
+        } },
+        { id: "format-title-page", name: "Edit Title Page...", category: "Format", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { onOpenTitlePageModal(); onClose(); } },
+        { id: "format-import-structure", name: "Import Structure Template...", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, action: () => { onOpenStructureModal(); onClose(); } },
+        { id: "format-renumber", name: "Renumber Scene Headings", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, action: () => { autoAddSceneNumbers(); onClose(); } },
+        { id: "format-clear", name: "Clear Scene Numbers", category: "Format", icon: <DeleteIcon sx={{ fontSize: 16 }} />, action: () => { clearSceneNumbers(); onClose(); } },
+      ] : []),
     ] : []),
 
     // Settings
     { id: "settings-modal", name: "Open Settings...", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+,", action: () => { onOpenSettingsModal(); onClose(); } },
-    { id: "settings-spellcheck", name: "Open Spellcheck Settings...", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { openSettingsWindow("spellcheck"); onClose(); } },
-    { id: "settings-font-prime", name: "Set Font: Courier Prime", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setFontFamily("courier-prime"); onClose(); } },
-    { id: "settings-font-sans", name: "Set Font: Courier Prime Sans", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setFontFamily("courier-prime-sans"); onClose(); } },
-    { id: "settings-paper-letter", name: "Set Paper Size: US Letter", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setPaperSize("letter"); onClose(); } },
-    { id: "settings-paper-a4", name: "Set Paper Size: A4", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setPaperSize("a4"); onClose(); } },
+    ...(!isCanvas ? [
+      { id: "settings-spellcheck", name: "Open Spellcheck Settings...", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { openSettingsWindow("spellcheck"); onClose(); } },
+      { id: "settings-font-prime", name: "Set Font: Courier Prime", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setFontFamily("courier-prime"); onClose(); } },
+      { id: "settings-font-sans", name: "Set Font: Courier Prime Sans", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setFontFamily("courier-prime-sans"); onClose(); } },
+      { id: "settings-paper-letter", name: "Set Paper Size: US Letter", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setPaperSize("letter"); onClose(); } },
+      { id: "settings-paper-a4", name: "Set Paper Size: A4", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setPaperSize("a4"); onClose(); } },
+    ] : []),
     { id: "settings-theme-manager", name: "Open Theme Manager...", category: "Settings", icon: <ColorLensIcon sx={{ fontSize: 16 }} />, action: () => { onOpenThemeManagerModal(); onClose(); } },
 
     // Help
@@ -486,7 +531,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     { id: "help-tutorial", name: "Interactive Tutorial...", category: "Help", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, action: () => { openTutorialsWindow?.(); onClose(); } },
     ...(isProse
       ? [{ id: "help-markdown", name: "Markdown Syntax Guide", category: "Help", icon: <MenuBookIcon sx={{ fontSize: 16 }} />, action: () => { openUrl("https://www.markdownguide.org/basic-syntax/"); onClose(); } }]
-      : [{ id: "help-fountain", name: "Fountain Syntax Guide", category: "Help", icon: <MenuBookIcon sx={{ fontSize: 16 }} />, action: () => { openUrl("https://fountain.io"); onClose(); } }]),
+      : !isCanvas
+        ? [{ id: "help-fountain", name: "Fountain Syntax Guide", category: "Help", icon: <MenuBookIcon sx={{ fontSize: 16 }} />, action: () => { openUrl("https://fountain.io"); onClose(); } }]
+        : []),
     { id: "help-bug", name: "Report a Bug", category: "Help", icon: <BugReportIcon sx={{ fontSize: 16 }} />, action: () => { onOpenBugReportModal?.(); onClose(); } },
   ];
 
@@ -572,7 +619,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     const handleSearchChange = (val: string) => {
     if (viewMode === "commands") {
       const match = detectQuickActionPrefix(val);
-      if (match) {
+      if (match && (!isCanvas || match.type === "recent" || match.type === "themes")) {
         setViewMode(match.type);
         setSearch(match.query);
         setSelectedIndex(0);
@@ -728,7 +775,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
           inputRef={inputRef}
           placeholder={
             viewMode === "commands"
-              ? "Type a command or search... (sc. scenes, rf. recent, ch. characters, th. themes, mk. markers)"
+              ? isCanvas
+                ? "Type a command or search... (rf. recent, th. themes)"
+                : "Type a command or search... (sc. scenes, rf. recent, ch. characters, th. themes, mk. markers)"
               : (QUICK_ACTION_PREFIXES.find((p) => p.type === viewMode)?.placeholder || "Search...")
           }
           value={search}

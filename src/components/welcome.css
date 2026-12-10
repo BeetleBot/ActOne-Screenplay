@@ -24,7 +24,8 @@
 .welcome-brand {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  padding-inline-end: 84px;
   gap: 10px;
   margin-bottom: 12px;
 }
@@ -43,8 +44,8 @@
 .welcome-brand h1 {
   margin: 0;
   color: var(--text-main);
-  font-size: 17px;
-  font-weight: 750;
+  font-size: 20px;
+  font-weight: 800;
   letter-spacing: -0.4px;
   line-height: 1.15;
 }
@@ -219,15 +220,23 @@
 .welcome-action-band {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  width: fit-content;
-  max-width: 100%;
-  margin-inline: auto;
+  justify-content: space-between;
+  gap: 6px 16px;
   padding: 5px;
   border: 1px solid var(--border-color);
   border-radius: 13px;
   background: color-mix(in srgb, var(--text-main) 4%, var(--bg-app));
+}
+
+.welcome-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.welcome-action-group--resources {
+  margin-inline-start: auto;
 }
 
 .welcome-action-band button {

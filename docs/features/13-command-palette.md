@@ -60,6 +60,12 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 - Fountain Syntax Guide (fountain.io)
 - Report a Bug (Discord)
 
+## Canvas Mode
+
+When a `.excalidraw` canvas script is active, the Command Palette filters out text-editor, screenplay, and prose-specific commands, showing only common workspace commands alongside canvas-specific actions:
+- **Export image...** (`Ctrl+Shift+E`, dispatches `actone:canvas-export-image`)
+- **Reset the canvas** (prompts for confirmation, then dispatches `actone:canvas-reset`)
+
 ## Implementation
 
 Uses **fuse.js** for fuzzy string matching against a command definition list. Each command has:

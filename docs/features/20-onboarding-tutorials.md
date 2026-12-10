@@ -6,7 +6,7 @@ ActOne includes an interactive tour and tutorial system designed to orient new u
 
 A dedicated **Tutorials Window** component (`src/components/TutorialsWindow.tsx`) serves as a launcher for all available tours. It can be opened via:
 
-- **Welcome Screen** → "Interactive Tutorials" launcher card
+- On the welcome screen, select **Tutorials** at the right end of the action bar.
 - **Command Palette** → "Interactive Tutorial" command
 - **Programmatically** via `openTutorialsWindow()` from `useModalWindows` hook
 
