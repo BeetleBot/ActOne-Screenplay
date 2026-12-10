@@ -1,3 +1,5 @@
+import { readProjectDetails } from "../utils/projectThumbnail";
+import { openProjectSettingsWindow } from "./ProjectSettingsDialog";
 import { openWiki } from "../utils/openWiki";
 import React, { useState, useEffect, useRef } from "react";
 import { copyToClipboard, readFromClipboard } from "../utils";
@@ -134,6 +136,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     openFile,
     openFilePath,
     recentFiles,
+    saveProjectDetails,
     saveFile,
     saveFileAs,
     closeFile,
@@ -325,6 +328,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
       },
     },
     ...(!isProse ? [{ id: "file-import", name: "Import Screenplay...", category: "File", icon: <DescriptionIcon sx={{ fontSize: 16 }} />, action: handleImport }] : []),
+    ...(activeFile?.filePath?.toLowerCase().endsWith(".actone") ? [{
+      id: "project-settings", name: "Project Settings", category: "File",
+      icon: <SettingsIcon sx={{ fontSize: 16 }} />,
+      action: () => {
+        const path = activeFile.filePath!;
+        onClose();
+        void openProjectSettingsWindow({
+          name: path.split(/[/\\]/).pop() || path,
+          initial: readProjectDetails(activeFile.parsedDoc?.settings ?? {}, recentFiles?.find(item => item.path === path)?.thumbnailSrc),
+        }, details => saveProjectDetails(activeFile.id, path, details))
+          .catch(error => logger.error("project-settings", "Could not open Project Settings", error));
+      },
+    }] : []),
     { id: "file-save", name: "Save Project", category: "File", icon: <SaveIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+S", action: () => { saveFile(); onClose(); } },
     { id: "file-save-as", name: "Save Project As...", category: "File", icon: <FileDownloadIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Shift+S", action: () => { saveFileAs(); onClose(); } },
     { id: "file-close", name: "Close Active Project", category: "File", icon: <DeleteIcon sx={{ fontSize: 16 }} />, shortcut: "Alt+Q", action: () => { closeFile(activeFileId); onClose(); } },

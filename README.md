@@ -2,6 +2,8 @@
 
 ActOne is an open-source Fountain screenplay editor for Windows and Linux, created by a filmmaker for writers. It provides a focused writing environment, uses plain-text Fountain files, and stores projects in portable `.actone` bundles.
 
+Use **Continue Writing** in Recent files to reopen your latest script. Open **Project Settings** from the command palette to edit a saved .actone project’s genre, logline, and cover image. The cover travels with the project and appears in Recent Scripts and Continue Writing.
+
 ## Features
 
 - Fountain editing with live syntax highlighting

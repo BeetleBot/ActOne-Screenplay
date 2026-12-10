@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { WelcomeScreenWindow } from "./WelcomeScreen";
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -40,6 +40,9 @@ const mockRecentFiles = Array.from({ length: 12 }).map((_, i) => ({
   path: `/fake/path/script${i}.fountain`,
   name: `Script ${i}.fountain`,
   lastOpened: Date.now() - i * 60000,
+  thumbnailSrc: i < 2 ? `/project-${i}.png` : undefined,
+  genre: i === 0 ? "Science fiction" : undefined,
+  logline: i === 0 ? "A pilot charts an unmarked route home." : undefined,
 }));
 
 vi.mock("../context/FileContext", () => ({
@@ -76,13 +79,14 @@ describe("WelcomeScreenWindow", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders up to 10 recent files", () => {
+  it("renders up to 6 recent files", () => {
     render(<WelcomeScreenWindow />);
 
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 6; i++) {
       expect(screen.getByText(`Script ${i}.fountain`)).toBeInTheDocument();
     }
 
+    expect(screen.queryByText("Script 6.fountain")).not.toBeInTheDocument();
     expect(screen.queryByText("Script 10.fountain")).not.toBeInTheDocument();
     expect(screen.queryByText("Script 11.fountain")).not.toBeInTheDocument();
   });
@@ -94,25 +98,23 @@ describe("WelcomeScreenWindow", () => {
 
   it("renders the ActOne Screenplay title", () => {
     render(<WelcomeScreenWindow />);
-    expect(screen.getByText("ActOne Screenplay")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "ActOne Screenplay" })).toBeInTheDocument();
   });
 
-  it("renders action cards with labels", () => {
+  it("places the title and project actions before the recent files pane", () => {
     render(<WelcomeScreenWindow />);
-    expect(screen.getByText("New Project")).toBeInTheDocument();
-    expect(screen.getByText("Open Project")).toBeInTheDocument();
-    expect(screen.getByText("Import Script")).toBeInTheDocument();
-    expect(screen.getByText("Templates")).toBeInTheDocument();
-    expect(screen.getByText("Tutorials")).toBeInTheDocument();
+    const actions = screen.getByRole("region", { name: "ActOne Screenplay" });
+    const recents = screen.getByRole("region", { name: "Recent files" });
+    expect(actions).toContainElement(screen.getByText("New Project"));
+    expect(actions.compareDocumentPosition(recents) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("shows action button CTA labels", () => {
+  it("renders the project actions as buttons in one band", () => {
     render(<WelcomeScreenWindow />);
-    expect(screen.getByText("Create")).toBeInTheDocument();
-    expect(screen.getByText("Open")).toBeInTheDocument();
-    expect(screen.getByText("Import")).toBeInTheDocument();
-    expect(screen.getByText("Choose")).toBeInTheDocument();
-    expect(screen.getByText("Start")).toBeInTheDocument();
+    const band = screen.getByRole("navigation", { name: "Project actions" });
+    for (const name of ["New Project", "Open Project", "Import Script", "Templates", "Tutorials"]) {
+      expect(band).toContainElement(screen.getByRole("button", { name }));
+    }
   });
 
   it("renders Discord and Wiki buttons", () => {
@@ -125,6 +127,21 @@ describe("WelcomeScreenWindow", () => {
   it("renders Recent files header", () => {
     render(<WelcomeScreenWindow />);
     expect(screen.getByText("Recent files")).toBeInTheDocument();
+  });
+
+  it("features the latest script and shows project thumbnails with an icon fallback", () => {
+    const { container } = render(<WelcomeScreenWindow />);
+    expect(screen.getByText("Continue Writing")).toBeInTheDocument();
+    expect(screen.getByText("Science fiction")).toBeInTheDocument();
+    expect(screen.getByText("A pilot charts an unmarked route home.")).toBeInTheDocument();
+    const images = container.querySelectorAll(".welcome-project-thumbnail");
+    expect(images).toHaveLength(2);
+    expect(images[0]).toHaveAttribute("src", "/project-0.png");
+    expect(images[1]).toHaveAttribute("src", "/project-1.png");
+    const thumbnail = images[0].parentElement!;
+    fireEvent.error(images[0]);
+    expect(thumbnail.querySelector("img")).toBeNull();
+    expect(thumbnail.querySelector("svg")).toBeInTheDocument();
   });
 
   it("does not show update button when no update available", () => {

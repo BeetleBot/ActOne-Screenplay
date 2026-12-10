@@ -154,6 +154,8 @@ The Settings window loads installed and available dictionaries through Tauri. En
 
 ## Import Pipeline
 
+The desktop Welcome screen uses the Android title and logo treatment above a compact row of project actions. The lower recent-files pane highlights the latest script with Continue Writing and reads an optional `thumbnailSrc` cached from the bundle setting `projectThumbnail`. The other recent metadata is cached from the bundle settings `projectGenre` and `projectLogline`. Project Settings uses a separate Tauri window with the same title bar and section styling as Settings, and sends Apply requests to its owning editor, which saves the bundle using the normal save queue. Welcome styles are bundled with the screen.
+
 The Welcome screen, editor, and Command Palette share the same import path:
 
 1. `import_script_dialog` opens a native picker, or the browser fallback creates a file input.

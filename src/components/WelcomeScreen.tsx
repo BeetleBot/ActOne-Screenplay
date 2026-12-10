@@ -10,12 +10,16 @@ import { Box, Typography, useTheme, alpha, IconButton, Tooltip } from "@mui/mate
 import { logger } from "../utils/logger";
 import { parseScriptFileToFountain } from "../utils/text";
 import { ThemeLogo } from "./ThemeLogo";
+import "./welcome.css";
 import {
   HelpOutlinedIcon,
   DeleteIcon,
   DiscordIcon,
   MenuBookIcon,
   DescriptionIcon,
+  AddIcon,
+  FolderOpenIcon,
+  UploadIcon,
 } from "./Icons";
 
 interface WelcomeScreenWindowProps {
@@ -48,10 +52,14 @@ function getFileTypeIcon(name: string): "actone" | "fountain" | "file" {
 }
 
 function getDirectory(path: string): string {
-  const parts = path.split(/[/\\]/);
-  if (parts.length <= 1) return path;
-  parts.pop();
-  return parts.join("/");
+  return path.split(/[/\\]/).filter(Boolean).at(-2) ?? "On device";
+}
+
+function RecentThumbnail({ src, fileType }: { src?: string; fileType: ReturnType<typeof getFileTypeIcon> }) {
+  const [failed, setFailed] = React.useState(false);
+  return src && !failed
+    ? <img className="welcome-project-thumbnail" src={src} alt="" onError={() => setFailed(true)} />
+    : fileType === "actone" ? <MenuBookIcon sx={{ fontSize: 14 }} /> : <DescriptionIcon sx={{ fontSize: 14 }} />;
 }
 
 export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standalone = false, onOpenTutorials }) => {
@@ -459,24 +467,30 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
         </IconButton>
       </Box>
 
-      {/* Main Body - Floating Islands Layout */}
-      <Box
-        sx={{
-          flex: 1,
-          display: "flex",
-          minHeight: 0,
-          overflow: "hidden",
-          p: 1.25,
-          pt: 1.25,
-          gap: 1.25,
-        }}
-      >
-        {/* Left Sidebar: Recent Screenplays */}
+      <div className="welcome-panes">
+        {/* Right Main Panel: Centered Hero & Actions */}
+        <section className="welcome-actions-pane" aria-labelledby="welcome-brand-title">
+          <header className="welcome-brand">
+            <span className="welcome-logo-badge" aria-hidden="true">
+              <ThemeLogo variant="solid" sx={{ width: 26, height: 26 }} />
+            </span>
+            <h1 id="welcome-brand-title">ActOne <span>Screenplay</span></h1>
+          </header>
+
+          <nav className="welcome-action-band" aria-label="Project actions">
+            <button type="button" className="welcome-action-primary" onClick={handleNew}><AddIcon />New Project</button>
+            <button type="button" onClick={handleOpen}><FolderOpenIcon />Open Project</button>
+            <button type="button" onClick={() => void handleImport()}><UploadIcon />Import Script</button>
+            <button type="button" onClick={handleTemplates}><MenuBookIcon />Templates</button>
+            <button type="button" onClick={() => onOpenTutorials ? onOpenTutorials() : openTutorialsWindow()}><HelpOutlinedIcon />Tutorials</button>
+          </nav>
+        </section>
+
         <Box
+          component="section"
+          aria-labelledby="welcome-recent-heading"
+          className="welcome-recents-pane"
           sx={{
-            width: "38%",
-            minWidth: 240,
-            maxWidth: 320,
             borderRadius: "14px",
             border: (t) => t.palette.mode === "dark" ? "1px solid rgba(255,255,255,0.07)" : "1px solid rgba(0,0,0,0.06)",
             bgcolor: "background.paper",
@@ -489,7 +503,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           }}
         >
           <Box sx={{ p: 2, pb: 1.25, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <Typography sx={{ fontSize: 11, fontWeight: 700, color: theme.palette.text.disabled, letterSpacing: "0.06em", textTransform: "uppercase" }}>
+            <Typography id="welcome-recent-heading" component="h2" sx={{ fontSize: 11, fontWeight: 700, color: theme.palette.text.disabled, letterSpacing: "0.06em", textTransform: "uppercase" }}>
               Recent files
             </Typography>
           </Box>
@@ -497,119 +511,47 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           <Box
             sx={{
               flex: 1,
+              display: "flex",
+              flexDirection: "column",
+              minHeight: 0,
               overflowY: "auto",
-              px: 1.25,
+              px: 1.5,
               pb: 1.5,
             }}
           >
             {recentFiles.length > 0 ? (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
-                {recentFiles.slice(0, 10).map((item: RecentFile) => {
-                  const fileType = getFileTypeIcon(item.name);
-                  const directory = getDirectory(item.path);
-                  const relTime = getRelativeTime(item.lastOpened);
+              <ul className="welcome-recent-list">
+                {recentFiles.slice(0, 6).map((item: RecentFile, index) => {
+                  const latest = index === 0;
                   return (
-                    <Box
-                      key={item.path}
-                      className="clickable"
-                      onClick={() => handleOpenRecent(item.path)}
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 1.2,
-                        borderRadius: "8px",
-                        px: 1.25,
-                        py: 0.8,
-                        cursor: "pointer",
-                        transition: "all 0.12s ease",
-                        border: `1px solid transparent`,
-                        "&:hover": {
-                          bgcolor: alpha(theme.palette.text.primary, 0.05),
-                          border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
-                          "& .delete-btn": { opacity: 0.7 },
-                        },
-                      }}
-                    >
-                      <Box
-                        sx={{
-                          width: 24,
-                          height: 24,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          borderRadius: "6px",
-                          bgcolor: fileType === "actone" ? alpha(theme.palette.primary.main, 0.12) : alpha(theme.palette.text.primary, 0.06),
-                          color: fileType === "actone" ? theme.palette.primary.main : theme.palette.text.secondary,
-                          flexShrink: 0,
-                        }}
-                      >
-                        {fileType === "actone" ? <MenuBookIcon sx={{ fontSize: 14 }} /> : <DescriptionIcon sx={{ fontSize: 14 }} />}
-                      </Box>
-                      <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-                        <Typography
-                          sx={{
-                            fontSize: 12.5,
-                            fontWeight: 600,
-                            color: theme.palette.text.primary,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                            lineHeight: 1.25,
-                          }}
-                        >
-                          {item.name}
-                        </Typography>
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0, mt: 0.2 }}>
-                          <Typography
-                            sx={{
-                              fontSize: 10.5,
-                              color: theme.palette.text.disabled,
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                              flex: 1,
-                              minWidth: 0,
-                              lineHeight: 1.1,
-                            }}
-                          >
-                            {directory}
-                          </Typography>
-                          <Typography sx={{ fontSize: 10.5, color: theme.palette.text.disabled, flexShrink: 0, lineHeight: 1.1 }}>
-                            ·
-                          </Typography>
-                          <Typography sx={{ fontSize: 10.5, color: theme.palette.text.disabled, flexShrink: 0, lineHeight: 1.1 }}>
-                            {relTime}
-                          </Typography>
-                        </Box>
-                      </Box>
-                      <Box
-                        className="clickable delete-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeFromRecent(item.path);
-                        }}
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          p: 0.5,
-                          borderRadius: "4px",
-                          opacity: 0,
-                          transition: "all 0.12s ease",
-                          flexShrink: 0,
-                          "&:hover": {
-                            opacity: "1 !important",
-                            bgcolor: alpha(theme.palette.error.main, 0.12),
-                            color: theme.palette.error.main,
-                          },
-                        }}
-                      >
-                        <DeleteIcon sx={{ fontSize: 13 }} />
-                      </Box>
-                    </Box>
+                    <li className={latest ? "welcome-recent is-latest" : "welcome-recent"} key={item.path}>
+                      <button type="button" className="welcome-recent-open"
+                        aria-label={`${latest ? "Continue Writing" : "Open"} ${item.name}`}
+                        title={item.path} onClick={() => void handleOpenRecent(item.path)}>
+                        <span className="welcome-recent-thumb" aria-hidden="true">
+                          <RecentThumbnail key={item.thumbnailSrc} src={item.thumbnailSrc} fileType={getFileTypeIcon(item.name)} />
+                        </span>
+                        <span className="welcome-recent-copy">
+                          {latest && <span className="welcome-continue-label">Continue Writing</span>}
+                          <strong>{item.name}</strong>
+                          {item.genre && <span className="welcome-project-genre">{item.genre}</span>}
+                          {item.logline && <span className="welcome-project-logline">{item.logline}</span>}
+                          <span className="welcome-recent-meta">
+                            <span>{getDirectory(item.path)}</span>
+                            <span aria-hidden="true">&middot;</span>
+                            <span>{getRelativeTime(item.lastOpened)}</span>
+                          </span>
+                        </span>
+                      </button>
+                      <button type="button" className="welcome-recent-remove"
+                        aria-label={`Remove ${item.name} from recent files`}
+                        onClick={() => removeFromRecent(item.path)}>
+                        <DeleteIcon />
+                      </button>
+                    </li>
                   );
                 })}
-              </Box>
+              </ul>
             ) : (
               <Box sx={{ display: "flex", height: "100%", minHeight: 140, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0.75, p: 2, opacity: 0.7 }}>
                 <MenuBookIcon sx={{ fontSize: 28, color: theme.palette.text.disabled, mb: 0.5 }} />
@@ -621,275 +563,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           </Box>
         </Box>
 
-        {/* Right Main Panel: Centered Hero & Actions */}
-        <Box
-          sx={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            px: 3,
-            py: 2,
-            overflowY: "auto",
-          }}
-        >
-          {/* Logo & Title Header */}
-          <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", mb: 2 }}>
-            <Box
-              sx={{
-                width: 76,
-                height: 76,
-                color: theme.palette.primary.main,
-                mb: 1.25,
-                filter: `drop-shadow(0 6px 16px ${alpha(theme.palette.primary.main, 0.35)})`,
-              }}
-            >
-              <ThemeLogo variant="solid" />
-            </Box>
-            <Typography sx={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em", color: theme.palette.text.primary }}>
-              ActOne Screenplay
-            </Typography>
-            <Typography sx={{ fontSize: 11.5, color: theme.palette.text.disabled, mt: 0.25 }}>
-              {appVersion ? `Version ${appVersion} [${appChannel}]` : "Screenplay Editor"}
-            </Typography>
-          </Box>
-
-          {/* Action List Container */}
-          <Box
-            sx={{
-              width: "100%",
-              maxWidth: 440,
-              bgcolor: "background.paper",
-              border: (t) => t.palette.mode === "dark" ? "1px solid rgba(255,255,255,0.07)" : "1px solid rgba(0,0,0,0.06)",
-              borderRadius: "14px",
-              boxShadow: (t) => t.palette.mode === "dark"
-                ? "0 10px 30px -4px rgba(0,0,0,0.5), 0 2px 8px -2px rgba(0,0,0,0.3)"
-                : "0 8px 24px -2px rgba(0,0,0,0.06), 0 2px 6px -1px rgba(0,0,0,0.03)",
-              overflow: "hidden",
-            }}
-          >
-            {/* New Project */}
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                px: 2.25,
-                py: 1.25,
-                borderBottom: (t) => t.palette.mode === "dark" ? "1px solid rgba(255,255,255,0.04)" : "1px solid rgba(0,0,0,0.03)",
-              }}
-            >
-              <Box sx={{ pr: 2 }}>
-                <Typography sx={{ fontSize: 13, fontWeight: 600, color: theme.palette.text.primary, lineHeight: 1.3 }}>
-                  New Project
-                </Typography>
-                <Typography sx={{ fontSize: 11, color: theme.palette.text.secondary, mt: 0.2 }}>
-                  Create a new blank screenplay project (Ctrl+N).
-                </Typography>
-              </Box>
-              <Box
-                className="clickable"
-                onClick={handleNew}
-                sx={{
-                  px: 2.25,
-                  py: 0.5,
-                  borderRadius: "20px",
-                  bgcolor: theme.palette.primary.main,
-                  color: theme.palette.primary.contrastText,
-                  fontWeight: 600,
-                  fontSize: 12,
-                  cursor: "pointer",
-                  flexShrink: 0,
-                  boxShadow: (t) => t.palette.mode === "dark" ? "none" : `0 2px 6px ${alpha(theme.palette.primary.main, 0.25)}`,
-                  transition: "all 0.15s ease",
-                  "&:hover": {
-                    bgcolor: alpha(theme.palette.primary.main, 0.88),
-                    boxShadow: `0 3px 10px ${alpha(theme.palette.primary.main, 0.35)}`,
-                  },
-                }}
-              >
-                Create
-              </Box>
-            </Box>
-
-            {/* Open Project */}
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                px: 2.25,
-                py: 1.25,
-                borderBottom: (t) => t.palette.mode === "dark" ? "1px solid rgba(255,255,255,0.04)" : "1px solid rgba(0,0,0,0.03)",
-              }}
-            >
-              <Box sx={{ pr: 2 }}>
-                <Typography sx={{ fontSize: 13, fontWeight: 600, color: theme.palette.text.primary, lineHeight: 1.3 }}>
-                  Open Project
-                </Typography>
-                <Typography sx={{ fontSize: 11, color: theme.palette.text.secondary, mt: 0.2 }}>
-                  Open existing .actone screenplay bundle files.
-                </Typography>
-              </Box>
-              <Box
-                className="clickable"
-                onClick={handleOpen}
-                sx={{
-                  px: 2.25,
-                  py: 0.45,
-                  borderRadius: "20px",
-                  bgcolor: (t) => t.palette.mode === "dark" ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",
-                  border: (t) => t.palette.mode === "dark" ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(0,0,0,0.06)",
-                  color: "text.primary",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  cursor: "pointer",
-                  flexShrink: 0,
-                  transition: "all 0.15s ease",
-                  "&:hover": {
-                    bgcolor: (t) => alpha(t.palette.text.primary, 0.08),
-                    borderColor: (t) => alpha(t.palette.text.primary, 0.18),
-                  },
-                }}
-              >
-                Open
-              </Box>
-            </Box>
-
-            {/* Import Script */}
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                px: 2.25,
-                py: 1.25,
-                borderBottom: (t) => t.palette.mode === "dark" ? "1px solid rgba(255,255,255,0.04)" : "1px solid rgba(0,0,0,0.03)",
-              }}
-            >
-              <Box sx={{ pr: 2 }}>
-                <Typography sx={{ fontSize: 13, fontWeight: 600, color: theme.palette.text.primary, lineHeight: 1.3 }}>
-                  Import Script
-                </Typography>
-                <Typography sx={{ fontSize: 11, color: theme.palette.text.secondary, mt: 0.2 }}>
-                  PDF, FDX, FadeIn, Fountain, or plain text files.
-                </Typography>
-              </Box>
-              <Box
-                className="clickable"
-                onClick={() => handleImport()}
-                sx={{
-                  px: 2.25,
-                  py: 0.45,
-                  borderRadius: "20px",
-                  bgcolor: (t) => t.palette.mode === "dark" ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",
-                  border: (t) => t.palette.mode === "dark" ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(0,0,0,0.06)",
-                  color: "text.primary",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  cursor: "pointer",
-                  flexShrink: 0,
-                  transition: "all 0.15s ease",
-                  "&:hover": {
-                    bgcolor: (t) => alpha(t.palette.text.primary, 0.08),
-                    borderColor: (t) => alpha(t.palette.text.primary, 0.18),
-                  },
-                }}
-              >
-                Import
-              </Box>
-            </Box>
-
-            {/* Templates */}
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                px: 2.25,
-                py: 1.25,
-                borderBottom: (t) => t.palette.mode === "dark" ? "1px solid rgba(255,255,255,0.04)" : "1px solid rgba(0,0,0,0.03)",
-              }}
-            >
-              <Box sx={{ pr: 2 }}>
-                <Typography sx={{ fontSize: 13, fontWeight: 600, color: theme.palette.text.primary, lineHeight: 1.3 }}>
-                  Templates
-                </Typography>
-                <Typography sx={{ fontSize: 11, color: theme.palette.text.secondary, mt: 0.2 }}>
-                  Start with a screenplay 3-Act structure template.
-                </Typography>
-              </Box>
-              <Box
-                className="clickable"
-                onClick={handleTemplates}
-                sx={{
-                  px: 2.25,
-                  py: 0.45,
-                  borderRadius: "20px",
-                  bgcolor: (t) => t.palette.mode === "dark" ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",
-                  border: (t) => t.palette.mode === "dark" ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(0,0,0,0.06)",
-                  color: "text.primary",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  cursor: "pointer",
-                  flexShrink: 0,
-                  transition: "all 0.15s ease",
-                  "&:hover": {
-                    bgcolor: (t) => alpha(t.palette.text.primary, 0.08),
-                    borderColor: (t) => alpha(t.palette.text.primary, 0.18),
-                  },
-                }}
-              >
-                Choose
-              </Box>
-            </Box>
-
-            {/* Tutorials */}
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                px: 2.25,
-                py: 1.25,
-              }}
-            >
-              <Box sx={{ pr: 2 }}>
-                <Typography sx={{ fontSize: 13, fontWeight: 600, color: theme.palette.text.primary, lineHeight: 1.3 }}>
-                  Tutorials
-                </Typography>
-                <Typography sx={{ fontSize: 11, color: theme.palette.text.secondary, mt: 0.2 }}>
-                  Learn how ActOne works with interactive tours.
-                </Typography>
-              </Box>
-              <Box
-                className="clickable"
-                onClick={() => (onOpenTutorials ? onOpenTutorials() : openTutorialsWindow())}
-                sx={{
-                  px: 2.25,
-                  py: 0.45,
-                  borderRadius: "20px",
-                  bgcolor: (t) => t.palette.mode === "dark" ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",
-                  border: (t) => t.palette.mode === "dark" ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(0,0,0,0.06)",
-                  color: "text.primary",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  cursor: "pointer",
-                  flexShrink: 0,
-                  transition: "all 0.15s ease",
-                  "&:hover": {
-                    bgcolor: (t) => alpha(t.palette.text.primary, 0.08),
-                    borderColor: (t) => alpha(t.palette.text.primary, 0.18),
-                  },
-                }}
-              >
-                Start
-              </Box>
-            </Box>
-          </Box>
-        </Box>
-      </Box>
+      </div>
 
       {/* StatusBar-Style Footer Bar */}
       <Box

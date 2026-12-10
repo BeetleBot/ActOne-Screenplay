@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
 
 const { editorViewRef, copySceneMock, lineNumberToggle, structureLinesToggle, openFilePathMock, scrollToLineMock } = vi.hoisted(() => ({
@@ -11,12 +11,23 @@ const { editorViewRef, copySceneMock, lineNumberToggle, structureLinesToggle, op
   scrollToLineMock: vi.fn(),
 }));
 
+const nativeProjectWindow = vi.hoisted(() => ({
+  setDecorations: vi.fn().mockResolvedValue(undefined),
+  show: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => nativeProjectWindow }));
+vi.mock("@tauri-apps/api/webviewWindow", () => ({
+  getCurrentWebviewWindow: () => ({ label: "project-settings-main", listen: vi.fn().mockResolvedValue(() => {}) }),
+}));
+vi.mock("@tauri-apps/api/event", () => ({ emitTo: vi.fn().mockResolvedValue(undefined) }));
+
 const mockRecentFiles = [
   { path: "C:/Projects/MovieA.actone", name: "MovieA", lastOpened: Date.now() - 1000 * 60 * 5 },
   { path: "C:/Projects/ScriptB.fountain", name: "ScriptB", lastOpened: Date.now() - 1000 * 60 * 60 * 2 },
 ];
 
 import { CommandPalette } from "./CommandPalette";
+import { ProjectSettingsDialog, ProjectSettingsWindow } from "./ProjectSettingsDialog";
 import * as quickActions from "./QuickActionsModule";
 import { EditorState } from "@codemirror/state";
 import { lineTypesField } from "../editor/fountainSyntax";
@@ -78,6 +89,7 @@ vi.mock("../context", () => ({
 
 vi.mock("../utils", () => ({
   copyToClipboard: copySceneMock,
+  getTauriWindow: () => null,
   readFromClipboard: vi.fn().mockResolvedValue(""),
 }));
 
@@ -97,6 +109,53 @@ const defaultProps = {
 beforeEach(() => {
   vi.clearAllMocks();
   editorViewRef.current = null;
+});
+
+it("removes native decorations before showing the Project Settings window", async () => {
+  const previousUrl = window.location.href;
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  window.history.replaceState(null, "", "?modal=project-settings&owner=main");
+  try {
+    render(<ProjectSettingsWindow />);
+    await waitFor(() => expect(nativeProjectWindow.show).toHaveBeenCalledOnce());
+    expect(nativeProjectWindow.setDecorations).toHaveBeenCalledExactlyOnceWith(false);
+    expect(nativeProjectWindow.setDecorations.mock.invocationCallOrder[0]).toBeLessThan(nativeProjectWindow.show.mock.invocationCallOrder[0]);
+  } finally {
+    window.history.replaceState(null, "", previousUrl);
+    vi.unstubAllGlobals();
+  }
+});
+
+it("applies project metadata and a removed image without closing the settings window", async () => {
+  const save = vi.fn().mockResolvedValue(undefined);
+  const close = vi.fn();
+  render(<ProjectSettingsDialog name="Draft.actone"
+    initial={{ projectGenre: "", projectLogline: "", projectThumbnail: "data:image/jpeg;base64,Y292ZXI=" }}
+    onSave={save} onClose={close} />);
+  expect(screen.getByRole("textbox", { name: "Project name" })).toHaveAttribute("readonly");
+  fireEvent.change(screen.getByRole("textbox", { name: "Genre" }), { target: { value: " Mystery " } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Logline" }), { target: { value: "The lights go out." } });
+  fireEvent.click(screen.getByRole("button", { name: "Remove image" }));
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+  await waitFor(() => expect(screen.getByText("Applied")).toBeInTheDocument());
+  expect(save).toHaveBeenCalledWith({ projectGenre: "Mystery", projectLogline: "The lights go out.", projectThumbnail: null });
+  expect(close).not.toHaveBeenCalled();
+});
+
+it("lets the user choose between compressed and high quality project images with a file size note", async () => {
+  const thumbnailUtils = await import("../utils/projectThumbnail");
+  const pickSpy = vi.spyOn(thumbnailUtils, "pickProjectThumbnail").mockResolvedValue("data:image/jpeg;base64,aGlnaA==");
+  render(<ProjectSettingsDialog name="Draft.actone"
+    initial={{ projectGenre: "", projectLogline: "", projectThumbnail: null }}
+    onSave={vi.fn().mockResolvedValue(undefined)} onClose={vi.fn()} />);
+
+  expect(screen.getByText(/Compressed keeps your \.actone file size small\./i)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "High quality" }));
+  expect(screen.getByText(/Saving in high quality will increase the \.actone file size/i)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Add image" }));
+  await waitFor(() => expect(pickSpy).toHaveBeenCalledWith("high"));
+  pickSpy.mockRestore();
 });
 
 describe("CommandPalette Component", () => {

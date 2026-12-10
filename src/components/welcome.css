@@ -1,0 +1,285 @@
+.welcome-panes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  width: 100%;
+  max-width: 820px;
+  margin-inline: auto;
+  padding: 12px 16px;
+  overflow: auto;
+}
+
+.welcome-actions-pane {
+  flex: none;
+  padding-top: 14px;
+}
+
+.welcome-recents-pane {
+  flex: 1;
+  min-height: 155px;
+}
+
+.welcome-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.welcome-logo-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--text-main) 7%, var(--bg-app));
+  color: var(--text-main);
+}
+
+.welcome-brand h1 {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.4px;
+  line-height: 1.15;
+}
+
+.welcome-brand h1 span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.welcome-recent-list {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(148px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 640px) {
+  .welcome-recent-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    grid-auto-rows: minmax(148px, 1fr);
+  }
+}
+
+@media (max-width: 440px) {
+  .welcome-recent-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.welcome-recent {
+  --welcome-row: color-mix(in srgb, var(--text-main) 5%, transparent);
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--text-main);
+  background: var(--welcome-row);
+}
+
+.welcome-recent.is-latest {
+  border-color: color-mix(in srgb, var(--accent-color) 28%, var(--border-color));
+  background: color-mix(in srgb, var(--accent-color) 10%, var(--welcome-row));
+}
+
+.welcome-recent button {
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+}
+
+.welcome-recent button:hover { background: var(--welcome-row); }
+.welcome-recent button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
+}
+
+.welcome-recent-open {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  gap: 10px;
+  padding: 8px;
+  padding-right: 26px;
+  border-radius: 11px;
+  text-align: left;
+}
+
+.welcome-recent-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 104px;
+  height: 100%;
+  min-height: 132px;
+  overflow: hidden;
+  border-radius: 8px;
+  color: var(--text-muted);
+  background: var(--bg-app);
+}
+
+.welcome-recent-thumb svg {
+  width: 30px;
+  height: 30px;
+}
+
+.welcome-project-thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.welcome-recent-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding-block: 2px;
+}
+
+.welcome-recent-meta > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.welcome-recent-copy strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.welcome-continue-label {
+  color: var(--accent-color);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.welcome-recent-meta {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+  margin-top: auto;
+  padding-top: 2px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.welcome-recent .welcome-recent-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.welcome-recent:hover .welcome-recent-remove,
+.welcome-recent:focus-within .welcome-recent-remove {
+  opacity: 1;
+}
+
+.welcome-recent-remove svg { width: 13px; height: 13px; }
+
+.welcome-action-band {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 5px;
+  border: 1px solid var(--border-color);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--text-main) 4%, var(--bg-app));
+}
+
+.welcome-action-band button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  appearance: none;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 5px 11px;
+  background: color-mix(in srgb, var(--text-main) 5%, var(--bg-app));
+  color: var(--text-main);
+  font: 600 12px/18px var(--font-ui);
+  cursor: pointer;
+}
+
+.welcome-action-band button:hover {
+  background: color-mix(in srgb, var(--text-main) 10%, var(--bg-app));
+}
+
+.welcome-action-band button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
+}
+
+.welcome-action-band .welcome-action-primary {
+  background: var(--text-main);
+  color: var(--bg-app);
+}
+
+.welcome-action-band .welcome-action-primary:hover {
+  background: color-mix(in srgb, var(--text-main) 86%, var(--bg-app));
+}
+
+.welcome-action-band button svg { width: 15px; height: 15px; }
+
+.welcome-project-genre {
+  display: block;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.welcome-project-logline {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

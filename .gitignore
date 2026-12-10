@@ -30,3 +30,4 @@ todo/
 # Local exports and benchmark runs
 /output/
 __pycache__/
+/.codex-attachments/

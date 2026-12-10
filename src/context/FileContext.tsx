@@ -1,3 +1,4 @@
+import { readProjectDetails, readProjectThumbnail, type ProjectDetails } from "../utils/projectThumbnail";
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { parseScreenplay, FountainDocument, LineType } from "../parser";
 import { parseScreenplayAsync } from "../utils/asyncParser";
@@ -53,6 +54,10 @@ export interface RecentFile {
   path: string;
   name: string;
   lastOpened: number;
+  /** URL of a cached project thumbnail, when available. */
+  thumbnailSrc?: string;
+  genre?: string;
+  logline?: string;
 }
 
 export interface FileContextProps {
@@ -76,6 +81,7 @@ export interface FileContextProps {
   closeOthers: (id: string) => Promise<void>;
   closeAll: () => Promise<void>;
   recentFiles: RecentFile[];
+  saveProjectDetails: (id: string, path: string, details: ProjectDetails) => Promise<void>;
   openFilePath: (path: string) => Promise<void>;
   removeFromRecent: (path: string) => void;
   updateSettings: (updater: SettingsUpdater) => void;
@@ -156,11 +162,16 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return saved ? JSON.parse(saved) : [];
   });
 
-  const addToRecent = (path: string) => {
+  const addToRecent = (path: string, settings?: Record<string, unknown>) => {
     setRecentFiles(prev => {
       const name = path.split(/[/\\]/).pop() || "Untitled";
       const filtered = prev.filter(f => f.path !== path);
-      const updated = [{ path, name, lastOpened: Date.now() }, ...filtered].slice(0, MAX_RECENT_FILES);
+      const thumbnailSrc = settings && "projectThumbnail" in settings ? readProjectThumbnail(settings) : prev.find(f => f.path === path)?.thumbnailSrc;
+      const previous = prev.find(f => f.path === path);
+      const details = settings && readProjectDetails(settings);
+      const genre = details ? details.projectGenre : previous?.genre;
+      const logline = details ? details.projectLogline : previous?.logline;
+      const updated = [{ path, name, lastOpened: Date.now(), thumbnailSrc, genre, logline }, ...filtered].slice(0, MAX_RECENT_FILES);
       localStorage.setItem(STORAGE_KEYS.RECENT_FILES, JSON.stringify(updated));
       return updated;
     });
@@ -865,7 +876,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setScriptsState(scripts);
       setActiveScriptIndexState(restoredScriptIndex);
       activeScriptIndexRef.current = restoredScriptIndex;
-      addToRecent(normalizedPath);
+      addToRecent(normalizedPath, settings);
     } else {
       const newId = generateUUID();
       const newFileObj: ScreenplayFile = {
@@ -889,7 +900,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setScriptsState(isActone ? scripts : []);
       setActiveScriptIndexState(restoredScriptIndex);
       activeScriptIndexRef.current = restoredScriptIndex;
-      addToRecent(normalizedPath);
+      addToRecent(normalizedPath, settings);
     }
   };
 
@@ -938,7 +949,6 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       const isActone = isActonePath(res.path);
       const normalizedPath = res.path;
-      if (isTauri) addToRecent(normalizedPath);
       const existing = files.find(f => sameFilePath(f.filePath, normalizedPath));
       if (existing) {
         selectFile(existing.id);
@@ -991,6 +1001,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }];
       }
 
+      if (isTauri) addToRecent(normalizedPath, settings);
       const restoredScriptIndex = rememberedDocumentIndex(normalizedPath, scripts);
       const activeScript = scripts[restoredScriptIndex] || { name: "Untitled", fileName: "files/Untitled.fountain", content: "", savedContent: "" };
       content = activeScript.content;
@@ -1055,15 +1066,33 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const saveQueues = useRef(new Map<string, Promise<void>>());
-  const saveFile = (targetFileId?: string): Promise<void> => {
+  const saveFile = (targetFileId?: string, onWritten?: () => void): Promise<void> => {
     const id = targetFileId || activeFileIdRef.current;
     const previous = saveQueues.current.get(id) ?? Promise.resolve();
-    const next = previous.catch(() => {}).then(() => performSave(id));
+    const next = previous.catch(() => {}).then(() => performSave(id, onWritten));
     saveQueues.current.set(id, next);
     void next.finally(() => { if (saveQueues.current.get(id) === next) saveQueues.current.delete(id); }).catch(() => {});
     return next;
   };
-  const performSave = async (targetFileId?: string) => {
+  const saveProjectDetails = async (id: string, path: string, details: ProjectDetails) => {
+    const file = filesRef.current.find(f => f.id === id && f.filePath === path);
+    if (!file || !isActonePath(path)) throw new Error("The project is no longer open.");
+    const update = (entry: ScreenplayFile): ScreenplayFile => entry.id !== id ? entry : {
+      ...entry,
+      isDirty: true,
+      parsedDoc: { ...entry.parsedDoc, settings: { ...entry.parsedDoc.settings, ...details } },
+    };
+    filesRef.current = filesRef.current.map(update);
+    setFiles(prev => prev.map(update));
+    if (activeFileIdRef.current === id) {
+      setParsedDoc(prev => ({ ...prev, settings: { ...prev.settings, ...details } }));
+    }
+    let written = false;
+    await saveFile(id, () => { written = true; });
+    if (!written) throw new Error("Project settings were not saved.");
+  };
+
+  const performSave = async (targetFileId?: string, onWritten?: () => void) => {
     flushPendingEditorEdits();
     const currentId = targetFileId || activeFileIdRef.current || activeFileId;
     const currentActive = filesRef.current.find(f => f.id === currentId) || files.find(f => f.id === currentId);
@@ -1101,6 +1130,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setFiles(prev => prev.map(f => f.id === currentId ? { ...f, isSaving: true } : f));
         try {
           await saveActoneFile(normalizedPath, updatedScripts, currentActive.parsedDoc.settings);
+          if ("projectThumbnail" in currentActive.parsedDoc.settings) addToRecent(normalizedPath, currentActive.parsedDoc.settings);
           filesRef.current = filesRef.current.map(f => f.id === currentId ? acknowledgeSavedFile(f, currentActive, updatedScripts) : f);
           setFiles(prev => prev.map(f => f.id === currentId ? {
             ...acknowledgeSavedFile(f, currentActive, updatedScripts),
@@ -1110,6 +1140,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setFilePath(normalizedPath);
             triggerSaveStatusSaved();
           }
+          onWritten?.();
         } catch (e) {
           logger.error("file", "Save actone file failed", e);
           setSaveStatus("idle");
@@ -1139,6 +1170,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
             filePath: normalizedPath,
           } : f));
           if (isCurrentActiveTab) triggerSaveStatusSaved();
+          onWritten?.();
         } catch (e) {
           logger.error("file", "Save actone file failed (browser)", e);
           setSaveStatus("idle");
@@ -1250,7 +1282,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setScriptsState(isActone ? acknowledgeSavedFile(latest, currentActive, finalScripts).scripts ?? [] : []);
             setActiveScriptIndexState(isActone ? (latest.activeScriptIndex ?? 0) : 0);
           }
-          addToRecent(normalizedPath);
+          addToRecent(normalizedPath, isActone ? currentActive.parsedDoc.settings : undefined);
           triggerSaveStatusSaved();
           return normalizedPath;
         } else {
@@ -2221,6 +2253,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         closeOthers,
         closeAll,
         recentFiles,
+        saveProjectDetails,
         openFilePath,
         removeFromRecent,
         updateSettings,
