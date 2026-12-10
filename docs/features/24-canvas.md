@@ -10,7 +10,7 @@ Canvas creation appears as a full row in the empty-project landing action list a
 
 The library trigger and library contents are disabled in ActOne. Requests to open the default library sidebar are closed through the editor API. Search remains available. Dialog switch inputs remain transparent so ActOne field styling does not obscure the upstream toggle thumb.
 
-The entire editor UI, including portalled menus and dialogs, maps upstream surface, accent, text, input, and selection tokens to ActOne CSS variables. Drawing fonts and artwork are unaffected. The Canvas menu contains image export and clear actions. Project saving and document management use ActOne controls. Standalone Canvas import and export are not exposed.
+The entire editor UI, including portalled menus and dialogs, maps upstream surface, accent, text, input, and selection tokens to ActOne CSS variables. Drawing fonts and artwork are unaffected; global `textarea` font-family rules in `src/index.css` exclude `.excalidraw-wysiwyg` so Excalidraw's inline text-editing overlay keeps its drawing font metrics. The Canvas menu contains image export and clear actions. Project saving and document management use ActOne controls. Standalone Canvas import and export are not exposed.
 
 Canvas dialogs, including image export, use ActOne surface, typography, border, radius, focus, and shadow tokens via scoped overrides in canvas.css. These selectors target the upstream modal root because dialogs are portalled outside the workspace. Upstream dialog functionality and drawing appearance remain intact.
 
