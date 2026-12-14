@@ -8,6 +8,8 @@ A single `.actone` project can contain multiple `.fountain` screenplay scripts (
 
 ## Landing Pad (Empty Project State)
 
+Saving and reopening a project with no documents returns you to the Landing Pad.
+
 When a new `.actone` project is created with no scripts, or if all existing scripts are deleted from a project, the main window enters the **Landing Pad** state:
 
 - **Editor is replaced with Landing Pad UI**: A clean, centered desktop prompt ("Act One, Scene One. / Every screenplay starts here. Create your first script to begin writing.") with a **"Create a new script"** button.
@@ -46,7 +48,7 @@ Double-click a document name in the list, or click the `⋮` menu and select "Re
 
 ### Deleting a Document
 
-Click the `⋮` menu and select "Delete." Confirms before removing and cleans up orphaned metadata. If you delete the last remaining document in a project, the project transitions back to the **Landing Pad** state.
+Click the `⋮` menu and select "Delete." Confirm the deletion, then save the project to keep the change when you reopen it. You can reuse the deleted document’s name immediately. Deletion cannot be undone. You can recover the document only from an earlier version of the project file or a snapshot that contains it. If you delete the last remaining document in a project, the project transitions back to the **Landing Pad** state.
 
 ## Export
 

@@ -1,3 +1,5 @@
+import { STORAGE_KEYS } from "../constants";
+import { DEFAULTS } from "../constants/defaults";
 import { readProjectDetails } from "../utils/projectThumbnail";
 import { openProjectSettingsWindow } from "./ProjectSettingsDialog";
 import { openWiki } from "../utils/openWiki";
@@ -101,7 +103,7 @@ interface CommandPaletteProps {
   onToggleSnapshotsPanel?: () => void;
   onOpenUrAISettings?: () => void;
   openTutorialsWindow?: () => void;
-  onOpenAboutModal?: () => void;
+  onOpenAboutWindow?: () => void;
   onOpenBugReportModal?: () => void;
   onFixFormattingResult?: (report: FixFormattingReport) => void;
 }
@@ -120,7 +122,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
   onOpenXrayModal,
   onToggleSnapshotsPanel,
   openTutorialsWindow,
-  onOpenAboutModal,
+  onOpenAboutWindow,
   onOpenBugReportModal,
   onFixFormattingResult,
 }) => {
@@ -464,7 +466,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
       { id: "view-focus-mode", name: lineFocusEnabled ? "Disable Focus Mode" : "Enable Focus Mode", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setLineFocusEnabled(!lineFocusEnabled); onClose(); } },
       { id: "view-zoom-in", name: "Zoom In", category: "View", icon: <ZoomInIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+=", action: () => { setZoomLevel(zoomLevel + 10); onClose(); } },
       { id: "view-zoom-out", name: "Zoom Out", category: "View", icon: <ZoomOutIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+-", action: () => { setZoomLevel(zoomLevel - 10); onClose(); } },
-      { id: "view-zoom-reset", name: `Reset Editor Scale (${zoomLevel}%)`, category: "View", icon: <RestartAltIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+0", action: () => { setZoomLevel(100); onClose(); } },
+      { id: "view-zoom-reset", name: `Reset Editor Scale (${zoomLevel}%)`, category: "View", icon: <RestartAltIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+0", action: () => { setZoomLevel(Number(DEFAULTS[STORAGE_KEYS.ZOOM_LEVEL])); onClose(); } },
     ] : []),
     ...(!isProse && !isCanvas ? [
       { id: "view-structure-lines", name: structureLinesEnabled ? "Hide Structure Lines" : "Show Structure Lines", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setStructureLinesEnabled(!structureLinesEnabled); onClose(); } },
@@ -526,7 +528,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     { id: "settings-theme-manager", name: "Open Theme Manager...", category: "Settings", icon: <ColorLensIcon sx={{ fontSize: 16 }} />, action: () => { onOpenThemeManagerModal(); onClose(); } },
 
     // Help
-    { id: "help-about", name: "About ActOne", category: "Help", icon: <HelpOutlinedIcon sx={{ fontSize: 16 }} />, action: () => { onOpenAboutModal?.(); onClose(); } },
+    { id: "help-about", name: "About ActOne", category: "Help", icon: <HelpOutlinedIcon sx={{ fontSize: 16 }} />, action: () => { onOpenAboutWindow?.(); onClose(); } },
     { id: "wiki", name: "Wiki", category: "Help", icon: <MenuBookIcon sx={{ fontSize: 16 }} />, action: () => { void openWiki(); onClose(); } },
     { id: "help-tutorial", name: "Interactive Tutorial...", category: "Help", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, action: () => { openTutorialsWindow?.(); onClose(); } },
     ...(isProse

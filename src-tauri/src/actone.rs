@@ -173,18 +173,18 @@ pub fn unpack(bytes: &[u8], bundle_name: Option<&str>) -> Result<Bundle, String>
                 content,
             });
         }
-    } else {
-        let key = if entries.contains_key("document.fountain") {
-            "document.fountain"
-        } else {
+    } else if let Some(key) = entries
+        .get("document.fountain")
+        .map(|_| "document.fountain")
+        .or_else(|| {
             order
                 .iter()
-                .find(|k| {
-                    k.ends_with(".fountain") || k.ends_with(".md") || k.ends_with(".markdown")
+                .find(|name| {
+                    name.ends_with(".fountain") || name.ends_with(".md") || name.ends_with(".markdown")
                 })
                 .map(String::as_str)
-                .unwrap_or("document.fountain")
-        };
+        })
+    {
         let inferred = key
             .rsplit('/')
             .next()
@@ -209,16 +209,6 @@ pub fn unpack(bytes: &[u8], bundle_name: Option<&str>) -> Result<Bundle, String>
             kind: if prose { "markdown".into() } else { fountain() },
             saved_content: content.clone(),
             content,
-        });
-    }
-    if scripts.is_empty() {
-        let name = bundle_name.filter(|s| !s.is_empty()).unwrap_or("Untitled");
-        scripts.push(ScriptInfo {
-            name: name.into(),
-            file_name: format!("files/{name}.fountain"),
-            kind: fountain(),
-            content: String::new(),
-            saved_content: String::new(),
         });
     }
     let genders = optional(&entries, "characters.json", json!({}));

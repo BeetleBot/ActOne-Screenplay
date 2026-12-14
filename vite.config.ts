@@ -1,3 +1,4 @@
+import { readAboutDependencies } from "./scripts/about-dependencies";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import fs from "fs";
@@ -18,6 +19,7 @@ export default defineConfig(async () => ({
     },
   },
   define: {
+    __ABOUT_DEPENDENCIES__: JSON.stringify(readAboutDependencies()),
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_CHANNEL__: JSON.stringify(process.env.VITE_APP_CHANNEL || "beta"),
   },

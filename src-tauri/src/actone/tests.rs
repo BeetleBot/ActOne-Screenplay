@@ -87,6 +87,29 @@ fn run_oracle(file: &str, indices: &[usize]) {
 include!("oracle_cases.rs");
 
 #[test]
+fn empty_project_round_trips_without_a_screenplay() {
+    let settings = json!({"projectGenre": "Drama"});
+    let bytes = pack(&[], settings.as_object().unwrap()).unwrap();
+    assert_eq!(zip_entries(&bytes)["project.json"], json!([]));
+
+    let project = unpack(&bytes, Some("Draft")).unwrap();
+    assert!(project.scripts.is_empty());
+    assert_eq!(project.settings["projectGenre"], "Drama");
+    assert!(!project.is_legacy);
+}
+
+#[test]
+fn manifest_less_archive_without_document_files_stays_empty() {
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    zip.start_file("settings.json", SimpleFileOptions::default()).unwrap();
+    zip.write_all(br#"{"paperSize":"A4"}"#).unwrap();
+
+    let project = unpack(&zip.finish().unwrap().into_inner(), Some("Draft")).unwrap();
+    assert!(project.scripts.is_empty());
+    assert_eq!(project.settings["paperSize"], "A4");
+}
+
+#[test]
 fn unicode_mixed_document_round_trip() {
     let scripts: Vec<ScriptInfo> = serde_json::from_value(json!([
         {"name":"தமிழ் 🎭","fileName":"files/தமிழ்.fountain","content":"காட்சி\n\nHello.","type":"fountain"},

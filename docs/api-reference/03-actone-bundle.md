@@ -45,7 +45,7 @@ sprint_data.json
 urai.json
 ```
 
-`project.json` is an ordered array of `{ name, file, type }`. Unknown settings, character profiles and productionTags remain in `settings.json`. The current writer does not emit separate production_tags.json or marker.json entries.
+`project.json` is an ordered array of `{ name, file, type }`. An empty array represents a project with zero documents. Unknown settings, character profiles and productionTags remain in `settings.json`. The current writer does not emit separate production_tags.json or marker.json entries.
 
 Canvas images are binary asset entries. Stored Canvas JSON references `actoneAsset`; opening restores data URLs, preserving binary bytes and MIME information. A missing referenced image is an error. JSON field order is preserved; floating-point parsing uses round-trip precision. Tests compare Canvas JSON values where JSON numeric spelling differs between serializers.
 
@@ -55,7 +55,7 @@ Duplicate or reserved document archive paths are rejected before the destination
 
 ## Legacy Input
 
-The reader accepts prefixed ACT1, historical trailing ACT1, and ordinary ZIP bytes. It supports flat `project.json` paths, older `fountain.json` manifests, manifest-less Fountain/Markdown files, empty-manifest fallback and missing optional metadata. Flat document paths normalize to `files/`, along with supported keyed metadata.
+The reader accepts prefixed ACT1, historical trailing ACT1, and ordinary ZIP bytes. It supports flat `project.json` paths, older `fountain.json` manifests, manifest-less Fountain/Markdown files and missing optional metadata. Flat document paths normalize to `files/`, along with supported keyed metadata.
 
 Conversation precedence is `urai.json`, then historical `muse.json`, then `prompt.json`. Malformed optional metadata uses its existing defaults; corrupt archives and invalid required manifests fail. Native project opening retains the existing immediate legacy-upgrade behavior, so tests must use disposable copies.
 

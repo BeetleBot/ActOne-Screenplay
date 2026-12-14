@@ -69,6 +69,11 @@ Adaptive meta (`ADAPTIVE_THEME_META:36`) groups: `adaptive` (Classic), `catppucc
 - The action band groups New Project, Open Project, and Import Script on the left. Templates and Tutorials sit on the right. The groups wrap on narrow windows.
 - Recent files uses a bordered, elevated panel with a 14px radius. The footer is 28px high.
 
+### About ActOne
+
+- The compact desktop window borrows the Welcome screen’s solid logo badge and app name styling. The header displays the installed version and release channel.
+- A scrollable dependency table and a narrow product-information panel use the active theme’s surfaces, text, and borders. The table gives each major library a readable name, a link, its role in ActOne, and a right-aligned version.
+
 ### MainLayout (`src/components/layout/MainLayout.tsx:36`)
 - Seamless, borderless chrome frame (`background.paper`) wrapping `ActivityBar`, `HeaderBar`, `Workspace`, and `StatusBar`.
 - `ActivityBar` (transparent, `46px`, `borderRight: none`) and `StatusBar` (transparent, `30px`, `borderTop: none`) sit flush within the outer layout surface.

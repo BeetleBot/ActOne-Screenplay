@@ -82,10 +82,6 @@ export function unpackActoneBundle(bytes: Uint8Array, bundleName?: string): Acto
       const content = restoreProseAssets(restoreCanvasAssets(unzipped[entry.file] ? strFromU8(unzipped[entry.file]) : (unzipped[newFile] ? strFromU8(unzipped[newFile]) : ""), unzipped), unzipped);
       return { name: entry.name, fileName: newFile, type: entry.type || "fountain", content, savedContent: content };
     });
-    if (scripts.length === 0) {
-      const name = bundleName || "Untitled";
-      scripts = [{ name, fileName: `files/${name}.fountain`, type: "fountain", content: "", savedContent: "" }];
-    }
   } else if (unzipped["fountain.json"]) {
     const manifest: { name: string; file: string }[] = JSON.parse(strFromU8(unzipped["fountain.json"]));
     scripts = manifest.map((entry) => {
@@ -94,31 +90,28 @@ export function unpackActoneBundle(bytes: Uint8Array, bundleName?: string): Acto
       if (entry.file !== newFile) oldToNewPath[entry.file] = newFile;
       return { name: entry.name, fileName: newFile, type: "fountain", content, savedContent: content };
     });
-    if (scripts.length === 0) {
-      const name = bundleName || "Untitled";
-      scripts = [{ name, fileName: `files/${name}.fountain`, type: "fountain", content: "", savedContent: "" }];
-    }
   } else {
-    let candidateKey = "document.fountain";
-    if (!unzipped[candidateKey]) {
-      const found = Object.keys(unzipped).find(k => !k.endsWith(".json") && (k.endsWith(".fountain") || k.endsWith(".md") || k.endsWith(".markdown")));
-      if (found) candidateKey = found;
+    const candidateKey = unzipped["document.fountain"]
+      ? "document.fountain"
+      : Object.keys(unzipped).find(key => /\.(fountain|md|markdown)$/.test(key));
+    scripts = [];
+    if (candidateKey) {
+      const content = strFromU8(unzipped[candidateKey]);
+      const type = (candidateKey.endsWith(".md") || candidateKey.endsWith(".markdown")) ? "markdown" : "fountain";
+      const ext = type === "markdown" ? "md" : "fountain";
+
+      let parsedName = bundleName;
+      if (!parsedName && candidateKey !== "document.fountain") {
+        const parts = candidateKey.split("/");
+        const filePart = parts[parts.length - 1];
+        parsedName = filePart.replace(/\.(fountain|md|markdown)$/, "");
+      }
+      const name = parsedName || "Untitled";
+      const newFileName = `files/${name}.${ext}`;
+
+      oldToNewPath[candidateKey] = newFileName;
+      scripts = [{ name, fileName: newFileName, type, content, savedContent: content }];
     }
-    const content = unzipped[candidateKey] ? strFromU8(unzipped[candidateKey]) : "";
-    const type = (candidateKey.endsWith(".md") || candidateKey.endsWith(".markdown")) ? "markdown" : "fountain";
-    const ext = type === "markdown" ? "md" : "fountain";
-    
-    let parsedName = bundleName;
-    if (!parsedName && candidateKey !== "document.fountain") {
-      const parts = candidateKey.split("/");
-      const filePart = parts[parts.length - 1];
-      parsedName = filePart.replace(/\.(fountain|md|markdown)$/, "");
-    }
-    const name = parsedName || "Untitled";
-    const newFileName = `files/${name}.${ext}`;
-    
-    oldToNewPath[candidateKey] = newFileName;
-    scripts = [{ name, fileName: newFileName, type, content, savedContent: content }];
   }
 
   if (scripts.length > 1) {

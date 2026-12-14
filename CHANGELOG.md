@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.8.0] - 2026-12-11
+
+### Added / Improved
+
+- **Editor zoom** defaults to 120%. Reset Editor Scale returns to 120%, and saved zoom preferences still apply.
+- **Redesigned Welcome screen** – New Project, Open Project, Import Script, Templates, and Tutorials are grouped in one action bar. **Continue Writing** highlights the most recent project. The Welcome screen shows up to six recent files with their location, when they were last opened, and any available cover image, genre, and logline. Entries can be removed from the list without deleting the project.
+- **Project Settings** – Open **Project Settings** from the Command Palette for a saved `.actone` project. Add a genre, logline, or cover image, and choose compressed or high-quality thumbnails for JPEG, PNG, or WebP images. Apply changes without closing the settings window. Details are saved in the project and appear in Recent files.
+- **Screenplay structure templates** – Browse templates with the keyboard and preview their numbered beats side by side. Start a Fountain script from a template in an empty project, or insert it at the cursor, append it, or replace the current screenplay after confirmation.
+- **Canvas-aware Command Palette** – Canvas documents show drawing commands alongside shared project and workspace actions. The palette keeps recent-project and theme searches available and filters out screenplay and prose commands. Use **Export image** (`Ctrl+Shift+E`) or **Reset the canvas**, which asks for confirmation before clearing the drawing. These commands replace the embedded Canvas menu.
+- **Standalone About ActOne window** – The resizable window follows the active theme and shows the installed version and release channel, project and license links, and searchable credits for major libraries. **Copy support details** includes the version, release channel, OS, and architecture.
+
+### Fixed
+
+- **Canvas text editing** – The inline text editor now uses the Canvas font instead of inheriting ActOne’s general interface font.
+- **Empty projects** – Saving and reopening a project with no documents keeps it on the Landing Pad. Documents are added through actions you choose, such as creating or importing a file.
+- **Document deletion** – Saving removes deleted screenplays, prose documents, and canvases from the project file. You can reuse a deleted document’s name immediately. The confirmation explains that deletion cannot be undone and that recovery requires an earlier project file or snapshot containing the document.
+
+### Removed
+
+- **Bundled Help window** – The desktop manual now opens in the default browser from **Wiki** on the Welcome screen, in the Command Palette, or in the Quick Guide. Press **F1** for the in-app shortcuts, quick actions, and Fountain syntax reference. [ActOne desktop manual](https://github.com/BeetleBot/ActOne-Screenplay/wiki)
+
+### Packaging / Development
+
+- Updated the npm and Tauri application manifests, Rust package metadata, and Flatpak release entry for 0.8.0. Flatpak’s Help link now points to the wiki, and the retired Help window’s Markdown HTML renderer was removed.
+- Refreshed the Bee Detective tutorial, Interstellar, and multilingual sample projects. Added or updated regression coverage for the Welcome screen, Canvas commands, Project Settings, structure templates, Wiki links, and the About window.
+
+
 ## [0.7.1] - 2026-12-03
 
 ### Added / Improved

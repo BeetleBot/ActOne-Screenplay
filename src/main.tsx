@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 const App = lazy(() => import("./App"));
 const NativeExportPdfWindow = lazy(() => import("./components/NativeExportPdfWindow").then(module => ({ default: module.NativeExportPdfWindow })));
 const NativeExportScriptWindow = lazy(() => import("./components/NativeExportScriptWindow").then(module => ({ default: module.NativeExportScriptWindow })));
+const AboutWindow = lazy(() => import("./components/AboutWindow").then(module => ({ default: module.AboutWindow })));
 const SettingsWindow = lazy(() => import("./components/SettingsWindow").then(module => ({ default: module.SettingsWindow })));
 const ProjectSettingsWindow = lazy(() => import("./components/ProjectSettingsDialog").then(module => ({ default: module.ProjectSettingsWindow })));
 const ThemeManagerWindow = lazy(() => import("./components/ThemeManagerWindow").then(module => ({ default: module.ThemeManagerWindow })));
@@ -48,7 +49,7 @@ window.addEventListener("unhandledrejection", (event) => {
 const params = new URLSearchParams(window.location.search);
 const modalParam = params.get("modal");
 
-void (async () => {
+const diagnosticsReady = (async () => {
   if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
     try {
       const { invoke } = await import("@tauri-apps/api/core");
@@ -69,7 +70,7 @@ void (async () => {
 
 const modalWrapper = (children: React.ReactNode) => (
   <UIProvider>
-    <ThemeProvider>
+    <ThemeProvider followTheme={modalParam === "about"}>
       {children}
     </ThemeProvider>
   </UIProvider>
@@ -85,6 +86,8 @@ if (modalParam === "crash") {
   rootElement = <NativeExportPdfWindow />;
 } else if (modalParam === "export-script") {
   rootElement = <NativeExportScriptWindow />;
+} else if (modalParam === "about") {
+  rootElement = modalWrapper(<ErrorBoundary fullScreen name="about-window"><AboutWindow diagnosticsReady={diagnosticsReady} /></ErrorBoundary>);
 } else if (modalParam === "settings") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="settings-window"><SettingsWindow /></ErrorBoundary>);
 } else if (modalParam === "project-settings") {

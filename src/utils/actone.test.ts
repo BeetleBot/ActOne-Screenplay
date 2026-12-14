@@ -14,6 +14,13 @@ const makeScripts = (arr: { name: string; content: string; type?: "fountain" | "
   }));
 
 describe("actone bundle - Core Packing & Unpacking", () => {
+  it("does not invent a document for a manifest-less archive without document files", () => {
+    const bytes = zipSync({ "settings.json": strToU8('{"paperSize":"A4"}') });
+    const project = unpackActoneBundle(bytes, "Draft");
+    expect(project.scripts).toEqual([]);
+    expect(project.settings.paperSize).toBe("A4");
+  });
+
   it("packs and unpacks a single screenplay", () => {
     const scripts = makeScripts([{ name: "Main", content: "EXT. HOUSE - DAY\n\nHello world." }]);
     const settings = { paperSize: "A4" };

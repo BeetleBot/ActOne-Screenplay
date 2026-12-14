@@ -54,7 +54,7 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 - Open Theme Manager...
 
 ### Help
-- About ActOne
+- About ActOne (opens a separate, resizable window with version details, support links, and searchable dependencies)
 - Wiki (opens the GitHub Wiki in the default browser)
 - Interactive Tutorial...
 - Fountain Syntax Guide (fountain.io)
@@ -67,6 +67,8 @@ When a `.excalidraw` canvas script is active, the Command Palette filters out te
 - **Reset the canvas** (prompts for confirmation, then dispatches `actone:canvas-reset`)
 
 ## Implementation
+
+The About command opens or focuses the `about` webview through `src/utils/aboutWindow.ts`. The `/?modal=about` entry in `src/main.tsx` mounts the About view without the editor. Its theme provider follows changes from the shared theme engine. Browser builds use a separate browser window. Vite reads the installed versions for the curated list of major dependencies in `scripts/about-dependencies.ts` from the npm and Cargo lockfiles. The About window searches library names, roles, package names, and versions locally. Copy support details uses the startup system diagnostics and includes the release channel, OS, and architecture.
 
 Uses **fuse.js** for fuzzy string matching against a command definition list. Each command has:
 - `id`: unique identifier

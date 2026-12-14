@@ -347,7 +347,7 @@ function AppInner() {
     getEditorView: useCallback(() => editorView, [editorView]),
     zoomIn: useCallback(() => setZoomLevel(zoomLevel + 10), [zoomLevel, setZoomLevel]),
     zoomOut: useCallback(() => setZoomLevel(zoomLevel - 10), [zoomLevel, setZoomLevel]),
-    resetZoom: useCallback(() => setZoomLevel(100), [setZoomLevel]),
+    resetZoom: useCallback(() => setZoomLevel(Number(DEFAULTS[STORAGE_KEYS.ZOOM_LEVEL])), [setZoomLevel]),
     openSettings: useCallback(() => { modalWindows.openSettingsWindow(); }, [modalWindows]),
     openShortcuts: useCallback(() => setShowShortcutsModal(true), [setShowShortcutsModal]),
     toggleSearch: useCallback(() => {

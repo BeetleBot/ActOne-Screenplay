@@ -9,7 +9,7 @@ export const DEFAULTS: Record<string, string | number | boolean | string[]> = {
 
   [STORAGE_KEYS.FONT_FAMILY]: "courier-prime-sans",
   [STORAGE_KEYS.PAPER_SIZE]: "a4",
-  [STORAGE_KEYS.ZOOM_LEVEL]: 100,
+  [STORAGE_KEYS.ZOOM_LEVEL]: 120,
   [STORAGE_KEYS.OUTLINE_FONT_SIZE]: "normal",
 
   [STORAGE_KEYS.TYPEWRITER_MODE]: true,

@@ -4,7 +4,7 @@ import type { ScriptInfo } from "./actone";
 /** A completed write acknowledges its snapshot, never edits made during that write. */
 export function acknowledgeSavedFile(current: ScreenplayFile, snapshot: ScreenplayFile, writtenScripts?: ScriptInfo[]): ScreenplayFile {
   const scripts = writtenScripts
-    ? (current.scripts?.length ? current.scripts : writtenScripts).map(script => {
+    ? (current.scripts ?? writtenScripts).map(script => {
         const written = writtenScripts.find(saved => saved.fileName === script.fileName);
         return written ? { ...script, savedContent: written.content } : script;
       })
@@ -18,5 +18,5 @@ export function acknowledgeSavedFile(current: ScreenplayFile, snapshot: Screenpl
   );
   const contentChanged = scripts ? scripts.some(script => script.content !== script.savedContent) : current.rawText !== snapshot.rawText;
   const settingsChanged = JSON.stringify(current.parsedDoc.settings) !== JSON.stringify(snapshot.parsedDoc.settings);
-  return { ...current, scripts, savedText, isDirty: structureChanged || contentChanged || settingsChanged };
+  return { ...current, scripts, savedText, hasUnsavedDeletion: current.hasUnsavedDeletion && structureChanged, isDirty: structureChanged || contentChanged || settingsChanged };
 }

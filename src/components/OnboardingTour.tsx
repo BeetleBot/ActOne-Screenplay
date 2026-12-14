@@ -18,7 +18,7 @@ export const UI_STEPS: TourStep[] = [
   {
     targetId: "landing-pad",
     title: "The Landing Pad",
-    description: "When starting a fresh project, ActOne displays the Landing Pad instead of a blank editor. From here, choose 'New Screenplay (.fountain)' for screenplays with real-time formatting, 'New Prose Document (.md)' for treatments, character bios, and series bibles, or 'New Visual Canvas (.canvas)' for visual beat boards and story mapping.",
+    description: "When starting a fresh project, ActOne displays the Landing Pad instead of a blank editor. You can save an empty project and return to the Landing Pad when you reopen it. From here, choose 'New Screenplay (.fountain)' for screenplays with real-time formatting, 'New Prose Document (.md)' for treatments, character bios, and series bibles, or 'New Visual Canvas (.canvas)' for visual beat boards and story mapping.",
   },
   {
     targetId: "activity-bar",

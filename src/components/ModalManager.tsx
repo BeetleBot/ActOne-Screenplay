@@ -4,7 +4,6 @@ const ExportScriptWindow = lazy(() => import('./ExportScriptWindow').then(module
 const StructureImportModal = lazy(() => import('./StructureImportModal').then(module => ({ default: module.StructureImportModal })));
 import { CommandPalette } from './CommandPalette';
 const TitlePageEditorModal = lazy(() => import('./TitlePageEditorModal').then(module => ({ default: module.TitlePageEditorModal })));
-const AboutModal = lazy(() => import('./AboutModal').then(module => ({ default: module.AboutModal })));
 const BugReportModal = lazy(() => import('./BugReportModal').then(module => ({ default: module.BugReportModal })));
 const QuickGuideModal = lazy(() => import('./QuickGuideModal').then(module => ({ default: module.QuickGuideModal })));
 const FixFormattingModal = lazy(() => import('./FixFormattingModal').then(module => ({ default: module.FixFormattingModal })));
@@ -14,6 +13,7 @@ import { flushPendingEditorEdits } from '../editor/pendingEdits';
 import { Alert } from '@mui/material';
 import { useFile, useUI } from '../context';
 import { openExportPdfWindow, openExportScriptWindow } from '../utils/exportWindow';
+import { openAboutWindow } from '../utils/aboutWindow';
 import type { FixFormattingReport } from '../utils/fixFormatting';
 
 export interface ModalManagerProps {
@@ -34,8 +34,6 @@ export interface ModalManagerProps {
   openThemeManagerWindow?: () => void;
   openXrayWindow?: () => void;
   openTutorialsWindow?: () => void;
-  showAboutModal?: boolean;
-  setShowAboutModal?: (open: boolean) => void;
   showBugReportModal?: boolean;
   setShowBugReportModal?: (open: boolean) => void;
   showShortcutsModal?: boolean;
@@ -60,8 +58,6 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
   openThemeManagerWindow,
   openXrayWindow,
   openTutorialsWindow,
-  showAboutModal: externalShowAbout,
-  setShowAboutModal: externalSetShowAbout,
   showBugReportModal: externalShowBugReport,
   setShowBugReportModal: externalSetShowBugReport,
   showShortcutsModal = false,
@@ -69,6 +65,7 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
 }) => {
   const exportFile = useFile();
   const exportUI = useUI();
+  const [aboutWindowError, setAboutWindowError] = useState("");
   const [exportWindowError, setExportWindowError] = useState("");
   const [exportScriptWindowError, setExportScriptWindowError] = useState("");
 
@@ -90,9 +87,6 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
     }).then(() => setShowExportScriptWindow?.(false)).catch(error => setExportScriptWindowError(String(error)));
   }, [showExportScriptWindow]);
 
-  const [localShowAbout, setLocalShowAbout] = useState(false);
-  const showAbout = externalShowAbout !== undefined ? externalShowAbout : localShowAbout;
-  const setShowAbout = externalSetShowAbout || setLocalShowAbout;
 
   const [localShowBugReport, setLocalShowBugReport] = useState(false);
   const showBugReport = externalShowBugReport !== undefined ? externalShowBugReport : localShowBugReport;
@@ -124,18 +118,21 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
           openTutorialsWindow={openTutorialsWindow}
           onToggleSnapshotsPanel={toggleSnapshotsPanel}
           onOpenUrAISettings={() => openSettingsWindow?.("urai")}
-          onOpenAboutModal={() => setShowAbout(true)}
+          onOpenAboutWindow={() => {
+            setAboutWindowError("");
+            void openAboutWindow().catch(error => setAboutWindowError(String(error)));
+          }}
           onOpenBugReportModal={() => setShowBugReport(true)}
           onFixFormattingResult={(report) => setFixFormattingReport(report)}
         />
       </ErrorBoundary>
+      {aboutWindowError && <Alert severity="error" onClose={() => setAboutWindowError("")}>Could not open About ActOne. {aboutWindowError}</Alert>}
       {exportWindowError && <Alert severity="error" onClose={() => { setExportWindowError(""); setShowExportWindow(false); }}>Could not open the PDF export window: {exportWindowError}</Alert>}
       {exportScriptWindowError && <Alert severity="error" onClose={() => { setExportScriptWindowError(""); setShowExportScriptWindow?.(false); }}>Could not open the script export window: {exportScriptWindowError}</Alert>}
       <ErrorBoundary name="export-pdf-window">{showExportWindow && (!(typeof window !== "undefined" && "__TAURI_INTERNALS__" in window)) && <Suspense fallback={null}><ExportPdfWindow onClose={() => setShowExportWindow(false)} /></Suspense>}</ErrorBoundary>
       <ErrorBoundary name="export-script-window">{showExportScriptWindow && (!(typeof window !== "undefined" && "__TAURI_INTERNALS__" in window)) && <Suspense fallback={null}><ExportScriptWindow onClose={() => setShowExportScriptWindow?.(false)} /></Suspense>}</ErrorBoundary>
       <ErrorBoundary name="structure-modal">{showStructureModal && <Suspense fallback={null}><StructureImportModal onClose={() => setShowStructureModal(false)} /></Suspense>}</ErrorBoundary>
       <ErrorBoundary name="titlepage-modal">{showTitlePageModal && <Suspense fallback={null}><TitlePageEditorModal onClose={() => setShowTitlePageModal(false)} /></Suspense>}</ErrorBoundary>
-      <ErrorBoundary name="about-modal">{showAbout && <Suspense fallback={null}><AboutModal isOpen={showAbout} onClose={() => setShowAbout(false)} /></Suspense>}</ErrorBoundary>
       <ErrorBoundary name="bug-report-modal">{showBugReport && <Suspense fallback={null}><BugReportModal isOpen={showBugReport} onClose={() => setShowBugReport(false)} /></Suspense>}</ErrorBoundary>
       <ErrorBoundary name="quickguide-modal">
         {showShortcutsModal && setShowShortcutsModal && (

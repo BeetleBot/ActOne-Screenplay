@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, screen, fireEvent } from "@testing-library/react";
 import React from "react";
+import { unzipSync } from "fflate";
 import { UIProvider } from "./UIContext";
 import { FileProvider, useFile } from "./FileContext";
 import { CustomModalProvider } from "./CustomModalContext";
@@ -79,6 +80,72 @@ describe("FileContext", () => {
     expect(activeFile?.filePath).toBe("C:/scripts/new_movie.actOne");
     expect(result.current.filePath).toBe("C:/scripts/new_movie.actOne");
   });
+
+  it.each([
+    { scenario: "a new project" },
+    { scenario: "the last screenplay deleted", type: "fountain", extension: "fountain", content: "Old draft" },
+    { scenario: "a prose document deleted", type: "markdown", extension: "md", content: "# Old draft", keepOtherDocument: true },
+    { scenario: "a canvas deleted", type: "canvas", extension: "excalidraw", content: '{"type":"excalidraw","elements":[],"files":{}}', keepOtherDocument: true },
+  ] as const)(
+    "persists the correct document list when reopening $scenario",
+    async testCase => {
+      const hasDocument = "type" in testCase;
+      const keepOtherDocument = "keepOtherDocument" in testCase;
+      const path = keepOtherDocument ? "C:/scripts/Draft.actone.zip" : "C:/scripts/Draft.actone";
+      const original = {
+        name: "Draft",
+        fileName: `files/Draft.${hasDocument ? testCase.extension : "fountain"}`,
+        type: hasDocument ? testCase.type : "fountain" as const,
+        content: hasDocument ? testCase.content : "",
+        savedContent: hasDocument ? testCase.content : "",
+      };
+      const keep = { name: "Notes", fileName: "files/Notes.md", content: "# Notes", savedContent: "# Notes", type: "markdown" as const };
+      const expectedNames = keepOtherDocument ? ["Notes"] : [];
+      const scripts = keepOtherDocument ? [original, keep] : [original];
+      let bytes = packActoneBundle(scripts, { characterProfiles: { [original.fileName]: ["Old profile"] } });
+      vi.mocked(invoke).mockImplementation(async (command, args) => {
+        if (command === "save_file_dialog") return path;
+        if (command === "read_actone_bundle") return unpackActoneBundle(bytes, "Draft");
+        if (command === "save_actone_bundle") {
+          bytes = packActoneBundle(args!.scripts, args!.settings);
+        }
+        return null;
+      });
+
+      const { result, unmount } = renderHook(() => useFile(), { wrapper });
+      if (!hasDocument) {
+        await act(async () => { result.current.newFile(); });
+      } else {
+        await act(async () => { await result.current.openFilePath(path); });
+        let deletion: Promise<boolean>;
+        await act(async () => { deletion = result.current.deleteScript(0); });
+        expect(await screen.findByText(/only if it exists in an earlier version of the project file or in a snapshot/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+        await act(async () => { expect(await deletion!).toBe(true); });
+        if (keepOtherDocument) {
+          await act(async () => { result.current.setActiveScript(0); });
+        }
+        expect(result.current.files.find(file => file.id === result.current.activeFileId)?.isDirty).toBe(true);
+      }
+
+      await act(async () => { await result.current.saveFile(); });
+      expect(result.current.scripts.map(script => script.name)).toEqual(expectedNames);
+      expect(result.current.files.find(file => file.id === result.current.activeFileId)?.isDirty).toBe(false);
+      expect((await result.current.getSnapshotPayload())?.project?.scripts.map(script => script.name)).toEqual(expectedNames);
+      const saved = unpackActoneBundle(bytes, "Draft");
+      expect(saved.scripts.map(script => script.name)).toEqual(expectedNames);
+      expect(unzipSync(bytes.subarray(4))[original.fileName]).toBeUndefined();
+      expect(saved.settings.characterProfiles ?? {}).not.toHaveProperty([original.fileName]);
+      unmount();
+
+      const reopened = renderHook(() => useFile(), { wrapper });
+      await act(async () => { await reopened.result.current.openFilePath(path); });
+      expect(reopened.result.current.scripts.map(script => script.name)).toEqual(expectedNames);
+      await act(async () => { expect(await reopened.result.current.addScript("Draft")).toBe("Draft"); });
+      expect(reopened.result.current.rawText).toBe("");
+      reopened.unmount();
+    },
+  );
 
   it("opens case-distinct Linux projects separately and saves to the original path", async () => {
     const bytes = Array.from(packActoneBundle(
@@ -635,15 +702,15 @@ describe("remembered project document", () => {
 });
 
 describe("native saves preserve edits made during a write", () => {
-  it.each(["text", "settings", "rename", "reorder", "add", "delete"] as const)(
+  it.each(["text", "settings", "rename", "reorder", "add", "delete", "delete last"] as const)(
     "keeps %s changes dirty after acknowledging an older native save", async change => {
       localStorage.clear();
       vi.clearAllMocks();
       (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
       const original = unpackActoneBundle(packActoneBundle([
-        { name: "First", fileName: "files/first.fountain", content: "INT. ROOM - DAY\n\nOriginal.", savedContent: "", type: "fountain" },
-        { name: "Notes", fileName: "files/notes.md", content: "# Notes", savedContent: "", type: "markdown" },
-      ], {}));
+        { name: "First", fileName: "files/first.fountain", content: "INT. ROOM - DAY\n\nOriginal.", savedContent: "", type: "fountain" as const },
+        { name: "Notes", fileName: "files/notes.md", content: "# Notes", savedContent: "", type: "markdown" as const },
+      ].slice(0, change === "delete last" ? 1 : 2), {}));
       let release: (() => void) | undefined;
       vi.mocked(invoke).mockImplementation(async command => {
         if (command === "read_actone_bundle") return structuredClone(original);
@@ -662,9 +729,9 @@ describe("native saves preserve edits made during a write", () => {
         if (change === "rename") await result.current.renameScript(0, "Renamed");
         if (change === "reorder") await result.current.moveScript(0, 1);
         if (change === "add") await result.current.addScript("Third", "fountain", "INT. THIRD - DAY");
-        if (change === "delete") deleting = result.current.deleteScript(1);
+        if (change === "delete" || change === "delete last") deleting = result.current.deleteScript(change === "delete last" ? 0 : 1);
       });
-      if (change === "delete") {
+      if (deleting) {
         fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
         await act(async () => { await deleting; });
       }
@@ -677,6 +744,7 @@ describe("native saves preserve edits made during a write", () => {
       if (change === "reorder") expect(file?.scripts?.[0].name).toBe("Notes");
       if (change === "add") expect(file?.scripts).toHaveLength(3);
       if (change === "delete") expect(file?.scripts).toHaveLength(1);
+      if (change === "delete last") expect(file?.scripts).toEqual([]);
       unmount();
     },
   );

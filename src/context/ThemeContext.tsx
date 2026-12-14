@@ -47,7 +47,7 @@ function saveCustomThemes(t: CustomTheme[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(t));
 }
 
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ThemeProvider: React.FC<{ children: React.ReactNode; followTheme?: boolean }> = ({ children, followTheme = false }) => {
   const [theme, setThemeState] = useState<string>(() => {
     const saved = localStorage.getItem(THEME_ID_KEY);
     if (saved) {
@@ -78,7 +78,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     initThemeEngine().then((state) => {
-      if (state.themeId !== themeRef.current) {
+      if (!followTheme && state.themeId !== themeRef.current) {
         engineSetTheme({ themeId: themeRef.current });
       }
     });
@@ -97,7 +97,17 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
       } catch { /* ignore parse errors */ }
     });
-  }, []);
+  }, [followTheme]);
+
+  useEffect(() => {
+    if (!followTheme || "__TAURI_INTERNALS__" in window) return;
+    const updateFromStorage = (event: StorageEvent) => {
+      if (event.key === THEME_ID_KEY) setThemeState(event.newValue ?? "adaptive");
+      if (event.key === STORAGE_KEY) setCustomThemes(loadCustomThemes());
+    };
+    window.addEventListener("storage", updateFromStorage);
+    return () => window.removeEventListener("storage", updateFromStorage);
+  }, [followTheme]);
 
   const setTheme = useCallback((t: string) => {
     setThemeState(t);

@@ -1,0 +1,266 @@
+.about-window {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-app);
+}
+
+.about-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 880px;
+  min-height: 0;
+  margin-inline: auto;
+  padding: 10px 14px 8px;
+  overflow: auto;
+}
+
+.about-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 2px 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.about-logo-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--text-main) 7%, var(--bg-app));
+  color: var(--text-main);
+}
+
+.about-brand h1 {
+  margin: 0;
+  color: var(--text-main);
+  font-size: clamp(19px, 4vw, 25px);
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  line-height: 1.15;
+}
+
+.about-brand h1 span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.about-version {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  flex: none;
+  border: 1px solid var(--border-color);
+  border-radius: 9999px;
+  padding: 3px 9px;
+  background: color-mix(in srgb, var(--accent-color) 10%, var(--bg-app));
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.about-channel {
+  border-inline-start: 1px solid var(--border-color);
+  padding-inline-start: 6px;
+  color: var(--text-muted);
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(168px, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-height: 306px;
+  gap: 10px;
+}
+
+.about-dependencies,
+.about-details {
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text-main) 3%, var(--bg-app));
+}
+
+.about-dependencies {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 9px 10px 6px;
+}
+
+.about-panel-header {
+  display: flex;
+  min-height: 25px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.about-main h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.about-dependencies .MuiInputBase-input {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.about-package-list {
+  flex: 1;
+  min-height: 0;
+  margin-top: 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.about-package-list table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  table-layout: fixed;
+}
+
+.about-package-list th {
+  position: sticky;
+  top: 0;
+  background: color-mix(in srgb, var(--text-main) 5%, var(--bg-app));
+  text-align: start;
+  color: var(--text-muted);
+  font-weight: 650;
+}
+
+.about-package-list th,
+.about-package-list td {
+  border-bottom: 1px solid var(--border-color);
+  padding: 3px 5px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.about-package-list th:last-child {
+  width: 24%;
+  text-align: end;
+}
+
+.about-package-purpose {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.about-package-list .about-package-version {
+  text-align: end;
+  vertical-align: top;
+}
+
+.about-package-list td a,
+.about-details a,
+.about-footer a {
+  color: var(--text-main);
+  text-decoration-color: var(--border-color);
+  text-underline-offset: 2px;
+}
+
+.about-package-list td a:hover,
+.about-details a:hover,
+.about-footer a:hover {
+  text-decoration-color: var(--accent-color);
+}
+
+.about-package-version {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.about-main .about-count,
+.about-empty {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.about-details {
+  overflow: auto;
+  font-size: 11px;
+}
+
+.about-details section {
+  padding: 8px 10px;
+}
+
+.about-details section + section {
+  border-top: 1px solid var(--border-color);
+}
+
+.about-details dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+  margin: 5px 0;
+}
+
+.about-details dt,
+.about-details p,
+.about-footer {
+  color: var(--text-muted);
+}
+
+.about-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.about-details p,
+.about-links {
+  margin: 5px 0 0;
+  line-height: 1.45;
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-bottom: 6px;
+}
+
+.about-details .MuiButton-root {
+  min-height: 23px;
+  padding: 1px 6px;
+  font-size: 10px;
+}
+
+.about-footer,
+.about-footer > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.about-footer {
+  justify-content: space-between;
+  min-height: 17px;
+  font-size: 11px;
+}
+
+@media (max-width: 460px) {
+  .about-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+
+  .about-package-list {
+    max-height: 210px;
+  }
+}

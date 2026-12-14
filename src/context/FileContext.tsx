@@ -46,8 +46,16 @@ export interface ScreenplayFile {
   isSaving: boolean;
   isDirty: boolean;
   savedText: string;
+  hasUnsavedDeletion?: boolean;
   scripts?: ScriptInfo[];
   activeScriptIndex?: number;
+}
+
+function projectScriptsForSave(file: ScreenplayFile): ScriptInfo[] {
+  return (file.scripts ?? []).map((script, index) => {
+    const content = index === (file.activeScriptIndex ?? 0) ? file.rawText : script.content;
+    return { ...script, content, savedContent: content };
+  });
 }
 
 export interface RecentFile {
@@ -491,7 +499,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
           );
         }
         const isDirty = updatedScripts && updatedScripts.length > 0
-          ? isBundleDirty(updatedScripts)
+          ? !!f.hasUnsavedDeletion || isBundleDirty(updatedScripts)
           : normalized !== f.savedText;
 
         return {
@@ -512,7 +520,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
           );
         }
         const isDirty = updatedScripts && updatedScripts.length > 0
-          ? isBundleDirty(updatedScripts)
+          ? !!f.hasUnsavedDeletion || isBundleDirty(updatedScripts)
           : normalized !== f.savedText;
 
         return {
@@ -601,7 +609,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         const isDirty = updatedScripts && updatedScripts.length > 0
-          ? isBundleDirty(updatedScripts)
+          ? !!f.hasUnsavedDeletion || isBundleDirty(updatedScripts)
           : normalized !== f.savedText;
 
         const isCurrentlyActive = (f.id === activeFileIdRef.current) &&
@@ -800,35 +808,13 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const bundleName = path.split(/[/\\]/).pop()?.replace(/\.(actone|zip|actone\.zip)$/i, "") || "Untitled";
 
     try {
-      if (isTauri) {
-        try {
-          const bundle = await readProject(path, bundleName);
-          if (bundle && bundle.scripts && bundle.scripts.length > 0) {
-            scripts = bundle.scripts;
-            settings = bundle.settings;
-            if (bundle.isLegacy) {
-              // Auto-upgrade legacy bundles on disk immediately
-              await saveActoneFile(path, scripts, settings);
-              logger.info("file", `Automatically upgraded legacy bundle to Gen 3: ${path}`);
-            }
-          } else {
-            throw new Error("No screenplay content found in archive");
-          }
-        } catch (err) {
-          if (path.toLowerCase().endsWith(".zip")) {
-            const content = await invoke<string>("read_file_content", { path });
-            scripts = [{
-              name: bundleName,
-              fileName: `files/${sanitizeFileName(bundleName)}.fountain`,
-              content,
-              savedContent: content,
-            }];
-          } else {
-            throw err;
-          }
-        }
-      } else {
-        throw new Error("Cannot open direct path in web mode");
+      if (!isTauri) throw new Error("Cannot open direct path in web mode");
+      const bundle = await readProject(path, bundleName);
+      scripts = bundle.scripts;
+      settings = bundle.settings;
+      if (bundle.isLegacy) {
+        await saveActoneFile(path, scripts, settings);
+        logger.info("file", `Automatically upgraded legacy bundle: ${path}`);
       }
     } catch (e) {
       logger.error("file", "Failed to open file path", e);
@@ -905,7 +891,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const openFile = async () => {
-    let res: { path: string; content: string; settings?: Record<string, unknown> } | null = null;
+    let res: { path: string; content: string; settings?: Record<string, unknown>; scripts?: ScriptInfo[] } | null = null;
     if (isTauri) {
       try {
         res = await invoke<{ path: string; content: string } | null>("open_file_dialog");
@@ -913,7 +899,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logger.error("file", "Open file dialog failed", e);
       }
     } else {
-      res = await new Promise<{ path: string; content: string; settings?: Record<string, unknown> } | null>((resolve) => {
+      res = await new Promise<{ path: string; content: string; settings?: Record<string, unknown>; scripts?: ScriptInfo[] } | null>((resolve) => {
         const input = document.createElement("input");
         input.type = "file";
         input.accept = ".actone,.zip";
@@ -928,7 +914,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const bundleName = file.name.replace(/\.(actone|zip|actone\.zip)$/i, "");
             const bundle = unpackActoneBundle(new Uint8Array(arrayBuffer), bundleName);
             const scripts = bundle.scripts;
-            resolve({ path: file.name, content: scripts[0]?.content || "", settings: bundle.settings });
+            resolve({ path: file.name, content: scripts[0]?.content || "", settings: bundle.settings, scripts });
           } else {
             const content = await file.text();
             resolve({ path: file.name, content });
@@ -985,12 +971,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return;
           }
         } else {
-          scripts = [{
-            name: bundleName,
-            fileName: `files/${sanitizeFileName(bundleName)}.fountain`,
-            content,
-            savedContent: content,
-          }];
+          scripts = res.scripts ?? [];
         }
       } else {
         scripts = [{
@@ -1104,26 +1085,13 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const cleanTextToSave = currentActive.rawText;
-    const isActone = currentActive.filePath.toLowerCase().endsWith(".actone");
+    const isActone = isActonePath(currentActive.filePath);
     const normalizedPath = currentActive.filePath;
     const isCurrentActiveTab = currentId === (activeFileIdRef.current || activeFileId);
 
     setSaveStatus("saving");
     if (isActone) {
-      let updatedScripts = currentActive.scripts ? [...currentActive.scripts] : [];
-      if (updatedScripts.length > 0) {
-        const idx = currentActive.activeScriptIndex ?? 0;
-        updatedScripts[idx] = { ...updatedScripts[idx], content: cleanTextToSave };
-        // Mark every script as saved
-        updatedScripts = updatedScripts.map(s => ({ ...s, savedContent: s.content }));
-      } else {
-        updatedScripts = [{
-          name: normalizedPath.split(/[/\\]/).pop()?.replace(/\.actone$/i, "") || "Untitled",
-          fileName: "document.fountain",
-          content: cleanTextToSave,
-          savedContent: cleanTextToSave,
-        }];
-      }
+      const updatedScripts = projectScriptsForSave(currentActive);
 
       if (isTauri) {
         if (isCurrentActiveTab) setIsSaving(true);
@@ -1250,31 +1218,17 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (path) {
           const isActone = path.toLowerCase().endsWith(".actone");
           const normalizedPath = await invoke<string | null>("prepare_project_path", { path }) ?? path;
-          let finalScripts = currentActive.scripts ? [...currentActive.scripts] : undefined;
-          if (isActone) {
-            if (finalScripts && finalScripts.length > 0) {
-              const activeIdx = currentActive.activeScriptIndex ?? 0;
-              finalScripts[activeIdx] = { ...finalScripts[activeIdx], content: cleanTextToSave };
-              finalScripts = finalScripts.map(s => ({ ...s, savedContent: s.content }));
-            } else {
-              finalScripts = [{
-                name: normalizedPath.split(/[/\\]/).pop()?.replace(/\.actone$/i, "") || "Untitled",
-                fileName: "document.fountain",
-                content: cleanTextToSave,
-                savedContent: cleanTextToSave,
-              }];
-            }
-            await saveActoneFile(normalizedPath, finalScripts, currentActive.parsedDoc.settings);
-          }
+          const finalScripts = isActone ? projectScriptsForSave(currentActive) : undefined;
+          if (finalScripts) await saveActoneFile(normalizedPath, finalScripts, currentActive.parsedDoc.settings);
           filesRef.current = filesRef.current.map(f => f.id === currentId ? {
             ...acknowledgeSavedFile(f, currentActive, isActone ? finalScripts : undefined),
             filePath: normalizedPath,
-            activeScriptIndex: isActone ? (f.activeScriptIndex ?? 0) : undefined,
+            activeScriptIndex: finalScripts?.length ? (f.activeScriptIndex ?? 0) : undefined,
           } : f);
           setFiles(prev => prev.map(f => f.id === currentId ? {
             ...acknowledgeSavedFile(f, currentActive, isActone ? finalScripts : undefined),
             filePath: normalizedPath,
-            activeScriptIndex: isActone ? (f.activeScriptIndex ?? 0) : undefined,
+            activeScriptIndex: finalScripts?.length ? (f.activeScriptIndex ?? 0) : undefined,
           } : f));
           if (activeFileIdRef.current === currentId) {
             setFilePath(normalizedPath);
@@ -1319,19 +1273,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         try {
           if (isActone) {
-            let finalScripts = currentActive.scripts ? [...currentActive.scripts] : undefined;
-            if (finalScripts && finalScripts.length > 0) {
-              const activeIdx = currentActive.activeScriptIndex ?? 0;
-              finalScripts[activeIdx] = { ...finalScripts[activeIdx], content: cleanTextToSave };
-              finalScripts = finalScripts.map(s => ({ ...s, savedContent: s.content }));
-            } else {
-              finalScripts = [{
-                name: finalName.replace(/\.actone$/i, ""),
-                fileName: "document.fountain",
-                content: cleanTextToSave,
-                savedContent: cleanTextToSave,
-              }];
-            }
+            const finalScripts = projectScriptsForSave(currentActive);
             const zipped = await packActoneBundleAsync(finalScripts, currentActive.parsedDoc.settings);
             const blob = new Blob([zipped], { type: "application/zip" });
             const url = URL.createObjectURL(blob);
@@ -1343,7 +1285,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setFiles(prev => prev.map(f => f.id === currentId ? {
               ...acknowledgeSavedFile(f, currentActive, finalScripts),
               filePath: finalName,
-              activeScriptIndex: f.activeScriptIndex ?? 0,
+              activeScriptIndex: finalScripts.length ? (f.activeScriptIndex ?? 0) : undefined,
             } : f));
             setScriptsState(finalScripts);
             setActiveScriptIndexState(currentActive.activeScriptIndex ?? 0);
@@ -1463,7 +1405,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       rawText: newScript.content,
       savedText: newScript.savedContent,
       parsedDoc: doc,
-      isDirty: isBundleDirty(updatedScripts),
+      isDirty: !!f.hasUnsavedDeletion || isBundleDirty(updatedScripts),
       scripts: updatedScripts,
       activeScriptIndex: index,
     } : f);
@@ -1526,11 +1468,13 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }));
     if (!baseName) return null;
 
+    const latestFile = filesRef.current.find(f => f.id === file.id);
+    if (!latestFile?.scripts || activeFileIdRef.current !== file.id) return null;
+
     const rawName = baseName.trim().toLowerCase().endsWith(".md") ? baseName.trim().slice(0, -3) : baseName.trim();
-    const uniqueName = getUniqueName(rawName, file.scripts);
+    const uniqueName = getUniqueName(rawName, latestFile.scripts);
     const fileName = isCanvas ? `files/${sanitizeFileName(uniqueName)}.excalidraw` : isMarkdown ? `files/${sanitizeFileName(uniqueName)}.md` : `files/${sanitizeFileName(uniqueName)}.fountain`;
     
-    const latestFile = filesRef.current.find(f => f.id === activeFileIdRef.current) ?? file;
     const parsed = (isMarkdown || isCanvas)
       ? createProseDocument(initialContent, latestFile.parsedDoc.settings)
       : parseScreenplay(initialContent, paperSize);
@@ -1543,24 +1487,24 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       savedContent: "",
     };
 
-    const updatedScripts = [...(latestFile.scripts ?? file.scripts), newScript];
-    setFiles(prev => prev.map(f => f.id === activeFileIdRef.current ? {
+    const updatedScripts = [...latestFile.scripts, newScript];
+    setFiles(prev => prev.map(f => f.id === file.id ? {
       ...f,
       scripts: updatedScripts,
       activeScriptIndex: updatedScripts.length - 1,
       rawText: initialContent,
       savedText: "",
-      isDirty: initialContent !== "",
+      isDirty: true,
       parsedDoc: { ...parsed, settings: f.parsedDoc.settings },
     } : f));
 
-    filesRef.current = filesRef.current.map(f => f.id === activeFileIdRef.current ? {
+    filesRef.current = filesRef.current.map(f => f.id === file.id ? {
       ...f,
       scripts: updatedScripts,
       activeScriptIndex: updatedScripts.length - 1,
       rawText: initialContent,
       savedText: "",
-      isDirty: initialContent !== "",
+      isDirty: true,
       parsedDoc: { ...parsed, settings: f.parsedDoc.settings },
     } : f);
 
@@ -1690,86 +1634,59 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteScript = useCallback(async (index: number): Promise<boolean> => {
     flushPendingEditorEdits();
-    let file = filesRef.current.find(f => f.id === activeFileIdRef.current);
-    if (!file || !file.scripts || index < 0 || index >= file.scripts.length) return false;
+    const original = filesRef.current.find(f => f.id === activeFileIdRef.current);
+    const requested = original?.scripts?.[index];
+    if (!original || !requested) return false;
 
-
-    const requestedFileName = file.scripts[index].fileName;
     const result = await confirm({
-      title: "Delete Script",
-      message: `Are you sure you want to delete "${file.scripts[index].name}"? This action cannot be undone.`,
+      title: "Delete Document",
+      message: `Delete "${requested.name}"? This action cannot be undone. You can recover this document only if it exists in an earlier version of the project file or in a snapshot.`,
       buttons: [
         { value: "delete", label: "Delete", variant: "contained", color: "error" },
         { value: "cancel", label: "Cancel", variant: "text", color: "inherit" }
       ]
     });
     if (result !== "delete") return false;
+
     flushPendingEditorEdits();
-    file = filesRef.current.find(f => f.id === activeFileIdRef.current);
+    const file = filesRef.current.find(f => f.id === original.id);
     if (!file?.scripts) return false;
-    index = file.scripts.findIndex(script => script.fileName === requestedFileName);
+    index = file.scripts.findIndex(script => script.fileName === requested.fileName);
     if (index < 0) return false;
 
-    const deletedFileName = file.scripts[index].fileName;
-    const cleanedSettings = removeSettingsKey(file.parsedDoc.settings, deletedFileName);
-    const updatedScripts = file.scripts.filter((_, i) => i !== index);
-
-    if (updatedScripts.length === 0) {
-      const emptyDoc = parseScreenplay("", paperSize);
-      if (cleanedSettings) {
-        emptyDoc.settings = cleanedSettings;
-      }
-      setFiles(prev => prev.map(f => f.id === activeFileId ? {
-        ...f,
-        scripts: [],
-        activeScriptIndex: undefined,
-        rawText: "",
-        savedText: "",
-        isDirty: true,
-        parsedDoc: emptyDoc,
-      } : f));
-      setScriptsState([]);
-      setActiveScriptIndexState(0);
-      setRawTextState("");
-      setParsedDoc(emptyDoc);
-      return true;
-    }
-
+    const settings = removeSettingsKey(file.parsedDoc.settings, requested.fileName);
+    const scripts = file.scripts.filter((_, i) => i !== index);
     const currentIndex = file.activeScriptIndex ?? 0;
-    let newActiveIndex = currentIndex;
-    if (currentIndex >= updatedScripts.length) {
-      newActiveIndex = updatedScripts.length - 1;
-    } else if (currentIndex > index) {
-      newActiveIndex = currentIndex - 1;
-    }
+    const nextIndex = Math.min(currentIndex > index ? currentIndex - 1 : currentIndex, scripts.length - 1);
+    const nextScript = scripts[nextIndex];
+    const content = nextScript?.content ?? "";
+    const doc = isNonScreenplay(nextScript, file.filePath)
+      ? createProseDocument(content, settings)
+      : parseScreenplay(content, paperSize);
+    if (settings) doc.settings = settings;
 
-    const newActiveScript = updatedScripts[newActiveIndex];
-    const isProse = isNonScreenplay(newActiveScript, file.filePath);
-    const doc = isProse
-      ? createProseDocument(newActiveScript.content, cleanedSettings)
-      : parseScreenplay(newActiveScript.content, paperSize);
-    if (cleanedSettings) {
-      doc.settings = cleanedSettings;
-    }
-
-    setFiles(prev => prev.map(f => f.id === activeFileId ? {
-      ...f,
-      scripts: updatedScripts,
-      activeScriptIndex: newActiveIndex,
-      rawText: newActiveScript.content,
-      savedText: newActiveScript.savedContent,
-      isDirty: isBundleDirty(updatedScripts),
+    const updatedFile: ScreenplayFile = {
+      ...file,
+      scripts,
+      activeScriptIndex: nextScript ? nextIndex : undefined,
+      rawText: content,
+      savedText: nextScript?.savedContent ?? "",
+      isDirty: true,
+      hasUnsavedDeletion: true,
       parsedDoc: doc,
-    } : f));
+    };
+    filesRef.current = filesRef.current.map(f => f.id === file.id ? updatedFile : f);
+    setFiles(prev => prev.map(f => f.id === file.id ? updatedFile : f));
 
-    setScriptsState(updatedScripts);
-    setActiveScriptIndexState(newActiveIndex);
-    activeScriptIndexRef.current = newActiveIndex;
-    setRawTextState(newActiveScript.content);
-    setParsedDoc(doc);
-
+    if (activeFileIdRef.current === file.id) {
+      setScriptsState(scripts);
+      setActiveScriptIndexState(Math.max(0, nextIndex));
+      activeScriptIndexRef.current = Math.max(0, nextIndex);
+      setRawTextState(content);
+      setParsedDoc(doc);
+    }
     return true;
-  }, [files, activeFileId, confirm, paperSize]);
+  }, [confirm, paperSize]);
 
   const importScriptFromPath = useCallback(async (path: string): Promise<string | null> => {
     const file = files.find(f => f.id === activeFileId);
@@ -2004,7 +1921,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       activeScriptIndex: newActiveIndex,
       rawText: targetScript.content,
       savedText: targetScript.savedContent,
-      isDirty: isBundleDirty(updatedScripts),
+      isDirty: !!f.hasUnsavedDeletion || isBundleDirty(updatedScripts),
       parsedDoc: doc,
     } : f);
     setFiles(filesRef.current);
@@ -2189,24 +2106,12 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const currentActive = filesRef.current.find(f => f.id === currentId) || files.find(f => f.id === currentId);
     if (!currentActive || !currentActive.filePath) return null;
 
-    const isActone = currentActive.filePath.toLowerCase().endsWith(".actone");
+    const isActone = isActonePath(currentActive.filePath);
     const cleanText = currentActive.rawText;
 
     if (isActone) {
-      let updatedScripts = currentActive.scripts ? [...currentActive.scripts] : [];
-      if (updatedScripts.length > 0) {
-        const idx = currentActive.activeScriptIndex ?? 0;
-        updatedScripts[idx] = { ...updatedScripts[idx], content: cleanText };
-      } else {
-        const fallbackName = currentActive.filePath.split(/[/\\]/).pop()?.replace(/\.actone$/i, "") || "Untitled";
-        updatedScripts = [{
-          name: fallbackName,
-          fileName: "document.fountain",
-          content: cleanText,
-          savedContent: cleanText,
-        }];
-      }
-      return { project: { scripts: updatedScripts, settings: currentActive.parsedDoc.settings } };
+      const scripts = projectScriptsForSave(currentActive);
+      return { project: { scripts, settings: currentActive.parsedDoc.settings } };
     }
 
     return { content: cleanText };

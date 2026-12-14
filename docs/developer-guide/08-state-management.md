@@ -39,7 +39,7 @@ Manages UI chrome state and editor preferences:
 | `isZenMode` | `boolean` | Full-screen distraction-free mode |
 | `typewriterMode` | `boolean` | Cursor-centered scroll mode |
 | `activeTab` | `string` | Current sidebar tab ID |
-| `zoomLevel` | `number` | Editor zoom percentage (50-400, step 10) |
+| `zoomLevel` | `number` | Editor zoom percentage (default 120, range 50-400, step 10) |
 | `appScale` | `number` | UI scale percentage (50-300, step 5) |
 | `autocompleteEnabled` | `boolean` | Ghost text suggestions |
 | `smartQuotesEnabled` | `boolean` | Auto curly quotes |

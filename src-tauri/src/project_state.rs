@@ -75,7 +75,6 @@ pub fn acknowledge(current: &Value, snapshot: &Value, written: Option<&Value>) -
         let source = current
             .get("scripts")
             .and_then(Value::as_array)
-            .filter(|s| !s.is_empty())
             .unwrap_or(written);
         source
             .iter()

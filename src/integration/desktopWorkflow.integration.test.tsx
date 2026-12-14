@@ -65,7 +65,10 @@ describe("Desktop Workflow Integration: Open -> Edit -> Save -> Close -> Reopen"
     const activeFile = result.current.files.find((f) => f.id === result.current.activeFileId);
     expect(activeFile).toBeDefined();
 
-    // 2. Edit screenplay text across scenes
+    // 2. Create a screenplay and edit its text across scenes
+    await act(async () => {
+      expect(await result.current.addScript("Screenplay", "fountain")).toBe("Screenplay");
+    });
     const editedText = [
       "INT. WRITER'S ROOM - DAY",
       "",
@@ -112,6 +115,6 @@ describe("Desktop Workflow Integration: Open -> Edit -> Save -> Close -> Reopen"
     expect(reopenedFile).toBeDefined();
     expect(reopenedFile?.filePath).toBe("C:/projects/screenplay_test.actOne");
     expect(reopenedFile?.scripts[0]?.content).toBe(editedText);
-    expect(reopenedFile?.scripts[0]?.fileName).toBe("files/document.fountain");
+    expect(reopenedFile?.scripts[0]?.fileName).toBe("files/Screenplay.fountain");
   });
 });
