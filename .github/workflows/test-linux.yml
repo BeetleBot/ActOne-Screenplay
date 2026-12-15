@@ -4,16 +4,6 @@ run-name: Linux test build · ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
-    inputs:
-      format:
-        description: 'Build format'
-        required: true
-        type: choice
-        default: both
-        options:
-          - both
-          - appimage
-          - flatpak
 
 permissions:
   contents: read
@@ -76,66 +66,8 @@ jobs:
           path: src-tauri/target/release/actone
           retention-days: 1
 
-  package-appimage:
-    name: Package AppImage
-    if: inputs.format == 'both' || inputs.format == 'appimage'
-    needs: build-bundle
-    runs-on: ubuntu-22.04
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-
-      - name: Install packaging dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            patchelf \
-            file \
-            xvfb \
-            xdotool \
-            xauth \
-            pkg-config \
-            libwebkit2gtk-4.1-dev \
-            libgtk-3-dev \
-            libayatana-appindicator3-1 \
-            librsvg2-dev \
-            libsoup-3.0-0 \
-            libjavascriptcoregtk-4.1-dev
-
-      - name: Download compiled binary
-        uses: actions/download-artifact@v4
-        with:
-          name: actone-binary
-          path: src-tauri/target/release/
-
-      - name: Setup Node.js for packaging
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: 'npm'
-
-      - name: Install packaging tools
-        run: npm ci
-
-      - name: Package and verify AppImage
-        env:
-          VERSION: ${{ needs.build-bundle.outputs.version }}
-          APPIMAGE_SMOKE_TEST: '1'
-        run: bash Release/appimage/package-appimage.sh
-
-      - name: Upload AppImage artifact (Downloadable)
-        uses: actions/upload-artifact@v4
-        with:
-          name: ActOne-Screenplay-AppImage-x86_64
-          path: Release/artifacts/ActOne-Screenplay-x86_64-*.AppImage
-          retention-days: 30
-
   package-flatpak:
     name: Package Flatpak
-    if: inputs.format == 'both' || inputs.format == 'flatpak'
     needs: build-bundle
     runs-on: ubuntu-latest
     container:

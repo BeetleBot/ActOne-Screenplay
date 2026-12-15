@@ -60,7 +60,7 @@
   flex: 1;
   min-height: 0;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(148px, 1fr));
+  grid-auto-rows: 190px;
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -70,8 +70,6 @@
 @media (max-width: 640px) {
   .welcome-recent-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto;
-    grid-auto-rows: minmax(148px, 1fr);
   }
 }
 
@@ -128,12 +126,11 @@
 }
 
 .welcome-recent-thumb {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;
   width: 104px;
-  height: 100%;
-  min-height: 132px;
   overflow: hidden;
   border-radius: 8px;
   color: var(--text-muted);
@@ -146,6 +143,8 @@
 }
 
 .welcome-project-thumbnail {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -180,6 +179,7 @@
 .welcome-continue-label {
   color: var(--accent-color);
   font-size: 10px;
+  line-height: 14px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -192,6 +192,7 @@
   padding-top: 2px;
   color: var(--text-muted);
   font-size: 10.5px;
+  line-height: 14px;
   white-space: nowrap;
 }
 
@@ -278,6 +279,7 @@
   overflow: hidden;
   color: var(--text-muted);
   font-size: 11px;
+  line-height: 15px;
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;

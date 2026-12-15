@@ -25,8 +25,4 @@ describe("packaged image loading policy", () => {
     expect(directives.get("script-src")).toEqual(["'self'"]);
     expect(directives.get("default-src")).toEqual(["'self'"]);
   });
-  it("uses the same image policy for the Linux packaging overlay", () => {
-    const overlay = JSON.parse(readFileSync("src-tauri/tauri.appimage.conf.json", "utf8")) as DesktopConfig;
-    expect(overlay.app?.security?.csp).toBeUndefined();
-  });
 });

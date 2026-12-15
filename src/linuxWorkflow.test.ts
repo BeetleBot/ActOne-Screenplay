@@ -10,9 +10,9 @@ function jobDefinition(name: string): string {
 }
 
 describe("unified Linux workflow", () => {
-  it("triggers on version tags and packages both AppImage and Flatpak", () => {
+  it("triggers on version tags and packages Flatpak", () => {
     expect(workflow).toMatch(/on:\s+push:\s+tags:\s+- 'v\*'/);
-    expect(jobDefinition("package-appimage")).toContain("needs: build-bundle");
+    expect(workflow).not.toMatch(/appimage/i);
     expect(jobDefinition("package-flatpak")).toContain("needs: build-bundle");
   });
 

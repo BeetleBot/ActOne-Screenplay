@@ -44,8 +44,6 @@ npm run tauri build
 
 **Linux:**
 ```bash
-# Build standalone AppImage
-bash Release/appimage/build-appimage.sh
 
 # Build Flatpak bundle (or run via CI workflow: .github/workflows/build-linux.yml)
 flatpak-builder --force-clean --repo=repo build-dir flatpak/ink.iyal.actone.yml

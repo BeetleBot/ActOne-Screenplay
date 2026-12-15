@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { WelcomeScreenWindow } from "./WelcomeScreen";
+import { readFileSync } from "node:fs";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn().mockResolvedValue([]),
@@ -89,6 +90,12 @@ describe("WelcomeScreenWindow", () => {
     expect(screen.queryByText("Script 6.fountain")).not.toBeInTheDocument();
     expect(screen.queryByText("Script 10.fountain")).not.toBeInTheDocument();
     expect(screen.queryByText("Script 11.fountain")).not.toBeInTheDocument();
+  });
+
+  it("keeps recent card rows independent of the available window height", () => {
+    const welcomeStyles = readFileSync("src/components/welcome.css", "utf8");
+    expect(welcomeStyles.match(/grid-auto-rows:[^;]+;/g)).toEqual(["grid-auto-rows: 190px;"]);
+    expect(welcomeStyles).not.toMatch(/grid-template-rows:/);
   });
 
   it("renders the version number in status bar", () => {

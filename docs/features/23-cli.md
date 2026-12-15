@@ -6,14 +6,12 @@ ActOne Screenplay supports command-line execution on **Linux**. It enables fast 
 
 ## Basic Execution
 
-On Linux, ActOne can be launched from the terminal using either your installed command or portable AppImage:
+On Linux, ActOne can be launched from the terminal using your installed command:
 
 ```bash
 # System PATH or installed command
 actone [file_path]
 
-# Portable AppImage standalone binary
-./ActOne-Screenplay-x86_64.AppImage [file_path]
 ```
 
 *Note: Running `actone` without arguments launches the Welcome screen.*

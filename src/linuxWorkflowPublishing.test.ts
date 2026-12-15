@@ -25,7 +25,7 @@ describe("separate Linux release and test workflows", () => {
     expect(testBuild).toContain("require('./package.json').version");
     expect(testBuild).not.toContain("GITHUB_REF_NAME#v");
     const checkouts = testBuild.split("uses: actions/checkout@v4").slice(1);
-    expect(checkouts).toHaveLength(3);
+    expect(checkouts).toHaveLength(2);
     for (const checkout of checkouts) expect(checkout.split("      - name:")[0]).toContain("ref: ${{ github.sha }}");
   });
   it("gives manual builds no release, signing, secret, or publication capabilities", () => {
@@ -45,18 +45,15 @@ describe("separate Linux release and test workflows", () => {
   it("preserves compilation, packaging and downloadable artifacts in both workflows", () => {
     for (const workflow of [release, testBuild]) {
       expect(workflow).toContain("npm run tauri build -- --no-bundle");
-      expect(workflow).toContain("bash Release/appimage/package-appimage.sh");
+      expect(workflow).not.toMatch(/appimage/i);
       expect(workflow).toContain("flatpak/flatpak-github-actions/flatpak-builder@v6");
-      for (const format of ["AppImage", "Flatpak"]) {
-        const step = workflow
-          .split(`      - name: Upload ${format} artifact (Downloadable)`)[1]
-          .split(/\r?\n(?: {6}- name:| {2}[a-z][a-z-]+:)/)[0];
-        expect(step).toContain("actions/upload-artifact@v4");
-        expect(step).toContain("retention-days: 30");
-        expect(step).not.toContain("if:");
-      }
+      const step = workflow
+        .split("      - name: Upload Flatpak artifact (Downloadable)")[1]
+        .split(/\r?\n(?: {6}- name:| {2}[a-z][a-z-]+:)/)[0];
+      expect(step).toContain("actions/upload-artifact@v4");
+      expect(step).toContain("retention-days: 30");
+      expect(step).not.toContain("if:");
     }
-    expect(testBuild).toContain("if: inputs.format == 'both' || inputs.format == 'appimage'");
-    expect(testBuild).toContain("if: inputs.format == 'both' || inputs.format == 'flatpak'");
+    expect(testBuild).not.toContain("inputs.format");
   });
 });

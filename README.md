@@ -76,15 +76,6 @@ To uninstall:
 flatpak uninstall --user ink.iyal.actone
 ```
 
-#### AppImage (portable)
-
-Make the downloaded `.AppImage` executable and run directly without installation:
-
-```bash
-chmod +x ActOne-Screenplay-x86_64.AppImage
-./ActOne-Screenplay-x86_64.AppImage
-```
-
 ## Command Line Interface (CLI)
 
 ActOne supports terminal execution on **Linux**.

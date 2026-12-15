@@ -67,7 +67,7 @@ Adaptive meta (`ADAPTIVE_THEME_META:36`) groups: `adaptive` (Classic), `catppucc
 
 - `src/components/welcome.css` aligns the brand, full-width action band, and Recent files panel within a centered column.
 - The action band groups New Project, Open Project, and Import Script on the left. Templates and Tutorials sit on the right. The groups wrap on narrow windows.
-- Recent files uses a bordered, elevated panel with a 14px radius. The footer is 28px high.
+- Recent files uses a bordered, elevated panel with a 14px radius. Cards use 190px grid rows across viewport sizes, with artwork cropped to the thumbnail bounds. The panel grows with the viewport and scrolls when its rows need more room. The footer is 28px high.
 
 ### About ActOne
 

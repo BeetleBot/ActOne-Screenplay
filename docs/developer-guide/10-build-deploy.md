@@ -41,18 +41,6 @@ The production build splits vendor code:
    - Install/uninstall scripts
 6. Output: `ActOne-Linux-x64-<version>.tar.gz` in `Release/artifacts/`
 
-**`Release/appimage/build-appimage.sh`**:
-
-1. Builds the Tauri release binary, then calls `Release/appimage/package-appimage.sh`.
-2. The packaging script runs `tauri bundle --bundles appimage` with `src-tauri/tauri.appimage.conf.json` to preserve custom MIME definitions and document icons. The unified Linux GitHub Actions workflow uses this same script after downloading the compiled binary and installing npm dependencies.
-3. Tauri's bundler includes WebKit helper executables, the injected bundle, and its relocation-aware AppRun. Generic linuxdeploy GTK packaging alone omitted the helpers and crashed at startup; setting `WEBKIT_EXEC_PATH` is insufficient for production WebKit builds that disable developer mode.
-4. `repack-appimage.sh` extracts Tauri's image, replaces `.DirIcon` with a regular 256×256 PNG, and grants all users read/directory-traversal permissions (`a+rX`) before repacking with checksum-pinned appimagetool. This repairs the absolute link into the build runner's directory emitted by the bundler and restrictive extracted directory modes. `APPIMAGETOOL` can specify a local tool; otherwise the script downloads version 1.9.1 from its versioned release URL and checks its SHA-256. Do not use the rolling `continuous` release with a fixed checksum: upstream replacements cause verification to fail. Update the URL and digest together when upgrading the tool.
-5. `verify-appimage.sh` checks the exact repacked artifact. `verify-appdir.py` validates all four required AppDir root entries: executable `AppRun`, PNG `.DirIcon`, exactly one desktop file, and a root icon matching its `Icon` entry. Required links must resolve inside the AppDir. It then requires executable `WebKitNetworkProcess` and `WebKitWebProcess`, the injected bundle, and resolvable helper dependencies. Dependency resolution on the build host does not guarantee compatibility with every distribution.
-6. CI sets `APPIMAGE_SMOKE_TEST=1` to run `smoke-appimage.sh` under Xvfb. It uses temporary settings, requires a visible ActOne window and a surviving process after at least 11 seconds, and fails before release upload. It disables DMABUF rendering for the virtual display, without disabling WebKit sandboxing.
-7. Output: `ActOne-Screenplay-x86_64-<version>.AppImage` in `Release/artifacts/`. Build release artifacts on Ubuntu 22.04 for the existing glibc baseline; bundling on a newer host can raise the minimum supported glibc version.
-
-Run packaging regression checks with `npm test -- src/appimagePackaging.test.ts`. To inspect an existing artifact, run `bash Release/appimage/verify-appimage.sh /path/to/app.AppImage`. For a startup test, install Xvfb and xdotool, then prefix that command with `APPIMAGE_SMOKE_TEST=1`.
-
 **Flatpak Bundle (`flatpak/ink.iyal.actone.yml`)**:
 
 1. Built in CI via `flatpak-builder` container (`gnome-48` platform)
@@ -64,10 +52,10 @@ Run packaging regression checks with `npm test -- src/appimagePackaging.test.ts`
 
 Linux has two workflows sharing the same binary build and packaging steps:
 
-- **`build-linux.yml` — Build Linux (AppImage & Flatpak):** starts automatically on `v*` tag pushes. It derives the version from the tag, builds both formats, uploads packages to the GitHub release, and signs/publishes the Flatpak repository. Its final `publish-flatpak-repository` job downloads the successful Flatpak artifact and publishes to the `actone-flatpak` R2 bucket.
-- **`test-linux.yml` — Test Linux Build (Artifacts Only):** manual only. Select a branch and `format` (`both`, the default; `appimage`; or `flatpak`). It builds the latest pushed commit of that branch at dispatch time, with all checkout steps pinned to the same `github.sha`, and takes the version from that commit's `package.json`. Tag refs are skipped. The workflow has read-only repository permissions and contains no release-upload, signing, or repository-publication steps. Download AppImage/Flatpak artifacts from the workflow run for up to 30 days. No release, tag, or published Flatpak repository is changed.
+- **`build-linux.yml` — Build Linux (Flatpak):** starts automatically on `v*` tag pushes. It derives the version from the tag, builds the Flatpak bundle, uploads it to the GitHub release, and signs/publishes the Flatpak repository. Its final `publish-flatpak-repository` job downloads the successful Flatpak artifact and publishes to the `actone-flatpak` R2 bucket.
+- **`test-linux.yml` — Test Linux Build (Artifacts Only):** manual only. Select a branch. It builds the latest pushed commit of that branch at dispatch time, with all checkout steps pinned to the same `github.sha`, and takes the version from that commit's `package.json`. Tag refs are skipped. The workflow has read-only repository permissions and contains no release-upload, signing, or repository-publication steps. Download the Flatpak artifact from the workflow run for up to 30 days. No release, tag, or published Flatpak repository is changed.
 
-Each workflow compiles the shared binary once. Test builds run only the selected packaging jobs; release builds run both. The earlier format-specific standalone workflows remain removed. Changes to shared build/packaging steps should be kept in sync between these two workflows.
+Each workflow compiles the shared binary once. Both workflows package Flatpak. The earlier format-specific standalone workflows remain removed. Changes to shared build/packaging steps should be kept in sync between these two workflows.
 
 Repository secrets:
 

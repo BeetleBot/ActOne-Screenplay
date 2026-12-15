@@ -517,7 +517,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           }}
         >
           <Box sx={{ p: 2, pb: 1.25, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <Typography id="welcome-recent-heading" component="h2" sx={{ fontSize: 11, fontWeight: 700, color: theme.palette.text.disabled, letterSpacing: "0.06em", textTransform: "uppercase" }}>
+            <Typography id="welcome-recent-heading" component="h2" sx={{ fontSize: 11, lineHeight: "16px", fontWeight: 700, color: theme.palette.text.disabled, letterSpacing: "0.06em", textTransform: "uppercase" }}>
               Recent files
             </Typography>
           </Box>
