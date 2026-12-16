@@ -1,4 +1,4 @@
-import { getScreenplayImportFormats, proseImportFormat } from "../../utils/importFormats";
+import Button from "@mui/material/Button";
 import { WindowLoading } from "../WindowLoading";
 import { DocumentLoadingGate } from "../DocumentLoadingGate";
 import React, { lazy, Suspense, useState, useEffect } from "react";
@@ -7,9 +7,6 @@ import { alpha } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import Alert from "@mui/material/Alert";
 import Paper from "@mui/material/Paper";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
-import Divider from "@mui/material/Divider";
 import { SidebarViews } from "../SidebarViews";
 import { SearchPanel } from "../SearchPanel";
 import { RightPane } from "../RightPane";
@@ -33,7 +30,6 @@ export const Workspace = React.memo<WorkspaceProps>(({
   isSidebarOpen,
 }) => {
   const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [importAnchorEl, setImportAnchorEl] = useState<null | HTMLElement>(null);
   const [showStructureModal, setShowStructureModal] = useState(false);
   const { paperSize, activeTab, zoomLevel, isZenMode, typewriterMode, activeRightPane, setActiveRightPane, sidebarWidth, setSidebarWidth } = useUI();
 
@@ -463,11 +459,11 @@ export const Workspace = React.memo<WorkspaceProps>(({
                   </Box>
                   <Box sx={{ px: 1, py: 0.35, borderRadius: '6px', fontSize: '0.72rem', fontWeight: 600, color: 'text.secondary', bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider', flexShrink: 0 }}>Canvas</Box>
                 </Box>
-                {/* Import / Template */}
+                {/* Import files */}
                 <Box
                   component="button"
                   type="button"
-                  onClick={(e) => setImportAnchorEl(e.currentTarget)}
+                  onClick={() => void importScript()}
                   sx={{
                     width: '100%',
                     display: 'flex',
@@ -499,10 +495,10 @@ export const Workspace = React.memo<WorkspaceProps>(({
                     </Box>
                     <Box>
                       <Typography sx={{ fontWeight: 600, fontSize: '0.88rem', color: 'text.primary', lineHeight: 1.3 }}>
-                        Import or Structure Template...
+                        Import File...
                       </Typography>
                       <Typography sx={{ color: 'text.secondary', fontSize: '0.76rem', lineHeight: 1.3, mt: 0.25 }}>
-                        Import .fountain, .pdf, .fdx, .fadein, .docx, .md, or structure template
+                        Import .fountain, .pdf, .fdx, .fadein, .docx, or .md
                       </Typography>
                     </Box>
                   </Box>
@@ -527,46 +523,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                 </Box>
               </Box>
 
-              {/* Menu for Import / Template */}
-              <Menu
-                anchorEl={importAnchorEl}
-                open={Boolean(importAnchorEl)}
-                onClose={() => setImportAnchorEl(null)}
-                slotProps={{
-                  paper: {
-                    sx: {
-                      borderRadius: '10px',
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      p: 0.5,
-                      minWidth: 260,
-                    }
-                  }
-                }}
-              >
-                {[...getScreenplayImportFormats(typeof window !== "undefined" && "__TAURI_INTERNALS__" in window), proseImportFormat].map(({ id, label }) => (
-                  <MenuItem
-                    key={id}
-                    onClick={() => {
-                      setImportAnchorEl(null);
-                      void importScript(id);
-                    }}
-                    sx={{ fontSize: "0.8rem", py: 0.75, borderRadius: "6px" }}
-                  >
-                    {label}
-                  </MenuItem>
-                ))}
-                <Divider sx={{ my: 0.5 }} />
-                <MenuItem
-                  onClick={() => {
-                    setImportAnchorEl(null);
-                    setShowStructureModal(true);
-                  }}
-                  sx={{ fontSize: '0.8rem', py: 0.75, borderRadius: '6px' }}
-                >
-                  Screenplay Structure Template...
-                </MenuItem>
-              </Menu>
+              <Button onClick={() => setShowStructureModal(true)}>Screenplay Structure Template...</Button>
             </Box>
             {showStructureModal && <Suspense fallback={<WindowLoading />}><StructureImportModal onClose={() => setShowStructureModal(false)} /></Suspense>}
           </Box>

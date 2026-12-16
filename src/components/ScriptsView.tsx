@@ -1,4 +1,3 @@
-import { getScreenplayImportFormats, proseImportFormat, type ScriptImportFormat } from "../utils/importFormats";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useFile, useUI } from "../context";
 import { alpha } from "@mui/material/styles";
@@ -62,7 +61,6 @@ export const ScriptsView = React.memo(() => {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [addMenuAnchor, setAddMenuAnchor] = useState<HTMLElement | null>(null);
-  const [importMenuAnchor, setImportMenuAnchor] = useState<HTMLElement | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
   const listRef = useRef<HTMLUListElement>(null);
@@ -156,17 +154,8 @@ export const ScriptsView = React.memo(() => {
     }
   };
 
-  const handleImportClick = (e: React.MouseEvent<HTMLElement>) => {
-    setImportMenuAnchor(e.currentTarget);
-  };
-
-  const handleImportClose = () => {
-    setImportMenuAnchor(null);
-  };
-
-  const handleImportScriptType = async (type: ScriptImportFormat) => {
-    handleImportClose();
-    await importScript(type);
+  const handleImportClick = () => {
+    void importScript();
   };
 
   const handleRenameOpen = (e?: React.MouseEvent) => {
@@ -516,7 +505,7 @@ export const ScriptsView = React.memo(() => {
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  handleImportClick(e);
+                  handleImportClick();
                 }}
               >
                 Browse Files
@@ -854,26 +843,6 @@ export const ScriptsView = React.memo(() => {
           )}
         </Box>
       </Box>
-
-      {/* Import Dropdown Menu */}
-      <Menu
-        anchorEl={importMenuAnchor}
-        open={Boolean(importMenuAnchor)}
-        onClose={handleImportClose}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-        transformOrigin={{ vertical: "top", horizontal: "right" }}
-        sx={{ "& .MuiPaper-root": { width: 220 } }}
-      >
-        {getScreenplayImportFormats(typeof window !== "undefined" && "__TAURI_INTERNALS__" in window).map(({ id, label }) => (
-          <MenuItem key={id} onClick={() => handleImportScriptType(id)} sx={{ fontSize: "0.85rem" }}>
-            {label}
-          </MenuItem>
-        ))}
-        <Divider />
-        <MenuItem onClick={() => handleImportScriptType(proseImportFormat.id)} sx={{ fontSize: "0.85rem" }}>
-          {proseImportFormat.label}
-        </MenuItem>
-      </Menu>
 
       {/* Item Context Menu */}
       <Menu

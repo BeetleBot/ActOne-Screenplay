@@ -128,14 +128,16 @@ fn open_file_dialog() -> Option<serde_json::Value> {
 }
 
 #[tauri::command]
-fn import_fountain_dialog() -> Option<serde_json::Value> {
-    import_script_dialog(None)
+async fn import_fountain_dialog() -> Option<serde_json::Value> {
+    import_script_dialog(None).await
 }
 
 #[tauri::command]
 fn parse_pdf_to_fountain(path: String) -> Result<String, String> {
     pdf2fountain::parse_pdf_file_to_fountain(&path).map_err(|e| e.to_string())
 }
+
+const COMBINED_IMPORT_EXTENSIONS: &[&str] = &["pdf", "fdx", "fadein", "docx", "fountain", "txt", "md", "markdown"];
 
 fn import_format_filter(format: &str) -> Option<(&'static str, &'static [&'static str])> {
     match format {
@@ -151,9 +153,9 @@ fn import_format_filter(format: &str) -> Option<(&'static str, &'static [&'stati
 }
 
 #[tauri::command]
-fn import_script_dialog(format: Option<String>) -> Option<serde_json::Value> {
+async fn import_script_dialog(format: Option<String>) -> Option<serde_json::Value> {
     let chosen = format.as_deref().and_then(import_format_filter);
-    let dialog = rfd::FileDialog::new();
+    let dialog = rfd::AsyncFileDialog::new();
     let dialog = if let Some((label, extensions)) = chosen {
         dialog.add_filter(label, extensions)
     } else {
@@ -162,12 +164,13 @@ fn import_script_dialog(format: Option<String>) -> Option<serde_json::Value> {
             .fold(
                 dialog.add_filter(
                     "All Supported Scripts",
-                    &["pdf", "fdx", "fadein", "docx", "fountain", "txt", "md", "markdown"],
+                    COMBINED_IMPORT_EXTENSIONS,
                 ),
                 |dialog, (label, extensions)| dialog.add_filter(label, extensions),
             )
     };
-    let file = dialog.pick_file()?;
+    let selection = dialog.pick_file().await?;
+    let file = selection.path();
     let path_str = file.to_string_lossy().to_string();
     let name = file
         .file_stem()
@@ -181,11 +184,12 @@ fn import_script_dialog(format: Option<String>) -> Option<serde_json::Value> {
         .to_lowercase();
     if let Some((label, extensions)) = chosen {
         if !extensions.contains(&ext.as_str()) {
-            rfd::MessageDialog::new()
+            rfd::AsyncMessageDialog::new()
                 .set_title("Choose a matching file")
                 .set_description(format!("Select a file that matches {label}."))
                 .set_level(rfd::MessageLevel::Warning)
-                .show();
+                .show()
+                .await;
             return None;
         }
     }
@@ -1512,14 +1516,27 @@ mod tests {
     }
 
     #[test]
-    fn import_filters_allow_only_extensions_for_the_selected_format() {
-        let (_, docx) = import_format_filter("docx").unwrap();
-        let (_, fountain) = import_format_filter("fountain").unwrap();
-        let (_, markdown) = import_format_filter("markdown").unwrap();
+    fn combined_import_filter_includes_word_and_markdown() {
+        assert!(COMBINED_IMPORT_EXTENSIONS.contains(&"docx"));
+        assert!(COMBINED_IMPORT_EXTENSIONS.contains(&"md"));
+        assert!(COMBINED_IMPORT_EXTENSIONS.contains(&"markdown"));
+    }
 
-        assert_eq!(docx, ["docx"]);
-        assert_eq!(fountain, ["fountain", "txt"]);
-        assert_eq!(markdown, ["md", "markdown", "txt"]);
+    #[test]
+    fn import_filters_allow_only_extensions_for_the_selected_format() {
+        let formats: [(&str, &[&str]); 7] = [
+            ("pdf", &["pdf"]),
+            ("fdx", &["fdx"]),
+            ("fadein", &["fadein"]),
+            ("docx", &["docx"]),
+            ("fountain", &["fountain", "txt"]),
+            ("canvas", &["excalidraw"]),
+            ("markdown", &["md", "markdown", "txt"]),
+        ];
+        for (format, expected_extensions) in formats {
+            let (_, extensions) = import_format_filter(format).unwrap();
+            assert_eq!(extensions, expected_extensions, "{format}");
+        }
         assert!(import_format_filter("all").is_none());
     }
 

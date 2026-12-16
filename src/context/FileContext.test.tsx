@@ -526,15 +526,34 @@ describe("FileContext", () => {
     await act(async () => { await result.current.openFilePath("C:/scripts/original.actone"); });
     await act(async () => {
       if (route === "path") await result.current.importScriptFromPath(path);
-      else await result.current.importScript("docx");
+      else await result.current.importScript();
     });
     expect(invoke).toHaveBeenCalledWith("import_script_content", { path });
-    if (route === "dialog") expect(invoke).toHaveBeenCalledWith("import_script_dialog", { format: "docx" });
+    if (route === "dialog") expect(invoke).toHaveBeenCalledWith("import_script_dialog", undefined);
     expect(result.current.scripts).toHaveLength(2);
     expect(result.current.scripts[1]).toMatchObject({ name: "Word Draft", type: "fountain", content: fountain });
     expect(await screen.findByText("Word Import Note")).toBeInTheDocument();
     expect(screen.getByText(/Word screenplays can use different styles and spacing/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+  });
+
+  it("imports Markdown as prose from the combined picker", async () => {
+    const bundle = unpackActoneBundle(packActoneBundle(
+      [{ name: "Original", fileName: "files/original.fountain", content: "", savedContent: "" }], {}
+    ));
+    const path = "C:/downloads/Notes.MARKDOWN";
+    const content = "# Notes\n\n*Dialogue ideas*";
+    vi.mocked(invoke).mockImplementation(async (command: string) => {
+      if (command === "read_actone_bundle") return bundle;
+      if (command === "import_script_dialog") return { path };
+      if (command === "read_file_content") return content;
+      return null;
+    });
+    const { result } = renderHook(() => useFile(), { wrapper });
+    await act(async () => { await result.current.openFilePath("C:/scripts/original.actone"); });
+    await act(async () => { await result.current.importScript(); });
+    expect(invoke).toHaveBeenCalledWith("read_file_content", { path });
+    expect(result.current.scripts[1]).toMatchObject({ name: "Notes", type: "markdown", content });
   });
 
   it.each(["path", "dialog"])("reports a rejected native import via %s without adding a blank script", async (route) => {
@@ -552,7 +571,7 @@ describe("FileContext", () => {
     const previous = result.current.rawText;
     let pending!: Promise<string | null>;
     await act(async () => {
-      pending = route === "path" ? result.current.importScriptFromPath("C:/downloads/broken.fdx") : result.current.importScript("fdx");
+      pending = route === "path" ? result.current.importScriptFromPath("C:/downloads/broken.fdx") : result.current.importScript();
       await Promise.resolve();
     });
     expect(await screen.findByText("Import Failed")).toBeInTheDocument();

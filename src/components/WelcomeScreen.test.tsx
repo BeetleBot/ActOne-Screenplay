@@ -125,34 +125,26 @@ describe("WelcomeScreenWindow", () => {
     }
   });
 
-  it.each([
-    ["Fountain (.fountain, .txt)", ".fountain,.txt"],
-    ["Final Draft (.fdx)", ".fdx"],
-    ["Fade In (.fadein)", ".fadein"],
-  ])("opens a browser picker filtered to %s", (label, accept) => {
+  it("opens one browser picker for all supported screenplay formats", () => {
     const picker = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
-      expect(this.accept).toBe(accept);
+      expect(this.accept).toBe(".fountain,.txt,.fdx,.fadein");
     });
     try {
       render(<WelcomeScreenWindow />);
       fireEvent.click(screen.getByRole("button", { name: "Import Script" }));
-      expect(picker).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole("menuitem", { name: label }));
       expect(picker).toHaveBeenCalledOnce();
     } finally {
       picker.mockRestore();
     }
   });
 
-  it("opens the desktop picker with the selected Word format", () => {
+  it("opens the desktop picker directly with the combined filter", () => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
     try {
       vi.mocked(invoke).mockClear();
       render(<WelcomeScreenWindow standalone />);
       fireEvent.click(screen.getByRole("button", { name: "Import Script" }));
-      expect(invoke).not.toHaveBeenCalledWith("import_script_dialog", expect.anything());
-      fireEvent.click(screen.getByRole("menuitem", { name: "Microsoft Word (.docx)" }));
-      expect(invoke).toHaveBeenCalledWith("import_script_dialog", { format: "docx" });
+      expect(invoke).toHaveBeenCalledWith("import_script_dialog");
     } finally {
       vi.unstubAllGlobals();
       vi.stubGlobal("__APP_VERSION__", "test-version");

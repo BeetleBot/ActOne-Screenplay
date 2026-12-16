@@ -1,4 +1,4 @@
-import { getImportFileAccept, type ScriptImportFormat } from "../utils/importFormats";
+import { BROWSER_SCREENPLAY_ACCEPT, getImportFileAccept, type ScriptImportFormat } from "../utils/importFormats";
 import { getImportNotice } from "../utils/importNotice";
 import { readProjectDetails, readProjectThumbnail, type ProjectDetails } from "../utils/projectThumbnail";
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
@@ -1766,13 +1766,15 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let fileName = "";
     let content: string | null = "";
     let importedPath = "";
+    let documentType = type;
 
     if (isTauri) {
       try {
-        const result = await invoke<{ path: string; name?: string; extension?: string } | null>("import_script_dialog", { format: type });
+        const result = await invoke<{ path: string; name?: string; extension?: string } | null>("import_script_dialog", type ? { format: type } : undefined);
         if (!result || !result.path) return null;
         fileName = result.name || result.path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|docx|pdf|md|markdown|excalidraw)$/i, "") || "Imported";
         importedPath = result.path;
+        if (/\.m(?:d|arkdown)$/i.test(importedPath)) documentType = "markdown";
         
         setImportingScriptName(fileName);
 
@@ -1781,7 +1783,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else if (result.path.toLowerCase().endsWith(".fadein") || result.path.toLowerCase().endsWith(".docx")) {
           content = await invoke<string>("import_script_content", { path: result.path });
         } else {
-          content = await invoke<string>((type === "markdown" || type === "canvas") ? "read_file_content" : "import_script_content", { path: result.path });
+          content = await invoke<string>((documentType === "markdown" || documentType === "canvas") ? "read_file_content" : "import_script_content", { path: result.path });
         }
       } catch (e) {
         logger.error("file", "Import script dialog failed", e);
@@ -1797,11 +1799,12 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       content = await new Promise<string | null>((resolve) => {
         const input = document.createElement("input");
         input.type = "file";
-        input.accept = type ? getImportFileAccept(type) : ".fountain,.txt,.fdx,.fadein,.pdf";
+        input.accept = type ? getImportFileAccept(type) : `${BROWSER_SCREENPLAY_ACCEPT},.md,.markdown`;
         input.oncancel = () => resolve(null);
         input.onchange = async () => {
           const f = input.files?.[0];
           if (!f) { resolve(null); return; }
+          if (/\.m(?:d|arkdown)$/i.test(f.name)) documentType = "markdown";
           fileName = f.name.replace(/\.(fountain|txt|fdx|fadein|docx|pdf|md|markdown|excalidraw)$/i, "");
           setImportingScriptName(fileName);
           if (f.name.toLowerCase().endsWith(".pdf")) {
@@ -1811,7 +1814,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
             resolve(parseScriptFileToFountain(f.name, new Uint8Array(buf)));
           } else {
             const text = await f.text();
-            resolve((type === "markdown" || type === "canvas") ? text : parseScriptFileToFountain(f.name, text));
+            resolve((documentType === "markdown" || documentType === "canvas") ? text : parseScriptFileToFountain(f.name, text));
           }
         };
         input.click();
@@ -1824,10 +1827,10 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       const uniqueName = getUniqueName(fileName.trim() || "Imported", file.scripts);
-      const isCanvas = type === "canvas";
-      const ext = isCanvas ? "excalidraw" : type === "markdown" ? "md" : "fountain";
+      const isCanvas = documentType === "canvas";
+      const ext = isCanvas ? "excalidraw" : documentType === "markdown" ? "md" : "fountain";
       const safeFileName = `files/${sanitizeFileName(uniqueName)}.${ext}`;
-      const isMarkdown = type === "markdown";
+      const isMarkdown = documentType === "markdown";
       const newScript: ScriptInfo = {
         name: uniqueName,
         fileName: safeFileName,

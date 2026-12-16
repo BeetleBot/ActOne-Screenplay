@@ -15,9 +15,7 @@ export const proseImportFormat = {
 export type ScreenplayImportFormat = (typeof screenplayFormats)[number]["id"];
 export type ScriptImportFormat = ScreenplayImportFormat | "markdown" | "canvas";
 
-export function getScreenplayImportFormats(isDesktop: boolean) {
-  return screenplayFormats.filter((format) => isDesktop || !("desktopOnly" in format));
-}
+export const BROWSER_SCREENPLAY_ACCEPT = ".fountain,.txt,.fdx,.fadein";
 
 export function getImportFileAccept(format: ScriptImportFormat) {
   if (format === "markdown") return proseImportFormat.accept;

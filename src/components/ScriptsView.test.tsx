@@ -373,62 +373,10 @@ describe("ScriptsView Component", () => {
       expect(mockAddScript).toHaveBeenCalledWith(undefined, "markdown");
     });
 
-    it("routes Microsoft Word imports to the desktop picker", async () => {
-      vi.stubGlobal("__TAURI_INTERNALS__", {});
-      try {
-        render(<ScriptsView />);
-        fireEvent.click(screen.getByTitle("Import File"));
-        fireEvent.click(screen.getByRole("menuitem", { name: "Microsoft Word (.docx)" }));
-        expect(mockImportScript).toHaveBeenCalledWith("docx");
-      } finally {
-        vi.unstubAllGlobals();
-      }
-    });
-
-    it("handles Import File menu for Fountain, FDX, Fade In, and Prose", async () => {
+    it("opens the combined picker directly from Import File", () => {
       render(<ScriptsView />);
-      const importBtn = screen.getByTitle("Import File");
-
-      // Fountain
-      act(() => {
-        fireEvent.click(importBtn);
-      });
-      expect(screen.queryByRole("menuitem", { name: "PDF Screenplay (.pdf)" })).not.toBeInTheDocument();
-      const fountainOption = screen.getByText("Fountain (.fountain, .txt)");
-      await act(async () => {
-        fireEvent.click(fountainOption);
-      });
-      expect(mockImportScript).toHaveBeenCalledWith("fountain");
-
-      // FDX
-      act(() => {
-        fireEvent.click(importBtn);
-      });
-      const fdxOption = screen.getByText("Final Draft (.fdx)");
-      await act(async () => {
-        fireEvent.click(fdxOption);
-      });
-      expect(mockImportScript).toHaveBeenCalledWith("fdx");
-
-      // Fade In
-      act(() => {
-        fireEvent.click(importBtn);
-      });
-      const fadeinOption = screen.getByText("Fade In (.fadein)");
-      await act(async () => {
-        fireEvent.click(fadeinOption);
-      });
-      expect(mockImportScript).toHaveBeenCalledWith("fadein");
-
-      // Prose
-      act(() => {
-        fireEvent.click(importBtn);
-      });
-      const proseOption = screen.getByText("Prose (.md, .markdown, .txt)");
-      await act(async () => {
-        fireEvent.click(proseOption);
-      });
-      expect(mockImportScript).toHaveBeenCalledWith("markdown");
+      fireEvent.click(screen.getByTitle("Import File"));
+      expect(mockImportScript).toHaveBeenCalledExactlyOnceWith();
     });
   });
 });

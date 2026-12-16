@@ -23,16 +23,18 @@ If a native picker allows an override, ActOne verifies the selected file extensi
 Opens the import picker for screenplay files and excludes `.actone` bundles. The desktop importer converts the selected file to Fountain before creating an ActOne project.
 
 ```typescript
-invoke<ImportResult | null>("import_script_dialog", { format: "docx" });
+invoke<ImportResult | null>("import_script_dialog");
 ```
 
 **Returns:** `{ path: string, name: string, extension: string } | null`
 
-Pass the selected format ID to apply a single picker filter. A null format opens the combined picker.
+The Import buttons open the combined picker, which includes Markdown (`.md`, `.markdown`). The project importer uses the selected extension to distinguish Markdown from screenplays. Callers can also pass a format ID to apply a single picker filter.
+
+The command awaits the native picker and any extension warning asynchronously so the WebView can continue processing events.
 
 **Supported screenplay formats:** `.pdf`, `.fdx`, `.fadein`, `.docx`, `.fountain`, and `.txt`. Word files use `import_script_content`, which reads WordprocessingML paragraph layout and returns Fountain. PDF files are parsed via `parse_pdf_to_fountain`.
 
-`import_fountain_dialog` remains registered as a compatibility alias for Fountain/text-only callers.
+`import_fountain_dialog` remains registered as a compatibility alias that opens the combined picker.
 
 ---
 

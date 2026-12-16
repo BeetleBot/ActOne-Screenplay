@@ -16,7 +16,7 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 ### File
 - New Project
 - Open Project...
-- **Import Screenplay...** opens a format list. Choose a format to open a filtered file picker.
+- **Import Screenplay...** opens a single file picker for supported screenplay formats, including Word on desktop.
 - Save Project
 - Save Project As...
 - Close Active Project

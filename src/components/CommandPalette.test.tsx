@@ -193,15 +193,13 @@ describe("CommandPalette Component", () => {
     expect(screen.getByPlaceholderText(/Type a command or search/i)).toBeTruthy();
   });
 
-  it("asks for an import format before opening the filtered picker", () => {
+  it("opens one picker from Import Screenplay", () => {
     const picker = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
-      expect(this.accept).toBe(".fdx");
+      expect(this.accept).toBe(".fountain,.txt,.fdx,.fadein");
     });
     try {
       render(<CommandPalette {...defaultProps} isOpen />);
       fireEvent.click(screen.getByText("Import Screenplay..."));
-      expect(picker).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByText("Final Draft (.fdx)"));
       expect(picker).toHaveBeenCalledOnce();
     } finally {
       picker.mockRestore();
