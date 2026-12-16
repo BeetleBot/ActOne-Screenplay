@@ -1,7 +1,9 @@
+import { SUPPORTED_COLORS } from "../parser/FountainParser";
+import { productionCategories } from "../parser/breakdownNotes";
 import { StateField, EditorState } from "@codemirror/state";
 import { Decoration } from "@codemirror/view";
 import { EditorView, WidgetType, keymap } from "@codemirror/view";
-import { CompletionContext, CompletionResult, startCompletion } from "@codemirror/autocomplete";
+import { CompletionContext, CompletionResult, acceptCompletion, completionStatus, startCompletion } from "@codemirror/autocomplete";
 import { lineTypesField, LINE_CHARACTER, LINE_DUAL_CHARACTER, LINE_HEADING, LINE_ACTION } from "./fountainSyntax";
 
 class GhostTextWidget extends WidgetType {
@@ -42,7 +44,9 @@ class GhostTextWidget extends WidgetType {
 interface SuggestionData {
   ghostText: string;
   pos: number;
-  type: "character" | "location" | "extension";
+  type: "character" | "location" | "extension" | "marker";
+  from?: number;
+  to?: number;
   acceptText: string;
 }
 
@@ -249,9 +253,66 @@ export const cachedLocationsField = StateField.define<Set<string>>({
   },
 });
 
+interface MarkerOption {
+  label: string;
+  insert: string;
+}
+
+const markerColors = SUPPORTED_COLORS.map(label => ({ label, insert: `${label}: ` }));
+const sceneTags = [
+  ...SUPPORTED_COLORS.map(label => ({ label, insert: `${label}]]` })),
+  { label: "storyline", insert: "storyline " },
+];
+const productionTags = ["cast", ...Array.from(productionCategories.values(), label => label.toLowerCase())];
+const bodyTags = [
+  { label: "marker", insert: "marker " },
+  ...productionTags.map(label => ({ label, insert: `${label}: ` })),
+];
+
+function markerCompletion(state: EditorState, pos: number) {
+  const line = state.doc.lineAt(pos);
+  const before = line.text.slice(0, pos - line.from);
+  const opener = before.lastIndexOf("[[");
+  if (opener < 0 || before.lastIndexOf("]]") > opener) return null;
+
+  let from = line.from + opener + 2;
+  let prefix = before.slice(opener + 2);
+  const types = state.field(lineTypesField, false);
+  if (!types) return null;
+  let candidates: MarkerOption[] = types[line.number - 1] === LINE_HEADING ? sceneTags : bodyTags;
+  const colorPrefix = candidates === bodyTags ? /^marker[ \t]+/i.exec(prefix) : null;
+  if (colorPrefix) {
+    from += colorPrefix[0].length;
+    prefix = prefix.slice(colorPrefix[0].length);
+    candidates = markerColors;
+  }
+
+  const normalized = prefix.toLowerCase();
+  const options = candidates.filter(option => option.label.startsWith(normalized));
+  const hasClosingBrackets = line.text.startsWith("]]", pos - line.from);
+  return { from, prefix, options, hasClosingBrackets };
+}
+
+function applyMarker(view: EditorView, from: number, to: number, insert: string): boolean {
+  view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length } });
+  return true;
+}
+
 function computeSuggestion(state: EditorState): SuggestionData | null {
   const { head } = state.selection.main;
   if (!state.selection.main.empty) return null;
+
+  const marker = markerCompletion(state, head);
+  if (marker) {
+    const first = marker.options[0];
+    if (!first) return null;
+    const close = marker.hasClosingBrackets && first.insert.endsWith("]]");
+    const suffix = first.insert.slice(marker.prefix.length, close ? -2 : undefined);
+    return {
+      ghostText: suffix, pos: head, type: "marker", acceptText: first.insert,
+      from: marker.from, to: close ? head + 2 : head,
+    };
+  }
 
   const line = state.doc.lineAt(head);
   if (head !== line.to) return null;
@@ -370,6 +431,9 @@ export function testComputeSuggestion(state: EditorState): SuggestionData | null
 
 function acceptSuggestion(view: EditorView, sug: SuggestionData): boolean {
   if (!sug) return false;
+  if (sug.type === "marker" && sug.from !== undefined && sug.to !== undefined) {
+    return applyMarker(view, sug.from, sug.to, sug.acceptText);
+  }
   const line = view.state.doc.lineAt(sug.pos);
 
   if (sug.type === "character") {
@@ -409,8 +473,23 @@ function acceptSuggestion(view: EditorView, sug: SuggestionData): boolean {
 }
 
 export function fountainCompletionSource(context: CompletionContext): CompletionResult | null {
-  if (!context.explicit) return null;
   const { state, pos } = context;
+  const marker = markerCompletion(state, pos);
+  if (marker) {
+    if (!marker.options.length) return null;
+    return {
+      from: marker.from,
+      filter: false,
+      options: marker.options.map(({ label, insert }) => ({
+        label,
+        apply: (view, _completion, from, to) => {
+          const close = insert.endsWith("]]") && view.state.sliceDoc(to, to + 2) === "]]";
+          applyMarker(view, from, close ? to + 2 : to, insert);
+        },
+      })),
+    };
+  }
+  if (!context.explicit) return null;
   const line = state.doc.lineAt(pos);
   const trimmed = line.text.trim();
   if (!trimmed) return null;
@@ -543,7 +622,10 @@ export const ghostSuggestionField = StateField.define<SuggestionData | null>({
     const getDeco = (val: SuggestionData | null) => {
       if (!val) return Decoration.none;
       return Decoration.set([
-        Decoration.widget({ widget: new GhostTextWidget(val.ghostText, "Tab to accept"), side: 1 }).range(val.pos),
+        Decoration.widget({
+          widget: new GhostTextWidget(val.ghostText, val.type === "marker" ? "Tab to accept · ↓ for list" : "Tab to accept"),
+          side: 1,
+        }).range(val.pos),
       ]);
     };
     return EditorView.decorations.from(f, getDeco);
@@ -555,17 +637,15 @@ export function ghostSuggestionKeymap() {
     {
       key: "Tab",
       run: (view) => {
+        if (completionStatus(view.state) === "active") return acceptCompletion(view);
         const sug = view.state.field(ghostSuggestionField);
-        if (sug) {
-          acceptSuggestion(view, sug);
-          return true;
-        }
-        return false;
+        return sug ? acceptSuggestion(view, sug) : false;
       },
     },
     {
       key: "ArrowDown",
       run: (view) => {
+        if (completionStatus(view.state)) return false;
         const sug = view.state.field(ghostSuggestionField);
         if (sug) {
           return startCompletion(view);

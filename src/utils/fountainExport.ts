@@ -1,3 +1,5 @@
+import { stripBreakdownNotes } from "../parser/breakdownNotes";
+
 export interface StripFountainOptions {
   sections: boolean;
   synopses: boolean;
@@ -31,7 +33,12 @@ export function stripFountainForExport(
     ""
   );
 
-  const lines = text.split(/\r?\n/);
+  const lines = text.split(/\r?\n/).flatMap(line => {
+    const stripped = stripBreakdownNotes(line);
+    if (stripped === line) return [line];
+    const trimmed = stripped.trimEnd();
+    return trimmed ? [trimmed] : [];
+  });
   const titlePageLines: string[] = [];
   const bodyLines: string[] = [];
 

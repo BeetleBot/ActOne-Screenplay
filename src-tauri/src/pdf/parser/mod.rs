@@ -47,7 +47,21 @@ use preprocessor::{Line, Preprocessor};
 pub fn parse(src: &str) -> Screenplay {
     let cleaned = crate::pdf::sanitizer::sanitize_text(&src.replace('\r', ""));
     let preprocessor = Preprocessor::new(&cleaned);
-    Parser::new(&preprocessor.process()).parse()
+    let mut lines = preprocessor.process();
+    if cleaned.contains("[[") {
+        let source_lines: Vec<_> = cleaned.split('\n').collect();
+        lines.retain(|(number, text)| {
+            if !text.trim().is_empty() {
+                return true;
+            }
+            let Some(source) = number.checked_sub(1).and_then(|index| source_lines.get(index)) else {
+                return true;
+            };
+            let stripped = crate::file_formats::strip_breakdown_notes(source);
+            stripped == *source || !stripped.trim().is_empty()
+        });
+    }
+    Parser::new(&lines).parse()
 }
 
 /// Internal parser state machine for Fountain.
@@ -174,6 +188,17 @@ pub(super) enum State {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn breakdown_tags_preserve_content_and_source_lines_for_pdf() {
+        let clean = super::parse("INT. ROOM - DAY\n\nARUN\nHello.");
+        let tagged = super::parse("INT. ROOM - DAY [[props: Key]]\n\nARUN\n[[cast: Nithila]]\nHello.");
+        assert_eq!(
+            clean.elements.iter().map(|span| &span.inner).collect::<Vec<_>>(),
+            tagged.elements.iter().map(|span| &span.inner).collect::<Vec<_>>()
+        );
+        assert_eq!(tagged.elements.last().unwrap().end_line, 5);
+    }
+
     use super::*;
     use crate::pdf::screenplay::Dialogue;
 

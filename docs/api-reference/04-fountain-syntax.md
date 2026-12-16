@@ -231,3 +231,16 @@ INT. CAR - NIGHT [[color: #FF5733]]
 - Scene colors via `[[color: ...]]` and storyline membership via `[[storyline ...]]` on scene headings
 - Legacy production tag metadata remains parseable from `production_tags.json` in `.actone` bundles
 - The dedicated Tag Manager window was removed
+
+### Production breakdown notes
+
+```fountain
+INT. HOUSE - DAY #12A#
+
+Deepak waits by the door. [[props: Car, Car keys]]
+[[cast: Yaazhini, Maaran]]
+```
+
+The desktop Command Palette opens a separate Breakdowns window. The window receives the active screenplay's parsed lines when it opens and on document changes while connected. It generates the reports in its own webview. It builds reports for scenes, cast, locations, interior/exterior, time of day, and production categories. Speaking cues supply the automatic cast list. Production tags attach comma-separated items to the enclosing scene. Recognized names include `cast`, `props`, `costumes`, `hair & makeup`, `extras`, `vehicles`, `animals`, `stunts`, `set design`, `camera`, `vfx`, `special effects`, `sound`, `music`, and `other`. The project stores tags in its Fountain source. Both paginators ignore tags, and screenplay exports strip them. The older `[[breakdown category: item]]` syntax is still read. Legacy tag definitions and character ranges are used when present in the active screenplay's settings.
+
+Each production report displays an example tag for its category. Each report exports a CSV using the exact path returned by the native save dialog. The dialog suggests a CSV filename and opens without a file type filter so the name the writer enters can be preserved.

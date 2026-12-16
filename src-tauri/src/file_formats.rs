@@ -54,11 +54,27 @@ fn rx(s: &str) -> Regex {
     Regex::new(&s.replace(r"\s", r"[\x09-\x0d\x20\u{00a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]")).expect("static file format regex")
 }
 
+pub(crate) fn strip_breakdown_notes(line: &str) -> std::borrow::Cow<'_, str> {
+    if !line.contains("[[") {
+        return std::borrow::Cow::Borrowed(line);
+    }
+    static TAG: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| rx(r"(?i)\[\[[ \t]*(?:(?:breakdown[ \t]+[^:\]\r\n]+)|cast|props?|costumes?|make\s*up|hair\s*&\s*makeup|extras|vehicles?|animals?|stunts?|set\s*design|camera|vfx|sfx|special\s*effects|sound|music|other)[ \t]*:[^\]\r\n]*\]\]"));
+    TAG.replace_all(line, "")
+}
+
 pub fn strip_fountain(raw: &str, options: &StripOptions) -> String {
     let text = rx(r"(?i)\[\[marker[^\]]*\]\]").replace_all(raw, "");
     let text = rx(r"(?i)\[\[(color\s[^\]]*|storyline[^\]]*|red|blue|green|pink|magenta|gray|purple|cyan|teal|yellow|orange|brown)\]\]").replace_all(&text, "").into_owned();
     let normalized = text.replace("\r\n", "\n");
-    let lines: Vec<&str> = normalized.split('\n').collect();
+    let prepared: Vec<_> = normalized.split('\n').filter_map(|line| {
+        let stripped = strip_breakdown_notes(line);
+        if stripped == line {
+            return Some(stripped);
+        }
+        let trimmed = stripped.js_trim_end();
+        (!trimmed.is_empty()).then(|| std::borrow::Cow::Owned(trimmed.to_owned()))
+    }).collect();
+    let lines: Vec<&str> = prepared.iter().map(|line| line.as_ref()).collect();
     let mut in_title = lines
         .iter()
         .find(|s| !s.js_trim().is_empty())
@@ -545,4 +561,17 @@ mod regression_tests {
         );
         assert_eq!("\u{0085}text\u{0085}".js_trim(), "\u{0085}text\u{0085}");
     }
+    #[test]
+    fn screenplay_exports_drop_breakdown_tags_and_preserve_other_notes() {
+        let options = StripOptions {
+            sections: true,
+            synopses: true,
+            title_page: true,
+            uppercase_elements: true,
+        };
+        let source = "INT. ROOM - DAY [[cast: Arun]]\n\n[[hair & makeup: Wig]] [[props: Car, Key]]\n\nArun enters. [[ordinary note]]";
+        let stripped = strip_fountain(source, &options);
+        assert_eq!(stripped, strip_fountain("INT. ROOM - DAY\n\n\nArun enters. [[ordinary note]]", &options));
+    }
+
 }

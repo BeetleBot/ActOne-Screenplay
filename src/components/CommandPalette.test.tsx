@@ -109,7 +109,7 @@ const defaultProps = {
   onOpenStructureModal: vi.fn(),
   onOpenSettingsModal: vi.fn(),
   onOpenTitlePageModal: vi.fn(),
-  onOpenBreakdownModal: vi.fn(),
+  onOpenBreakdowns: vi.fn(),
   onOpenThemeManagerModal: vi.fn(),
 };
 
@@ -374,6 +374,13 @@ describe("CommandPalette Component", () => {
     expect(structureLinesToggle).toHaveBeenCalledWith(false);
   });
 
+  it("opens Breakdowns from the screenplay command palette", () => {
+    render(<CommandPalette {...defaultProps} isOpen />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Open Breakdowns" } });
+    fireEvent.click(screen.getByText("Open Breakdowns..."));
+    expect(defaultProps.onOpenBreakdowns).toHaveBeenCalledOnce();
+  });
+
   it("shows only common and canvas-specific options in Canvas mode", () => {
     fileStateRef.files = [{
       id: "file-1",
@@ -402,6 +409,7 @@ describe("CommandPalette Component", () => {
     expect(screen.queryByText("Bold Text (**)")).toBeNull();
     expect(screen.queryByText("Go to Scene...")).toBeNull();
     expect(screen.queryByText("Open X-Ray Analysis...")).toBeNull();
+    expect(screen.queryByText("Open Breakdowns...")).toBeNull();
     expect(screen.queryByText("Fountain Syntax Guide")).toBeNull();
     expect(screen.queryByText("Set Font: Courier Prime")).toBeNull();
     expect(screen.queryByText("Hide Line Numbers")).toBeNull();

@@ -1,6 +1,11 @@
 import type { ScriptInfo } from "./actone";
 
-export function isCanvasScript(script?: ScriptInfo | null, filePath?: string | null): boolean {
+interface ScriptModeMetadata {
+  type?: string;
+  fileName: string;
+}
+
+export function isCanvasScript(script?: ScriptModeMetadata | null, filePath?: string | null): boolean {
   return script?.type === "canvas" || /\.excalidraw$/i.test(script?.fileName || filePath || "");
 }
 

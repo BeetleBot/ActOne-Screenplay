@@ -1096,6 +1096,7 @@ pub fn run() {
                     "settings",
                     "theme-manager",
                     "xray",
+                    "breakdowns",
                     "tutorials",
                     "crash-report",
                 ])

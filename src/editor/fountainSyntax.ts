@@ -1,3 +1,4 @@
+import { parseBreakdownNote, stripBreakdownNotes } from "../parser/breakdownNotes";
 import { EditorState, StateField, RangeSetBuilder, StateEffect } from "@codemirror/state";
 import { EditorView, Decoration, DecorationSet, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import { FountainDocument, stripFormatting } from "../parser";
@@ -53,7 +54,7 @@ export const classifyLines = (doc: { line: (n: number) => { text: string }; line
 
   for (let i = 1; i <= doc.lines; i++) {
     const text = doc.line(i).text;
-    const trimmed = text.trim();
+    const trimmed = stripBreakdownNotes(text).trim();
     let type = LINE_ACTION;
 
     if (inTitlePage) {
@@ -125,7 +126,7 @@ export const classifyLines = (doc: { line: (n: number) => { text: string }; line
 
 const classifyLineAt = (doc: { line: (n: number) => { text: string }; lines: number }, lineNum: number, prevType: number): number => {
   const text = doc.line(lineNum).text;
-  const trimmed = text.trim();
+  const trimmed = stripBreakdownNotes(text).trim();
   const clean = stripFormatting(trimmed) || trimmed;
   let type = LINE_ACTION;
 
@@ -379,7 +380,7 @@ export const computeFountainDecorations = (
         parsedColor = noteContent;
       }
 
-      if (noteContent.startsWith("marker")) {
+      if (noteContent.startsWith("marker") || parseBreakdownNote(noteContent)) {
         const colorVal = (parsedColor && parsedColor !== "none")
           ? (parsedColor.startsWith("#") ? parsedColor : `var(--scene-color-${parsedColor})`)
           : "var(--scene-color-orange)";

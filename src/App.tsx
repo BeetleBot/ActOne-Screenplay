@@ -1,3 +1,5 @@
+import { createBreakdownWindowData } from "./document/breakdownWindowBridge";
+import { isCanvasScript } from "./utils/scriptMode";
 import { getImportNotice } from "./utils/importNotice";
 import { acceptXrayWindowReport, createXrayWindowData } from "./document/documentWindowBridge";
 
@@ -33,8 +35,14 @@ const isModalWindow = modalParam === "settings" || modalParam === "theme-manager
 
 function AppInner() {
   const { newFile, openFile, saveFile, saveFileAs, closeFile, selectFile, openFilePath, importAsActoneProject, importScriptFromPath, updateSettings } = useFileActions();
-  const { activeFileId, files, scriptFileName, isBundle, hasNoScripts } = useWorkspaceMetadata();
+  const {
+    activeFileId, files, scriptFileName, isBundle, hasNoScripts, activeScriptName,
+    activeScriptIndex, filePath, isProse, isDocumentLoading, scripts,
+  } = useWorkspaceMetadata();
+  const breakdownAvailable = Boolean(activeFileId && !hasNoScripts && !isProse
+    && !isDocumentLoading && !isCanvasScript(scripts[activeScriptIndex], filePath));
   const parsedDoc = useParsedScreenplay();
+  const breakdownConnected = useRef(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [showTutorialsModal, setShowTutorialsModal] = useState(false);
   const { confirm } = useCustomModal();
@@ -556,6 +564,46 @@ function AppInner() {
     return () => { unlisteners.forEach(fn => fn()); };
   }, []);
 
+  useEffect(() => {
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window) || isModalWindow) return;
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void import("@tauri-apps/api/event").then(async ({ listen, emitTo }) => {
+      const stop = await listen("breakdowns:ready", () => {
+        if (disposed) return;
+        breakdownConnected.current = true;
+        void emitTo("breakdowns", "breakdowns:document",
+          createBreakdownWindowData(
+            breakdownSourceRef.current.available ? parsedDocRef.current : null,
+            scriptFileNameRef.current,
+            breakdownSourceRef.current.title,
+          )).catch(() => {});
+      });
+      if (disposed) stop();
+      else unlisten = stop;
+    }).catch(error => logger.error("app", "Failed to connect Breakdowns", error));
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window) || isModalWindow || !breakdownConnected.current) return;
+    let disposed = false;
+    void import("@tauri-apps/api/webviewWindow").then(async ({ WebviewWindow }) => {
+      const target = await WebviewWindow.getByLabel("breakdowns");
+      if (disposed) return;
+      if (target) {
+        await target.emit("breakdowns:document",
+          createBreakdownWindowData(breakdownAvailable ? parsedDoc : null, scriptFileName, activeScriptName));
+      } else {
+        breakdownConnected.current = false;
+      }
+    }).catch(() => { /* Breakdowns may have closed. */ });
+    return () => { disposed = true; };
+  }, [breakdownAvailable, parsedDoc, scriptFileName, activeScriptName]);
+
   // Serialize analysis data only for a visible statistics window.
   useEffect(() => {
     if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
@@ -644,6 +692,8 @@ function AppInner() {
   const selectFileRef = useRef(selectFile);
   const confirmRef = useRef(confirm);
   const editorViewRef = useRef(editorView);
+  const breakdownSourceRef = useRef({ available: breakdownAvailable, title: activeScriptName });
+  breakdownSourceRef.current = { available: breakdownAvailable, title: activeScriptName };
   const parsedDocRef = useRef(parsedDoc);
   const updateSettingsRef = useRef(updateSettings);
   const activeFileIdRef = useRef(activeFileId);
@@ -912,6 +962,12 @@ function AppInner() {
         }}
         openSettingsWindow={isModalWindow ? undefined : modalWindows.openSettingsWindow}
         openThemeManagerWindow={isModalWindow ? undefined : modalWindows.openThemeManagerWindow}
+        openBreakdownsWindow={breakdownAvailable && typeof window !== "undefined" && "__TAURI_INTERNALS__" in window && !isModalWindow
+          ? () => {
+            flushPendingEditorEdits();
+            modalWindows.openBreakdownsWindow();
+          }
+          : undefined}
         openXrayWindow={isModalWindow ? undefined : modalWindows.openXrayWindow}
         openTutorialsWindow={isModalWindow ? undefined : () => setShowTutorialsModal(true)}
       />

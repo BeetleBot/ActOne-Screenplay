@@ -5,6 +5,7 @@ interface ModalWindowsHook {
   openSettingsWindow: (tab?: string) => void;
   openThemeManagerWindow: () => void;
   openXrayWindow: () => void;
+  openBreakdownsWindow: () => void;
   openTutorialsWindow: () => void;
   closeAllWindows: () => Promise<void>;
 }
@@ -95,6 +96,40 @@ export function useModalWindows(): ModalWindowsHook {
     }
   }, []);
 
+  const openBreakdownsWindow = useCallback(async () => {
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+    const label = "breakdowns";
+    if (windowsRef.current.get(label)) return;
+    windowsRef.current.set(label, true);
+    try {
+      const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+      const existing = await WebviewWindow.getByLabel(label);
+      if (existing) {
+        if (await existing.isMinimized()) await existing.unminimize();
+        await existing.setFocus();
+      } else {
+        const child = new WebviewWindow(label, {
+          url: resolveUrl("/?modal=breakdowns"),
+          title: "ActOne – Breakdowns",
+          width: 1000,
+          height: 680,
+          minWidth: 480,
+          minHeight: 380,
+          resizable: true,
+          decorations: false,
+        });
+        await new Promise<void>((resolve, reject) => {
+          void child.once("tauri://created", () => resolve()).catch(reject);
+          void child.once("tauri://error", event => reject(new Error(String(event.payload)))).catch(reject);
+        });
+      }
+    } catch (error) {
+      logger.error("modalWindows", "Failed to open Breakdowns", error);
+    } finally {
+      windowsRef.current.delete(label);
+    }
+  }, []);
+
   const openTutorialsWindow = useCallback(async () => {
     if (windowsRef.current.get("tutorials")) return;
     windowsRef.current.set("tutorials", true);
@@ -105,7 +140,7 @@ export function useModalWindows(): ModalWindowsHook {
   }, []);
 
   const closeAllWindows = useCallback(async () => {
-    const labels = ["settings", "theme-manager", "xray", "tutorials", "export", "about"];
+    const labels = ["settings", "theme-manager", "xray", "breakdowns", "tutorials", "export", "about"];
     const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
     for (const label of labels) {
       windowsRef.current.delete(label);
@@ -122,5 +157,5 @@ export function useModalWindows(): ModalWindowsHook {
     }
   }, []);
 
-  return { openSettingsWindow, openThemeManagerWindow, openXrayWindow, openTutorialsWindow, closeAllWindows };
+  return { openSettingsWindow, openThemeManagerWindow, openXrayWindow, openBreakdownsWindow, openTutorialsWindow, closeAllWindows };
 }

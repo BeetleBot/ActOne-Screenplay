@@ -16,6 +16,12 @@ export interface SyntaxItem {
 
 export const SYNTAX_REGISTRY: SyntaxItem[] = [
   {
+    name: "Production Breakdown Notes",
+    forcedSyntax: "[[category: item, item]]",
+    forcedExample: "[[props: Car, Car keys]]",
+    description: "Tag a scene heading or any line within the scene, then open Breakdowns from the Command Palette. Each production report shows an example for its category. Cast includes speaking characters automatically. Use [[cast: Arun, Nithila]] to add other characters. Tags stay in the project, and ActOne omits them from screenplay exports.",
+  },
+  {
     name: "Scene Heading (Slugline)",
     autoSyntax: "INT. / EXT. / INT/EXT. / I/E.",
     forcedSyntax: ".",
@@ -89,7 +95,7 @@ export const SYNTAX_REGISTRY: SyntaxItem[] = [
     name: "Inline Markers & Notes",
     forcedSyntax: "[[marker color: Description]]",
     forcedExample: "John walks [[marker red: this is how marker works]]",
-    description: "Margin revision markers and inline notes embedded inside double brackets [[marker color: text]]. Colors include red, blue, green, orange, yellow, pink, purple, cyan, etc."
+    description: "Outside a scene heading, type [[ and accept marker with Tab. ActOne then suggests a color. Accept the color to insert a colon and space before the description. Press Down Arrow to see all suggestions."
   },
   {
     name: "Storyline Tags",
@@ -101,7 +107,7 @@ export const SYNTAX_REGISTRY: SyntaxItem[] = [
     name: "Scene Color Highlighting",
     forcedSyntax: "[[red]]",
     forcedExample: "INT. WAREHOUSE - NIGHT [[red]]\nEXT. PARK - DAY [[blue]]",
-    description: "Scene background highlight colors assigned in scene headings using double brackets [[red]]."
+    description: "Type [[ on a scene heading to suggest a color or storyline. Tab completes a color tag, such as [[red]]. Down Arrow shows the full list."
   },
 ];
 

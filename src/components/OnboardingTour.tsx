@@ -42,8 +42,8 @@ export const UI_STEPS: TourStep[] = [
   },
   {
     targetId: "activity-tab-markers",
-    title: "Markers / Production Breakdown",
-    description: "Review inline markers and scene breakdown tags for production planning. Assign props, cast, locations, and view summaries right beside your script.",
+    title: "Markers Panel",
+    description: "Find bookmarks you have added to your screenplay and jump back to them. For production reports, choose Open Breakdowns from the Command Palette.",
   },
   {
     targetId: "activity-tab-todo",
@@ -331,7 +331,7 @@ export const ADVANCED_STEPS: TourStep[] = [
   {
     targetId: "editor-workspace",
     title: "Markers",
-    description: "Markers are personal bookmarks or notes for writers — a way to flag lines you want to revisit later. Use [[marker color: description]] anywhere in your script. Unlike tags, markers are NOT for production breakdown and are always stripped from final exports.",
+    description: "Markers are personal bookmarks or notes for writers — a way to flag lines you want to revisit later. Use [[marker color: description]] anywhere in your script. ActOne removes markers from final screenplay exports.",
     taskInstructions: "On a new line, type [[marker orange: Add sound effects]] and press Enter.",
     validate: (text) => /\[\[marker/i.test(text),
   },

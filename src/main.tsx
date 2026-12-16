@@ -7,6 +7,7 @@ const AboutWindow = lazy(() => import("./components/AboutWindow").then(module =>
 const SettingsWindow = lazy(() => import("./components/SettingsWindow").then(module => ({ default: module.SettingsWindow })));
 const ProjectSettingsWindow = lazy(() => import("./components/ProjectSettingsDialog").then(module => ({ default: module.ProjectSettingsWindow })));
 const ThemeManagerWindow = lazy(() => import("./components/ThemeManagerWindow").then(module => ({ default: module.ThemeManagerWindow })));
+const BreakdownsWindow = lazy(() => import("./components/BreakdownsWindow").then(module => ({ default: module.BreakdownsWindow })));
 const XrayWindow = lazy(() => import("./components/XrayWindow").then(module => ({ default: module.XrayWindow })));
 const TutorialsWindow = lazy(() => import("./components/TutorialsWindow").then(module => ({ default: module.TutorialsWindow })));
 import "./index.css";
@@ -70,7 +71,7 @@ const diagnosticsReady = (async () => {
 
 const modalWrapper = (children: React.ReactNode) => (
   <UIProvider>
-    <ThemeProvider followTheme={modalParam === "about"}>
+    <ThemeProvider followTheme={modalParam === "about" || modalParam === "breakdowns"}>
       {children}
     </ThemeProvider>
   </UIProvider>
@@ -94,6 +95,8 @@ if (modalParam === "crash") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="project-settings-window"><ProjectSettingsWindow /></ErrorBoundary>);
 } else if (modalParam === "theme-manager") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="theme-manager-window"><ThemeManagerWindow /></ErrorBoundary>);
+} else if (modalParam === "breakdowns") {
+  rootElement = modalWrapper(<ErrorBoundary fullScreen name="breakdowns-window"><BreakdownsWindow /></ErrorBoundary>);
 } else if (modalParam === "xray") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="xray-window"><XrayWindow /></ErrorBoundary>);
 } else if (modalParam === "tutorials") {

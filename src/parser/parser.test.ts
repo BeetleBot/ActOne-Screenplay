@@ -507,3 +507,12 @@ describe("Fountain Screenplay Parser", () => {
   });
 });
 
+
+it("ignores breakdown tags in layout and preserves dialogue across a tag-only line", () => {
+  const content = Array.from({ length: 95 }, (_, index) => `A short action beat ${index + 1}.`);
+  const plain = parseScreenplay(["INT. ROOM - DAY", "", "ARUN", "Hello.", "", ...content].join("\n"));
+  const tagged = parseScreenplay(["INT. ROOM - DAY [[props: Key]]", "", "ARUN", "[[cast: Nithila]]", "Hello.", "", ...content.map(line => `${line} [[props: ${"Long item ".repeat(50)}]]`)].join("\n"));
+  expect(tagged.lines[0].type).toBe(LineType.heading);
+  expect(tagged.lines[4].type).toBe(LineType.dialogue);
+  expect(tagged.pageBreaks?.map(index => index - 1)).toEqual(plain.pageBreaks);
+});

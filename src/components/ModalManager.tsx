@@ -33,6 +33,7 @@ export interface ModalManagerProps {
   openSettingsWindow?: (tab?: string) => void;
   openThemeManagerWindow?: () => void;
   openXrayWindow?: () => void;
+  openBreakdownsWindow?: () => void;
   openTutorialsWindow?: () => void;
   showBugReportModal?: boolean;
   setShowBugReportModal?: (open: boolean) => void;
@@ -57,6 +58,7 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
   openSettingsWindow,
   openThemeManagerWindow,
   openXrayWindow,
+  openBreakdownsWindow,
   openTutorialsWindow,
   showBugReportModal: externalShowBugReport,
   setShowBugReportModal: externalSetShowBugReport,
@@ -114,6 +116,7 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
           onOpenSettingsModal={openSettingsWindow || (() => {})}
           onOpenTitlePageModal={() => setShowTitlePageModal(true)}
           onOpenThemeManagerModal={openThemeManagerWindow || (() => {})}
+          onOpenBreakdowns={openBreakdownsWindow}
           onOpenXrayModal={openXrayWindow || (() => {})}
           openTutorialsWindow={openTutorialsWindow}
           onToggleSnapshotsPanel={toggleSnapshotsPanel}

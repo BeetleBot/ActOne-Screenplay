@@ -182,3 +182,10 @@ describe("stripFountainForExport", () => {
     });
   });
 });
+
+it("removes inline and standalone breakdown tags from the screenplay export", () => {
+  const options = { titlePage: true, sections: true, synopses: true };
+  const source = "INT. ROOM - DAY [[cast: Arun]]\n\n[[props: Car key]] [[hair & makeup: Wig]]\nArun enters.";
+  const clean = "INT. ROOM - DAY\n\nArun enters.";
+  expect(stripFountainForExport(source, options)).toBe(stripFountainForExport(clean, options));
+});

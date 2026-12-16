@@ -26,12 +26,20 @@ ActOne provides inline ghost-text autocomplete for screenplay elements.
 - `FADE TO BLACK.`, `DISSOLVE TO:`, `SMASH CUT TO:`
 - `MATCH CUT TO:` and other common transitions
 
+### Screenplay Tags
+
+Type `[[` on a scene heading to suggest a named scene color, `none`, or `storyline`. Accepting a color completes the tag, such as `[[red]]`. Accepting `storyline` inserts `[[storyline ` for the writer to enter the name.
+
+On other lines, the editor suggests `marker` and the production breakdown categories. A breakdown suggestion inserts its category followed by a colon and space, such as `[[props: `. Accepting `marker` inserts `[[marker ` and opens the color suggestion stage. Accepting a color inserts its name followed by a colon and space. Writers finish descriptions, names, and breakdown items with `]]`.
+
+Tab accepts the ghost suggestion. Down Arrow opens the completion list, and Tab or Enter accepts the selected item in that list. Suggestions use the screenplay line type and the text between the opening brackets and the cursor.
+
 ## Interaction
 
 | Key | Behavior |
 |-----|----------|
 | `Tab` | Accept ghost text suggestion |
-| `Enter` | Accept ghost text suggestion |
+| `Enter` | Accept the selected dropdown item |
 | `ArrowDown` | Show dropdown with alternatives |
 | `Escape` | Dismiss suggestion |
 | Continue typing | Suggestion recalculates automatically |

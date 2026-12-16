@@ -1,3 +1,5 @@
+import { stripBreakdownNotes } from "./breakdownNotes";
+
 export enum LineType {
   empty = 0,
   section = 1,
@@ -35,6 +37,7 @@ export interface ParsedLine {
   sectionDepth?: number;
   isOutlineElement: boolean;
   collapsed?: boolean;
+  breakdownOnly?: boolean;
   marker?: { color: string; description: string };
   storylines?: string[];
   setting?: string | null;
@@ -51,7 +54,7 @@ export interface FountainDocument {
   lineToSceneMap?: (string | null)[];
 }
 
-const SUPPORTED_COLORS = [
+export const SUPPORTED_COLORS = [
   "blue", "brown", "cyan", "green", "magenta", "none", "orange", "pink", "purple", "red", "yellow"
 ];
 
@@ -148,7 +151,15 @@ export function parseScreenplay(rawText: string, paperSize: 'letter' | 'a4' = 'l
 
   for (let i = 0; i < rawLines.length; i++) {
     const rawLine = rawLines[i];
-    const trimmed = rawLine.trim();
+    const withoutBreakdown = stripBreakdownNotes(rawLine);
+    const trimmed = withoutBreakdown.trim();
+    if (!trimmed && rawLine !== withoutBreakdown) {
+      parsedLines.push({
+        id: generateUUID(i, rawLine), text: rawLine, type: LineType.empty,
+        isOutlineElement: false, breakdownOnly: true,
+      });
+      continue;
+    }
 
     if (inTitlePage) {
       if (trimmed === "") {
@@ -240,7 +251,9 @@ export function parseScreenplay(rawText: string, paperSize: 'letter' | 'a4' = 'l
     } else if (clean.startsWith(">")) {
       type = LineType.transitionLine;
     } else {
-      const prevLine = i > 0 ? parsedLines[i - 1] : null;
+      let previous = i - 1;
+      while (parsedLines[previous]?.breakdownOnly) previous--;
+      const prevLine = parsedLines[previous];
 
       const uppercaseClean = clean.toUpperCase();
       const isAllCaps = clean === uppercaseClean && /[A-Z]/.test(clean);
@@ -463,6 +476,7 @@ export function paginateScreenplay(lines: ParsedLine[], paperSize: 'letter' | 'a
 
   let lastWasEmpty = false;
   const heights = lines.map(line => {
+    if (line.breakdownOnly) return 0;
     const t = line.type;
     const isTitleType = t >= LineType.titlePageTitle && t <= LineType.titlePageUnknown;
     if (isTitleType) {
@@ -489,7 +503,9 @@ export function paginateScreenplay(lines: ParsedLine[], paperSize: 'letter' | 'a
       return 1;
     }
     lastWasEmpty = false;
-    return wrapText(line.text, getElementMaxWidth(t, paperSize));
+    const untagged = stripBreakdownNotes(line.text);
+    const displayText = untagged === line.text ? line.text : untagged.trimEnd();
+    return wrapText(displayText, getElementMaxWidth(t, paperSize));
   });
 
   for (let i = startContentIndex; i < lines.length; i++) {

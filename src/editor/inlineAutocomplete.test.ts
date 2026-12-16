@@ -1,6 +1,11 @@
+import { CompletionContext, autocompletion, completionStatus, currentCompletions } from "@codemirror/autocomplete";
+import { EditorView, runScopeHandlers } from "@codemirror/view";
+import { waitFor } from "@testing-library/react";
+import { SUPPORTED_COLORS } from "../parser/FountainParser";
+import { productionCategories } from "../parser/breakdownNotes";
 import { describe, it, expect } from "vitest";
 import { EditorState } from "@codemirror/state";
-import { testComputeSuggestion, cachedCharactersField, cachedLocationsField, fountainCompletionSource } from "./inlineAutocomplete";
+import { testComputeSuggestion, cachedCharactersField, cachedLocationsField, fountainCompletionSource, ghostSuggestionField, ghostSuggestionKeymap } from "./inlineAutocomplete";
 import { lineTypesField } from "./fountainSyntax";
 
 const testExtensions = [lineTypesField, cachedCharactersField, cachedLocationsField];
@@ -258,5 +263,86 @@ describe("computeSuggestion", () => {
         expect(["KUMAR", "RAJ"]).toContain(sug.acceptText);
       }
     });
+  });
+});
+
+describe("screenplay tag autocomplete", () => {
+  const options = (text: string) => {
+    const state = stateWithContent(text, 1, text.length);
+    return fountainCompletionSource(new CompletionContext(state, text.length, true))?.options.map(item => item.label);
+  };
+
+  it("lists all production categories and the plain marker on body lines", () => {
+    expect(options("She walks. [[")).toEqual([
+      "marker", "cast", ...Array.from(productionCategories.values(), label => label.toLowerCase()),
+    ]);
+    const state = stateWithContent("She walks. [[pro", 1, 16);
+    expect(testComputeSuggestion(state)).toMatchObject({ ghostText: "ps: ", acceptText: "props: " });
+    expect(options("She walks. [[props: car")).toBeUndefined();
+  });
+
+  it("limits headings to the parser's named colors and storyline", () => {
+    expect(options("INT. HOUSE - DAY [[")).toEqual([...SUPPORTED_COLORS, "storyline"]);
+    expect(options(".THE HOUSE [[m")).toEqual(["magenta"]);
+    const state = stateWithContent(".THE HOUSE [[story", 1, 18);
+    expect(testComputeSuggestion(state)).toMatchObject({ acceptText: "storyline " });
+  });
+
+  it("accepts plain marker and then color with Tab using the normal keymap", () => {
+    const view = new EditorView({
+      state: EditorState.create({ doc: "She walks. [", selection: { anchor: 12 },
+        extensions: [...testExtensions, ghostSuggestionField, ghostSuggestionKeymap()] }),
+    });
+    const pressTab = () => runScopeHandlers(view, new KeyboardEvent("keydown", { key: "Tab" }), "editor");
+    try {
+      view.dispatch({ changes: { from: 12, insert: "[" }, selection: { anchor: 13 } });
+      expect(pressTab()).toBe(true);
+      expect(view.state.doc.toString()).toBe("She walks. [[marker ");
+      expect(options(view.state.doc.toString())).toEqual(SUPPORTED_COLORS);
+      view.dispatch({
+        changes: { from: view.state.doc.length, insert: "re" },
+        selection: { anchor: view.state.doc.length + 2 },
+      });
+      expect(pressTab()).toBe(true);
+      expect(view.state.doc.toString()).toBe("She walks. [[marker red: ");
+    } finally {
+      view.destroy();
+    }
+  });
+
+  it("completes a heading color without duplicating existing closing brackets", () => {
+    const text = "INT. HOUSE - DAY [[re]]";
+    const view = new EditorView({
+      state: EditorState.create({ doc: text,
+        extensions: [...testExtensions, ghostSuggestionField, ghostSuggestionKeymap()] }),
+    });
+    try {
+      view.dispatch({ selection: { anchor: text.length - 2 } });
+      expect(runScopeHandlers(view, new KeyboardEvent("keydown", { key: "Tab" }), "editor")).toBe(true);
+      expect(view.state.doc.toString()).toBe("INT. HOUSE - DAY [[red]]");
+      expect(view.state.selection.main.head).toBe(view.state.doc.length);
+    } finally {
+      view.destroy();
+    }
+  });
+
+  it("uses Down Arrow to open the list and Tab to accept a selected tag", async () => {
+    const text = "She walks. [[extra";
+    const view = new EditorView({
+      state: EditorState.create({ doc: text, selection: { anchor: text.length - 1 },
+        extensions: [...testExtensions, ghostSuggestionField, ghostSuggestionKeymap(),
+          autocompletion({ override: [fountainCompletionSource], activateOnTyping: false, interactionDelay: 0 })] }),
+    });
+    const press = (key: string) => runScopeHandlers(view, new KeyboardEvent("keydown", { key }), "editor");
+    try {
+      view.dispatch({ selection: { anchor: text.length } });
+      expect(press("ArrowDown")).toBe(true);
+      await waitFor(() => expect(completionStatus(view.state)).toBe("active"));
+      expect(currentCompletions(view.state).map(item => item.label)).toEqual(["extras"]);
+      expect(press("Tab")).toBe(true);
+      expect(view.state.doc.toString()).toBe("She walks. [[extras: ");
+    } finally {
+      view.destroy();
+    }
   });
 });
