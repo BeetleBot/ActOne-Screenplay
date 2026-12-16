@@ -44,11 +44,17 @@ const productionExamples = new Map([
 ]);
 
 const sceneColumns = ["Scene", "Heading"];
+const relativeTimes = new Set([
+  "CONTINUOUS", "CONTINUOUS ACTION", "SAME", "SAME TIME", "LATER",
+  "MOMENT LATER", "A MOMENT LATER", "MOMENTS LATER", "SECONDS LATER",
+  "MINUTES LATER", "SHORTLY AFTER", "SHORTLY LATER", "IMMEDIATELY AFTER",
+]);
 
 export function buildBreakdowns(lines: readonly ParsedLine[], legacy?: LegacyProductionTags): BreakdownReport[] {
   const scenes: BreakdownScene[] = [];
   const categories = new Map(productionCategories);
   let scene: BreakdownScene | undefined;
+  let lastExplicitTime: string | undefined;
   let speaker = "";
   let offset = 0;
   const addElement = (target: BreakdownScene, key: string, label: string, item: string) => {
@@ -74,12 +80,15 @@ export function buildBreakdowns(lines: readonly ParsedLine[], legacy?: LegacyPro
     const text = visible[index].trim();
     if (text && line.type === LineType.heading) {
       speaker = "";
+      const cue = line.timeOfDay?.trim().replace(/\s+/g, " ");
+      const isRelative = cue !== undefined && relativeTimes.has(cue.toUpperCase());
+      if (cue && !isRelative) lastExplicitTime = cue;
       scene = {
         number: line.sceneNumber || String(scenes.length + 1),
         heading: stripFormatting(text).replace(/^\./, "").replace(/#[^#\s]+#/g, "").trim(),
         location: line.location || "Unspecified",
         setting: line.setting || "Unspecified",
-        time: line.timeOfDay || "Unspecified",
+        time: (isRelative ? lastExplicitTime : cue) || "Unspecified",
         cast: new Set(),
         elements: new Map(),
         offset,

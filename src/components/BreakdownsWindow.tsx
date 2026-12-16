@@ -134,6 +134,9 @@ export function BreakdownsWindow() {
               </Typography>
             )}
             {notice && <Alert severity={notice.severity} onClose={() => setNotice(undefined)}>{notice.message}</Alert>}
+            <Typography variant="caption" color="text.secondary">
+              For best accuracy, check this breakdown against your screenplay.
+            </Typography>
           </Box>
           <TableContainer sx={{
             overflow: "auto", minHeight: 0, flex: 1, mx: { xs: 2, sm: 3 }, mb: 2.5,

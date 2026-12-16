@@ -37,6 +37,7 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 - Zoom In / Zoom Out / Reset Editor Scale
 - Show / Hide Fountain Markup
 - Open X-Ray Analysis...
+- **Open Breakdowns...** shows production reports for the current screenplay. Each report includes a reminder to check its results against the screenplay. The Time of Day report groups cues such as `CONTINUOUS`, `SAME TIME`, and `MOMENTS LATER` under the most recent stated time of day. A relative cue with no earlier time is listed as **Unspecified**. If a scene moves into a different time of day, write that time in its heading.
 - Show Snapshots
 
 ### Format

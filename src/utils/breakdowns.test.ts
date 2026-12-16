@@ -54,6 +54,40 @@ describe("production breakdowns", () => {
     ]);
   });
 
+  it("groups relative cues under the nearest established time and preserves the headings", () => {
+    const headings = [
+      "INT. HOUSE - CONTINUOUS",
+      "EXT. STREET - DAY",
+      "INT. SHOP - CONTINUOUS",
+      "INT. STOCKROOM",
+      "INT. SHOP - MOMENTS LATER",
+      "EXT. PARK - NIGHT",
+      "INT. CAR - SAME TIME",
+      "EXT. PARK - LATER",
+    ];
+    const reports = buildBreakdowns(parseScreenplay(headings.join("\n\n")).lines);
+    expect(reports.find(report => report.id === "scenes")?.rows.map(row => [row[1], row[4]])).toEqual([
+      [headings[0], "Unspecified"],
+      [headings[1], "DAY"],
+      [headings[2], "DAY"],
+      [headings[3], "Unspecified"],
+      [headings[4], "DAY"],
+      [headings[5], "NIGHT"],
+      [headings[6], "NIGHT"],
+      [headings[7], "NIGHT"],
+    ]);
+    expect(reports.find(report => report.id === "times")?.rows).toEqual([
+      ["DAY", "2", headings[1]],
+      ["DAY", "3", headings[2]],
+      ["DAY", "5", headings[4]],
+      ["NIGHT", "6", headings[5]],
+      ["NIGHT", "7", headings[6]],
+      ["NIGHT", "8", headings[7]],
+      ["Unspecified", "1", headings[0]],
+      ["Unspecified", "4", headings[3]],
+    ]);
+  });
+
   it("provides a recognized, category-specific example for every production report", () => {
     const reports = buildBreakdowns(lines).filter(report => report.id.startsWith("production-"));
     for (const report of reports) {
