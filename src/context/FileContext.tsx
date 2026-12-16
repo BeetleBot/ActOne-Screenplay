@@ -1,3 +1,4 @@
+import { getImportNotice } from "../utils/importNotice";
 import { readProjectDetails, readProjectThumbnail, type ProjectDetails } from "../utils/projectThumbnail";
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { parseScreenplay, FountainDocument, LineType } from "../parser";
@@ -101,7 +102,7 @@ export interface FileContextProps {
   isBundle: boolean;
   setActiveScript: (index: number) => void;
   addScript: (name?: string, forceType?: "fountain" | "markdown" | "canvas", initialContent?: string) => Promise<string | null>;
-  importScript: (type?: "fountain" | "markdown" | "canvas" | "fdx" | "fadein" | "pdf") => Promise<string | null>;
+  importScript: (type?: "fountain" | "markdown" | "canvas" | "fdx" | "fadein" | "docx" | "pdf") => Promise<string | null>;
   importScriptFromPath: (path: string) => Promise<string | null>;
   renameScript: (index: number, newName: string) => Promise<boolean>;
   duplicateScript: (index: number, name?: string, activateNew?: boolean) => Promise<string | null>;
@@ -140,12 +141,9 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { paperSize, fontFamily, autoContdEnabled } = useUI();
   const { confirm, prompt } = useCustomModal();
 
-  const showPdfNotice = useCallback(() => {
-    void confirm({
-      title: "PDF Import Note",
-      message: "Due to varying export formats across different applications, PDF imports may not always be 100% accurate.",
-      buttons: [{ value: "ok", label: "Got it", variant: "contained" }],
-    });
+  const showImportNotice = useCallback((path: string) => {
+    const notice = getImportNotice(path.toLowerCase().split(".").pop() ?? null);
+    if (notice) void confirm(notice);
   }, [confirm]);
 
   const generateUUID = () => "file-" + Math.random().toString(36).substring(2, 15);
@@ -728,7 +726,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const isCanvas = lower.endsWith(".excalidraw");
       const isMarkdown = lower.endsWith(".md") || lower.endsWith(".markdown");
 
-      const scriptName = path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|pdf|md|markdown|excalidraw)$/i, "") || "Untitled";
+      const scriptName = path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|docx|pdf|md|markdown|excalidraw)$/i, "") || "Untitled";
 
       try {
         let content = "";
@@ -788,9 +786,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
           await importAsActoneProject(content, scriptName, false);
         }
 
-        if (isPdf) {
-          showPdfNotice();
-        }
+        showImportNotice(path);
         return;
       } catch (e) {
         logger.error("file", "Failed to import external file path", e);
@@ -1692,7 +1688,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const file = files.find(f => f.id === activeFileId);
     if (!file || !file.scripts) return null;
 
-    const baseName = path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|pdf|md|markdown|excalidraw)$/i, "") || "Imported";
+    const baseName = path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|docx|pdf|md|markdown|excalidraw)$/i, "") || "Imported";
     setImportingScriptName(baseName);
 
     try {
@@ -1754,36 +1750,34 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setRawTextState(content);
       setParsedDoc(parsed);
 
-      if (isPdf) {
-        showPdfNotice();
-      }
+      showImportNotice(path);
 
       return uniqueName;
     } finally {
       setImportingScriptName(null);
     }
-  }, [files, activeFileId, paperSize, showPdfNotice, confirm]);
+  }, [files, activeFileId, paperSize, showImportNotice, confirm]);
 
-  const importScript = useCallback(async (type?: "fountain" | "markdown" | "canvas" | "fdx" | "fadein" | "pdf"): Promise<string | null> => {
+  const importScript = useCallback(async (type?: "fountain" | "markdown" | "canvas" | "fdx" | "fadein" | "docx" | "pdf"): Promise<string | null> => {
     const file = files.find(f => f.id === activeFileId);
     if (!file || !file.scripts) return null;
 
     let fileName = "";
     let content: string | null = "";
-    let isPdfImport = false;
+    let importedPath = "";
 
     if (isTauri) {
       try {
         const result = await invoke<{ path: string; name?: string; extension?: string } | null>("import_script_dialog", { format: type });
         if (!result || !result.path) return null;
-        fileName = result.name || result.path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|pdf|md|markdown|excalidraw)$/i, "") || "Imported";
-        isPdfImport = result.path.toLowerCase().endsWith(".pdf");
+        fileName = result.name || result.path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|docx|pdf|md|markdown|excalidraw)$/i, "") || "Imported";
+        importedPath = result.path;
         
         setImportingScriptName(fileName);
 
-        if (isPdfImport) {
+        if (importedPath.toLowerCase().endsWith(".pdf")) {
           content = await invoke<string>("parse_pdf_to_fountain", { path: result.path });
-        } else if (result.path.toLowerCase().endsWith(".fadein")) {
+        } else if (result.path.toLowerCase().endsWith(".fadein") || result.path.toLowerCase().endsWith(".docx")) {
           content = await invoke<string>("import_script_content", { path: result.path });
         } else {
           content = await invoke<string>((type === "markdown" || type === "canvas") ? "read_file_content" : "import_script_content", { path: result.path });
@@ -1815,7 +1809,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         input.onchange = async () => {
           const f = input.files?.[0];
           if (!f) { resolve(null); return; }
-          fileName = f.name.replace(/\.(fountain|txt|fdx|fadein|pdf|md|markdown|excalidraw)$/i, "");
+          fileName = f.name.replace(/\.(fountain|txt|fdx|fadein|docx|pdf|md|markdown|excalidraw)$/i, "");
           setImportingScriptName(fileName);
           if (f.name.toLowerCase().endsWith(".pdf")) {
             resolve(null);
@@ -1870,15 +1864,13 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setRawTextState(content);
       setParsedDoc(parsed);
 
-      if (isPdfImport) {
-        showPdfNotice();
-      }
+      showImportNotice(importedPath);
 
       return uniqueName;
     } finally {
       setImportingScriptName(null);
     }
-  }, [files, activeFileId, isTauri, paperSize, showPdfNotice, confirm]);
+  }, [files, activeFileId, isTauri, paperSize, showImportNotice, confirm]);
 
   const moveScript = useCallback(async (fromIndex: number, toIndex: number) => {
     flushPendingEditorEdits();

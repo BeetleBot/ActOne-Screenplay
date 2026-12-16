@@ -18,7 +18,7 @@ All payload keys use camelCase. `ScriptInfo` contains `name`, `fileName`, `type`
 | `unpack_actone_bundle` | `{ bytes, bundleName? }` | Decoded bundle for embedded samples |
 | `pack_actone_bundle` | `{ scripts, settings }` | Encoded bytes; available for boundary testing/explicit byte consumers |
 | `save_actone_bundle` | `{ path, scripts, settings }` | Completes only after encoding and atomic replacement |
-| `import_script_content` | `{ path }` | Fountain text from FDX/Fade In, or normalized text |
+| `import_script_content` | `{ path }` | Fountain text from FDX, Fade In, or Word DOCX, or normalized text |
 | `prepare_fountain_export` | `{ rawText, options }` | Cleaned Fountain text |
 
 A decoded bundle contains ordered `scripts`, `settings`, `promptChats`, and `isLegacy`. The file core runs blocking encoding/decoding and file work through `spawn_blocking`. Core errors reject the frontend invocation.
@@ -81,6 +81,8 @@ Production samples are read-only during comparisons. No test rewrites the checke
 ## Compatibility edge cases
 
 Missing, empty, and null manifest document types default to Fountain. Canvas base64 decoding accepts browser-compatible unpadded input, ASCII spacing, and nonzero trailing bits, while rejecting malformed data. Fountain cleanup matches ECMAScript whitespace (including BOM, excluding NEL) and ASCII word boundaries. The cross-language suite checks these inputs against the retained TypeScript functions across all export option combinations.
+
+Word DOCX imports use a Rust port of Story Architect’s paragraph classifier in `src-tauri/src/file_formats/docx.rs`. Paragraph spacing, alignment, inherited indentation, capitalization, and neighboring elements determine the Fountain output. An opening cover with a centered or Title-styled heading and a byline becomes Fountain title metadata. Additional cover text is mapped to Notes when an explicit page boundary separates it from the script. The desktop UI shows a format-specific notice after successful Word and PDF imports.
 
 Native Fade In/FDX XML parsing accepts DOCTYPE declarations with bounded document node counts. External entities are not loaded. Malformed XML rejects the native import command instead of returning an empty success or raw XML. FileContext displays an Import Failed dialog, clears the progress indicator, and adds no document on either import route. Empty Fade In `basestyle` attributes fall back to `name`, including when deciding dialogue continuity.
 

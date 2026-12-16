@@ -510,6 +510,33 @@ describe("FileContext", () => {
     expect(activeFile?.rawText).toContain("My Treatment Notes");
   });
 
+  it.each(["path", "dialog"])("imports a Word screenplay via %s", async (route) => {
+    const bundle = unpackActoneBundle(packActoneBundle(
+      [{ name: "Original", fileName: "files/original.fountain", content: "INT. LAB - DAY", savedContent: "INT. LAB - DAY" }], {}
+    ));
+    const path = "C:/downloads/Word Draft.DOCX";
+    const fountain = ".INT. CAFE - NIGHT\n\n@MITHRA\nவணக்கம்.";
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "read_actone_bundle") return bundle;
+      if (cmd === "import_script_dialog") return { path };
+      if (cmd === "import_script_content") return fountain;
+      return null;
+    });
+    const { result } = renderHook(() => useFile(), { wrapper });
+    await act(async () => { await result.current.openFilePath("C:/scripts/original.actone"); });
+    await act(async () => {
+      if (route === "path") await result.current.importScriptFromPath(path);
+      else await result.current.importScript("docx");
+    });
+    expect(invoke).toHaveBeenCalledWith("import_script_content", { path });
+    if (route === "dialog") expect(invoke).toHaveBeenCalledWith("import_script_dialog", { format: "docx" });
+    expect(result.current.scripts).toHaveLength(2);
+    expect(result.current.scripts[1]).toMatchObject({ name: "Word Draft", type: "fountain", content: fountain });
+    expect(await screen.findByText("Word Import Note")).toBeInTheDocument();
+    expect(screen.getByText(/Word screenplays can use different styles and spacing/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+  });
+
   it.each(["path", "dialog"])("reports a rejected native import via %s without adding a blank script", async (route) => {
     const bundle = unpackActoneBundle(packActoneBundle(
       [{ name: "Original", fileName: "files/original.fountain", content: "INT. LAB - DAY", savedContent: "INT. LAB - DAY" }], {}

@@ -150,6 +150,9 @@ fn import_script_dialog(format: Option<String>) -> Option<serde_json::Value> {
         Some("fadein") => {
             dialog = dialog.add_filter("Fade In (.fadein)", &["fadein"]);
         }
+        Some("docx") => {
+            dialog = dialog.add_filter("Microsoft Word (.docx)", &["docx"]);
+        }
         Some("fountain") => {
             dialog = dialog.add_filter("Fountain (.fountain, .txt)", &["fountain", "txt"]);
         }
@@ -166,11 +169,12 @@ fn import_script_dialog(format: Option<String>) -> Option<serde_json::Value> {
             dialog = dialog
                 .add_filter(
                     "All Supported Scripts",
-                    &["pdf", "fdx", "fadein", "fountain", "txt", "md", "markdown"],
+                    &["pdf", "fdx", "fadein", "docx", "fountain", "txt", "md", "markdown"],
                 )
                 .add_filter("PDF Screenplay (.pdf)", &["pdf"])
                 .add_filter("Final Draft (.fdx)", &["fdx"])
                 .add_filter("Fade In (.fadein)", &["fadein"])
+                .add_filter("Microsoft Word (.docx)", &["docx"])
                 .add_filter("Fountain (.fountain, .txt)", &["fountain", "txt"])
                 .add_filter(
                     "Markdown (.md, .markdown, .txt)",
@@ -944,6 +948,7 @@ fn get_cli_args() -> Vec<String> {
                 || lp.ends_with(".pdf")
                 || lp.ends_with(".fdx")
                 || lp.ends_with(".fadein")
+                || lp.ends_with(".docx")
                 || lp.ends_with(".md")
                 || lp.ends_with(".markdown")
         })
@@ -1114,6 +1119,7 @@ pub fn run() {
                         || lp.ends_with(".pdf")
                         || lp.ends_with(".fdx")
                         || lp.ends_with(".fadein")
+                        || lp.ends_with(".docx")
                         || lp.ends_with(".md")
                         || lp.ends_with(".markdown")
                 })
@@ -1278,6 +1284,7 @@ pub fn run() {
                                 || lp.ends_with(".pdf")
                                 || lp.ends_with(".fdx")
                                 || lp.ends_with(".fadein")
+                                || lp.ends_with(".docx")
                                 || lp.ends_with(".md")
                                 || lp.ends_with(".markdown")
                         })

@@ -159,11 +159,11 @@ The desktop Welcome screen uses the Android title and logo treatment above a com
 The Welcome screen, editor, and Command Palette share the same import path:
 
 1. `import_script_dialog` opens a native picker, or the browser fallback creates a file input.
-2. `.pdf` files are parsed natively via `parse_pdf_to_fountain`; `.fadein` files are read as binary data; the other supported formats are read as text.
+2. `.pdf` files are parsed natively via `parse_pdf_to_fountain`; `.docx` files are converted natively via `import_script_content`. The remaining formats use the existing text or archive import paths.
 3. `parseScriptFileToFountain()` converts `.fdx`, `.fadein`, and Fountain text sources to Fountain.
 4. `FileContext.importAsActoneProject()` creates a native `.actone` project and triggers the save workflow.
 
-Supported extensions are `.pdf`, `.fdx`, `.fadein`, `.fountain`, and `.txt`.
+Supported extensions are `.pdf`, `.fdx`, `.fadein`, `.docx`, `.fountain`, and `.txt`.
 
 ## Window State
 

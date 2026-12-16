@@ -37,6 +37,7 @@ When passing an external screenplay format, ActOne parses and converts the file 
 - **`.pdf`**: Automatically parsed and converted into Fountain format via the pure Rust `pdf2fountain` engine. A non-blocking note dialog advises reviewing formatting.
 - **`.fdx`**: Final Draft XML files are parsed and converted into Fountain text.
 - **`.fadein`**: Fade In `.fadein` archives are extracted and converted into Fountain text.
+- **`.docx`**: Microsoft Word screenplays are converted into editable Fountain using paragraph layout.
 - **`.md` / `.markdown`**: Markdown documents are converted and opened as prose documents (`type: "markdown"`).
 
 Inside the project, the primary script is named using the source file's base name (e.g. `actone draft.pdf` creates an `Untitled.actone` project with a script named `draft`). You can save the project whenever you are ready (<kbd>Ctrl+S</kbd>).

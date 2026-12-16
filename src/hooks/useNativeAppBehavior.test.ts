@@ -66,13 +66,13 @@ describe("useNativeAppBehavior", () => {
       capturedCb({
         payload: {
           type: "drop",
-          paths: ["/path/test.pdf", "/path/test.fdx", "/path/test.fadein", "/path/test.md", "/path/ignored.exe"],
+          paths: ["/path/test.pdf", "/path/test.fdx", "/path/test.fadein", "/path/test.DOCX", "/path/test.md", "/path/ignored.exe"],
           position: { x: 200, y: 300 },
         },
       });
 
       expect(onDropFiles).toHaveBeenCalledWith(
-        ["/path/test.pdf", "/path/test.fdx", "/path/test.fadein", "/path/test.md"],
+        ["/path/test.pdf", "/path/test.fdx", "/path/test.fadein", "/path/test.DOCX", "/path/test.md"],
         { clientX: 200, clientY: 300 }
       );
     }

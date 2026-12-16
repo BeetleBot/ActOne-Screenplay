@@ -163,7 +163,7 @@ export const ScriptsView = React.memo(() => {
     setImportMenuAnchor(null);
   };
 
-  const handleImportScriptType = async (type: "fountain" | "markdown" | "canvas" | "fdx" | "fadein" | "pdf") => {
+  const handleImportScriptType = async (type: "fountain" | "markdown" | "canvas" | "fdx" | "fadein" | "docx" | "pdf") => {
     handleImportClose();
     await importScript(type);
   };
@@ -357,7 +357,7 @@ export const ScriptsView = React.memo(() => {
             Drop files to add to project
           </Typography>
           <Typography variant="caption" sx={{ color: "text.secondary", fontSize: "0.72rem", maxWidth: 210, lineHeight: 1.4 }}>
-            Import .fountain, .pdf, .fdx, .fadein, or .md as a new script
+            Import .fountain, .pdf, .fdx, .fadein, .docx, or .md as a new script
           </Typography>
         </Box>
       )}
@@ -501,7 +501,7 @@ export const ScriptsView = React.memo(() => {
                 Click + above to add a screenplay or prose document.
               </Typography>
               <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.7rem", opacity: 0.8, mb: 1.5 }}>
-                Or drag & drop files here (.fountain, .pdf, .fdx, .fadein, .md)
+                Or drag & drop files here (.fountain, .pdf, .fdx, .fadein, .docx, .md)
               </Typography>
               <Button
                 size="small"
@@ -875,6 +875,11 @@ export const ScriptsView = React.memo(() => {
         <MenuItem onClick={() => handleImportScriptType("fadein")} sx={{ fontSize: "0.85rem" }}>
           Fade In (.fadein)
         </MenuItem>
+        {typeof window !== "undefined" && "__TAURI_INTERNALS__" in window && (
+          <MenuItem onClick={() => handleImportScriptType("docx")} sx={{ fontSize: "0.85rem" }}>
+            Microsoft Word (.docx)
+          </MenuItem>
+        )}
         <Divider />
         <MenuItem onClick={() => handleImportScriptType("markdown")} sx={{ fontSize: "0.85rem" }}>
           Prose (.md)

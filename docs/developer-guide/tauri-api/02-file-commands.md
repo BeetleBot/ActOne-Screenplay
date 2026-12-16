@@ -18,7 +18,7 @@ invoke<OpenFileResult | null>("open_file_dialog");
 
 ## `import_script_dialog`
 
-Opens the import picker for screenplay files and excludes `.actone` bundles. The frontend converts the selected file to Fountain before creating an ActOne project.
+Opens the import picker for screenplay files and excludes `.actone` bundles. The desktop importer converts the selected file to Fountain before creating an ActOne project.
 
 ```typescript
 invoke<ImportResult | null>("import_script_dialog", { format: null });
@@ -26,7 +26,7 @@ invoke<ImportResult | null>("import_script_dialog", { format: null });
 
 **Returns:** `{ path: string, name: string, extension: string } | null`
 
-**Supported formats:** `.pdf`, `.fdx`, `.fadein`, `.fountain`, and `.txt`. Fade In files are read as binary data because they are packaged project files. PDF files are parsed via `parse_pdf_to_fountain`.
+**Supported formats:** `.pdf`, `.fdx`, `.fadein`, `.docx`, `.fountain`, and `.txt`. Word files use `import_script_content`, which reads WordprocessingML paragraph layout and returns Fountain. PDF files are parsed via `parse_pdf_to_fountain`.
 
 `import_fountain_dialog` remains registered as a compatibility alias for Fountain/text-only callers.
 
@@ -147,7 +147,7 @@ invoke<string | null>("pick_directory");
 
 ## `get_cli_args`
 
-Returns command-line arguments matching ActOne supported file extensions (`.actone`, `.fountain`, `.txt`, `.pdf`, `.fdx`, `.fadein`, `.md`, `.markdown`). Only returns once per session. External formats are automatically converted into an unsaved project when opened.
+Returns command-line arguments matching ActOne supported file extensions (`.actone`, `.fountain`, `.txt`, `.pdf`, `.fdx`, `.fadein`, `.docx`, `.md`, `.markdown`). Only returns once per session. External formats are automatically converted into an unsaved project when opened.
 
 ```typescript
 invoke<string[]>("get_cli_args");

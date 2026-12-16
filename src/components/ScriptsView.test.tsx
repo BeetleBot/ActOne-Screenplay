@@ -373,6 +373,18 @@ describe("ScriptsView Component", () => {
       expect(mockAddScript).toHaveBeenCalledWith(undefined, "markdown");
     });
 
+    it("routes Microsoft Word imports to the desktop picker", async () => {
+      vi.stubGlobal("__TAURI_INTERNALS__", {});
+      try {
+        render(<ScriptsView />);
+        fireEvent.click(screen.getByTitle("Import File"));
+        fireEvent.click(screen.getByRole("menuitem", { name: "Microsoft Word (.docx)" }));
+        expect(mockImportScript).toHaveBeenCalledWith("docx");
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it("handles Import File menu for Fountain, FDX, Fade In, and Prose", async () => {
       render(<ScriptsView />);
       const importBtn = screen.getByTitle("Import File");

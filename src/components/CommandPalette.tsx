@@ -1,3 +1,4 @@
+import { getImportNotice } from "../utils/importNotice";
 import { STORAGE_KEYS } from "../constants";
 import { DEFAULTS } from "../constants/defaults";
 import { readProjectDetails } from "../utils/projectThumbnail";
@@ -205,6 +206,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
           const isPdf = result.path.toLowerCase().endsWith(".pdf");
           if (isPdf) {
             fountainText = await invoke<string>("parse_pdf_to_fountain", { path: result.path });
+          } else if (result.path.toLowerCase().endsWith(".docx")) {
+            fountainText = await invoke<string>("import_script_content", { path: result.path });
           } else if (result.path.toLowerCase().endsWith(".fadein")) {
             const bytes = await invoke<number[]>("read_file_binary", { path: result.path });
             fountainText = parseScriptFileToFountain(result.path, new Uint8Array(bytes));
@@ -212,15 +215,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
             const raw = await invoke<string>("read_file_content", { path: result.path });
             fountainText = parseScriptFileToFountain(result.path, raw);
           }
-          const scriptName = result.name || result.path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|pdf)$/i, "") || "Untitled";
+          const scriptName = result.name || result.path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|docx|pdf)$/i, "") || "Untitled";
           await importAsActoneProject(fountainText, scriptName, false);
-          if (isPdf) {
-            await confirm({
-              title: "PDF Import Note",
-              message: "Due to varying export formats across different applications, PDF imports may not always be 100% accurate.",
-              buttons: [{ value: "ok", label: "Got it", variant: "contained" }],
-            });
-          }
+          const notice = getImportNotice(result.path.toLowerCase().split(".").pop() ?? null);
+          if (notice) await confirm(notice);
         }
       } catch (e) {
         logger.error("palette", "Import script dialog failed", e);

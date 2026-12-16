@@ -1,3 +1,4 @@
+import { getImportNotice } from "./utils/importNotice";
 import { acceptXrayWindowReport, createXrayWindowData } from "./document/documentWindowBridge";
 
 import { lazy, Suspense, useState, useCallback, useEffect, useRef } from "react";
@@ -596,19 +597,14 @@ function AppInner() {
     } else if (action === "import") {
       const content = localStorage.getItem("pending-import-content") || "";
       const name = localStorage.getItem("pending-import-name") || "Untitled";
-      const isPdf = localStorage.getItem("pending-import-is-pdf") === "true";
+      const format = localStorage.getItem("pending-import-format");
       localStorage.removeItem("pending-import-content");
       localStorage.removeItem("pending-import-name");
-      localStorage.removeItem("pending-import-is-pdf");
+      localStorage.removeItem("pending-import-format");
       localStorage.removeItem("pending-action");
       importAsActoneProject(content, name, false);
-      if (isPdf) {
-        confirm({
-          title: "PDF Import Note",
-          message: "Due to varying export formats across different applications, PDF imports may not always be 100% accurate.",
-          buttons: [{ value: "ok", label: "Got it", variant: "contained" }],
-        });
-      }
+      const notice = getImportNotice(format);
+      if (notice) void confirm(notice);
     } else if (action === "template") {
       newFile();
       setShowStructureModal(true);
@@ -1012,6 +1008,10 @@ function DropOverlay({ target }: { target?: "scripts" | "editor" | null }) {
         <span style={{ opacity: 0.35 }}>|</span>
         <span style={{ display: "flex", alignItems: "center", gap: 3 }}>
           <DescriptionIcon sx={{ fontSize: 14 }} /> .fadein
+        </span>
+        <span style={{ opacity: 0.35 }}>|</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 3 }}>
+          <DescriptionIcon sx={{ fontSize: 14 }} /> .docx
         </span>
         <span style={{ opacity: 0.35 }}>|</span>
         <span style={{ display: "flex", alignItems: "center", gap: 3 }}>

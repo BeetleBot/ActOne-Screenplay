@@ -272,6 +272,8 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           let fountainText = "";
           if (result.path.toLowerCase().endsWith(".pdf")) {
             fountainText = await invoke<string>("parse_pdf_to_fountain", { path: result.path });
+          } else if (result.path.toLowerCase().endsWith(".docx")) {
+            fountainText = await invoke<string>("import_script_content", { path: result.path });
           } else if (result.path.toLowerCase().endsWith(".fadein")) {
             const bytes = await invoke<number[]>("read_file_binary", { path: result.path });
             fountainText = parseScriptFileToFountain(result.path, new Uint8Array(bytes));
@@ -284,14 +286,12 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
             result.path
               .split(/[/\\]/)
               .pop()
-              ?.replace(/\.(fountain|txt|fdx|fadein|pdf)$/i, "") ||
+              ?.replace(/\.(fountain|txt|fdx|fadein|docx|pdf)$/i, "") ||
             "Untitled";
 
           localStorage.setItem("pending-import-name", scriptName);
           localStorage.setItem("pending-import-content", fountainText);
-          if (result.path.toLowerCase().endsWith(".pdf")) {
-            localStorage.setItem("pending-import-is-pdf", "true");
-          }
+          localStorage.setItem("pending-import-format", result.path.toLowerCase().split(".").pop() ?? "");
           localStorage.setItem("pending-action", "import");
           const created = await createEditorWindow("import");
           if (created) {

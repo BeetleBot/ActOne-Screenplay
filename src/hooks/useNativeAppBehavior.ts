@@ -12,6 +12,7 @@ const ACCEPTED_EXTENSIONS = new Set([
   ".pdf",
   ".fdx",
   ".fadein",
+  ".docx",
   ".md",
   ".markdown",
 ]);

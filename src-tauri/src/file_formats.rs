@@ -1,4 +1,6 @@
 //! Import and export preparation shared by native file commands.
+mod docx;
+
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -428,6 +430,9 @@ pub fn import_xml(xml: &str, fadein: bool) -> String {
 
 pub fn import_script(name: &str, bytes: &[u8]) -> Result<String, String> {
     let lower = name.to_lowercase();
+    if lower.ends_with(".docx") {
+        return docx::import(bytes);
+    }
     if lower.ends_with(".fadein") {
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
             .map_err(|e| format!("Invalid Fade In archive: {e}"))?;
