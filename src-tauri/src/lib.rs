@@ -296,6 +296,31 @@ fn save_file_content(path: String, content: String) -> Result<(), String> {
     write_file_atomically(path, content)
 }
 
+fn add_default_save_extension(path: &std::path::Path, extension: &str) -> PathBuf {
+    if path.extension().is_none_or(|suffix| suffix.is_empty()) {
+        path.with_extension(extension)
+    } else {
+        path.to_path_buf()
+    }
+}
+
+fn save_path_with_extension(path: PathBuf, extension: &str) -> Result<Option<PathBuf>, String> {
+    let destination = add_default_save_extension(&path, extension);
+    if destination != path && destination.try_exists().map_err(|error| error.to_string())? {
+        // The native dialog checked the name as entered, which may be a different file.
+        let answer = rfd::MessageDialog::new()
+            .set_title("Replace existing file?")
+            .set_description(format!("A file already exists at {}. Replace it?", destination.display()))
+            .set_level(rfd::MessageLevel::Warning)
+            .set_buttons(rfd::MessageButtons::YesNo)
+            .show();
+        if answer != rfd::MessageDialogResult::Yes {
+            return Ok(None);
+        }
+    }
+    Ok(Some(destination))
+}
+
 #[tauri::command]
 fn save_file_dialog(content: String, default_name: Option<String>) -> Result<Option<String>, String> {
     let mut dialog = rfd::FileDialog::new()
@@ -318,11 +343,9 @@ fn save_file_dialog(content: String, default_name: Option<String>) -> Result<Opt
 
     let Some(file) = dialog.save_file() else { return Ok(None); };
 
-    let mut file_path = file;
-    // Preserve the spelling selected by the user, including extension case.
-    if file_path.extension().is_none() {
-        file_path.set_extension("actone");
-    }
+    let Some(file_path) = save_path_with_extension(file, "actone")? else {
+        return Ok(None);
+    };
 
     let path = file_path.to_string_lossy().to_string();
     if path.to_ascii_lowercase().ends_with(".actone") {
@@ -387,6 +410,7 @@ fn save_pdf_dialog(bytes: Vec<u8>) -> Option<String> {
         .add_filter("PDF Document", &["pdf"])
         .save_file()?;
 
+    let file = save_path_with_extension(file, "pdf").ok()??;
     if write_file_atomically(&file, bytes).is_ok() {
         return Some(file.to_string_lossy().to_string());
     }
@@ -428,6 +452,9 @@ fn export_pdf(
         dialog = dialog.set_directory(dir);
     }
     let Some(file) = dialog.add_filter("PDF Document", &["pdf"]).save_file() else { return Ok(None); };
+    let Some(file) = save_path_with_extension(file, "pdf")? else {
+        return Ok(None);
+    };
 
     let paper = if paper_size == "letter" {
         pdf::LETTER
@@ -688,6 +715,9 @@ fn export_fountain(fountain_text: String, default_directory: Option<String>) -> 
         dialog = dialog.set_directory(dir);
     }
     let Some(file) = dialog.add_filter("Fountain Screenplay", &["fountain"]).save_file() else { return Ok(None); };
+    let Some(file) = save_path_with_extension(file, "fountain")? else {
+        return Ok(None);
+    };
 
     write_file_atomically(&file, &fountain_text)?;
     Ok(Some(file.to_string_lossy().to_string()))
@@ -700,6 +730,9 @@ fn export_fdx(fountain_text: String, default_directory: Option<String>) -> Resul
         dialog = dialog.set_directory(dir);
     }
     let Some(file) = dialog.add_filter("Final Draft File", &["fdx"]).save_file() else { return Ok(None); };
+    let Some(file) = save_path_with_extension(file, "fdx")? else {
+        return Ok(None);
+    };
 
     let screenplay = pdf::parse(&fountain_text);
     let fdx_content = pdf::export_to_fdx(&screenplay);
@@ -714,6 +747,9 @@ fn export_fadein(fountain_text: String, default_directory: Option<String>) -> Re
         dialog = dialog.set_directory(dir);
     }
     let Some(file) = dialog.add_filter("Fade In File", &["fadein"]).save_file() else { return Ok(None); };
+    let Some(file) = save_path_with_extension(file, "fadein")? else {
+        return Ok(None);
+    };
 
     let screenplay = pdf::parse(&fountain_text);
     let fadein_xml = pdf::export_to_fadein(&screenplay);
@@ -744,10 +780,9 @@ fn export_markdown(content: String, default_directory: Option<String>, default_n
     if let Some(name) = default_name { dialog = dialog.set_file_name(name); }
     let Some(file) = dialog.add_filter("Markdown Document", &["md", "markdown"]).save_file() else { return Ok(None); };
 
-    let mut file_path = file;
-    if file_path.extension().is_none() {
-        file_path.set_extension("md");
-    }
+    let Some(file_path) = save_path_with_extension(file, "md")? else {
+        return Ok(None);
+    };
 
     let mut images = std::collections::BTreeMap::new();
     let packed = actone::pack_prose(&content, "images", &mut images)?;
@@ -809,6 +844,9 @@ fn export_prose_pdf(
         dialog = dialog.set_directory(dir);
     }
     let Some(file) = dialog.add_filter("PDF Document", &["pdf"]).save_file() else { return Ok(None); };
+    let Some(file) = save_path_with_extension(file, "pdf")? else {
+        return Ok(None);
+    };
 
     let paper = if paper_size.as_deref() == Some("letter") {
         pdf::LETTER
@@ -1365,6 +1403,27 @@ fn restart_app(app: tauri::AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn save_path_adds_missing_extensions_for_supported_formats() {
+        use std::path::Path;
+        for extension in ["actone", "pdf", "fountain", "fdx", "fadein", "md"] {
+            let expected = Path::new("drafts.v2").join(format!("test.{extension}"));
+            for name in ["test", "test."] {
+                let selected = Path::new("drafts.v2").join(name);
+                assert_eq!(add_default_save_extension(&selected, extension), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn save_path_preserves_explicit_extensions_and_case() {
+        use std::path::Path;
+        for name in ["test.ACTONE", "test.fountain", "test.markdown", "test.v2.pdf"] {
+            let selected = Path::new(name);
+            assert_eq!(add_default_save_extension(selected, "actone"), selected);
+        }
+    }
 
     #[test]
     fn test_write_file_atomically() {

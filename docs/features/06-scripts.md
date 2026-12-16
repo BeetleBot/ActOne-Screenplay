@@ -34,6 +34,7 @@ The Scripts tab (second in the activity bar — Content group) lists all documen
 - Click any card to switch; document-type tag (`SCRIPT`/`PROSE`, `5px` radius, `accent` vs `default`)
 - `[+]` menu to add a Screenplay (`.fountain`) or Prose (`.md`) document; download menu to import files into the project
 - Drag-and-drop reordering of documents; `⋮` menu (`16px` icon) per card: Rename / Duplicate / Move Up/Down / Delete
+- **Import picker**: Click **Import** and choose the file format to filter the picker. The welcome screen imports a screenplay into a new project. The Scripts pane adds the selected screenplay or prose file to the current project. PDF and Word imports are available in the desktop app.
 - **Drag-and-Drop Import**: Dragging external files (`.pdf`, `.fdx`, `.fadein`, `.docx`, `.fountain`, `.txt`, `.md`) directly into the Scripts pane automatically imports them into the active project (.pdf/.fdx/.fadein/.docx/.fountain as scripts; .md as prose)
 - **Microsoft Word**: Choose **Microsoft Word (.docx)** from **Import File** in the desktop app. ActOne uses paragraph layout to recognize scene headings, character cues, dialogue, and transitions. ActOne also recognizes a cover with a centered or Title-styled heading followed by a byline and author. After import, a Word Import Note reminds you to check the title page and screenplay formatting.
 

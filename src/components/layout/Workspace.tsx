@@ -1,3 +1,4 @@
+import { getScreenplayImportFormats, proseImportFormat } from "../../utils/importFormats";
 import { WindowLoading } from "../WindowLoading";
 import { DocumentLoadingGate } from "../DocumentLoadingGate";
 import React, { lazy, Suspense, useState, useEffect } from "react";
@@ -543,24 +544,18 @@ export const Workspace = React.memo<WorkspaceProps>(({
                   }
                 }}
               >
-                <MenuItem
-                  onClick={() => {
-                    setImportAnchorEl(null);
-                    importScript();
-                  }}
-                  sx={{ fontSize: '0.8rem', py: 0.75, borderRadius: '6px' }}
-                >
-                  Import Screenplay (.fountain, .pdf, .fdx, .fadein, .docx)
-                </MenuItem>
-                <MenuItem
-                  onClick={() => {
-                    setImportAnchorEl(null);
-                    importScript("markdown");
-                  }}
-                  sx={{ fontSize: '0.8rem', py: 0.75, borderRadius: '6px' }}
-                >
-                  Import Prose (.md)
-                </MenuItem>
+                {[...getScreenplayImportFormats(typeof window !== "undefined" && "__TAURI_INTERNALS__" in window), proseImportFormat].map(({ id, label }) => (
+                  <MenuItem
+                    key={id}
+                    onClick={() => {
+                      setImportAnchorEl(null);
+                      void importScript(id);
+                    }}
+                    sx={{ fontSize: "0.8rem", py: 0.75, borderRadius: "6px" }}
+                  >
+                    {label}
+                  </MenuItem>
+                ))}
                 <Divider sx={{ my: 0.5 }} />
                 <MenuItem
                   onClick={() => {

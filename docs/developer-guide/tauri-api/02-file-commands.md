@@ -21,12 +21,14 @@ invoke<OpenFileResult | null>("open_file_dialog");
 Opens the import picker for screenplay files and excludes `.actone` bundles. The desktop importer converts the selected file to Fountain before creating an ActOne project.
 
 ```typescript
-invoke<ImportResult | null>("import_script_dialog", { format: null });
+invoke<ImportResult | null>("import_script_dialog", { format: "docx" });
 ```
 
 **Returns:** `{ path: string, name: string, extension: string } | null`
 
-**Supported formats:** `.pdf`, `.fdx`, `.fadein`, `.docx`, `.fountain`, and `.txt`. Word files use `import_script_content`, which reads WordprocessingML paragraph layout and returns Fountain. PDF files are parsed via `parse_pdf_to_fountain`.
+Pass the selected format ID to apply a single picker filter. A null format opens the combined picker.
+
+**Supported screenplay formats:** `.pdf`, `.fdx`, `.fadein`, `.docx`, `.fountain`, and `.txt`. Word files use `import_script_content`, which reads WordprocessingML paragraph layout and returns Fountain. PDF files are parsed via `parse_pdf_to_fountain`.
 
 `import_fountain_dialog` remains registered as a compatibility alias for Fountain/text-only callers.
 
@@ -58,7 +60,7 @@ invoke<string | null>("save_file_dialog", { content: string });
 
 **Returns:** Saved file path or `null` if cancelled.
 
-**Filters:** `.actone` (with `.fountain` as alternative).
+**Filters:** `.actone` (with `.fountain` as alternative). The command adds `.actone` if the native picker returns a name without an extension. It checks the final path for an existing file before proceeding. For an ActOne bundle, the caller writes the project to the returned path.
 
 ---
 

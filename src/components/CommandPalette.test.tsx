@@ -193,6 +193,21 @@ describe("CommandPalette Component", () => {
     expect(screen.getByPlaceholderText(/Type a command or search/i)).toBeTruthy();
   });
 
+  it("asks for an import format before opening the filtered picker", () => {
+    const picker = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
+      expect(this.accept).toBe(".fdx");
+    });
+    try {
+      render(<CommandPalette {...defaultProps} isOpen />);
+      fireEvent.click(screen.getByText("Import Screenplay..."));
+      expect(picker).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText("Final Draft (.fdx)"));
+      expect(picker).toHaveBeenCalledOnce();
+    } finally {
+      picker.mockRestore();
+    }
+  });
+
   it("opens the Wiki in the browser from the command palette", () => {
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
 

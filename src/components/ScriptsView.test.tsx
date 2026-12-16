@@ -393,21 +393,12 @@ describe("ScriptsView Component", () => {
       act(() => {
         fireEvent.click(importBtn);
       });
+      expect(screen.queryByRole("menuitem", { name: "PDF Screenplay (.pdf)" })).not.toBeInTheDocument();
       const fountainOption = screen.getByText("Fountain (.fountain, .txt)");
       await act(async () => {
         fireEvent.click(fountainOption);
       });
       expect(mockImportScript).toHaveBeenCalledWith("fountain");
-
-      // PDF
-      act(() => {
-        fireEvent.click(importBtn);
-      });
-      const pdfOption = screen.getByText("PDF Screenplay (.pdf)");
-      await act(async () => {
-        fireEvent.click(pdfOption);
-      });
-      expect(mockImportScript).toHaveBeenCalledWith("pdf");
 
       // FDX
       act(() => {
@@ -433,7 +424,7 @@ describe("ScriptsView Component", () => {
       act(() => {
         fireEvent.click(importBtn);
       });
-      const proseOption = screen.getByText("Prose (.md)");
+      const proseOption = screen.getByText("Prose (.md, .markdown, .txt)");
       await act(async () => {
         fireEvent.click(proseOption);
       });

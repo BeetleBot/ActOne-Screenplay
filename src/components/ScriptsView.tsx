@@ -1,3 +1,4 @@
+import { getScreenplayImportFormats, proseImportFormat, type ScriptImportFormat } from "../utils/importFormats";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useFile, useUI } from "../context";
 import { alpha } from "@mui/material/styles";
@@ -163,7 +164,7 @@ export const ScriptsView = React.memo(() => {
     setImportMenuAnchor(null);
   };
 
-  const handleImportScriptType = async (type: "fountain" | "markdown" | "canvas" | "fdx" | "fadein" | "docx" | "pdf") => {
+  const handleImportScriptType = async (type: ScriptImportFormat) => {
     handleImportClose();
     await importScript(type);
   };
@@ -863,26 +864,14 @@ export const ScriptsView = React.memo(() => {
         transformOrigin={{ vertical: "top", horizontal: "right" }}
         sx={{ "& .MuiPaper-root": { width: 220 } }}
       >
-        <MenuItem onClick={() => handleImportScriptType("fountain")} sx={{ fontSize: "0.85rem" }}>
-          Fountain (.fountain, .txt)
-        </MenuItem>
-        <MenuItem onClick={() => handleImportScriptType("pdf")} sx={{ fontSize: "0.85rem" }}>
-          PDF Screenplay (.pdf)
-        </MenuItem>
-        <MenuItem onClick={() => handleImportScriptType("fdx")} sx={{ fontSize: "0.85rem" }}>
-          Final Draft (.fdx)
-        </MenuItem>
-        <MenuItem onClick={() => handleImportScriptType("fadein")} sx={{ fontSize: "0.85rem" }}>
-          Fade In (.fadein)
-        </MenuItem>
-        {typeof window !== "undefined" && "__TAURI_INTERNALS__" in window && (
-          <MenuItem onClick={() => handleImportScriptType("docx")} sx={{ fontSize: "0.85rem" }}>
-            Microsoft Word (.docx)
+        {getScreenplayImportFormats(typeof window !== "undefined" && "__TAURI_INTERNALS__" in window).map(({ id, label }) => (
+          <MenuItem key={id} onClick={() => handleImportScriptType(id)} sx={{ fontSize: "0.85rem" }}>
+            {label}
           </MenuItem>
-        )}
+        ))}
         <Divider />
-        <MenuItem onClick={() => handleImportScriptType("markdown")} sx={{ fontSize: "0.85rem" }}>
-          Prose (.md)
+        <MenuItem onClick={() => handleImportScriptType(proseImportFormat.id)} sx={{ fontSize: "0.85rem" }}>
+          {proseImportFormat.label}
         </MenuItem>
       </Menu>
 

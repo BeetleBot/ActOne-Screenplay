@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { WelcomeScreenWindow } from "./WelcomeScreen";
+import { invoke } from "@tauri-apps/api/core";
 import { readFileSync } from "node:fs";
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -121,6 +122,41 @@ describe("WelcomeScreenWindow", () => {
     const band = screen.getByRole("navigation", { name: "Project actions" });
     for (const name of ["New Project", "Open Project", "Import Script", "Templates", "Tutorials"]) {
       expect(band).toContainElement(screen.getByRole("button", { name }));
+    }
+  });
+
+  it.each([
+    ["Fountain (.fountain, .txt)", ".fountain,.txt"],
+    ["Final Draft (.fdx)", ".fdx"],
+    ["Fade In (.fadein)", ".fadein"],
+  ])("opens a browser picker filtered to %s", (label, accept) => {
+    const picker = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
+      expect(this.accept).toBe(accept);
+    });
+    try {
+      render(<WelcomeScreenWindow />);
+      fireEvent.click(screen.getByRole("button", { name: "Import Script" }));
+      expect(picker).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("menuitem", { name: label }));
+      expect(picker).toHaveBeenCalledOnce();
+    } finally {
+      picker.mockRestore();
+    }
+  });
+
+  it("opens the desktop picker with the selected Word format", () => {
+    vi.stubGlobal("__TAURI_INTERNALS__", {});
+    try {
+      vi.mocked(invoke).mockClear();
+      render(<WelcomeScreenWindow standalone />);
+      fireEvent.click(screen.getByRole("button", { name: "Import Script" }));
+      expect(invoke).not.toHaveBeenCalledWith("import_script_dialog", expect.anything());
+      fireEvent.click(screen.getByRole("menuitem", { name: "Microsoft Word (.docx)" }));
+      expect(invoke).toHaveBeenCalledWith("import_script_dialog", { format: "docx" });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.stubGlobal("__APP_VERSION__", "test-version");
+      vi.stubGlobal("__APP_CHANNEL__", "beta");
     }
   });
 

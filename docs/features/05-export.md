@@ -1,5 +1,7 @@
 # Export
 
+You can type a name without its extension when saving a project or exporting a document. For example, entering `test` when saving a project creates `test.actone`. Entering `test` when exporting a PDF creates `test.pdf`. If the resulting file already exists, ActOne asks before replacing it.
+
 `Ctrl+P` opens the Export Modal (`12px` radius, transparent TitleBar with `28px` rounded controls). The left nav uses `6px` rounded active pills with primary tint and shadow; actions are pill buttons (`20px`).
 
 ## PDF Export

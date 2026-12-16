@@ -1,3 +1,4 @@
+import { getImportFileAccept, getScreenplayImportFormats, type ScreenplayImportFormat } from "../utils/importFormats";
 import { openWiki } from "../utils/openWiki";
 import React, { useEffect } from "react";
 import { useFile } from "../context";
@@ -6,7 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useModalWindows, useStoreUpdateCheck } from "../hooks";
-import { Box, Typography, useTheme, alpha, IconButton, Tooltip } from "@mui/material";
+import { Box, Typography, useTheme, alpha, IconButton, Tooltip, Menu, MenuItem } from "@mui/material";
 import { logger } from "../utils/logger";
 import { parseScriptFileToFountain } from "../utils/text";
 import { ThemeLogo } from "./ThemeLogo";
@@ -235,7 +236,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
   };
 
   const handleOpen = async () => {
-    if (standalone) {
+    if (useDesktopImport) {
       try {
         const result = await invoke<{ path: string; content: string } | null>("open_file_dialog");
         if (result && result.path) {
@@ -262,11 +263,15 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
     await openFile();
   };
 
-  const handleImport = async (format?: string) => {
-    if (standalone) {
+  const [importAnchor, setImportAnchor] = React.useState<HTMLElement | null>(null);
+  const useDesktopImport = standalone && typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+  const handleImport = async (format: ScreenplayImportFormat) => {
+    setImportAnchor(null);
+    if (useDesktopImport) {
       try {
         const result = await invoke<{ path: string; name: string; extension: string } | null>("import_script_dialog", {
-          format: format || null,
+          format,
         });
         if (result && result.path) {
           let fountainText = "";
@@ -314,7 +319,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
 
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = ".fdx,.fadein,.fountain,.txt";
+    input.accept = getImportFileAccept(format);
     input.onchange = async () => {
       const f = input.files?.[0];
       if (!f) return;
@@ -491,7 +496,24 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
                 aria-keyshortcuts={standalone ? "Control+O Meta+O" : undefined}
                 onClick={handleOpen}
               ><FolderOpenIcon />Open Project</button>
-              <button type="button" onClick={() => void handleImport()}><UploadIcon />Import Script</button>
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={Boolean(importAnchor)}
+                onClick={(event) => setImportAnchor(event.currentTarget)}
+              ><UploadIcon />Import Script</button>
+              <Menu
+                anchorEl={importAnchor}
+                open={Boolean(importAnchor)}
+                onClose={() => setImportAnchor(null)}
+                slotProps={{ list: { "aria-label": "Import format" } }}
+              >
+                {getScreenplayImportFormats(useDesktopImport).map(({ id, label }) => (
+                  <MenuItem key={id} onClick={() => void handleImport(id)} sx={{ fontSize: "0.85rem" }}>
+                    {label}
+                  </MenuItem>
+                ))}
+              </Menu>
             </div>
             <div className="welcome-action-group welcome-action-group--resources">
               <button type="button" onClick={handleTemplates}><MenuBookIcon />Templates</button>

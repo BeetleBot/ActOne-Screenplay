@@ -1,3 +1,4 @@
+import { getImportFileAccept, type ScriptImportFormat } from "../utils/importFormats";
 import { getImportNotice } from "../utils/importNotice";
 import { readProjectDetails, readProjectThumbnail, type ProjectDetails } from "../utils/projectThumbnail";
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
@@ -102,7 +103,7 @@ export interface FileContextProps {
   isBundle: boolean;
   setActiveScript: (index: number) => void;
   addScript: (name?: string, forceType?: "fountain" | "markdown" | "canvas", initialContent?: string) => Promise<string | null>;
-  importScript: (type?: "fountain" | "markdown" | "canvas" | "fdx" | "fadein" | "docx" | "pdf") => Promise<string | null>;
+  importScript: (type?: ScriptImportFormat) => Promise<string | null>;
   importScriptFromPath: (path: string) => Promise<string | null>;
   renameScript: (index: number, newName: string) => Promise<boolean>;
   duplicateScript: (index: number, name?: string, activateNew?: boolean) => Promise<string | null>;
@@ -1758,7 +1759,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [files, activeFileId, paperSize, showImportNotice, confirm]);
 
-  const importScript = useCallback(async (type?: "fountain" | "markdown" | "canvas" | "fdx" | "fadein" | "docx" | "pdf"): Promise<string | null> => {
+  const importScript = useCallback(async (type?: ScriptImportFormat): Promise<string | null> => {
     const file = files.find(f => f.id === activeFileId);
     if (!file || !file.scripts) return null;
 
@@ -1796,16 +1797,8 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       content = await new Promise<string | null>((resolve) => {
         const input = document.createElement("input");
         input.type = "file";
-        input.accept = type === "canvas" ? ".excalidraw" :
-          type === "markdown"
-            ? ".md,.markdown,.txt"
-            : type === "fdx"
-            ? ".fdx"
-            : type === "fadein"
-            ? ".fadein"
-            : type === "pdf"
-            ? ".pdf"
-            : ".fountain,.txt,.fdx,.fadein,.pdf";
+        input.accept = type ? getImportFileAccept(type) : ".fountain,.txt,.fdx,.fadein,.pdf";
+        input.oncancel = () => resolve(null);
         input.onchange = async () => {
           const f = input.files?.[0];
           if (!f) { resolve(null); return; }

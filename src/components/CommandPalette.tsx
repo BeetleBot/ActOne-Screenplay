@@ -1,3 +1,4 @@
+import { getImportFileAccept, getScreenplayImportFormats, type ScreenplayImportFormat } from "../utils/importFormats";
 import { getImportNotice } from "../utils/importNotice";
 import { STORAGE_KEYS } from "../constants";
 import { DEFAULTS } from "../constants/defaults";
@@ -131,7 +132,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
   const isDark = theme.palette.mode === 'dark';
   const [search, setSearch] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [viewMode, setViewMode] = useState<"commands" | QuickActionType>("commands");
+  const [viewMode, setViewMode] = useState<"commands" | "import" | QuickActionType>("commands");
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const {
@@ -196,11 +197,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     }
   };
 
-  const handleImport = async () => {
+  const isDesktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+  const handleImport = async (format: ScreenplayImportFormat) => {
     onClose();
-    if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+    if (isDesktop) {
       try {
-        const result = await invoke<{ path: string; name: string; extension: string } | null>("import_script_dialog");
+        const result = await invoke<{ path: string; name: string; extension: string } | null>("import_script_dialog", { format });
         if (result && result.path) {
           let fountainText = "";
           const isPdf = result.path.toLowerCase().endsWith(".pdf");
@@ -226,7 +229,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     } else {
       const input = document.createElement("input");
       input.type = "file";
-      input.accept = ".fdx,.fadein,.fountain,.txt";
+      input.accept = getImportFileAccept(format);
       input.onchange = async () => {
         const f = input.files?.[0];
         if (!f) return;
@@ -328,7 +331,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
         setSelectedIndex(0);
       },
     },
-    ...(!isProse && !isCanvas ? [{ id: "file-import", name: "Import Screenplay...", category: "File", icon: <DescriptionIcon sx={{ fontSize: 16 }} />, action: handleImport }] : []),
+    ...(!isProse && !isCanvas ? [{ id: "file-import", name: "Import Screenplay...", category: "File", icon: <DescriptionIcon sx={{ fontSize: 16 }} />, action: () => {
+      setViewMode("import");
+      setSearch("");
+      setSelectedIndex(0);
+    } }] : []),
     ...(activeFile?.filePath?.toLowerCase().endsWith(".actone") ? [{
       id: "project-settings", name: "Project Settings", category: "File",
       icon: <SettingsIcon sx={{ fontSize: 16 }} />,
@@ -598,8 +605,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     });
   }, [isOpen, viewMode, parsedDoc, scrollToLine, onClose]);
 
+  const importItems: CommandItem[] = getScreenplayImportFormats(isDesktop).map(({ id, label }) => ({
+    id: `import-${id}`,
+    category: "Import format",
+    name: label,
+    icon: <DescriptionIcon sx={{ fontSize: 16 }} />,
+    action: () => handleImport(id),
+  }));
+
   const activeItems = React.useMemo(() => {
     switch (viewMode) {
+      case "import":
+        return importItems;
       case "scenes":
         return sceneItems;
       case "recent":
@@ -613,7 +630,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
       default:
         return commands;
     }
-  }, [viewMode, sceneItems, recentItems, characterItems, themeItems, markerItems, commands]);
+  }, [viewMode, importItems, sceneItems, recentItems, characterItems, themeItems, markerItems, commands]);
 
 
     const handleSearchChange = (val: string) => {
@@ -1011,7 +1028,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
         <Typography variant="caption" sx={{ fontWeight: 600, opacity: 0.7 }}>
           {viewMode === "commands"
             ? "ActOne Palette"
-            : QUICK_ACTION_PREFIXES.find((p) => p.type === viewMode)?.title || "Quick Action"}
+            : QUICK_ACTION_PREFIXES.find((p) => p.type === viewMode)?.title || (viewMode === "import" ? "Import format" : "Quick Action")}
         </Typography>
       </Box>
     </Dialog>

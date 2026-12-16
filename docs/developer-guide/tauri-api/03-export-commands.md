@@ -1,5 +1,7 @@
 # Export Commands
 
+Native PDF, Fountain, Final Draft, Fade In, and Markdown exports add the format's extension when the picker returns a filename without one. If the resulting filename already exists, the app asks before replacing it.
+
 ## `export_pdf`
 
 Full PDF export pipeline with native save dialog. Parses Fountain text, renders pages via krilla, and saves.
