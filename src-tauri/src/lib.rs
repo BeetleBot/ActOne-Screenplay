@@ -137,51 +137,36 @@ fn parse_pdf_to_fountain(path: String) -> Result<String, String> {
     pdf2fountain::parse_pdf_file_to_fountain(&path).map_err(|e| e.to_string())
 }
 
+fn import_format_filter(format: &str) -> Option<(&'static str, &'static [&'static str])> {
+    match format {
+        "pdf" => Some(("PDF Screenplay (.pdf)", &["pdf"])),
+        "fdx" => Some(("Final Draft (.fdx)", &["fdx"])),
+        "fadein" => Some(("Fade In (.fadein)", &["fadein"])),
+        "docx" => Some(("Microsoft Word (.docx)", &["docx"])),
+        "fountain" => Some(("Fountain (.fountain, .txt)", &["fountain", "txt"])),
+        "canvas" => Some(("Canvas (.excalidraw)", &["excalidraw"])),
+        "markdown" => Some(("Markdown (.md, .markdown, .txt)", &["md", "markdown", "txt"])),
+        _ => None,
+    }
+}
+
 #[tauri::command]
 fn import_script_dialog(format: Option<String>) -> Option<serde_json::Value> {
-    let mut dialog = rfd::FileDialog::new();
-    match format.as_deref() {
-        Some("pdf") => {
-            dialog = dialog.add_filter("PDF Screenplay (.pdf)", &["pdf"]);
-        }
-        Some("fdx") => {
-            dialog = dialog.add_filter("Final Draft (.fdx)", &["fdx"]);
-        }
-        Some("fadein") => {
-            dialog = dialog.add_filter("Fade In (.fadein)", &["fadein"]);
-        }
-        Some("docx") => {
-            dialog = dialog.add_filter("Microsoft Word (.docx)", &["docx"]);
-        }
-        Some("fountain") => {
-            dialog = dialog.add_filter("Fountain (.fountain, .txt)", &["fountain", "txt"]);
-        }
-        Some("canvas") => {
-            dialog = dialog.add_filter("Canvas", &["excalidraw"]);
-        }
-        Some("markdown") => {
-            dialog = dialog.add_filter(
-                "Markdown (.md, .markdown, .txt)",
-                &["md", "markdown", "txt"],
-            );
-        }
-        _ => {
-            dialog = dialog
-                .add_filter(
+    let chosen = format.as_deref().and_then(import_format_filter);
+    let dialog = rfd::FileDialog::new();
+    let dialog = if let Some((label, extensions)) = chosen {
+        dialog.add_filter(label, extensions)
+    } else {
+        ["pdf", "fdx", "fadein", "docx", "fountain", "markdown"].into_iter()
+            .filter_map(import_format_filter)
+            .fold(
+                dialog.add_filter(
                     "All Supported Scripts",
                     &["pdf", "fdx", "fadein", "docx", "fountain", "txt", "md", "markdown"],
-                )
-                .add_filter("PDF Screenplay (.pdf)", &["pdf"])
-                .add_filter("Final Draft (.fdx)", &["fdx"])
-                .add_filter("Fade In (.fadein)", &["fadein"])
-                .add_filter("Microsoft Word (.docx)", &["docx"])
-                .add_filter("Fountain (.fountain, .txt)", &["fountain", "txt"])
-                .add_filter(
-                    "Markdown (.md, .markdown, .txt)",
-                    &["md", "markdown", "txt"],
-                );
-        }
-    }
+                ),
+                |dialog, (label, extensions)| dialog.add_filter(label, extensions),
+            )
+    };
     let file = dialog.pick_file()?;
     let path_str = file.to_string_lossy().to_string();
     let name = file
@@ -194,6 +179,16 @@ fn import_script_dialog(format: Option<String>) -> Option<serde_json::Value> {
         .and_then(|s| s.to_str())
         .unwrap_or("")
         .to_lowercase();
+    if let Some((label, extensions)) = chosen {
+        if !extensions.contains(&ext.as_str()) {
+            rfd::MessageDialog::new()
+                .set_title("Choose a matching file")
+                .set_description(format!("Select a file that matches {label}."))
+                .set_level(rfd::MessageLevel::Warning)
+                .show();
+            return None;
+        }
+    }
     Some(serde_json::json!({
         "path": path_str,
         "name": name,
@@ -296,6 +291,64 @@ fn save_file_content(path: String, content: String) -> Result<(), String> {
     write_file_atomically(path, content)
 }
 
+#[cfg(target_os = "linux")]
+fn is_document_portal_path(path: &std::path::Path, runtime_dir: &std::path::Path) -> bool {
+    path.strip_prefix(runtime_dir.join("doc"))
+        .is_ok_and(|relative| relative.components().count() >= 2)
+}
+
+#[cfg(target_os = "linux")]
+fn uses_document_portal(path: &std::path::Path) -> bool {
+    std::env::var_os("XDG_RUNTIME_DIR")
+        .is_some_and(|runtime_dir| is_document_portal_path(path, std::path::Path::new(&runtime_dir)))
+}
+
+fn write_export_file(path: &std::path::Path, data: impl AsRef<[u8]>) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if uses_document_portal(path) {
+        // The chooser grants the selected file. Its directory may reject sibling temp files.
+        use std::io::Write;
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .truncate(true)
+            .create(true)
+            .open(path)
+            .map_err(|error| error.to_string())?;
+        file.write_all(data.as_ref()).map_err(|error| error.to_string())?;
+        return file.sync_all().map_err(|error| error.to_string());
+    }
+    write_file_atomically(path, data)
+}
+
+#[tauri::command]
+fn export_breakdown_csv(content: String, default_name: String) -> Result<Option<String>, String> {
+    let Some(path) = rfd::FileDialog::new()
+        .add_filter("CSV Spreadsheet", &["csv"])
+        .set_file_name(default_name)
+        .save_file()
+    else {
+        return Ok(None);
+    };
+    let Some(path) = resolve_save_destination(path, "csv", breakdown_csv_destination)? else {
+        return Ok(None);
+    };
+    write_export_file(&path, content)?;
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+fn breakdown_csv_destination(path: &std::path::Path, extension: &str) -> PathBuf {
+    match path.extension() {
+        Some(suffix) if suffix.eq_ignore_ascii_case(extension) => path.to_path_buf(),
+        Some(suffix) if !suffix.is_empty() => {
+            let mut filename = path.as_os_str().to_os_string();
+            filename.push(".");
+            filename.push(extension);
+            filename.into()
+        }
+        _ => path.with_extension(extension),
+    }
+}
+
 fn add_default_save_extension(path: &std::path::Path, extension: &str) -> PathBuf {
     if path.extension().is_none_or(|suffix| suffix.is_empty()) {
         path.with_extension(extension)
@@ -305,7 +358,32 @@ fn add_default_save_extension(path: &std::path::Path, extension: &str) -> PathBu
 }
 
 fn save_path_with_extension(path: PathBuf, extension: &str) -> Result<Option<PathBuf>, String> {
-    let destination = add_default_save_extension(&path, extension);
+    resolve_save_destination(path, extension, add_default_save_extension)
+}
+
+fn resolve_save_destination(
+    path: PathBuf,
+    extension: &str,
+    normalize: fn(&std::path::Path, &str) -> PathBuf,
+) -> Result<Option<PathBuf>, String> {
+    let destination = normalize(&path, extension);
+    #[cfg(target_os = "linux")]
+    if destination != path && uses_document_portal(&path) {
+        // Changing the filename requires a new grant for the resulting file.
+        let name = destination.file_name().ok_or("Invalid export filename")?;
+        let Some(selected) = rfd::FileDialog::new()
+            .set_title(format!("Save with the .{extension} extension"))
+            .set_file_name(name.to_string_lossy())
+            .add_filter("File format", &[extension])
+            .save_file()
+        else {
+            return Ok(None);
+        };
+        if normalize(&selected, extension) != selected {
+            return Err(format!("The selected filename needs the .{extension} extension."));
+        }
+        return Ok(Some(selected));
+    }
     if destination != path && destination.try_exists().map_err(|error| error.to_string())? {
         // The native dialog checked the name as entered, which may be a different file.
         let answer = rfd::MessageDialog::new()
@@ -352,7 +430,7 @@ fn save_file_dialog(content: String, default_name: Option<String>) -> Result<Opt
         return Ok(Some(path));
     }
 
-    write_file_atomically(&file_path, content)?;
+    write_export_file(&file_path, content)?;
     Ok(Some(path))
 }
 
@@ -411,7 +489,7 @@ fn save_pdf_dialog(bytes: Vec<u8>) -> Option<String> {
         .save_file()?;
 
     let file = save_path_with_extension(file, "pdf").ok()??;
-    if write_file_atomically(&file, bytes).is_ok() {
+    if write_export_file(&file, bytes).is_ok() {
         return Some(file.to_string_lossy().to_string());
     }
     None
@@ -501,7 +579,7 @@ fn export_pdf(
         script_fonts: serde_json::from_str(&script_fonts.unwrap_or_default()).unwrap_or_default(),
     };
     let bytes = pdf::generate_pdf_bytes(&fountain_text, config).map_err(|e| e.to_string())?;
-    write_file_atomically(&file, bytes)?;
+    write_export_file(&file, bytes)?;
     Ok(Some(file.to_string_lossy().to_string()))
 }
 
@@ -719,7 +797,7 @@ fn export_fountain(fountain_text: String, default_directory: Option<String>) -> 
         return Ok(None);
     };
 
-    write_file_atomically(&file, &fountain_text)?;
+    write_export_file(&file, &fountain_text)?;
     Ok(Some(file.to_string_lossy().to_string()))
 }
 
@@ -736,7 +814,7 @@ fn export_fdx(fountain_text: String, default_directory: Option<String>) -> Resul
 
     let screenplay = pdf::parse(&fountain_text);
     let fdx_content = pdf::export_to_fdx(&screenplay);
-    write_file_atomically(&file, &fdx_content)?;
+    write_export_file(&file, &fdx_content)?;
     Ok(Some(file.to_string_lossy().to_string()))
 }
 
@@ -754,7 +832,7 @@ fn export_fadein(fountain_text: String, default_directory: Option<String>) -> Re
     let screenplay = pdf::parse(&fountain_text);
     let fadein_xml = pdf::export_to_fadein(&screenplay);
     let packed = pdf::fadein_pack::pack(&fadein_xml)?;
-    write_file_atomically(&file, &packed)?;
+    write_export_file(&file, &packed)?;
     Ok(Some(file.to_string_lossy().to_string()))
 }
 
@@ -800,7 +878,7 @@ fn export_markdown(content: String, default_directory: Option<String>, default_n
         }
         exported
     };
-    write_file_atomically(&file_path, &content)?;
+    write_export_file(&file_path, &content)?;
     Ok(Some(file_path.to_string_lossy().to_string()))
 }
 
@@ -888,7 +966,7 @@ fn export_prose_pdf(
 
     let mut out_file = Vec::new();
     exporter.export(&markdown_text, &mut out_file).map_err(|e|e.to_string())?;
-    write_file_atomically(&file_path, out_file)?;
+    write_export_file(&file_path, out_file)?;
     Ok(Some(file_path.to_string_lossy().to_string()))
 }
 
@@ -1201,6 +1279,7 @@ pub fn run() {
             open_file_dialog,
             prepare_project_path,
             save_file_content,
+            export_breakdown_csv,
             save_file_dialog,
             save_pdf_dialog,
             xray_pdf::export_xray_pdf,
@@ -1404,6 +1483,45 @@ fn restart_app(app: tauri::AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn recognizes_file_grants_under_the_document_portal_mount() {
+        use std::path::Path;
+
+        let runtime = Path::new("/run/user/1000");
+        assert!(is_document_portal_path(Path::new("/run/user/1000/doc/a12/report"), runtime));
+        assert!(!is_document_portal_path(Path::new("/run/user/1000/doc-old/a12/report"), runtime));
+        assert!(!is_document_portal_path(Path::new("/run/user/1000/doc/a12"), runtime));
+    }
+
+    #[test]
+    fn breakdown_csv_appends_extension_and_writes_utf8_bytes() {
+        let folder = std::env::temp_dir().join(format!("actone-test-breakdown-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let selected = folder.join("cast");
+        let output = breakdown_csv_destination(&selected, "csv");
+        let content = "Character\r\nஅருண்\r\n";
+        write_export_file(&output, content).unwrap();
+        assert_eq!(output, folder.join("cast.csv"));
+        assert_eq!(fs::read(&output).unwrap(), content.as_bytes());
+        assert!(!selected.exists());
+        assert_eq!(breakdown_csv_destination(&folder.join("cast.CSV"), "csv"), folder.join("cast.CSV"));
+        assert_eq!(breakdown_csv_destination(&folder.join("cast.v2"), "csv"), folder.join("cast.v2.csv"));
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn import_filters_allow_only_extensions_for_the_selected_format() {
+        let (_, docx) = import_format_filter("docx").unwrap();
+        let (_, fountain) = import_format_filter("fountain").unwrap();
+        let (_, markdown) = import_format_filter("markdown").unwrap();
+
+        assert_eq!(docx, ["docx"]);
+        assert_eq!(fountain, ["fountain", "txt"]);
+        assert_eq!(markdown, ["md", "markdown", "txt"]);
+        assert!(import_format_filter("all").is_none());
+    }
 
     #[test]
     fn save_path_adds_missing_extensions_for_supported_formats() {

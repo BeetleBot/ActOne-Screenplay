@@ -53,5 +53,5 @@ it("explains how to verify the automatic cast and exports the selected report", 
 
   fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
   await screen.findByText("Cast CSV saved.");
-  expect(exportBreakdown).toHaveBeenCalledWith(expect.objectContaining({ id: "cast" }));
+  expect(exportBreakdown).toHaveBeenCalledWith(expect.objectContaining({ id: "cast" }), "Test screenplay");
 });

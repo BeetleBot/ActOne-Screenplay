@@ -2,6 +2,8 @@
 
 Native PDF, Fountain, Final Draft, Fade In, and Markdown exports add the format's extension when the picker returns a filename without one. If the resulting filename already exists, the app asks before replacing it.
 
+A Linux document portal can grant a file without granting permission to write sibling files. Single-file exports write directly to a portal-granted destination. Other destinations use atomic replacement. If extension normalization would change a portal-granted filename, the native picker requests access to the corrected destination. Breakdown reports suggest `scriptname_breakdownname.csv` and add the CSV extension when needed.
+
 ## `export_pdf`
 
 Full PDF export pipeline with native save dialog. Parses Fountain text, renders pages via krilla, and saves.

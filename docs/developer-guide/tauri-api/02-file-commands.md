@@ -18,6 +18,8 @@ invoke<OpenFileResult | null>("open_file_dialog");
 
 ## `import_script_dialog`
 
+If a native picker allows an override, ActOne verifies the selected file extension against the requested format before import.
+
 Opens the import picker for screenplay files and excludes `.actone` bundles. The desktop importer converts the selected file to Fountain before creating an ActOne project.
 
 ```typescript

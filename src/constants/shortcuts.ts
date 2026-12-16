@@ -19,7 +19,7 @@ export const SYNTAX_REGISTRY: SyntaxItem[] = [
     name: "Production Breakdown Notes",
     forcedSyntax: "[[category: item, item]]",
     forcedExample: "[[props: Car, Car keys]]",
-    description: "Tag a scene heading or any line within the scene, then open Breakdowns from the Command Palette. Each production report shows an example for its category. Cast includes speaking characters automatically. Use [[cast: Arun, Nithila]] to add other characters. Tags stay in the project, and ActOne omits them from screenplay exports.",
+    description: "Tag a scene heading or any line within the scene, then open Breakdowns from the Command Palette. Each production report shows an example for its category. Export CSV suggests a filename such as Interstellar_scenes.csv and adds .csv when needed. Cast includes speaking characters automatically. Use [[cast: Arun, Nithila]] to add other characters. Tags stay in the project, and ActOne omits them from screenplay exports.",
   },
   {
     name: "Scene Heading (Slugline)",

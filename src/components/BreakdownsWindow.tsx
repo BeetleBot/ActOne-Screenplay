@@ -64,7 +64,7 @@ export function BreakdownsWindow() {
     setExporting(true);
     setNotice(undefined);
     try {
-      if (await exportBreakdown(report)) setNotice({ severity: "success", message: `${report.label} CSV saved.` });
+      if (await exportBreakdown(report, data?.title ?? "")) setNotice({ severity: "success", message: `${report.label} CSV saved.` });
     } catch (error) {
       setNotice({ severity: "error", message: `Could not export CSV. ${String(error)}` });
     } finally {
