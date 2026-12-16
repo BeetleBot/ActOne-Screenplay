@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.8.1] - 2026-12-16
+
+### Added / Improved
+
+- **Production Breakdowns Window** – Open **Breakdowns** from the desktop Command Palette (`Open Breakdowns...`) for any active screenplay (hidden for prose and canvas documents). Pending editor edits are flushed before opening, and the window live-updates as you edit or switch screenplays.
+  - **Generated Reports**: Builds **Scenes**, **Cast**, **Locations**, **Interior / Exterior**, **Time of Day**, and 14 production category reports (**Props**, **Costumes**, **Hair & Makeup**, **Extras**, **Vehicles**, **Animals**, **Stunts**, **Set Design**, **Camera**, **VFX**, **Special Effects**, **Sound**, **Music**, and **Other**).
+  - **Automatic Cast & Manual Tags**: Speaking character cues populate **Cast** automatically (normalizing forced `@` prefixes, dual-dialogue `^` markers, and extensions like `(V.O.)`), merged with explicit `[[cast: ...]]` tags. **Scenes** and **Cast** reports display an info alert noting that only speaking characters are detected automatically.
+  - **Relative Time-of-Day Resolution**: Resolves relative cues (`CONTINUOUS`, `CONTINUOUS ACTION`, `SAME`, `SAME TIME`, `LATER`, `MOMENT LATER`, `A MOMENT LATER`, `MOMENTS LATER`, `SECONDS LATER`, `MINUTES LATER`, `SHORTLY AFTER`, `SHORTLY LATER`, `IMMEDIATELY AFTER`) in screenplay order using the most recent explicit time of day. Headings without a time or unresolved relative cues appear as `Unspecified` without resetting the lookup.
+  - **Tag Syntax & Legacy Support**: Supports inline `[[category: item, item]]` tags, older `[[breakdown category: item]]` tags, and legacy tag definitions/character ranges stored in screenplay settings. Each production report shows a category-specific tag example, entry/scene count, and a verification caption (*"For best accuracy, check this breakdown against your screenplay."*).
+  - **Breakdown CSV Export**: Export any report to UTF-8 CSV with CRLF line endings, spreadsheet formula-injection protection (prefixing leading tabs, newlines, or `=`, `+`, `-`, `@` with `'`), a suggested filename (`<script>_<breakdown>.csv`, such as `Interstellar_scenes.csv`), and automatic `.csv` extension appending.
+  - **Clean Exports & Pagination**: Both the TypeScript and Rust Fountain parsers strip breakdown tags (`stripBreakdownNotes`) so tags remain in the project source without affecting pagination, character/dialogue continuity, or exported scripts.
+- **Marker & Breakdown Tag Autocomplete** – Typing `[[` in the screenplay editor now offers inline ghost-text and popup completions:
+  - On **scene headings**: suggests scene colors and `storyline `, closing scene colors with `]]` (without duplicating existing closing brackets).
+  - On **other lines**: suggests `marker ` (followed by color options with `: `) and all production breakdown categories (`cast`, `props`, `costumes`, `hair & makeup`, `extras`, `vehicles`, `animals`, `stunts`, `set design`, `camera`, `vfx`, `special effects`, `sound`, `music`, `other`) with `: `.
+  - Editor line classification and decorations strip breakdown tags before classifying lines and highlight breakdown tags alongside markers.
+- **Microsoft Word (`.docx`) Screenplay Import** – Added native `.docx` screenplay import on desktop via the file picker and drag-and-drop. Uses a Rust port of Story Architect's paragraph classifier (evaluating spacing, alignment, inherited indentation, capitalization, font size, and neighboring elements) to convert scenes, characters, dialogue, parentheticals, transitions, and action to Fountain. Opening cover pages with a centered or Title-styled heading and byline become Fountain title metadata, and additional cover text before an explicit page break maps to Fountain notes. Displays a **Word Import Note** dialog after import advising writers to review formatting.
+- **Streamlined Script & Prose Import** – Unified and simplified import across the Welcome screen, Scripts sidebar, Command Palette, and Workspace menus:
+  - Desktop imports open directly with an **All Supported Scripts** filter (`.pdf`, `.fdx`, `.fadein`, `.docx`, `.fountain`, `.txt`, `.md`, `.markdown`) alongside per-format filters, and warn if a format-filtered selection does not match the chosen extension.
+  - Importing `.md` or `.markdown` files through the script import flow automatically creates Prose documents instead of Fountain scripts; browser-mode import accepts `.fountain,.txt,.fdx,.fadein,.md,.markdown` and handles cancelled file pickers cleanly via `input.oncancel`.
+- **Automatic Save Extensions & Overwrite Confirmation** – Project saves and exports (`.actone`, `.pdf`, `.fountain`, `.fdx`, `.fadein`, `.md`, `.html`, `.txt`, `.csv`) automatically append the default extension when omitted. If adding the extension targets an existing file, ActOne prompts with a **"Replace existing file?"** confirmation dialog before overwriting.
+- **Welcome Screen Layout Polish** – Updated Recent files grid row sizing (`190px`), cover thumbnail positioning (`inset: 0`), and explicit `line-height` values on headings, Continue Writing labels, timestamps, and metadata for consistent card alignment.
+- **Help & Onboarding Updates** – Added Production Breakdown Notes to the in-app Syntax Reference (`F1`) and updated the Onboarding Tour's Markers steps to clarify writer bookmarks vs. production breakdowns.
+
+### Fixed
+
+- **Linux Document Portal Exports** – Fixed export failures and extension handling in Linux Flatpak/sandboxed environments (`$XDG_RUNTIME_DIR/doc/...`) by writing directly to portal-granted paths instead of creating sibling temporary files, and prompting a new save dialog when appending a missing extension changes the destination filename under a portal grant.
+- **Non-Blocking Import Dialogs** – Converted `import_script_dialog` and `import_fountain_dialog` to asynchronous Tauri commands using `rfd::AsyncFileDialog` and `rfd::AsyncMessageDialog` so file pickers do not block the main thread.
+
+### Removed
+
+- **AppImage Packaging & Workflows** – Removed Linux AppImage build/verification scripts (`Release/appimage/*`), `src-tauri/tauri.appimage.conf.json`, AppImage tests, AppImage CI jobs, and AppImage installation/CLI documentation in favor of Flatpak.
+- **Stale Root Scratch Files** – Removed leftover `URAI-CHAT-REWRITE-PLAN.md`, `URAI-CHAT-TASKS.md`, and `sample_document.md` files from the repository root.
+
+### Packaging / Development
+
+- Bumped application version to `0.8.1` across `package.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`, and `flatpak/ink.iyal.actone.metainfo.xml`.
+- Added Tauri window/bridge wiring for Breakdowns (`breakdownWindowBridge.ts`, `src-tauri/capabilities/default.json`).
+- Updated developer documentation (`docs/api-reference/`, `docs/developer-guide/`, `docs/features/`, `docs/DESIGN.md`, `README.md`) for Breakdowns, DOCX import, streamlined imports, export extensions, and Flatpak-only Linux packaging.
+- Added and updated frontend unit/component tests (`BreakdownsWindow`, `breakdowns`, `exportBreakdown`, `inlineAutocomplete`, `fountainExport`, `parser`, `useModalWindows`, `CommandPalette`, `ScriptsView`, `WelcomeScreen`, `FileContext`, `useNativeAppBehavior`, `linuxWorkflow`, `linuxWorkflowPublishing`, `imageSecurity`), Rust unit tests in `src-tauri/src/lib.rs`, and `Test-Files/Interstellar.actone`.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added / Improved
