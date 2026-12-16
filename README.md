@@ -1,6 +1,27 @@
-# ActOne Screenplay
+<div align="center">
 
-ActOne is an open-source Fountain screenplay editor for Windows and Linux, created by a filmmaker for writers. It provides a focused writing environment, uses plain-text Fountain files, and stores projects in portable `.actone` bundles.
+<img src="https://iyal.ink/assets/ActOne_apptile.png" alt="ActOne" width="80" />
+
+# **ActOne** Screenplay
+
+**An open-source Fountain screenplay editor for Windows and Linux, created by a filmmaker for writers.**
+
+<p>
+  <a href="https://iyal.ink/actone/"><img src="https://img.shields.io/badge/Website-1F2328?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website" /></a>&nbsp;
+  <a href="https://iyal.ink/actone/downloads/"><img src="https://img.shields.io/badge/Downloads-2EA043?style=for-the-badge&logo=linux&logoColor=white" alt="Downloads" /></a>&nbsp;
+  <a href="https://apps.microsoft.com/detail/9PJMKR0937KK"><img src="https://img.shields.io/badge/Microsoft%20Store-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Microsoft Store" /></a>&nbsp;
+  <a href="https://flatpak.iyal.ink/actone.flatpakref"><img src="https://img.shields.io/badge/Flatpak-4A90D9?style=for-the-badge&logo=flatpak&logoColor=white" alt="Flatpak" /></a>
+</p>
+
+<p>
+  <a href="https://buymeacoffee.com/beetlebot"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me a Coffee" /></a>&nbsp;
+  <a href="https://ko-fi.com/beetlebot"><img src="https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Ko-fi" /></a>&nbsp;
+  <a href="https://paypal.me/nikara96"><img src="https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="PayPal" /></a>
+</p>
+
+</div>
+
+ActOne provides a focused writing environment, uses plain-text Fountain files, and stores projects in portable `.actone` bundles.
 
 Use **Continue Writing** in Recent files to reopen your latest script. Open **Project Settings** from the command palette to edit a saved .actone project’s genre, logline, and cover image. The cover travels with the project and appears in Recent Scripts and Continue Writing.
 
@@ -13,7 +34,7 @@ Use **Continue Writing** in Recent files to reopen your latest script. Open **Pr
 - Multi-script `.actone` projects
 - Local snapshots stored in each project's `.snapshots/` directory
 - Optional offline spellcheck with downloadable dictionaries
-- Import from PDF (`.pdf`), Final Draft (`.fdx`), Fade In (`.fadein`), Fountain, and text
+- Import from PDF (`.pdf`), Final Draft (`.fdx`), Fade In (`.fadein`), Word (`.docx`), Markdown (`.md`), Fountain, and text
 - Export to PDF, FDX, Fade In, and Fountain
 - Title page editor and structure templates
 - X-Ray screenplay analysis
@@ -25,10 +46,12 @@ Use **Continue Writing** in Recent files to reopen your latest script. Open **Pr
 
 | | |
 |---|---|
-| ![Fountain Screenplay Editor](https://iyal.ink/assets/website%20images/A1-Editor.png)<br>**Editor** – live Fountain formatting, autocomplete, and scene navigation | ![Outline Navigator](https://iyal.ink/assets/website%20images/A1-Navigator.png)<br>**Outline navigator** – sections, synopses, scene colors, and storylines |
-| ![Multi Script Projects](https://iyal.ink/assets/website%20images/A1-Multi-Scripts.png)<br>**Multi-script projects** – `.actone` bundles with notes, character lists, and progress | ![Snapshots](https://iyal.ink/assets/website%20images/A1snapshot.png)<br>**Snapshots** – automatic version history with diffs and restore |
-| ![X-Ray Analytics](https://iyal.ink/assets/website%20images/A1-Xray.png)<br>**X-Ray** – screenplay analysis and statistics | ![UrAI AI Assistant](https://iyal.ink/assets/website%20images/A1-UrAI.png)<br>**UrAI** – optional AI writing assistant (Ollama or OpenAI-compatible) |
-| ![Export Dialog](https://iyal.ink/assets/website%20images/A1-Export.png)<br>**Export** – PDF, Final Draft (FDX), Fade In, and Fountain | |
+| ![Fountain Screenplay Editor](https://iyal.ink/actone/assets/screenshots-4k/A1-Editor.webp)<br>**Editor** – live Fountain formatting, autocomplete, and scene navigation | ![Outline Navigator](https://iyal.ink/actone/assets/screenshots-4k/A1-Navigator.webp)<br>**Outline Navigator** – sections, synopses, scene colors, and storylines |
+| ![Canvas](https://iyal.ink/actone/assets/screenshots-4k/A1-Canvas.webp)<br>**Canvas** – visual beat board and story planning | ![Structure Lines](https://iyal.ink/actone/assets/screenshots-4k/A1-StructureLines.webp)<br>**Structure Lines** – track act structure and pacing |
+| ![Multi Script Projects](https://iyal.ink/actone/assets/screenshots-4k/A1-Multi-Scripts.webp)<br>**Multi-Script Projects** – `.actone` bundles with notes, character lists, and progress | ![Snapshots](https://iyal.ink/actone/assets/demo/snapshots.png)<br>**Snapshots** – automatic version history with diffs and restore |
+| ![Markers](https://iyal.ink/actone/assets/screenshots-4k/A1-Marker.webp)<br>**Markers** – flag scenes, notes, and revision points | ![Prose Mode](https://iyal.ink/actone/assets/screenshots-4k/A1-Prose.webp)<br>**Prose Mode** – distraction-free prose and treatment writing |
+| ![X-Ray Analytics](https://iyal.ink/actone/assets/screenshots-4k/A1-Xray.webp)<br>**X-Ray** – screenplay analysis and statistics | ![UrAI AI Assistant](https://iyal.ink/actone/assets/screenshots-4k/A1-UrAI.webp)<br>**UrAI** – optional AI writing assistant (Ollama or OpenAI-compatible) |
+| ![Export Dialog](https://iyal.ink/actone/assets/screenshots-4k/A1-Export.webp)<br>**Export** – PDF, Final Draft (FDX), Fade In, and Fountain | ![Themes](https://iyal.ink/actone/assets/screenshots-4k/Theme-Overview.webp)<br>**Custom Themes** – multiple curated light and dark themes |
 
 ## Download
 
@@ -168,6 +191,14 @@ Before opening an issue or pull request:
 - **Was this app completely developed by AI?** No, but AI assistance was used to create it.
 - **So what is it?** ActOne is developed by a full-time writer with working knowledge of Rust and TypeScript. As a writer, he cannot dedicate all his time to the app itself, so AI handled some of the mundane and fine-tuning tasks. The architecture of the app's backend is completely designed by him, and the core engine is written completely by him, with inspiration drawn from other projects and open-source work.
 - **What did AI handle?** The documentation, some UI elements, comments across all the files, the changelog files, and some complicated pieces of code that he couldn't handle himself.
+
+## Support
+
+If ActOne Screenplay is useful to you, you can support ongoing development through:
+
+- [Buy Me a Coffee](https://buymeacoffee.com/beetlebot)
+- [Ko-fi](https://ko-fi.com/beetlebot)
+- [PayPal.Me](https://paypal.me/nikara96)
 
 ## License
 
