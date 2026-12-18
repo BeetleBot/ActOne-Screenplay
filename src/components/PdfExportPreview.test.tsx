@@ -130,18 +130,12 @@ it("zooms with the keyboard and resets to fit width without regenerating the PDF
   expect(pdfjs.getDocument).toHaveBeenCalledTimes(1);
 });
 
-it("shows a highlighted Export PDF toolbar button in place of the zoom controls", () => {
-  const open = vi.fn();
-  const view = render(<PdfExportPreview argumentsJson="{}" isProse={false} onOpenExportOptions={open} />);
-  const button = screen.getByRole("button", { name: "Export PDF" });
-  expect(button).toHaveClass("MuiButton-contained");
+it("does not render an Export PDF button or zoom controls in the preview toolbar", () => {
+  render(<PdfExportPreview argumentsJson="{}" isProse={false} />);
+  expect(screen.queryByRole("button", { name: "Export PDF" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Zoom out PDF" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Zoom in PDF" })).toBeNull();
   expect(screen.queryByLabelText("PDF zoom")).toBeNull();
-  fireEvent.click(button);
-  expect(open).toHaveBeenCalledOnce();
-  view.rerender(<PdfExportPreview argumentsJson="{}" isProse={false} />);
-  expect(screen.queryByRole("button", { name: "Export PDF" })).toBeNull();
 });
 
  it("constrains the preview and provides a keyboard accessible page scroll area", () => {

@@ -30,13 +30,12 @@ interface WorkspaceProps {
   onClosePreview?: () => void;
   registerPreviewExit?: RegisterPreviewExit;
   exportOptionsOpen?: boolean;
-  onOpenExportOptions?: () => void;
   onCloseExportOptions?: () => void;
 }
 
 export const Workspace = React.memo<WorkspaceProps>(({
   isSidebarOpen, previewOpen, onClosePreview, registerPreviewExit,
-  exportOptionsOpen = false, onOpenExportOptions, onCloseExportOptions,
+  exportOptionsOpen = false, onCloseExportOptions,
 }) => {
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [showStructureModal, setShowStructureModal] = useState(false);
@@ -582,7 +581,6 @@ export const Workspace = React.memo<WorkspaceProps>(({
                 settingsContainer={showPreviewSettings ? previewSettingsContainer : null}
                 onClosePreview={onClosePreview}
                 registerPreviewExit={registerPreviewExit}
-                onOpenExportOptions={showPreviewSettings ? undefined : onOpenExportOptions}
               />
             </ErrorBoundary>
           </Box>

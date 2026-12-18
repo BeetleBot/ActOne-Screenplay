@@ -195,7 +195,7 @@ describe("CommandPalette Component", () => {
   });
 
   it.each([
-    { query: "preview", label: "Preview", action: "onOpenPreview", other: "onOpenExportPdf" },
+    { query: "preview", label: "Preview Script", action: "onOpenPreview", other: "onOpenExportPdf" },
     { query: "export pdf", label: "Export PDF", action: "onOpenExportPdf", other: "onOpenPreview" },
   ] as const)("opens the requested PDF mode from the command palette ($query)", ({ query, label, action, other }) => {
     render(<CommandPalette {...defaultProps} isOpen />);

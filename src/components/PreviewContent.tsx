@@ -120,10 +120,9 @@ interface PreviewContentProps {
   settingsContainer: HTMLDivElement | null;
   onNavigateToSource?: (lineNumber: number | null) => void;
   registerPreviewExit?: RegisterPreviewExit;
-  onOpenExportOptions?: () => void;
 }
 
-export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, settingsContainer, onNavigateToSource, registerPreviewExit, onOpenExportOptions }) => {
+export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, settingsContainer, onNavigateToSource, registerPreviewExit }) => {
   const { rawText, activeScriptName, filePath, parsedDoc, scripts, activeScriptIndex, updateSettings } = useFile();
   const { fontFamily, paperSize } = useUI();
 
@@ -831,7 +830,6 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
         navigation={navigation}
         onNavigateToSource={onNavigateToSource}
         registerPreviewExit={registerPreviewExit}
-        onOpenExportOptions={onOpenExportOptions}
       />
     </Box>
   );

@@ -954,7 +954,6 @@ function AppInner() {
               previewOpen={previewOpen}
               onClosePreview={closePreview}
               previewExportOptionsOpen={previewExportOptionsOpen}
-              onOpenExportOptions={() => setPreviewExportOptionsOpen(true)}
               onCloseExportOptions={() => setPreviewExportOptionsOpen(false)}
               onTogglePreview={() => {
                 if (previewOpen) closePreview();

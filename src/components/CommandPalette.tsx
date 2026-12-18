@@ -387,7 +387,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
         },
       },
     ] : [
-      { id: "file-preview", name: "Preview", category: "View", icon: <EyeIcon sx={{ fontSize: 16 }} />, action: () => { onOpenPreview(); onClose(); } },
+      { id: "file-preview", name: isProse ? "Preview Prose" : "Preview Script", category: "View", icon: <EyeIcon sx={{ fontSize: 16 }} />, action: () => { onOpenPreview(); onClose(); } },
       { id: "file-export-pdf", name: "Export PDF", category: "File", icon: <FileDownloadIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+P", action: () => { onOpenExportPdf(); onClose(); } },
       { id: "file-export-script", name: isProse ? "Export Prose..." : "Export Script...", category: "File", icon: <FileDownloadIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Shift+P", action: () => { onExportScript?.(); onClose(); } },
     ]),

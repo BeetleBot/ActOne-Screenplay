@@ -8,10 +8,9 @@ interface EditorPdfPreviewProps {
   settingsContainer: HTMLDivElement | null;
   onClosePreview?: () => void;
   registerPreviewExit?: RegisterPreviewExit;
-  onOpenExportOptions?: () => void;
 }
 
-export function EditorPdfPreview({ settingsContainer, onClosePreview, registerPreviewExit, onOpenExportOptions }: EditorPdfPreviewProps) {
+export function EditorPdfPreview({ settingsContainer, onClosePreview, registerPreviewExit }: EditorPdfPreviewProps) {
   const { editorView, subscribeToLineNavigation } = useEditor();
   const [navigation, setNavigation] = useState(() => ({
     lineNumber: editorView?.state.doc.lineAt(editorView.state.selection.main.head).number ?? 1,
@@ -44,6 +43,5 @@ export function EditorPdfPreview({ settingsContainer, onClosePreview, registerPr
     settingsContainer={settingsContainer}
     onNavigateToSource={onClosePreview ? navigateToSource : undefined}
     registerPreviewExit={registerPreviewExit}
-    onOpenExportOptions={onOpenExportOptions}
   />;
 }

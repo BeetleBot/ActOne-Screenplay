@@ -1,6 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Box, Button, CircularProgress, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
-import { DownloadIcon } from "./Icons";
 import { alpha } from "@mui/material/styles";
 import { invoke } from "@tauri-apps/api/core";
 import { getPdfClickableLines, getPdfPageSourceRange, locatePdfSourceLine, locateSourceAtPdfPoint, type PdfClickableLine, type PdfSourceNavigation, type PdfSourceRegion } from "../utils/pdfSourceNavigation";
@@ -15,7 +14,6 @@ interface PdfExportPreviewProps {
   navigation?: PdfSourceNavigation;
   onNavigateToSource?: (lineNumber: number | null) => void;
   registerPreviewExit?: RegisterPreviewExit;
-  onOpenExportOptions?: () => void;
 }
 
 interface PdfPageProps {
@@ -184,7 +182,7 @@ interface PdfGenerationResult {
   sourceRegions: PdfSourceRegion[];
 }
 
-export function PdfExportPreview({ argumentsJson, isProse, autoFocus, navigation, onNavigateToSource, registerPreviewExit, onOpenExportOptions }: PdfExportPreviewProps) {
+export function PdfExportPreview({ argumentsJson, isProse, autoFocus, navigation, onNavigateToSource, registerPreviewExit }: PdfExportPreviewProps) {
   const [loaded, setLoaded] = useState<{ document: PDFDocumentProxy; task: PDFDocumentLoadingTask; pageBreaks: number[]; sourceRegions: PdfSourceRegion[]; argumentsJson: string } | null>(null);
   const document = loaded?.document;
   const sourceText = useMemo(() => loaded ? JSON.parse(loaded.argumentsJson).fountainText as string : undefined, [loaded]);
@@ -561,17 +559,6 @@ export function PdfExportPreview({ argumentsJson, isProse, autoFocus, navigation
             <ToggleButton value="page">Fit page</ToggleButton>
             <ToggleButton value="width">Fit width</ToggleButton>
           </ToggleButtonGroup>
-          {onOpenExportOptions && (
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<DownloadIcon sx={{ fontSize: 15 }} />}
-              onClick={onOpenExportOptions}
-              sx={{ px: 1.5, minHeight: 30, textTransform: "none", fontSize: 12, fontWeight: 700, boxShadow: "none", whiteSpace: "nowrap" }}
-            >
-              Export PDF
-            </Button>
-          )}
         </Box>
       </Box>
       {error && (

@@ -14,7 +14,6 @@ export interface MainLayoutProps {
   onTogglePreview: () => void;
   onClosePreview?: () => void;
   previewExportOptionsOpen?: boolean;
-  onOpenExportOptions?: () => void;
   onCloseExportOptions?: () => void;
   setIsSidebarOpen: (open: boolean) => void;
   onOpenSettingsModal: () => void;
@@ -25,7 +24,7 @@ export interface MainLayoutProps {
 export const MainLayout: React.FC<MainLayoutProps> = ({
   isSidebarOpen, setIsSidebarOpen, onOpenSettingsModal, onOpenPalette,
   onOpenThemeManagerModal, previewOpen, onTogglePreview, onClosePreview,
-  previewExportOptionsOpen, onOpenExportOptions, onCloseExportOptions,
+  previewExportOptionsOpen, onCloseExportOptions,
 }) => {
   const { activeTab, setActiveTab, isZenMode, showTimeline } = useUI();
   const { hasNoScripts, isProse, scripts, activeScriptIndex } = useWorkspaceMetadata();
@@ -77,7 +76,6 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
               onClosePreview={onClosePreview ?? onTogglePreview}
               registerPreviewExit={registerPreviewExit}
               exportOptionsOpen={previewExportOptionsOpen}
-              onOpenExportOptions={onOpenExportOptions}
               onCloseExportOptions={onCloseExportOptions}
             />
           </Box>
