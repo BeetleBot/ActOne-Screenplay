@@ -21,6 +21,18 @@ pub use self::export::pdf::PdfExporter;
 pub use self::fadein::export as export_to_fadein;
 pub use self::fdx::export as export_to_fdx;
 
+/// A clickable rendered text row, in normalized physical PDF coordinates.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfSourceRegion {
+    pub page_number: usize,
+    pub line_number: usize,
+    pub left: f32,
+    pub right: f32,
+    pub top: f32,
+    pub bottom: f32,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum MirrorOption {
     #[default]
@@ -171,6 +183,30 @@ pub fn generate_pdf_bytes(
     fountain_text: &str,
     config: PdfExportConfig,
 ) -> std::io::Result<Vec<u8>> {
+    generate_pdf_with_page_breaks(fountain_text, config).map(|(bytes, _)| bytes)
+}
+
+pub fn generate_pdf_with_page_breaks(
+    fountain_text: &str,
+    config: PdfExportConfig,
+) -> std::io::Result<(Vec<u8>, Vec<usize>)> {
+    render_pdf(fountain_text, config, None)
+}
+
+pub fn generate_pdf_with_source_regions(
+    fountain_text: &str,
+    config: PdfExportConfig,
+) -> std::io::Result<(Vec<u8>, Vec<usize>, Vec<PdfSourceRegion>)> {
+    let mut regions = Vec::new();
+    let (bytes, page_breaks) = render_pdf(fountain_text, config, Some(&mut regions))?;
+    Ok((bytes, page_breaks, regions))
+}
+
+fn render_pdf(
+    fountain_text: &str,
+    config: PdfExportConfig,
+    source_regions: Option<&mut Vec<PdfSourceRegion>>,
+) -> std::io::Result<(Vec<u8>, Vec<usize>)> {
     let screenplay = parse(fountain_text);
     let exporter = PdfExporter {
         paper_size: config.paper_size,
@@ -199,8 +235,8 @@ pub fn generate_pdf_bytes(
         script_fonts: config.script_fonts.clone(),
     };
     let mut bytes = std::io::Cursor::new(Vec::new());
-    exporter.export(&screenplay, &mut bytes)?;
-    Ok(bytes.into_inner())
+    let page_breaks = exporter.export_with_navigation(&screenplay, &mut bytes, source_regions)?;
+    Ok((bytes.into_inner(), page_breaks))
 }
 
 pub fn get_page_breaks(

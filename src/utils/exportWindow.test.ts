@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { openExportPdfWindow, openExportScriptWindow, type ExportWindowData } from "./exportWindow";
+import { openExportScriptWindow, type ExportWindowData } from "./exportWindow";
 
 const mocks = vi.hoisted(() => ({
   emit: vi.fn().mockResolvedValue(undefined),
@@ -34,25 +34,6 @@ describe("exportWindow helper", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (window as unknown as { __TAURI_INTERNALS__?: object }).__TAURI_INTERNALS__ = {};
-  });
-
-  it("opens the PDF export window and delivers document payload on ready", async () => {
-    mocks.listen.mockImplementation((event: string, handler: () => void) => {
-      if (event === "export-pdf:ready") handler();
-      return Promise.resolve(() => {});
-    });
-
-    await openExportPdfWindow(data);
-    expect(mocks.emit).toHaveBeenCalledWith("export-pdf", "export:document", data);
-  });
-
-  it("re-uses an existing PDF export window without re-creating it", async () => {
-    const focus = vi.fn().mockResolvedValue(undefined);
-    mocks.getByLabel.mockResolvedValueOnce({ setFocus: focus });
-
-    await openExportPdfWindow(data);
-    expect(mocks.emit).toHaveBeenCalledWith("export-pdf", "export:document", data);
-    expect(focus).toHaveBeenCalled();
   });
 
   it("opens the Script export window and delivers document payload on ready", async () => {

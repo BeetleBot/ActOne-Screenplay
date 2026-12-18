@@ -25,7 +25,7 @@ import {
   SettingsIcon, ContentCutIcon, ContentCopyIcon, AssignmentIcon, SearchIcon, FullscreenIcon,
   ZoomInIcon, ZoomOutIcon, RestartAltIcon, HelpOutlinedIcon, MenuBookIcon, BugReportIcon,
   ColorLensIcon, BarChartIcon, CameraIcon, DescriptionIcon, UrAIIcon, ViewAgendaIcon,
-  HistoryIcon, ArrowBackIcon, BeenhereIcon, PersonIcon, BookmarkIcon
+  HistoryIcon, ArrowBackIcon, BeenhereIcon, PersonIcon, BookmarkIcon, EyeIcon
 } from "./Icons";
 import { invoke } from "@tauri-apps/api/core";
 import { logger } from "../utils/logger";
@@ -93,7 +93,8 @@ interface CommandItem {
 interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
-  onExportPDF: () => void;
+  onOpenPreview: () => void;
+  onOpenExportPdf: () => void;
   onExportScript?: () => void;
   toggleSidebar?: () => void;
   isSidebarOpen?: boolean;
@@ -114,7 +115,8 @@ interface CommandPaletteProps {
 export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
   isOpen,
   onClose,
-  onExportPDF,
+  onOpenPreview,
+  onOpenExportPdf,
   onExportScript,
   toggleSidebar,
   isSidebarOpen,
@@ -385,7 +387,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
         },
       },
     ] : [
-      { id: "file-export-pdf", name: isProse ? "Export Prose PDF..." : "Export Script PDF...", category: "File", icon: <FileDownloadIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+P", action: () => { onExportPDF(); onClose(); } },
+      { id: "file-preview", name: "Preview", category: "View", icon: <EyeIcon sx={{ fontSize: 16 }} />, action: () => { onOpenPreview(); onClose(); } },
+      { id: "file-export-pdf", name: "Export PDF", category: "File", icon: <FileDownloadIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+P", action: () => { onOpenExportPdf(); onClose(); } },
       { id: "file-export-script", name: isProse ? "Export Prose..." : "Export Script...", category: "File", icon: <FileDownloadIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Shift+P", action: () => { onExportScript?.(); onClose(); } },
     ]),
 

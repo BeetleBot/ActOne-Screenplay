@@ -18,9 +18,11 @@ use krilla::{
 };
 
 use crate::pdf::{
+    PdfSourceRegion,
     export::{
         elements::{
-            DrawContext, ShapedLine, draw_shaped_line, line_height_for_line, shape_rich_string,
+            DrawContext, ShapedLine, SourceNavigation, draw_shaped_line, line_height_for_line,
+            shape_rich_string,
         },
         layout::{AllFonts, LayoutInfo, PaperSize, get_margins},
         shared::{
@@ -225,6 +227,15 @@ impl ProsePdfExporter {
         markdown_text: &str,
         writer: &mut dyn Write,
     ) -> std::io::Result<Vec<usize>> {
+        self.export_with_navigation(markdown_text, writer, None)
+    }
+
+    pub fn export_with_navigation(
+        &self,
+        markdown_text: &str,
+        writer: &mut dyn Write,
+        source_regions: Option<&mut Vec<PdfSourceRegion>>,
+    ) -> std::io::Result<Vec<usize>> {
         let mut document = Document::new();
         let mut font_system = build_font_system();
         let courier = load_courier_fonts()?;
@@ -253,8 +264,13 @@ impl ProsePdfExporter {
             script_fonts: &self.script_fonts,
         };
 
-        let breaks =
-            self.generate_pdf(&mut document, &layout_info, markdown_text, &mut font_system)?;
+        let breaks = self.generate_pdf(
+            &mut document,
+            &layout_info,
+            markdown_text,
+            &mut font_system,
+            source_regions,
+        )?;
 
         let pdf = document.finish().map_err(|e| {
             eprintln!("document.finish() failed with error: {:?}", e);
@@ -287,6 +303,7 @@ impl ProsePdfExporter {
         layout_info: &LayoutInfo,
         markdown_text: &str,
         font_system: &mut FontSystem,
+        mut source_regions: Option<&mut Vec<PdfSourceRegion>>,
     ) -> std::io::Result<Vec<usize>> {
         let doc = parse(markdown_text);
 
@@ -361,12 +378,31 @@ impl ProsePdfExporter {
                 is_revised: false,
                 font_system,
                 font_cache: &mut font_cache,
+                navigation: source_regions.as_mut().map(|regions| SourceNavigation {
+                    page_number: page_idx + 1,
+                    source_line: None,
+                    last_line: None,
+                    regions,
+                }),
             };
 
             let mut page_full = false;
             while !page_full {
                 if *ctx.y_position >= max_y {
                     break;
+                }
+                if let Some(nav) = ctx.navigation.as_mut() {
+                    // Paragraphs and headings preserve source line breaks in their rich text.
+                    // Structured blocks use the text-coordinate fallback.
+                    nav.source_line = match blocks.get(block_idx) {
+                        Some(Block::Paragraph(_) | Block::Heading { .. }) => {
+                            source_lines.get(block_idx).copied()
+                        }
+                        _ => None,
+                    };
+                    nav.last_line = source_lines
+                        .get(block_idx + 1)
+                        .map(|next| next.saturating_sub(1).max(nav.source_line.unwrap_or(1)));
                 }
                 match resid {
                     Residual::None => {
@@ -1017,6 +1053,7 @@ impl ProsePdfExporter {
                     is_revised: false,
                     font_system: ctx.font_system,
                     font_cache: ctx.font_cache,
+                    navigation: None,
                 };
                 let mut res = None;
                 self.write_rich_block(
@@ -1220,6 +1257,7 @@ impl ProsePdfExporter {
                 is_revised: false,
                 font_system: ctx.font_system,
                 font_cache: ctx.font_cache,
+                navigation: None,
             };
             let mut res = None;
             self.write_rich_block(
@@ -1527,6 +1565,25 @@ mod tests {
         let mut buf = std::io::Cursor::new(Vec::new());
         exporter.export(text, &mut buf)?;
         Ok(buf.into_inner())
+    }
+
+    #[test]
+    fn prose_source_geometry_covers_indic_paragraph_rows() {
+        let tamil = "ஒரு தபால்காரர் கடிதங்களை அடுக்கிக்கொண்டிருக்கிறார். ";
+        let telugu = "లేఖలను అందించి అతను బయలుదేరుతాడు.";
+        let markdown = format!("{}\n\n{}", tamil.repeat(6), telugu);
+        let exporter = ProsePdfExporter {
+            prose_style: Some("manuscript".to_string()),
+            ..Default::default()
+        };
+        let mut ordinary = Vec::new();
+        exporter.export(&markdown, &mut ordinary).unwrap();
+        let mut regions = Vec::new();
+        let mut preview = Vec::new();
+        exporter.export_with_navigation(&markdown, &mut preview, Some(&mut regions)).unwrap();
+        assert_eq!(preview, ordinary);
+        assert!(regions.iter().filter(|row| row.line_number == 1).count() > 1);
+        assert!(regions.iter().any(|row| row.line_number == 3 && row.right - row.left > 0.1));
     }
 
     #[test]

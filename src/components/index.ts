@@ -4,7 +4,8 @@ export { BugReportModal } from './BugReportModal';
 
 export { ErrorBoundary } from './ErrorBoundary';
 export { CrashScreen } from './CrashScreen';
-export { ExportWindow, ExportPdfWindow, ExportScriptWindow } from './ExportWindow';
+export { ExportScriptWindow } from './ExportScriptWindow';
+export { EditorPdfPreview } from './EditorPdfPreview';
 export { ScriptEditor } from './ScriptEditor';
 export { CoreEditor } from './editor/CoreEditor';
 export { MarkerView } from './MarkerView';

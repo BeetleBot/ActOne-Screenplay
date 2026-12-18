@@ -14,12 +14,12 @@ use krilla::{
 };
 
 use crate::pdf::{
-    ElementFormat, ElementFormats, Exporter, MirrorOption, Screenplay,
+    ElementFormat, ElementFormats, Exporter, MirrorOption, PdfSourceRegion, Screenplay,
     rich_string::RichString,
     screenplay::{Element, Span},
 };
 
-use super::elements::{Alignment, DrawContext, write_dialogue, write_element};
+use super::elements::{Alignment, DrawContext, SourceNavigation, write_dialogue, write_element};
 use super::layout::{
     AllFonts, CourierFonts, IndicFonts, LINE_HEIGHT, LayoutInfo, Margin, PaperSize, SymbolFonts,
     get_margins,
@@ -240,6 +240,25 @@ impl Exporter for PdfExporter {
     }
 
     fn export(&self, screenplay: &Screenplay, writer: &mut dyn Write) -> std::io::Result<()> {
+        self.export_with_page_breaks(screenplay, writer).map(|_| ())
+    }
+}
+
+impl PdfExporter {
+    pub fn export_with_page_breaks(
+        &self,
+        screenplay: &Screenplay,
+        writer: &mut dyn Write,
+    ) -> std::io::Result<Vec<usize>> {
+        self.export_with_navigation(screenplay, writer, None)
+    }
+
+    pub fn export_with_navigation(
+        &self,
+        screenplay: &Screenplay,
+        writer: &mut dyn Write,
+        source_regions: Option<&mut Vec<PdfSourceRegion>>,
+    ) -> std::io::Result<Vec<usize>> {
         let mut document = Document::new();
         let mut font_system = build_font_system();
         let courier = load_courier_fonts()?;
@@ -261,14 +280,20 @@ impl Exporter for PdfExporter {
             script_fonts: &self.script_fonts,
         };
 
-        self.generate_pdf(&mut document, &layout_info, screenplay, &mut font_system)
-            .map(|_| ())?;
+        let page_breaks = self.generate_pdf(
+            &mut document,
+            &layout_info,
+            screenplay,
+            &mut font_system,
+            source_regions,
+        )?;
 
         let pdf = document.finish().map_err(|e| {
             eprintln!("document.finish() failed with error: {:?}", e);
             std::io::Error::other("failed to create pdf")
         })?;
-        writer.write_all(&pdf)
+        writer.write_all(&pdf)?;
+        Ok(page_breaks)
     }
 }
 
@@ -494,6 +519,7 @@ impl PdfExporter {
         layout_info: &LayoutInfo,
         screenplay: &Screenplay,
         font_system: &mut FontSystem,
+        mut source_regions: Option<&mut Vec<PdfSourceRegion>>,
     ) -> std::io::Result<Vec<usize>> {
         let mut element_iter = screenplay.elements.iter().peekable();
         let mut page_idx = 0;
@@ -643,6 +669,7 @@ impl PdfExporter {
                     is_revised: false,
                     font_system,
                     font_cache: &mut font_cache,
+                    navigation: None,
                 };
                 let mut temp_res = None;
                 write_element(
@@ -665,8 +692,8 @@ impl PdfExporter {
 
             let mut follows_heading = false;
             while let Some(Span {
-                start_line: _,
-                end_line: _,
+                start_line,
+                end_line,
                 inner: element,
             }) = element_iter.peek()
             {
@@ -753,6 +780,12 @@ impl PdfExporter {
                     is_revised,
                     font_system,
                     font_cache: &mut font_cache,
+                    navigation: source_regions.as_mut().map(|regions| SourceNavigation {
+                        page_number: page_idx + 1,
+                        source_line: Some(*start_line),
+                        last_line: Some(*end_line),
+                        regions,
+                    }),
                 };
 
                 match &element {
@@ -1000,6 +1033,10 @@ impl PdfExporter {
                         let left_end_y = *ctx.y_position;
                         *ctx.y_position = saved_y;
                         if draw_right {
+                            if let Some(nav) = ctx.navigation.as_mut() {
+                                nav.source_line =
+                                    Some(end_line.saturating_sub(dialogue1.elements.len()));
+                            }
                             premature_exit |= write_dialogue(
                                 &mut ctx,
                                 &d1_styled,
@@ -1198,7 +1235,7 @@ impl PdfExporter {
             script_fonts: &self.script_fonts,
         };
 
-        self.generate_pdf(&mut document, &layout_info, screenplay, &mut font_system)
+        self.generate_pdf(&mut document, &layout_info, screenplay, &mut font_system, None)
     }
 }
 
@@ -1612,6 +1649,27 @@ This is action.
         };
         let mut out_off = Vec::new();
         assert!(exporter_off.export(&screenplay, &mut out_off).is_ok());
+    }
+
+    #[test]
+    fn source_geometry_covers_wrapped_indic_action_and_dialogue() {
+        let tamil = "ஒரு தபால்காரர் கடிதங்களை அடுக்கிக்கொண்டிருக்கிறார். ";
+        let telugu = "లేఖలను అందించి అతను బయలుదేరుతాడు.";
+        let source = format!("INT. ROOM - DAY\n\n{}\n{}\n\nBOB\n{}", tamil.repeat(5), telugu, tamil.repeat(4));
+        let screenplay = crate::pdf::parse(&source);
+        let exporter = PdfExporter::default();
+        let mut regions = Vec::new();
+        let mut preview = Vec::new();
+        exporter.export_with_navigation(&screenplay, &mut preview, Some(&mut regions)).unwrap();
+        let mut ordinary = Vec::new();
+        exporter.export(&screenplay, &mut ordinary).unwrap();
+        assert_eq!(preview, ordinary);
+        let action = regions.iter().filter(|row| row.line_number == 3).collect::<Vec<_>>();
+        assert!(action.len() > 1);
+        assert!(action.iter().all(|row| row.right - row.left > 0.2));
+        assert!(regions.iter().any(|row| row.line_number == 4 && row.right - row.left > 0.2));
+        assert!(regions.iter().filter(|row| row.line_number == 7).count() > 1);
+        assert!(regions.iter().all(|row| row.left < row.right && row.top < row.bottom));
     }
 
     #[test]

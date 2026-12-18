@@ -133,6 +133,8 @@ function AppInner() {
 
   const isStandalone = !isEditorWindow;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewExportOptionsOpen, setPreviewExportOptionsOpen] = useState(false);
   const [dragTarget, setDragTarget] = useState<"scripts" | "editor" | null>(null);
 
   const {
@@ -301,9 +303,9 @@ function AppInner() {
   useNativeAppBehavior(handleDropFiles, handleDragStateChange);
 
   const {
-    isModalActive, isPaletteOpen, showExportWindow, showExportScriptWindow, showStructureModal,
+    isModalActive, isPaletteOpen, showExportScriptWindow, showStructureModal,
     showTitlePageModal, showShortcutsModal,
-    setIsPaletteOpen, setShowExportWindow, setShowExportScriptWindow, setShowStructureModal,
+    setIsPaletteOpen, setShowExportScriptWindow, setShowStructureModal,
     setShowTitlePageModal, setShowShortcutsModal,
     togglePalette
   } = useModals();
@@ -318,6 +320,29 @@ function AppInner() {
 
 
 
+  const openPreview = useCallback(() => {
+    if (hasNoScripts || /\.excalidraw$/i.test(scriptFileName)) return;
+    flushPendingEditorEdits();
+    setPreviewExportOptionsOpen(false);
+    setPreviewOpen(true);
+  }, [hasNoScripts, scriptFileName]);
+
+  const openExportPdf = useCallback(() => {
+    if (/\.excalidraw$/i.test(scriptFileName)) {
+      window.dispatchEvent(new Event("actone:canvas-export-image"));
+      return;
+    }
+    if (hasNoScripts) return;
+    flushPendingEditorEdits();
+    setPreviewExportOptionsOpen(true);
+    setPreviewOpen(true);
+  }, [hasNoScripts, scriptFileName]);
+
+  const closePreview = useCallback(() => {
+    setPreviewOpen(false);
+    setPreviewExportOptionsOpen(false);
+  }, []);
+
   useKeyboardShortcuts({
     newFile,
     openFile,
@@ -326,13 +351,7 @@ function AppInner() {
     closeFile: useCallback(() => closeFile(activeFileId), [closeFile, activeFileId]),
     togglePalette,
     openModelPalette: useCallback(() => setIsModelPaletteOpen(true), []),
-    exportPDF: useCallback(() => {
-      if (/\.excalidraw$/i.test(scriptFileName)) {
-        window.dispatchEvent(new Event("actone:canvas-export-image"));
-        return;
-      }
-      setShowExportWindow(true);
-    }, [setShowExportWindow, scriptFileName]),
+    openExportPdf,
     exportScript: useCallback(() => {
       setShowExportScriptWindow(true);
     }, [setShowExportScriptWindow]),
@@ -932,6 +951,15 @@ function AppInner() {
               setIsSidebarOpen={setIsSidebarOpen}
               onOpenSettingsModal={() => modalWindows.openSettingsWindow()}
               onOpenPalette={() => setIsPaletteOpen(true)}
+              previewOpen={previewOpen}
+              onClosePreview={closePreview}
+              previewExportOptionsOpen={previewExportOptionsOpen}
+              onOpenExportOptions={() => setPreviewExportOptionsOpen(true)}
+              onCloseExportOptions={() => setPreviewExportOptionsOpen(false)}
+              onTogglePreview={() => {
+                if (previewOpen) closePreview();
+                else openPreview();
+              }}
               onOpenThemeManagerModal={() => modalWindows.openThemeManagerWindow()}
             />
           </ErrorBoundary>
@@ -940,8 +968,8 @@ function AppInner() {
       <ModalManager
         isPaletteOpen={isPaletteOpen}
         setIsPaletteOpen={setIsPaletteOpen}
-        showExportWindow={showExportWindow}
-        setShowExportWindow={setShowExportWindow}
+        onOpenPreview={openPreview}
+        onOpenExportPdf={openExportPdf}
         showExportScriptWindow={showExportScriptWindow}
         setShowExportScriptWindow={setShowExportScriptWindow}
         showStructureModal={showStructureModal}

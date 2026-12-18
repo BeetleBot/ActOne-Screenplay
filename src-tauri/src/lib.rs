@@ -715,6 +715,38 @@ fn get_detected_scripts(text: String) -> Vec<String> {
     font_cache::detect_scripts(&text)
 }
 
+#[derive(Serialize)]
+#[serde(untagged)]
+enum PdfPreviewResponse {
+    Bytes(Vec<u8>),
+    WithPageBreaks {
+        bytes: Vec<u8>,
+        #[serde(rename = "pageBreaks")]
+        page_breaks: Vec<usize>,
+        #[serde(rename = "sourceRegions")]
+        source_regions: Vec<pdf::PdfSourceRegion>,
+    },
+}
+
+impl PdfPreviewResponse {
+    fn new(
+        bytes: Vec<u8>,
+        page_breaks: Vec<usize>,
+        source_regions: Vec<pdf::PdfSourceRegion>,
+        include_page_breaks: Option<bool>,
+    ) -> Self {
+        if include_page_breaks.unwrap_or(false) {
+            Self::WithPageBreaks {
+                bytes,
+                page_breaks,
+                source_regions,
+            }
+        } else {
+            Self::Bytes(bytes)
+        }
+    }
+}
+
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 fn generate_pdf_bytes(
@@ -743,7 +775,8 @@ fn generate_pdf_bytes(
     watermark_center_opacity: Option<f32>,
     watermark_center_grayscale: Option<bool>,
     script_fonts: Option<String>,
-) -> Option<Vec<u8>> {
+    include_page_breaks: Option<bool>,
+) -> Option<PdfPreviewResponse> {
     let paper = if paper_size == "letter" {
         pdf::LETTER
     } else {
@@ -788,7 +821,15 @@ fn generate_pdf_bytes(
         watermark_center_grayscale: watermark_center_grayscale.unwrap_or(false),
         script_fonts: serde_json::from_str(&script_fonts.unwrap_or_default()).unwrap_or_default(),
     };
-    pdf::generate_pdf_bytes(&fountain_text, config).ok()
+    if include_page_breaks.unwrap_or(false) {
+        pdf::generate_pdf_with_source_regions(&fountain_text, config).ok().map(
+            |(bytes, page_breaks, source_regions)| {
+                PdfPreviewResponse::new(bytes, page_breaks, source_regions, include_page_breaks)
+            },
+        )
+    } else {
+        pdf::generate_pdf_bytes(&fountain_text, config).ok().map(PdfPreviewResponse::Bytes)
+    }
 }
 
 #[tauri::command]
@@ -1018,7 +1059,8 @@ fn generate_prose_pdf_bytes(
     watermark_center_opacity: Option<f32>,
     watermark_center_grayscale: Option<bool>,
     script_fonts: Option<String>,
-) -> Option<Vec<u8>> {
+    include_page_breaks: Option<bool>,
+) -> Option<PdfPreviewResponse> {
     let paper = if paper_size.as_deref() == Some("letter") {
         pdf::LETTER
     } else {
@@ -1053,10 +1095,15 @@ fn generate_prose_pdf_bytes(
     };
 
     let mut buf = std::io::Cursor::new(Vec::new());
-    if exporter.export(&markdown_text, &mut buf).is_ok() {
-        return Some(buf.into_inner());
-    }
-    None
+    let mut source_regions = Vec::new();
+    let regions = if include_page_breaks.unwrap_or(false) {
+        Some(&mut source_regions)
+    } else {
+        None
+    };
+    exporter.export_with_navigation(&markdown_text, &mut buf, regions)
+        .ok()
+        .map(|page_breaks| PdfPreviewResponse::new(buf.into_inner(), page_breaks, source_regions, include_page_breaks))
 }
 
 #[tauri::command]

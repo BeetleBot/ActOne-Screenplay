@@ -14,7 +14,7 @@ interface ShortcutActions {
   saveFileAs: () => void;
   closeFile: () => void;
   togglePalette: () => void;
-  exportPDF: () => void;
+  openExportPdf: () => void;
   toggleSidebar: () => void;
   toggleZenMode: () => void;
   getEditorView: () => EditorView | null;

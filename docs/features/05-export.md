@@ -2,7 +2,7 @@
 
 You can type a name without its extension when saving a project or exporting a document. For example, entering `test` when saving a project creates `test.actone`. Entering `test` when exporting a PDF creates `test.pdf`. If the resulting file already exists, ActOne asks before replacing it.
 
-`Ctrl+P` opens the Export Modal (`12px` radius, transparent TitleBar with `28px` rounded controls). The left nav uses `6px` rounded active pills with primary tint and shadow; actions are pill buttons (`20px`).
+Open Preview with the Eye button or the Preview command in the command palette. Click the highlighted Export PDF button in the Preview toolbar to display export settings. Ctrl+P or the Export PDF command opens Preview with the right pane already visible. The pane contains the PDF options and the Export PDF button. Use Ctrl+Shift+P to export to another document format.
 
 ## PDF Export
 
@@ -86,14 +86,14 @@ The app remembers the last directory you exported to. When you export again (PDF
 
 ### Watermark Settings Persistence
 
-The watermark configuration (header/footer/center opacity and grayscale) is saved to the document settings whenever you close the watermark dialog — whether via X, Done, or clicking outside the panel. All three close paths persist the full configuration.
+The watermark configuration (header/footer/center opacity and grayscale) is saved to the document settings when exporting a PDF from Preview.
 
 ## FDX Scene Color Encoding
 
 Scene colors in FDX export are written as standard 6-hex `RRGGBB` codes for compatibility with Final Draft and other screenwriting software.
 
-### PDF window sizing
+### Preview sizing
 
-`ExportPdfWindow` uses a responsive-width settings column and a flexible preview. Settings and PDF pages scroll independently with a constrained flex height; title, toolbar and export actions do not shrink. `PdfExportPreview` fills its parent and exposes a focusable page scroll region, including horizontal scrolling when zoomed.
+`PreviewContent` renders settings in the resizable editor right pane beside the preview. Settings and PDF pages scroll independently with a constrained flex height; title, toolbar and export actions do not shrink. `PdfExportPreview` fills its parent and exposes a focusable page scroll region, including horizontal scrolling when zoomed.
 
-The preview defaults to fit-page sizing using the scroll viewport content width/height and the generated first page aspect ratio (including A4). Fit width and manual zoom remain available. Pages use a single-column grid with an explicit 24px gap and paper edges; fit-page constrains both page width and height. Viewport resize and layout changes recompute fitting without regenerating PDF bytes. These controls affect preview only.
+The preview defaults to fit-page sizing using the scroll viewport content width/height and the generated first page aspect ratio (including A4). Fit width and keyboard or Ctrl+Scroll zoom remain available. Pages use a single-column grid with an explicit 24px gap and paper edges; fit-page constrains both page width and height. Viewport resize and layout changes recompute fitting without regenerating PDF bytes. These controls affect preview only.

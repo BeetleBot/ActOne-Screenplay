@@ -24,7 +24,7 @@ No application source was changed for this audit. Existing user modifications mu
 | FDX and Fade In import | `src/utils/text.ts`, `src/utils/fadeinParser.ts` | Rust XML/archive conversion with matched fixtures |
 | PDF import | `parse_pdf_to_fountain` in `lib.rs` | Already Rust through pdf2fountain; preserve import notice and unsaved-project workflow |
 | Screenplay and prose PDF layout, FDX/Fade In generation | `src-tauri/src/pdf/` | Reuse the existing engine and tests |
-| Export dialogs, completion actions and PDF preview | `src/components/ExportScriptWindow.tsx`, `ExportPdfWindow.tsx`, `PdfExportPreview.tsx` | Keep UI; verify command arguments and preview/export equivalence |
+| Export dialogs, completion actions and PDF preview | `src/components/ExportScriptWindow.tsx`, `PreviewContent.tsx`, `PdfExportPreview.tsx` | Keep UI; verify command arguments and preview/export equivalence |
 | Tutorial/sample bundle loading | `src/App.tsx`, `src/components/OnboardingTour.tsx` | Route native loading through the new reader too |
 | X-Ray analysis PDF | `src/utils/xrayReport.tsx`, `src-tauri/src/xray_pdf.rs` | Retain existing rendering pipeline; it includes frontend rendering, not just Rust PDF packaging |
 | Canvas image export | `src/components/CanvasEditor.tsx`, Excalidraw | Preserve existing image export; moving bundle storage does not replace the graphics renderer |

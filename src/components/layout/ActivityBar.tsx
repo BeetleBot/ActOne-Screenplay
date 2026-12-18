@@ -16,11 +16,13 @@ import {
   FolderSimplePlusIcon, CheckIcon, SettingsIcon, TimerIcon,
   KeyboardArrowDownIcon, CameraIcon,
   ViewAgendaIcon, AddNotesIcon, BeenhereIcon, AssignmentAddIcon,
-  GarageIcon, MoreHorizIcon,
+  GarageIcon, MoreHorizIcon, EyeIcon,
 } from "../Icons";
 import { ThemeLogo } from "../ThemeLogo";
 
 interface ActivityBarProps {
+  previewOpen?: boolean;
+  onTogglePreview?: () => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
   isSidebarOpen: boolean;
@@ -32,7 +34,7 @@ interface ActivityBarProps {
 
 export const ActivityBar = React.memo<ActivityBarProps>(({
   activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen,
-  onOpenSettingsModal, onOpenThemeManagerModal, onOpenPalette,
+  onOpenSettingsModal, onOpenThemeManagerModal, onOpenPalette, previewOpen, onTogglePreview,
 }) => {
   const {
     paperSize, setPaperSize,
@@ -227,6 +229,13 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
       </Box>
 
       <Divider sx={{ width: 22, my: 0.5 }} />
+
+      {!isCanvas && <Tooltip title="Preview" placement="right">
+        <Button aria-label="Preview" aria-pressed={!!previewOpen} disabled={hasNoScripts} onClick={onTogglePreview}
+          sx={{ minWidth: 36, width: 36, height: 36, borderRadius: '20px', color: previewOpen ? 'primary.contrastText' : 'text.secondary', bgcolor: previewOpen ? 'primary.main' : 'transparent' }}>
+          <EyeIcon sx={{ fontSize: 20 }} />
+        </Button>
+      </Tooltip>}
 
       <Box
         id="quick-settings"

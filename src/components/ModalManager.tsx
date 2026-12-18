@@ -1,5 +1,4 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
-const ExportPdfWindow = lazy(() => import('./ExportPdfWindow').then(module => ({ default: module.ExportPdfWindow })));
 const ExportScriptWindow = lazy(() => import('./ExportScriptWindow').then(module => ({ default: module.ExportScriptWindow })));
 const StructureImportModal = lazy(() => import('./StructureImportModal').then(module => ({ default: module.StructureImportModal })));
 import { CommandPalette } from './CommandPalette';
@@ -12,15 +11,15 @@ import { TranslateDocumentModal } from './TranslateDocumentModal';
 import { flushPendingEditorEdits } from '../editor/pendingEdits';
 import { Alert } from '@mui/material';
 import { useFile, useUI } from '../context';
-import { openExportPdfWindow, openExportScriptWindow } from '../utils/exportWindow';
+import { openExportScriptWindow } from '../utils/exportWindow';
 import { openAboutWindow } from '../utils/aboutWindow';
 import type { FixFormattingReport } from '../utils/fixFormatting';
 
 export interface ModalManagerProps {
   isPaletteOpen: boolean;
   setIsPaletteOpen: (open: boolean) => void;
-  showExportWindow: boolean;
-  setShowExportWindow: (open: boolean) => void;
+  onOpenPreview: () => void;
+  onOpenExportPdf: () => void;
   showExportScriptWindow?: boolean;
   setShowExportScriptWindow?: (open: boolean) => void;
   showStructureModal: boolean;
@@ -44,8 +43,8 @@ export interface ModalManagerProps {
 export const ModalManager: React.FC<ModalManagerProps> = ({
   isPaletteOpen,
   setIsPaletteOpen,
-  showExportWindow,
-  setShowExportWindow,
+  onOpenPreview,
+  onOpenExportPdf,
   showExportScriptWindow = false,
   setShowExportScriptWindow,
   showStructureModal,
@@ -68,17 +67,7 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
   const exportFile = useFile();
   const exportUI = useUI();
   const [aboutWindowError, setAboutWindowError] = useState("");
-  const [exportWindowError, setExportWindowError] = useState("");
   const [exportScriptWindowError, setExportScriptWindowError] = useState("");
-
-  useEffect(() => {
-    if (!showExportWindow || !(typeof window !== "undefined" && "__TAURI_INTERNALS__" in window)) return;
-    setExportWindowError("");
-    void openExportPdfWindow({
-      file: { rawText: exportFile.rawText, isBundle: exportFile.isBundle, activeScriptName: exportFile.activeScriptName, filePath: exportFile.filePath, parsedDoc: exportFile.parsedDoc, scripts: exportFile.scripts, activeScriptIndex: exportFile.activeScriptIndex },
-      ui: { fontFamily: exportUI.fontFamily, paperSize: exportUI.paperSize },
-    }).then(() => setShowExportWindow(false)).catch(error => setExportWindowError(String(error)));
-  }, [showExportWindow]);
 
   useEffect(() => {
     if (!showExportScriptWindow || !(typeof window !== "undefined" && "__TAURI_INTERNALS__" in window)) return;
@@ -102,10 +91,8 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
         <CommandPalette
           isOpen={isPaletteOpen}
           onClose={() => setIsPaletteOpen(false)}
-          onExportPDF={() => {
-            flushPendingEditorEdits();
-            setShowExportWindow(true);
-          }}
+          onOpenPreview={onOpenPreview}
+          onOpenExportPdf={onOpenExportPdf}
           onExportScript={() => {
             flushPendingEditorEdits();
             setShowExportScriptWindow?.(true);
@@ -130,9 +117,7 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
         />
       </ErrorBoundary>
       {aboutWindowError && <Alert severity="error" onClose={() => setAboutWindowError("")}>Could not open About ActOne. {aboutWindowError}</Alert>}
-      {exportWindowError && <Alert severity="error" onClose={() => { setExportWindowError(""); setShowExportWindow(false); }}>Could not open the PDF export window: {exportWindowError}</Alert>}
       {exportScriptWindowError && <Alert severity="error" onClose={() => { setExportScriptWindowError(""); setShowExportScriptWindow?.(false); }}>Could not open the script export window: {exportScriptWindowError}</Alert>}
-      <ErrorBoundary name="export-pdf-window">{showExportWindow && (!(typeof window !== "undefined" && "__TAURI_INTERNALS__" in window)) && <Suspense fallback={null}><ExportPdfWindow onClose={() => setShowExportWindow(false)} /></Suspense>}</ErrorBoundary>
       <ErrorBoundary name="export-script-window">{showExportScriptWindow && (!(typeof window !== "undefined" && "__TAURI_INTERNALS__" in window)) && <Suspense fallback={null}><ExportScriptWindow onClose={() => setShowExportScriptWindow?.(false)} /></Suspense>}</ErrorBoundary>
       <ErrorBoundary name="structure-modal">{showStructureModal && <Suspense fallback={null}><StructureImportModal onClose={() => setShowStructureModal(false)} /></Suspense>}</ErrorBoundary>
       <ErrorBoundary name="titlepage-modal">{showTitlePageModal && <Suspense fallback={null}><TitlePageEditorModal onClose={() => setShowTitlePageModal(false)} /></Suspense>}</ErrorBoundary>

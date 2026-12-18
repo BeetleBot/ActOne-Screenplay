@@ -2,7 +2,6 @@ import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 
 export interface ModalState {
   isPaletteOpen: boolean;
-  showExportWindow: boolean;
   showExportScriptWindow: boolean;
   showStructureModal: boolean;
   showTitlePageModal: boolean;
@@ -11,7 +10,6 @@ export interface ModalState {
 
 export interface ModalActions {
   setIsPaletteOpen: (v: boolean) => void;
-  setShowExportWindow: (v: boolean) => void;
   setShowExportScriptWindow: (v: boolean) => void;
   setShowStructureModal: (v: boolean) => void;
   setShowTitlePageModal: (v: boolean) => void;
@@ -20,15 +18,14 @@ export interface ModalActions {
 
 export function useModals() {
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
-  const [showExportWindow, setShowExportWindow] = useState(false);
   const [showExportScriptWindow, setShowExportScriptWindow] = useState(false);
   const [showStructureModal, setShowStructureModal] = useState(false);
   const [showTitlePageModal, setShowTitlePageModal] = useState(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
 
   const isModalActive = useMemo(
-    () => isPaletteOpen || showExportWindow || showExportScriptWindow || showStructureModal || showTitlePageModal || showShortcutsModal,
-    [isPaletteOpen, showExportWindow, showExportScriptWindow, showStructureModal, showTitlePageModal, showShortcutsModal]
+    () => isPaletteOpen || showExportScriptWindow || showStructureModal || showTitlePageModal || showShortcutsModal,
+    [isPaletteOpen, showExportScriptWindow, showStructureModal, showTitlePageModal, showShortcutsModal]
   );
 
   const savedScrollTopRef = useRef<number | null>(null);
@@ -55,16 +52,14 @@ export function useModals() {
 
   const state: ModalState = useMemo(() => ({
     isPaletteOpen,
-    showExportWindow,
     showExportScriptWindow,
     showStructureModal,
     showTitlePageModal,
     showShortcutsModal,
-  }), [isPaletteOpen, showExportWindow, showExportScriptWindow, showStructureModal, showTitlePageModal, showShortcutsModal]);
+  }), [isPaletteOpen, showExportScriptWindow, showStructureModal, showTitlePageModal, showShortcutsModal]);
 
   const actions: ModalActions = {
     setIsPaletteOpen,
-    setShowExportWindow,
     setShowExportScriptWindow,
     setShowStructureModal,
     setShowTitlePageModal,

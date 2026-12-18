@@ -7,7 +7,7 @@ interface ShortcutActions {
   saveFile: () => void;
   saveFileAs: () => void;
   togglePalette: () => void;
-  exportPDF: () => void;
+  openExportPdf: () => void;
   exportScript?: () => void;
   toggleSidebar: () => void;
   toggleZenMode: () => void;
@@ -37,6 +37,8 @@ export function useKeyboardShortcuts(actions: ShortcutActions) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof Element && e.target.closest('[aria-label="Live PDF preview"]') &&
+          (e.ctrlKey || e.metaKey) && ["+", "=", "-", "0", "1", "2"].includes(e.key)) return;
       if (e.repeat) return;
 
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -158,7 +160,7 @@ export function useKeyboardShortcuts(actions: ShortcutActions) {
 
       if (key === "p" && !shift) {
         e.preventDefault();
-        actionsRef.current.exportPDF();
+        actionsRef.current.openExportPdf();
         return;
       }
 

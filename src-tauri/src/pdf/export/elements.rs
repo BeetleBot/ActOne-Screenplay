@@ -6,6 +6,7 @@ use krilla::{
 use std::collections::HashMap;
 
 use crate::pdf::{
+    PdfSourceRegion,
     rich_string::RichString,
     screenplay::{Dialogue, DialogueElement, Element},
 };
@@ -19,6 +20,13 @@ pub enum Alignment {
     Centered,
 }
 
+pub struct SourceNavigation<'a> {
+    pub page_number: usize,
+    pub source_line: Option<usize>,
+    pub last_line: Option<usize>,
+    pub regions: &'a mut Vec<PdfSourceRegion>,
+}
+
 pub struct DrawContext<'a, 'b> {
     pub layout_info: &'a LayoutInfo<'a>,
     pub surface: &'a mut Surface<'b>,
@@ -27,6 +35,7 @@ pub struct DrawContext<'a, 'b> {
     pub is_revised: bool,
     pub font_system: &'a mut FontSystem,
     pub font_cache: &'a mut HashMap<cosmic_text::fontdb::ID, krilla::text::Font>,
+    pub navigation: Option<SourceNavigation<'a>>,
 }
 
 #[allow(dead_code)]
@@ -870,6 +879,24 @@ pub(crate) fn draw_shaped_line(
     y: f32,
     font_size: f32,
 ) {
+    if let Some(nav) = ctx.navigation.as_mut()
+        && let Some(source_line) = nav.source_line
+        && line.width > 0.0
+        && !line.runs.is_empty()
+    {
+        let paper = ctx.layout_info.size;
+        let source_line = source_line + line.source_line;
+        let line_number = nav.last_line.map_or(source_line, |last| source_line.min(last));
+        nav.regions.push(PdfSourceRegion {
+            page_number: nav.page_number,
+            line_number,
+            left: ((x - 2.0) / paper.x).clamp(0.0, 1.0),
+            right: ((x + line.width + 2.0) / paper.x).clamp(0.0, 1.0),
+            top: ((y - font_size - 1.0) / paper.y).clamp(0.0, 1.0),
+            bottom: ((y + font_size * 0.35 + 1.0) / paper.y).clamp(0.0, 1.0),
+        });
+    }
+
     if !line.highlight_ranges.is_empty() {
         ctx.surface.set_fill(Some(krilla::paint::Fill {
             paint: krilla::color::rgb::Color::new(255, 243, 128).into(),
@@ -1599,6 +1626,7 @@ pub fn write_dialogue(
             "Character name cannot be longer than a whole page.",
         ));
     }
+    let cue_line = ctx.navigation.as_ref().and_then(|nav| nav.source_line);
     let mut residual = None;
     write_element(
         ctx,
@@ -1614,6 +1642,9 @@ pub fn write_dialogue(
         } else {
             &dialogue_margins.parenthetical
         };
+        if let Some(nav) = ctx.navigation.as_mut() {
+            nav.source_line = cue_line.map(|line_number| line_number + 1 + line.element_index);
+        }
         draw_shaped_line(ctx, &line.shaped, margin.left, *ctx.y_position, FONT_SIZE);
         if ctx.is_revised {
             ctx.surface.draw_text(
@@ -1630,6 +1661,10 @@ pub fn write_dialogue(
     if count < layout.lines.len() {
         let next = &layout.lines[count];
         *residual_dialogue = Some((next.element_index, next.line_index));
+        // The continuation marker is generated text rather than a source line.
+        if let Some(nav) = ctx.navigation.as_mut() {
+            nav.source_line = None;
+        }
         // Space for the entire marker was reserved before choosing the split.
         write_element(
             ctx,
@@ -1639,8 +1674,14 @@ pub fn write_dialogue(
             false,
             &mut residual,
         )?;
+        if let Some(nav) = ctx.navigation.as_mut() {
+            nav.source_line = cue_line;
+        }
         Ok(true)
     } else {
+        if let Some(nav) = ctx.navigation.as_mut() {
+            nav.source_line = cue_line;
+        }
         *residual_dialogue = None;
         Ok(false)
     }

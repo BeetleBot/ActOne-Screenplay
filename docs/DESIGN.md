@@ -86,6 +86,7 @@ Adaptive meta (`ADAPTIVE_THEME_META:36`) groups: `adaptive` (Classic), `catppucc
 - **Fluid Content:** The shell clips the content at the configured pane width during animation, so controls and text keep their layout while the pane slides. Closing releases the pane contents immediately.
 - **Mutual Pane Exclusivity:** Only one pane (Left Sidebar or Right Pane) is open at any time. Opening a sidebar closes right panels (UrAI/Search) and vice-versa.
 - **Persistence:** Pane dimensions (`sidebarWidth` 180–800px, `rightPaneWidth` 240–700px) are persisted in `localStorage`.
+- **Preview:** The Eye button opens the paginated PDF in the editor area with the export pane closed. A compact Preview toolbar on the interface surface groups the page-fit controls and highlights the Export PDF button, which opens the resizable settings pane. The Ctrl+P and Export PDF command enter Preview with that pane already open. The export pane can coexist with the scene navigator. Navigable PDF text rows receive a restrained, rounded gray hover tint and a pointer cursor. Rows wrapped from the same source line highlight together with a single composited gray layer, using the shaped PDF row geometry; double-clicking returns to the corresponding source line.
 
 ### TitleBar (`src/components/TitleBar.tsx:103`)
 Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and close `alpha(error,0.15)`.

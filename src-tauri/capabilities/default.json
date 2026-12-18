@@ -12,7 +12,6 @@
     "xray",
     "breakdowns",
     "export",
-    "export-pdf",
     "export-script"
   ],
   "permissions": [

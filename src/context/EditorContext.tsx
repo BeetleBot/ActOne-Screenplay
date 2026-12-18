@@ -10,6 +10,7 @@ export interface EditorContextProps {
   updateSettings: (updater: SettingsUpdater) => void;
   setEditorView: (view: EditorView | null) => void;
   scrollToLine: (lineIndex: number, noFocus?: boolean) => void;
+  subscribeToLineNavigation: (listener: (lineIndex: number) => void) => () => void;
 }
 
 const EditorContext = createContext<EditorContextProps | undefined>(undefined);
@@ -25,6 +26,11 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const { setRawText, updateSettings } = useFileActions();
   const [editorView, setEditorViewState] = useState<EditorView | null>(null);
   const editorViewRef = useRef(editorView);
+  const navigationListeners = useRef(new Set<(lineIndex: number) => void>());
+  const subscribeToLineNavigation = useCallback((listener: (lineIndex: number) => void) => {
+    navigationListeners.current.add(listener);
+    return () => { navigationListeners.current.delete(listener); };
+  }, []);
   editorViewRef.current = editorView;
   const parsedDocRef = useRef(parsedDoc);
   parsedDocRef.current = parsedDoc;
@@ -44,7 +50,8 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         selection: { anchor: line.from },
         effects: EditorView.scrollIntoView(line.from, { y: "center" }),
       });
-      if (!noFocus) view.focus();
+      for (const listener of navigationListeners.current) listener(lineIndex);
+      if (!noFocus && navigationListeners.current.size === 0) view.focus();
     } catch (e) {
       logger.warn("editor", `scrollToLine(${lineIndex}) failed`, e);
     }
@@ -67,8 +74,8 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const value = useMemo(() => ({
-    editorView, updateLineText, updateSettings, setEditorView, scrollToLine,
-  }), [editorView, updateLineText, updateSettings, setEditorView, scrollToLine]);
+    editorView, updateLineText, updateSettings, setEditorView, scrollToLine, subscribeToLineNavigation,
+  }), [editorView, updateLineText, updateSettings, setEditorView, scrollToLine, subscribeToLineNavigation]);
 
   return (
     <EditorContext.Provider value={value}>

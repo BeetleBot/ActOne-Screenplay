@@ -56,7 +56,7 @@ Click the `⋮` menu and select "Delete." Confirm the deletion, then save the pr
 
 ### Active Script Export
 
-The Export Modal (`Ctrl+P`) exports the currently active script/screenplay. Suggested filename format: `{ProjectName}_{ScriptName}.pdf`
+Export PDF (`Ctrl+P`) opens the preview and PDF export options for the active script or prose document. Suggested filename format: `{ProjectName}_{ScriptName}.pdf`
 
 ### Export All
 

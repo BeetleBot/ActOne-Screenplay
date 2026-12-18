@@ -86,7 +86,7 @@ interface ElementFormat { bold: boolean; italic: boolean; underline: boolean; }
 
 ## `generate_pdf_bytes`
 
-Generates PDF bytes in memory without a save dialog. Used by ExportModal for PDF preview and programmatic export.
+Generates PDF bytes in memory without a save dialog. The screenplay and prose preview commands return a byte array by default. Passing optional `includePageBreaks: true` returns `{ bytes, pageBreaks, sourceRegions }` from the same rendering pass. Page breaks and region line/page numbers are one-based. Region rectangles use normalized page coordinates, derived from the rendered shaping/layout geometry, for source navigation and highlighting.
 
 ```typescript
 invoke<number[] | null>("generate_pdf_bytes", {

@@ -50,6 +50,7 @@ pub fn write_titlepage(
                 is_revised: false,
                 font_system,
                 font_cache,
+                navigation: None,
             };
             write_element(
                 &mut ctx,
@@ -74,6 +75,7 @@ pub fn write_titlepage(
                 is_revised: false,
                 font_system,
                 font_cache,
+                navigation: None,
             };
             write_element(
                 &mut ctx,
@@ -96,6 +98,7 @@ pub fn write_titlepage(
                 is_revised: false,
                 font_system,
                 font_cache,
+                navigation: None,
             };
             write_element(
                 &mut ctx,
@@ -119,6 +122,7 @@ pub fn write_titlepage(
                 is_revised: false,
                 font_system,
                 font_cache,
+                navigation: None,
             };
             write_element(
                 &mut ctx,
@@ -202,6 +206,7 @@ pub fn write_titlepage(
                 is_revised: false,
                 font_system,
                 font_cache,
+                navigation: None,
             };
             write_element(
                 &mut ctx,
@@ -224,6 +229,7 @@ pub fn write_titlepage(
                 is_revised: false,
                 font_system,
                 font_cache,
+                navigation: None,
             };
             write_element(
                 &mut ctx,
@@ -254,6 +260,7 @@ pub fn write_titlepage(
             is_revised: false,
             font_system,
             font_cache,
+            navigation: None,
         };
         write_element(
             &mut ctx,
@@ -272,6 +279,7 @@ pub fn write_titlepage(
                 is_revised: false,
                 font_system,
                 font_cache,
+                navigation: None,
             };
             write_element(
                 &mut ctx,

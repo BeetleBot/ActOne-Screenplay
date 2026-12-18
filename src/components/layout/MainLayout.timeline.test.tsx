@@ -1,16 +1,36 @@
-import { render, screen, cleanup } from "@testing-library/react";
+import { useEffect, useState } from "react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MainLayout } from "./MainLayout";
+const exitPreview = vi.hoisted(() => vi.fn());
 const state = vi.hoisted(() => ({ showTimeline: true, isZenMode: false, isProse: false, hasNoScripts: false }));
 vi.mock("../../context", () => ({ useUI: () => ({ ...state, setActiveTab: vi.fn() }), useWorkspaceMetadata: () => ({ ...state, scripts: [{ type: "fountain" }], activeScriptIndex: 0 }) }));
 vi.mock("./HeaderBar", () => ({ HeaderBar: () => null }));
-vi.mock("./ActivityBar", () => ({ ActivityBar: () => null }));
-vi.mock("./Workspace", () => ({ Workspace: () => <div className="editor-container">Editor</div> }));
+vi.mock("./ActivityBar", () => ({ ActivityBar: ({ onTogglePreview }: { onTogglePreview: () => void }) => <button onClick={onTogglePreview}>Preview</button> }));
+vi.mock("./Workspace", () => ({
+  Workspace: ({ previewOpen, registerPreviewExit, onClosePreview }: {
+    previewOpen?: boolean;
+    registerPreviewExit?: (handler: () => void) => () => void;
+    onClosePreview?: () => void;
+  }) => {
+    useEffect(() => {
+      if (previewOpen) return registerPreviewExit?.(() => {
+        exitPreview();
+        onClosePreview?.();
+      });
+    }, [previewOpen, registerPreviewExit, onClosePreview]);
+    return <div className="editor-container">{previewOpen ? "Preview" : "Editor"}</div>;
+  },
+}));
 vi.mock("./StatusBar", () => ({ StatusBar: () => <div data-testid="status">Status</div> }));
 vi.mock("../TimelineView", () => ({ TimelineView: () => <div data-testid="timeline">Timeline</div> }));
 afterEach(cleanup);
-beforeEach(() => Object.assign(state, { showTimeline: true, isZenMode: false, isProse: false, hasNoScripts: false }));
-const mount = () => render(<MainLayout isSidebarOpen={false} setIsSidebarOpen={vi.fn()} onOpenSettingsModal={vi.fn()} onOpenPalette={vi.fn()} />);
+beforeEach(() => { exitPreview.mockClear(); Object.assign(state, { showTimeline: true, isZenMode: false, isProse: false, hasNoScripts: false }); });
+function LayoutWithPreviewState() {
+  const [previewOpen, setPreviewOpen] = useState(false);
+  return <MainLayout isSidebarOpen={false} setIsSidebarOpen={vi.fn()} onOpenSettingsModal={vi.fn()} onOpenPalette={vi.fn()} previewOpen={previewOpen} onTogglePreview={() => setPreviewOpen(open => !open)} />;
+}
+const mount = () => render(<LayoutWithPreviewState />);
 it("shares a footer with StatusBar outside the rounded editor", () => {
   mount();
   const footer = screen.getByRole("contentinfo");
@@ -24,3 +44,14 @@ it.each(["isZenMode", "isProse", "hasNoScripts"] as const)("hides timeline when 
   expect(screen.getByTestId("status")).toBeInTheDocument();
 });
 it("respects the timeline visibility preference", () => { state.showTimeline = false; mount(); expect(screen.queryByTestId("timeline")).toBeNull(); });
+
+it.each([false, true])("toggles the embedded preview in prose mode %s", isProse => {
+  state.isProse = isProse;
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+  expect(screen.getByText("Preview", { selector: ".editor-container" })).toBeInTheDocument();
+  expect(screen.queryByTestId("timeline")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+  expect(screen.getByText("Editor")).toBeInTheDocument();
+  expect(exitPreview).toHaveBeenCalledOnce();
+});

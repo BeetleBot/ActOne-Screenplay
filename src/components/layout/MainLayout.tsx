@@ -10,6 +10,12 @@ import { ErrorBoundary } from "../ErrorBoundary";
 
 export interface MainLayoutProps {
   isSidebarOpen: boolean;
+  previewOpen: boolean;
+  onTogglePreview: () => void;
+  onClosePreview?: () => void;
+  previewExportOptionsOpen?: boolean;
+  onOpenExportOptions?: () => void;
+  onCloseExportOptions?: () => void;
   setIsSidebarOpen: (open: boolean) => void;
   onOpenSettingsModal: () => void;
   onOpenPalette: () => void;
@@ -18,12 +24,25 @@ export interface MainLayoutProps {
 
 export const MainLayout: React.FC<MainLayoutProps> = ({
   isSidebarOpen, setIsSidebarOpen, onOpenSettingsModal, onOpenPalette,
-  onOpenThemeManagerModal,
+  onOpenThemeManagerModal, previewOpen, onTogglePreview, onClosePreview,
+  previewExportOptionsOpen, onOpenExportOptions, onCloseExportOptions,
 }) => {
   const { activeTab, setActiveTab, isZenMode, showTimeline } = useUI();
   const { hasNoScripts, isProse, scripts, activeScriptIndex } = useWorkspaceMetadata();
+  const showPreview = previewOpen && !hasNoScripts && scripts[activeScriptIndex]?.type !== "canvas";
+  const previewExitRef = React.useRef<(() => void) | null>(null);
+  const registerPreviewExit = React.useCallback((handler: () => void) => {
+    previewExitRef.current = handler;
+    return () => {
+      if (previewExitRef.current === handler) previewExitRef.current = null;
+    };
+  }, []);
+  const handleTogglePreview = () => {
+    if (showPreview && previewExitRef.current) previewExitRef.current();
+    else onTogglePreview();
+  };
   const isTourActive = typeof window !== "undefined" && localStorage.getItem("actone-active-tour") === "ui";
-  const isTimelineVisible = (showTimeline || isTourActive) && !isZenMode && !isProse && scripts[activeScriptIndex]?.type !== "canvas" && !hasNoScripts;
+  const isTimelineVisible = !showPreview && (showTimeline || isTourActive) && !isZenMode && !isProse && scripts[activeScriptIndex]?.type !== "canvas" && !hasNoScripts;
 
   React.useEffect(() => {
     if (hasNoScripts) {
@@ -44,6 +63,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
           onOpenSettingsModal={onOpenSettingsModal}
           onOpenThemeManagerModal={onOpenThemeManagerModal}
           onOpenPalette={onOpenPalette}
+          previewOpen={showPreview}
+          onTogglePreview={handleTogglePreview}
         />
       </ErrorBoundary>
       <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
@@ -52,6 +73,12 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
           <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
             <Workspace
               isSidebarOpen={isSidebarOpen}
+              previewOpen={showPreview}
+              onClosePreview={onClosePreview ?? onTogglePreview}
+              registerPreviewExit={registerPreviewExit}
+              exportOptionsOpen={previewExportOptionsOpen}
+              onOpenExportOptions={onOpenExportOptions}
+              onCloseExportOptions={onCloseExportOptions}
             />
           </Box>
           <Box

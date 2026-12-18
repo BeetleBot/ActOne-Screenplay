@@ -10,7 +10,7 @@ describe("useKeyboardShortcuts", () => {
       saveFile: vi.fn(),
       saveFileAs: vi.fn(),
       togglePalette: vi.fn(),
-      exportPDF: vi.fn(),
+      openExportPdf: vi.fn(),
       toggleSidebar: vi.fn(),
       toggleZenMode: vi.fn(),
       getEditorView: vi.fn(() => null),
@@ -80,11 +80,11 @@ describe("useKeyboardShortcuts", () => {
     expect(actions.openSettings).toHaveBeenCalled();
   });
 
-  it("calls exportPDF on Ctrl+P", () => {
+  it("calls openExportPdf on Ctrl+P", () => {
     const actions = createActions();
     renderHook(() => useKeyboardShortcuts(actions));
     fireKey("p", { ctrl: true });
-    expect(actions.exportPDF).toHaveBeenCalled();
+    expect(actions.openExportPdf).toHaveBeenCalled();
   });
 
   it("calls exportScript on Ctrl+Shift+P", () => {
@@ -93,7 +93,7 @@ describe("useKeyboardShortcuts", () => {
     renderHook(() => useKeyboardShortcuts(actions));
     fireKey("p", { ctrl: true, shift: true });
     expect(exportScript).toHaveBeenCalledTimes(1);
-    expect(actions.exportPDF).not.toHaveBeenCalled();
+    expect(actions.openExportPdf).not.toHaveBeenCalled();
   });
 
   it("calls toggleSearch on Ctrl+F", () => {
@@ -159,12 +159,12 @@ describe("useKeyboardShortcuts", () => {
     expect(actions.openUrAIPane).not.toHaveBeenCalled();
   });
 
-  it("does NOT call openUrAIPane on Ctrl+P (should call exportPDF)", () => {
+  it("does NOT call openUrAIPane on Ctrl+P (should call openExportPdf)", () => {
     const actions = createActions();
     renderHook(() => useKeyboardShortcuts(actions));
     fireKey("p", { ctrl: true });
     expect(actions.openUrAIPane).not.toHaveBeenCalled();
-    expect(actions.exportPDF).toHaveBeenCalled();
+    expect(actions.openExportPdf).toHaveBeenCalled();
   });
 
   it("calls prevScene on Alt+ArrowUp and Alt+PageUp", () => {

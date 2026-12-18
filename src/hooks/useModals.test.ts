@@ -6,7 +6,7 @@ describe("useModals", () => {
   it("starts with all modals closed", () => {
     const { result } = renderHook(() => useModals());
     expect(result.current.isPaletteOpen).toBe(false);
-    expect(result.current.showExportWindow).toBe(false);
+    expect(result.current.showExportScriptWindow).toBe(false);
     expect(result.current.showStructureModal).toBe(false);
     expect(result.current.showTitlePageModal).toBe(false);
     expect(result.current.isModalActive).toBe(false);
@@ -23,15 +23,15 @@ describe("useModals", () => {
   it("isModalActive is true when any modal is open", () => {
     const { result } = renderHook(() => useModals());
     expect(result.current.isModalActive).toBe(false);
-    act(() => result.current.setShowExportWindow(true));
+    act(() => result.current.setShowExportScriptWindow(true));
     expect(result.current.isModalActive).toBe(true);
   });
 
   it("sets each modal open/close correctly", () => {
     const { result } = renderHook(() => useModals());
-    act(() => result.current.setShowExportWindow(true));
-    expect(result.current.showExportWindow).toBe(true);
-    act(() => result.current.setShowExportWindow(false));
-    expect(result.current.showExportWindow).toBe(false);
+    act(() => result.current.setShowExportScriptWindow(true));
+    expect(result.current.showExportScriptWindow).toBe(true);
+    act(() => result.current.setShowExportScriptWindow(false));
+    expect(result.current.showExportScriptWindow).toBe(false);
   });
 });

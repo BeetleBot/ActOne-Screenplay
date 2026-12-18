@@ -103,7 +103,8 @@ vi.mock("../utils", () => ({
 const defaultProps = {
   isOpen: false,
   onClose: vi.fn(),
-  onExportPDF: vi.fn(),
+  onOpenPreview: vi.fn(),
+  onOpenExportPdf: vi.fn(),
   toggleSidebar: vi.fn(),
   isSidebarOpen: false,
   onOpenStructureModal: vi.fn(),
@@ -191,6 +192,20 @@ describe("CommandPalette Component", () => {
   it("renders command palette when isOpen is true", () => {
     render(React.createElement(CommandPalette, { ...defaultProps, isOpen: true }));
     expect(screen.getByPlaceholderText(/Type a command or search/i)).toBeTruthy();
+  });
+
+  it.each([
+    { query: "preview", label: "Preview", action: "onOpenPreview", other: "onOpenExportPdf" },
+    { query: "export pdf", label: "Export PDF", action: "onOpenExportPdf", other: "onOpenPreview" },
+  ] as const)("opens the requested PDF mode from the command palette ($query)", ({ query, label, action, other }) => {
+    render(<CommandPalette {...defaultProps} isOpen />);
+    fireEvent.change(screen.getByPlaceholderText(/Type a command or search/i), { target: { value: query } });
+    expect(screen.getAllByText(label, { exact: true })).toHaveLength(1);
+    expect(screen.queryByText("Preview & PDF")).toBeNull();
+    fireEvent.click(screen.getByText(label, { exact: true }));
+    expect(defaultProps[action]).toHaveBeenCalledOnce();
+    expect(defaultProps[other]).not.toHaveBeenCalled();
+    expect(defaultProps.onClose).toHaveBeenCalledOnce();
   });
 
   it("opens one picker from Import Screenplay", () => {
@@ -402,7 +417,8 @@ describe("CommandPalette Component", () => {
     expect(screen.getByText("About ActOne")).toBeTruthy();
 
     // Non-canvas options should be hidden
-    expect(screen.queryByText("Export Script PDF...")).toBeNull();
+    expect(screen.queryByText("Preview", { exact: true })).toBeNull();
+    expect(screen.queryByText("Export PDF", { exact: true })).toBeNull();
     expect(screen.queryByText("Undo")).toBeNull();
     expect(screen.queryByText("Bold Text (**)")).toBeNull();
     expect(screen.queryByText("Go to Scene...")).toBeNull();

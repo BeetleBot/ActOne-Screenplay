@@ -1,4 +1,5 @@
 import React from "react";
+import { createPortal } from "react-dom";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 const mock = vi.hoisted(() => ({ empty: false, loading: false, index: 0, rightPane: null as string | null, addScript: vi.fn() }));
@@ -27,6 +28,15 @@ vi.mock("../ScriptEditor", () => ({ ScriptEditor: () => <div>Editor</div> }));
 vi.mock("../ProseEditor", () => ({ ProseEditor: () => null }));
 vi.mock("../SearchPanel", () => ({ SearchPanel: () => <div>Find panel contents</div> }));
 vi.mock("../ai/UrAIChatPane", () => ({ UrAIChatPane: () => <div>Chat panel contents</div> }));
+vi.mock("../EditorPdfPreview", () => ({
+  EditorPdfPreview: ({ settingsContainer, onOpenExportOptions }: { settingsContainer: HTMLDivElement | null; onOpenExportOptions?: () => void }) => (
+    <>
+      <div>Preview pages</div>
+      {onOpenExportOptions && <button onClick={onOpenExportOptions}>Export PDF</button>}
+      {settingsContainer && createPortal(<button>Export PDF</button>, settingsContainer)}
+    </>
+  ),
+}));
 vi.mock("../TimelineView", () => ({ TimelineView: () => <div data-testid="timeline">Timeline</div> }));
 import { Workspace } from "./Workspace";
 
@@ -53,6 +63,27 @@ describe("editor timeline placement", () => {
       mock.rightPane = null;
       view.unmount();
     }
+  });
+  it("keeps export settings hidden in Preview-only mode and opens the right pane on request", async () => {
+    const open = vi.fn();
+    const close = vi.fn();
+    const view = render(<Workspace isSidebarOpen={false} previewOpen onOpenExportOptions={open} onCloseExportOptions={close} />);
+    const right = view.container.querySelector(".right-pane");
+    expect(right).toHaveAttribute("inert");
+    const tab = screen.getByRole("button", { name: "Export PDF" });
+    expect(right).not.toContainElement(tab);
+    fireEvent.click(tab);
+    expect(open).toHaveBeenCalledOnce();
+    view.rerender(<Workspace isSidebarOpen={false} previewOpen exportOptionsOpen onOpenExportOptions={open} onCloseExportOptions={close} />);
+    expect(right).toHaveAttribute("data-pane-type", "preview");
+    expect(right).not.toHaveAttribute("inert");
+    expect(right).toContainElement(await screen.findByRole("button", { name: "Export PDF" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close pane" }));
+    expect(close).toHaveBeenCalledOnce();
+    view.rerender(<Workspace isSidebarOpen={false} previewOpen={false} />);
+    expect(right).toHaveAttribute("inert");
+    expect(screen.queryByRole("button", { name: "Export PDF" })).toBeNull();
+    view.unmount();
   });
   it("does not mount hidden sidebar views", () => {
     const view = render(<Workspace isSidebarOpen={false} />);

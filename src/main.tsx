@@ -1,7 +1,6 @@
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 const App = lazy(() => import("./App"));
-const NativeExportPdfWindow = lazy(() => import("./components/NativeExportPdfWindow").then(module => ({ default: module.NativeExportPdfWindow })));
 const NativeExportScriptWindow = lazy(() => import("./components/NativeExportScriptWindow").then(module => ({ default: module.NativeExportScriptWindow })));
 const AboutWindow = lazy(() => import("./components/AboutWindow").then(module => ({ default: module.AboutWindow })));
 const SettingsWindow = lazy(() => import("./components/SettingsWindow").then(module => ({ default: module.SettingsWindow })));
@@ -83,8 +82,6 @@ if (modalParam === "crash") {
   rootElement = report
     ? modalWrapper(<ErrorBoundary name="crash-window"><CrashScreen report={report} /></ErrorBoundary>)
     : modalWrapper(<div style={{ fontFamily: "sans-serif", padding: 24 }}>No crash report found.</div>);
-} else if (modalParam === "export" || modalParam === "export-pdf") {
-  rootElement = <NativeExportPdfWindow />;
 } else if (modalParam === "export-script") {
   rootElement = <NativeExportScriptWindow />;
 } else if (modalParam === "about") {

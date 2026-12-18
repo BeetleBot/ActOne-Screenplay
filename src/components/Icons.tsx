@@ -12,7 +12,7 @@ import {
   Sidebar, MagnifyingGlassPlus, MagnifyingGlassMinus, Camera, CheckSquareOffset,
   Garage, Command, DotsThree, DotsSix, Books, Pencil, DiscordLogo, KeyReturn,
   SquaresFour, FolderStar, TreeStructure, Rows, ListMagnifyingGlass, GoogleLogo, FolderSimplePlus,
-  Minus, ChatDots, PaperPlaneRight, Pause
+  Minus, ChatDots, PaperPlaneRight, Pause, Eye
 } from '@phosphor-icons/react';
 import { STORAGE_KEYS } from "../constants";
 
@@ -42,6 +42,7 @@ function createPhosphorIcon(PhosphorComponent: React.ElementType): React.FC<Icon
   };
 }
 
+export const EyeIcon = createPhosphorIcon(Eye);
 export const AssignmentIcon = createPhosphorIcon(ClipboardText);
 export const AddIcon = createPhosphorIcon(Plus);
 export const AddCircleIcon = createPhosphorIcon(PlusCircle);

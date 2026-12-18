@@ -29,6 +29,10 @@ fn screenplay_pdf_bytes_match_existing_file_renderer() {
             let generated = pdf::generate_pdf_bytes(source,config()).unwrap();
             assert!(generated == std::fs::read(path).unwrap(),"PDF rendering changed: letter={letter}, sans={sans}");
             assert!(generated.starts_with(b"%PDF-"));
+            let (preview, page_breaks) = pdf::generate_pdf_with_page_breaks(source, config()).unwrap();
+            assert_eq!(preview, generated);
+            assert_eq!(page_breaks, pdf::get_page_breaks(source, config()).unwrap());
+            assert!(!page_breaks.is_empty());
         }
     }
     std::fs::remove_dir_all(dir).unwrap();

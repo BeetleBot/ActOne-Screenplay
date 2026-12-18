@@ -13,6 +13,8 @@ import { RightPane } from "../RightPane";
 import { paneHandleTransition, paneTransition, reducedPaneMotion } from "../paneMotion";
 import { ScriptEditor } from "../ScriptEditor";
 const CanvasEditor = lazy(() => import("../CanvasEditor").then(module => ({ default: module.CanvasEditor })));
+import { EditorPdfPreview } from "../EditorPdfPreview";
+import type { RegisterPreviewExit } from "../PdfExportPreview";
 import { ProseEditor } from "../ProseEditor";
 import { UrAIChatPane } from "../ai/UrAIChatPane";
 import Typography from "@mui/material/Typography";
@@ -24,23 +26,33 @@ import { ErrorBoundary } from "../ErrorBoundary";
 
 interface WorkspaceProps {
   isSidebarOpen: boolean;
+  previewOpen?: boolean;
+  onClosePreview?: () => void;
+  registerPreviewExit?: RegisterPreviewExit;
+  exportOptionsOpen?: boolean;
+  onOpenExportOptions?: () => void;
+  onCloseExportOptions?: () => void;
 }
 
 export const Workspace = React.memo<WorkspaceProps>(({
-  isSidebarOpen,
+  isSidebarOpen, previewOpen, onClosePreview, registerPreviewExit,
+  exportOptionsOpen = false, onOpenExportOptions, onCloseExportOptions,
 }) => {
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [showStructureModal, setShowStructureModal] = useState(false);
+  const [previewSettingsContainer, setPreviewSettingsContainer] = useState<HTMLDivElement | null>(null);
   const { paperSize, activeTab, zoomLevel, isZenMode, typewriterMode, activeRightPane, setActiveRightPane, sidebarWidth, setSidebarWidth } = useUI();
 
   const { editorView } = useEditor();
   const { addScript, importScript, prepareDocument } = useFileActions();
   const { hasNoScripts, isProse: isMarkdown, scripts, activeScriptIndex, activeFileId, documentLoadError } = useWorkspaceMetadata();
   const isCanvas = scripts[activeScriptIndex]?.type === "canvas";
+  const previewActive = !!previewOpen && !hasNoScripts && !isCanvas && !documentLoadError;
+  const showPreviewSettings = previewActive && exportOptionsOpen;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (!previewOpen && e.key === "Escape") {
         const activeEl = document.activeElement;
         const isEditorFocused = activeEl && (activeEl.classList.contains("cm-content") || activeEl.closest(".cm-editor") !== null);
         if (!isEditorFocused) {
@@ -55,7 +67,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [editorView]);
+  }, [editorView, previewOpen]);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -531,7 +543,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
           <Box
             id="editor-workspace"
             className={`editor-scroll-area ${typewriterMode ? 'typewriter-active' : ''}`}
-            sx={{ flex: 1, overflow: 'auto' }}
+            sx={{ flex: 1, overflow: 'auto', visibility: previewActive ? 'hidden' : 'visible' }}
             onMouseDown={(e) => {
               const target = e.target as HTMLElement;
               if (target.id === "editor-workspace" || target.classList.contains("editor-paper")) {
@@ -562,17 +574,36 @@ export const Workspace = React.memo<WorkspaceProps>(({
             </Box>
           </Box>
         )}
+        {previewActive && (
+          <Box sx={{ position: "absolute", inset: 0, display: "flex" }}>
+            <ErrorBoundary name="page-preview">
+              <EditorPdfPreview
+                key={`${activeFileId}:${scripts[activeScriptIndex]?.fileName ?? activeScriptIndex}`}
+                settingsContainer={showPreviewSettings ? previewSettingsContainer : null}
+                onClosePreview={onClosePreview}
+                registerPreviewExit={registerPreviewExit}
+                onOpenExportOptions={showPreviewSettings ? undefined : onOpenExportOptions}
+              />
+            </ErrorBoundary>
+          </Box>
+        )}
       </Box>
 
       <RightPane
-        type={activeRightPane ?? "closed"}
-        isOpen={activeRightPane === "search" || activeRightPane === "prompt"}
-        onClose={() => setActiveRightPane(null)}
-        errorBoundaryName={activeRightPane === "prompt" ? "prompt-pane" : "search-pane"}
-        ariaLabel={activeRightPane === "prompt" ? "UrAI Chat" : "Find and Replace"}
+        type={showPreviewSettings ? "preview" : previewActive ? "closed" : activeRightPane ?? "closed"}
+        isOpen={showPreviewSettings || (!previewActive && (activeRightPane === "search" || activeRightPane === "prompt"))}
+        onClose={() => previewActive ? onCloseExportOptions?.() : setActiveRightPane(null)}
+        errorBoundaryName={showPreviewSettings ? "preview-settings" : activeRightPane === "prompt" ? "prompt-pane" : "search-pane"}
+        ariaLabel={showPreviewSettings ? "Preview settings" : activeRightPane === "prompt" ? "UrAI Chat" : "Find and Replace"}
       >
-        {activeRightPane === "search" && <SearchPanel />}
-        {activeRightPane === "prompt" && <UrAIChatPane />}
+        {showPreviewSettings ? (
+          <Box ref={setPreviewSettingsContainer} sx={{ height: "100%", minHeight: 0, display: "flex", flexDirection: "column" }} />
+        ) : !previewActive && (
+          <>
+            {activeRightPane === "search" && <SearchPanel />}
+            {activeRightPane === "prompt" && <UrAIChatPane />}
+          </>
+        )}
       </RightPane>
     </Box>
   );

@@ -1,13 +1,13 @@
 import { resolveProseImages } from "../utils/proseAssets";
 import React, { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useFile, useUI } from "../context";
 import { invoke } from "@tauri-apps/api/core";
 import { alpha } from "@mui/material/styles";
 import { DownloadIcon, DescriptionIcon } from "./Icons";
 import { ExportCompleteDialog } from "./ExportCompleteDialog";
-import { WindowResizeHandles } from "./WindowResizeHandles";
-import { TitleBar } from "./TitleBar";
-import { PdfExportPreview } from "./PdfExportPreview";
+import { PdfExportPreview, type RegisterPreviewExit } from "./PdfExportPreview";
+import type { PdfSourceNavigation } from "../utils/pdfSourceNavigation";
 import { SystemFontPicker } from "./SystemFontPicker";
 import { logger } from "../utils/logger";
 import { STORAGE_KEYS } from "../constants";
@@ -15,8 +15,6 @@ import { STORAGE_KEYS } from "../constants";
 import {
   Alert,
   Checkbox,
-  Dialog,
-  DialogTitle,
   Button,
   Box,
   Typography,
@@ -36,7 +34,6 @@ import {
 
 import { PROSE_EXPORT_STYLES, DEFAULT_PROSE_EXPORT_STYLE } from "../constants/proseExportStyles";
 import { isProseScript } from "../utils/scriptMode";
-import type { ExportWindowData } from "../utils/exportWindow";
 
 interface ElementFormat {
   bold: boolean;
@@ -80,11 +77,6 @@ const DEFAULT_ELEMENT_FORMATS: ElementFormats = {
   centered_text:   { bold: false, italic: false, underline: false },
 };
 
-export interface ExportPdfWindowProps {
-  data?: ExportWindowData;
-  onClose: () => void;
-}
-
 /* ── Option row with checkbox ── */
 const OptionRow: React.FC<{
   label: string;
@@ -123,12 +115,17 @@ const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   </Typography>
 );
 
-export const ExportPdfWindow: React.FC<ExportPdfWindowProps> = ({ onClose, data }) => {
-  const fileContext = useFile();
-  const { rawText, activeScriptName, filePath, parsedDoc, scripts, activeScriptIndex } = data?.file ?? fileContext;
-  const updateSettings = fileContext.updateSettings;
-  const ui = useUI();
-  const { fontFamily, paperSize } = data?.ui ?? ui;
+interface PreviewContentProps {
+  navigation: PdfSourceNavigation;
+  settingsContainer: HTMLDivElement | null;
+  onNavigateToSource?: (lineNumber: number | null) => void;
+  registerPreviewExit?: RegisterPreviewExit;
+  onOpenExportOptions?: () => void;
+}
+
+export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, settingsContainer, onNavigateToSource, registerPreviewExit, onOpenExportOptions }) => {
+  const { rawText, activeScriptName, filePath, parsedDoc, scripts, activeScriptIndex, updateSettings } = useFile();
+  const { fontFamily, paperSize } = useUI();
 
   const activeScript = scripts?.[activeScriptIndex ?? 0];
   const isProse = isProseScript(activeScript, filePath);
@@ -362,47 +359,12 @@ export const ExportPdfWindow: React.FC<ExportPdfWindowProps> = ({ onClose, data 
     }
   };
 
-  if (exportedPath) return <ExportCompleteDialog path={exportedPath} onClose={onClose} />;
-
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      fullScreen
-      maxWidth={false}
-      disableScrollLock
-      transitionDuration={200}
-      sx={{
-        '& .MuiDialog-paper': {
-          borderRadius: 0,
-          height: "100%",
-          maxHeight: "100%",
-          bgcolor: 'background.paper',
-          backgroundImage: 'none',
-          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.25)',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-        }
-      }}
-    >
-      {typeof window !== "undefined" && "__TAURI_INTERNALS__" in window && <WindowResizeHandles />}
-      <DialogTitle sx={{ m: 0, p: 0, flexShrink: 0 }}>
-        <TitleBar
-          title={isProse ? "Export Prose PDF" : "Export Script PDF"}
-          onClose={onClose}
-        />
-      </DialogTitle>
-
-      {/* Body: Single left settings column + right PDF preview */}
-      <Box sx={{ display: "flex", flex: 1, minHeight: 0, minWidth: 0, overflow: "hidden" }}>
-        {/* ── Left Settings Panel (380px fixed width, elegant card layout) ── */}
+  const settings = (
         <Box
           sx={{
-            width: { xs: 300, md: 340, lg: 360 },
+            width: "100%",
+            height: "100%",
             flexShrink: 0,
-            borderRight: "1px solid",
-            borderColor: "divider",
             bgcolor: (t) => t.palette.mode === "dark" ? "background.default" : alpha(t.palette.background.default, 0.6),
             display: "flex",
             flexDirection: "column",
@@ -413,6 +375,7 @@ export const ExportPdfWindow: React.FC<ExportPdfWindowProps> = ({ onClose, data 
           <Box
             sx={{
               p: 2,
+              pr: 5,
               flexShrink: 0,
               flexWrap: "wrap",
               gap: 1,
@@ -835,15 +798,6 @@ export const ExportPdfWindow: React.FC<ExportPdfWindowProps> = ({ onClose, data 
             }}
           >
             <Button
-              onClick={onClose}
-              disabled={isExporting}
-              color="inherit"
-              size="small"
-              sx={{ fontSize: 12, fontWeight: 600, textTransform: "none", borderRadius: "6px", px: 2 }}
-            >
-              Cancel
-            </Button>
-            <Button
               onClick={handleExport}
               disabled={isExporting}
               variant="contained"
@@ -859,30 +813,44 @@ export const ExportPdfWindow: React.FC<ExportPdfWindowProps> = ({ onClose, data 
                 borderRadius: "6px",
                 boxShadow: "none",
                 flex: 1,
+                whiteSpace: "nowrap",
               }}
             >
-              {isExporting ? "Exporting..." : "Export to PDF"}
+              {isExporting ? "Exporting..." : "Export PDF"}
             </Button>
           </Box>
         </Box>
-
-        {/* ── Right Live PDF Preview (fills remaining space) ── */}
-        <Box sx={{ display: "flex", flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden", bgcolor: "background.default" }}>
-          <PdfExportPreview argumentsJson={previewArguments} isProse={isProse} />
-        </Box>
-      </Box>
-
-      {/* System Font Picker Dialog */}
-      {systemFontPickerScript && (
-        <SystemFontPicker
-          open={!!systemFontPickerScript}
-          script={systemFontPickerScript}
-          onSelect={(font) => {
-            setScriptFonts(prev => ({ ...prev, [systemFontPickerScript]: font }));
-          }}
-          onClose={() => setSystemFontPickerScript(null)}
-        />
-      )}
-    </Dialog>
   );
+
+  const preview = (
+    <Box sx={{ display: "flex", flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden", bgcolor: "background.default" }}>
+      <PdfExportPreview
+        argumentsJson={previewArguments}
+        isProse={isProse}
+        autoFocus
+        navigation={navigation}
+        onNavigateToSource={onNavigateToSource}
+        registerPreviewExit={registerPreviewExit}
+        onOpenExportOptions={onOpenExportOptions}
+      />
+    </Box>
+  );
+
+  const fontPicker = systemFontPickerScript && (
+    <SystemFontPicker
+      open={!!systemFontPickerScript}
+      script={systemFontPickerScript}
+      onSelect={(font) => {
+        setScriptFonts(prev => ({ ...prev, [systemFontPickerScript]: font }));
+      }}
+      onClose={() => setSystemFontPickerScript(null)}
+    />
+  );
+
+  return <>
+    {preview}
+    {settingsContainer && createPortal(settings, settingsContainer)}
+    {fontPicker}
+    {exportedPath && <ExportCompleteDialog path={exportedPath} onClose={() => setExportedPath(null)} />}
+  </>;
 };
