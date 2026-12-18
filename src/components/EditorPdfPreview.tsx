@@ -6,11 +6,12 @@ import type { RegisterPreviewExit } from "./PdfExportPreview";
 
 interface EditorPdfPreviewProps {
   settingsContainer: HTMLDivElement | null;
+  optionsContainer?: HTMLDivElement | null;
   onClosePreview?: () => void;
   registerPreviewExit?: RegisterPreviewExit;
 }
 
-export function EditorPdfPreview({ settingsContainer, onClosePreview, registerPreviewExit }: EditorPdfPreviewProps) {
+export function EditorPdfPreview({ settingsContainer, optionsContainer, onClosePreview, registerPreviewExit }: EditorPdfPreviewProps) {
   const { editorView, subscribeToLineNavigation } = useEditor();
   const [navigation, setNavigation] = useState(() => ({
     lineNumber: editorView?.state.doc.lineAt(editorView.state.selection.main.head).number ?? 1,
@@ -41,6 +42,7 @@ export function EditorPdfPreview({ settingsContainer, onClosePreview, registerPr
   return <PreviewContent
     navigation={navigation}
     settingsContainer={settingsContainer}
+    optionsContainer={optionsContainer}
     onNavigateToSource={onClosePreview ? navigateToSource : undefined}
     registerPreviewExit={registerPreviewExit}
   />;

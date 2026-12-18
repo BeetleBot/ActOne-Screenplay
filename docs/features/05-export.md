@@ -2,7 +2,7 @@
 
 You can type a name without its extension when saving a project or exporting a document. For example, entering `test` when saving a project creates `test.actone`. Entering `test` when exporting a PDF creates `test.pdf`. If the resulting file already exists, ActOne asks before replacing it.
 
-Open Preview with the Eye button or the Preview command in the command palette. Click the highlighted Export PDF button in the Preview toolbar to display export settings. Ctrl+P or the Export PDF command opens Preview with the right pane already visible. The pane contains the PDF options and the Export PDF button. Use Ctrl+Shift+P to export to another document format.
+Open Preview with the Eye button or the Preview command in the command palette. Preview opens in a continuous, vertically scrollable Page view with a Preview Options pane on the right. Use the Grid icon to browse numbered page thumbnails. Click a thumbnail to jump to that page in Page view. Scroll freely through the surrounding pages, or use Page Up and Page Down. In Overview, choose Small, Medium or Large to resize Grid thumbnails, or Fit Width and Fit Page in Page view. Choose from twenty pastel colors to highlight scene headers, action, all dialogue or lyrics throughout your screenplay in both views. Choose More to display the additional ten colors, or use Custom color to select your own. Use Remove Highlighting to clear a color. The highlights are for Preview only and do not appear in the saved PDF. Ctrl+P or the Export PDF command opens Preview with the right pane already visible. The pane contains the PDF options and the Export PDF button. Use Ctrl+Shift+P to export to another document format.
 
 ## PDF Export
 

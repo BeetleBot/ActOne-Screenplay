@@ -3,8 +3,8 @@ import React, { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useFile, useUI } from "../context";
 import { invoke } from "@tauri-apps/api/core";
-import { alpha } from "@mui/material/styles";
-import { DownloadIcon, DescriptionIcon } from "./Icons";
+import { DownloadIcon } from "./Icons";
+import { PdfPaneAccordion, PdfPaneCheckbox, PdfPaneSection, pdfPaneBodySx, pdfPaneFieldLabelSx, pdfPaneSelectSx, pdfPaneTitleSx } from "./PdfPaneSections";
 import { ExportCompleteDialog } from "./ExportCompleteDialog";
 import { PdfExportPreview, type RegisterPreviewExit } from "./PdfExportPreview";
 import type { PdfSourceNavigation } from "../utils/pdfSourceNavigation";
@@ -14,7 +14,6 @@ import { STORAGE_KEYS } from "../constants";
 
 import {
   Alert,
-  Checkbox,
   Button,
   Box,
   Typography,
@@ -25,11 +24,7 @@ import {
   RadioGroup,
   TextField,
   Slider,
-  Chip,
   Divider,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
 } from "@mui/material";
 
 import { PROSE_EXPORT_STYLES, DEFAULT_PROSE_EXPORT_STYLE } from "../constants/proseExportStyles";
@@ -77,53 +72,16 @@ const DEFAULT_ELEMENT_FORMATS: ElementFormats = {
   centered_text:   { bold: false, italic: false, underline: false },
 };
 
-/* ── Option row with checkbox ── */
-const OptionRow: React.FC<{
-  label: string;
-  checked: boolean;
-  onChange: (val: boolean) => void;
-}> = ({ label, checked, onChange }) => (
-  <Box
-    onClick={() => onChange(!checked)}
-    sx={{
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      py: 0.6,
-      px: 1,
-      cursor: "pointer",
-      borderRadius: 1,
-      transition: "background-color 0.15s ease",
-      '&:hover': { bgcolor: "action.hover" },
-      userSelect: "none",
-    }}
-  >
-    <Typography sx={{ fontSize: 13, fontWeight: 500, color: "text.primary" }}>{label}</Typography>
-    <Checkbox
-      size="small"
-      checked={checked}
-      onChange={(e) => { e.stopPropagation(); onChange(e.target.checked); }}
-      sx={{ p: 0.25, '& .MuiSvgIcon-root': { fontSize: 18 } }}
-    />
-  </Box>
-);
-
-/* ── Section heading ── */
-const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <Typography sx={{ fontSize: 11, fontWeight: 700, color: "text.secondary", letterSpacing: 0.6, textTransform: "uppercase", mb: 1 }}>
-    {children}
-  </Typography>
-);
-
 interface PreviewContentProps {
   navigation: PdfSourceNavigation;
   settingsContainer: HTMLDivElement | null;
+  optionsContainer?: HTMLDivElement | null;
   onNavigateToSource?: (lineNumber: number | null) => void;
   registerPreviewExit?: RegisterPreviewExit;
 }
 
-export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, settingsContainer, onNavigateToSource, registerPreviewExit }) => {
-  const { rawText, activeScriptName, filePath, parsedDoc, scripts, activeScriptIndex, updateSettings } = useFile();
+export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, settingsContainer, optionsContainer, onNavigateToSource, registerPreviewExit }) => {
+  const { rawText, filePath, parsedDoc, scripts, activeScriptIndex, updateSettings } = useFile();
   const { fontFamily, paperSize } = useUI();
 
   const activeScript = scripts?.[activeScriptIndex ?? 0];
@@ -364,82 +322,29 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
             width: "100%",
             height: "100%",
             flexShrink: 0,
-            bgcolor: (t) => t.palette.mode === "dark" ? "background.default" : alpha(t.palette.background.default, 0.6),
+            bgcolor: "background.paper",
             display: "flex",
             flexDirection: "column",
             minHeight: 0,
           }}
         >
           {/* Document Header Card */}
-          <Box
-            sx={{
-              p: 2,
-              pr: 5,
-              flexShrink: 0,
-              flexWrap: "wrap",
-              gap: 1,
-              borderBottom: "1px solid",
-              borderColor: "divider",
-              bgcolor: "background.paper",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <Box sx={{ minWidth: 0, pr: 1.5 }}>
-              <Typography sx={{ fontSize: 10, fontWeight: 700, color: "text.disabled", letterSpacing: 0.6, textTransform: "uppercase", mb: 0.3 }}>
-                Target Document
-              </Typography>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                <DescriptionIcon sx={{ fontSize: 15, color: "primary.main", flexShrink: 0 }} />
-                <Typography sx={{ fontSize: 13, fontWeight: 700, color: "text.primary", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {activeScriptName}
-                </Typography>
-              </Box>
-            </Box>
-            <Chip
-              label={`${selectedPaperSize === "letter" ? "Letter" : "A4"} · ${isProse ? activeProseStyle.font : selectedFont === "courier-prime" ? "Courier Prime" : "Prime Sans"}`}
-              size="small"
-              sx={{
-                height: 22,
-                fontSize: 10,
-                fontWeight: 600,
-                borderRadius: "6px",
-                bgcolor: (t) => alpha(t.palette.text.primary, 0.05),
-                border: "1px solid",
-                borderColor: "divider",
-                flexShrink: 0,
-              }}
-            />
-          </Box>
-
           {/* Unified Settings Scroll Area */}
           <Box
             role="region"
             aria-label="PDF export settings"
             tabIndex={0}
-            sx={{
-              flex: 1,
-              minHeight: 0,
-              overflowY: "auto",
-              overscrollBehavior: "contain",
-              '& > *': { flexShrink: 0 },
-              p: 2,
-              display: "flex",
-              flexDirection: "column",
-              gap: 2,
-            }}
+            sx={pdfPaneBodySx}
           >
             {/* Page & Layout Options */}
-            <Box sx={{ bgcolor: "background.paper", borderRadius: 1.5, p: 1.75, border: "1px solid", borderColor: "divider" }}>
-              <SectionTitle>Page & Layout</SectionTitle>
+            <PdfPaneSection title="Page & Layout">
               {!isProse ? (
                 <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25, mb: 1.5 }}>
-                  <OptionRow label="Include Title Page" checked={exportTitlePage} onChange={setExportTitlePage} />
-                  <OptionRow label="Export Scene Colors" checked={exportSceneColors} onChange={handleSceneColorToggle} />
-                  <OptionRow label="Section Headings (#)" checked={exportSections} onChange={setExportSections} />
-                  <OptionRow label="Include Synopses (=)" checked={exportSynopses} onChange={setExportSynopses} />
-                  <OptionRow label="Start Scene on New Page" checked={scenePageBreaks} onChange={setScenePageBreaks} />
+                  <PdfPaneCheckbox label="Include Title Page" checked={exportTitlePage} onChange={setExportTitlePage} />
+                  <PdfPaneCheckbox label="Export Scene Colors" checked={exportSceneColors} onChange={handleSceneColorToggle} />
+                  <PdfPaneCheckbox label="Section Headings (#)" checked={exportSections} onChange={setExportSections} />
+                  <PdfPaneCheckbox label="Include Synopses (=)" checked={exportSynopses} onChange={setExportSynopses} />
+                  <PdfPaneCheckbox label="Start Scene on New Page" checked={scenePageBreaks} onChange={setScenePageBreaks} />
                 </Box>
               ) : (
                 <Typography sx={{ fontSize: 12, color: "text.secondary", mb: 1.5 }}>
@@ -449,40 +354,42 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
 
               {isProse && (
                 <Box sx={{ mb: 2 }}>
-                  <Typography id="prose-style-label" sx={{ fontSize: 12, fontWeight: 600, mb: 0.75 }}>Export Style</Typography>
-                  <Select fullWidth size="small" value={proseStyle} onChange={(e) => setProseStyle(e.target.value)} labelId="prose-style-label" sx={{ fontSize: 12.5 }}>
+                  <Typography id="prose-style-label" sx={pdfPaneFieldLabelSx}>Export Style</Typography>
+                  <Select fullWidth size="small" value={proseStyle} onChange={(e) => setProseStyle(e.target.value)} labelId="prose-style-label" sx={pdfPaneSelectSx}>
                     {PROSE_EXPORT_STYLES.map((style) => <MenuItem key={style.id} value={style.id}>{style.name} - {style.font}</MenuItem>)}
                   </Select>
                   <Typography sx={{ mt: 0.75, fontSize: 12, color: "text.secondary" }}>{activeProseStyle.description}</Typography>
                 </Box>
               )}
 
-              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5, mb: 0.5 }}>
+              <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1.5, mb: 0.5 }}>
                 <Box>
-                  <Typography sx={{ fontSize: 12, fontWeight: 600, color: "text.primary", mb: 0.75 }}>
+                  <Typography sx={pdfPaneFieldLabelSx}>
                     Paper Size
                   </Typography>
                   <Select
                     size="small"
                     fullWidth
+                    aria-label="Paper size"
                     value={selectedPaperSize}
                     onChange={(e) => setSelectedPaperSize(e.target.value as "letter" | "a4")}
-                    sx={{ fontSize: 12.5, borderRadius: 1, bgcolor: "background.default" }}
+                    sx={pdfPaneSelectSx}
                   >
                     <MenuItem value="letter" sx={{ fontSize: 12.5 }}>US Letter</MenuItem>
                     <MenuItem value="a4" sx={{ fontSize: 12.5 }}>A4</MenuItem>
                   </Select>
                 </Box>
                 <Box>
-                  <Typography sx={{ fontSize: 12, fontWeight: 600, color: "text.primary", mb: 0.75 }}>
+                  <Typography sx={pdfPaneFieldLabelSx}>
                     {isProse ? "Document Font" : "Font"}
                   </Typography>
                   {isProse ? <Typography sx={{ fontSize: 12.5, py: 1 }}>{activeProseStyle.font}</Typography> : <Select
                     size="small"
                     fullWidth
+                    aria-label="Font"
                     value={selectedFont}
                     onChange={(e) => setSelectedFont(e.target.value)}
-                    sx={{ fontSize: 12.5, borderRadius: 1, bgcolor: "background.default" }}
+                    sx={pdfPaneSelectSx}
                   >
                     <MenuItem value="courier-prime" sx={{ fontSize: 12.5 }}>Courier Prime</MenuItem>
                     <MenuItem value="courier-prime-sans" sx={{ fontSize: 12.5 }}>Courier Prime Sans</MenuItem>
@@ -492,17 +399,18 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
 
               {detectedScripts.length > 0 && (
                 <Box sx={{ mt: 2 }}>
-                  <Typography sx={{ fontSize: 11, fontWeight: 700, color: "text.secondary", textTransform: "uppercase", mb: 1 }}>
+                  <Typography sx={{ ...pdfPaneTitleSx, mb: 1 }}>
                     Script Fonts
                   </Typography>
                   {detectedScripts.map((script) => (
-                    <Box key={script} sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1 }}>
-                      <Typography sx={{ fontSize: 12, fontWeight: 500, textTransform: "capitalize", minWidth: 70, flexShrink: 0, color: "text.secondary" }}>
+                    <Box key={script} sx={{ mb: 1 }}>
+                      <Typography sx={{ ...pdfPaneFieldLabelSx, textTransform: "capitalize" }}>
                         {script}
                       </Typography>
                       <Select
                         size="small"
                         fullWidth
+                        aria-label={`${script} Font`}
                         value={scriptFonts[script] || ""}
                         onChange={(e) => {
                           if (e.target.value === CHOOSE_OTHER) {
@@ -516,7 +424,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                             {value || "Select…"}
                           </Typography>
                         )}
-                        sx={{ fontSize: 12, borderRadius: 1, bgcolor: "background.default" }}
+                        sx={pdfPaneSelectSx}
                       >
                         {(scriptFontOptions[script] || []).map((font) => {
                           if (font === CHOOSE_OTHER) {
@@ -540,41 +448,12 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                   ))}
                 </Box>
               )}
-            </Box>
+            </PdfPaneSection>
 
             {/* Element Formatting (Collapsible Accordion for screenplay) */}
             {!isProse && (
-              <Accordion
-                disableGutters
-                elevation={0}
-                sx={{
-                  bgcolor: "background.paper",
-                  border: "1px solid",
-                  borderColor: "divider",
-                  borderRadius: "10px !important",
-                  '&:before': { display: 'none' },
-                }}
-              >
-                <AccordionSummary
-                  sx={{
-                    px: 1.75,
-                    py: 0.5,
-                    minHeight: 44,
-                    '& .MuiAccordionSummary-content': { my: 0.5 },
-                  }}
-                >
-                  <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
-                    <Typography sx={{ fontSize: 12, fontWeight: 700, color: "text.primary" }}>
-                      Element Styles & Scene Numbers
-                    </Typography>
-                    <Typography sx={{ fontSize: 11, color: "text.secondary", pr: 1 }}>
-                      {sceneNumberMode === "off" ? "No numbers" : sceneNumberMode === "mirror" ? "Mirrored" : "Left numbers"}
-                    </Typography>
-                  </Box>
-                </AccordionSummary>
-                <AccordionDetails sx={{ px: 1.75, pt: 0, pb: 2 }}>
-                  <Divider sx={{ mb: 1.5 }} />
-                  <Typography sx={{ fontSize: 11, fontWeight: 700, color: "text.secondary", textTransform: "uppercase", mb: 0.75 }}>
+              <PdfPaneAccordion title="Element Styles & Scene Numbers" summary={sceneNumberMode === "off" ? "No numbers" : sceneNumberMode === "mirror" ? "Mirrored" : "Left numbers"}>
+                  <Typography sx={{ ...pdfPaneTitleSx, mb: 0.75 }}>
                     Scene Numbering
                   </Typography>
                   <RadioGroup
@@ -588,7 +467,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                     <FormControlLabel value="mirror" control={<Radio size="small" />} label={<Typography sx={{ fontSize: 12 }}>Mirrored</Typography>} />
                   </RadioGroup>
 
-                  <Typography sx={{ fontSize: 11, fontWeight: 700, color: "text.secondary", textTransform: "uppercase", mb: 1 }}>
+                  <Typography sx={{ ...pdfPaneTitleSx, mb: 1 }}>
                     Element Typography Styles
                   </Typography>
                   <Box
@@ -649,44 +528,15 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                       </React.Fragment>
                     ))}
                   </Box>
-                </AccordionDetails>
-              </Accordion>
+              </PdfPaneAccordion>
             )}
 
             {/* Watermarks (Collapsible Accordion) */}
-            <Accordion
-              disableGutters
-              elevation={0}
-              sx={{
-                bgcolor: "background.paper",
-                border: "1px solid",
-                borderColor: "divider",
-                borderRadius: "10px !important",
-                '&:before': { display: 'none' },
-              }}
-            >
-              <AccordionSummary
-                sx={{
-                  px: 1.75,
-                  py: 0.5,
-                  minHeight: 44,
-                  '& .MuiAccordionSummary-content': { my: 0.5 },
-                }}
-              >
-                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
-                  <Typography sx={{ fontSize: 12, fontWeight: 700, color: "text.primary" }}>
-                    Watermarks & Security
-                  </Typography>
-                  <Typography sx={{ fontSize: 11, color: "text.secondary", pr: 1 }}>
-                    {(watermarkHeaderEnabled || watermarkFooterEnabled || watermarkCenterEnabled) ? "Active" : "None"}
-                  </Typography>
-                </Box>
-              </AccordionSummary>
-              <AccordionDetails sx={{ px: 1.75, pt: 0, pb: 2, display: "flex", flexDirection: "column", gap: 2 }}>
-                <Divider />
+            <PdfPaneAccordion title="Watermarks & Security" summary={(watermarkHeaderEnabled || watermarkFooterEnabled || watermarkCenterEnabled) ? "Active" : "None"}>
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
                 {/* Header watermark */}
                 <Box>
-                  <OptionRow label="Header Watermark" checked={watermarkHeaderEnabled} onChange={setWatermarkHeaderEnabled} />
+                  <PdfPaneCheckbox label="Header Watermark" checked={watermarkHeaderEnabled} onChange={setWatermarkHeaderEnabled} />
                   {watermarkHeaderEnabled && (
                     <Box sx={{ mt: 1, display: "flex", flexDirection: "column", gap: 1 }}>
                       <TextField
@@ -707,7 +557,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
 
                 {/* Footer watermark */}
                 <Box>
-                  <OptionRow label="Footer Watermark" checked={watermarkFooterEnabled} onChange={setWatermarkFooterEnabled} />
+                  <PdfPaneCheckbox label="Footer Watermark" checked={watermarkFooterEnabled} onChange={setWatermarkFooterEnabled} />
                   {watermarkFooterEnabled && (
                     <Box sx={{ mt: 1, display: "flex", flexDirection: "column", gap: 1 }}>
                       <TextField
@@ -728,7 +578,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
 
                 {/* Center watermark */}
                 <Box>
-                  <OptionRow label="Center Watermark (Diagonal)" checked={watermarkCenterEnabled} onChange={setWatermarkCenterEnabled} />
+                  <PdfPaneCheckbox label="Center Watermark (Diagonal)" checked={watermarkCenterEnabled} onChange={setWatermarkCenterEnabled} />
                   {watermarkCenterEnabled && (
                     <Box sx={{ mt: 1, display: "flex", flexDirection: "column", gap: 1 }}>
                       <RadioGroup row value={watermarkCenterType} onChange={(e) => setWatermarkCenterType(e.target.value as "text" | "image")}>
@@ -765,7 +615,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                               Browse
                             </Button>
                           </Box>
-                          <OptionRow label="Convert to grayscale" checked={watermarkCenterGrayscale} onChange={setWatermarkCenterGrayscale} />
+                          <PdfPaneCheckbox label="Convert to grayscale" checked={watermarkCenterGrayscale} onChange={setWatermarkCenterGrayscale} />
                         </Box>
                       )}
 
@@ -777,8 +627,8 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                     </Box>
                   )}
                 </Box>
-              </AccordionDetails>
-            </Accordion>
+              </Box>
+            </PdfPaneAccordion>
           </Box>
 
           {/* Action Bar at Bottom of Left Panel */}
@@ -825,6 +675,25 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
     <Box sx={{ display: "flex", flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden", bgcolor: "background.default" }}>
       <PdfExportPreview
         argumentsJson={previewArguments}
+        optionsContainer={optionsContainer}
+        overviewOptions={{
+          paperSize: selectedPaperSize,
+          onPaperSizeChange: setSelectedPaperSize,
+          fontFamily: selectedFont,
+          onFontFamilyChange: setSelectedFont,
+          detectedScripts,
+          scriptFontOptions,
+          scriptFonts,
+          onScriptFontChange: (script, font) => setScriptFonts(prev => ({ ...prev, [script]: font })),
+          onOpenSystemFontPicker: setSystemFontPickerScript,
+          includeSections: exportSections,
+          onIncludeSectionsChange: setExportSections,
+          includeSynopses: exportSynopses,
+          onIncludeSynopsesChange: setExportSynopses,
+          sceneColors: exportSceneColors,
+          onSceneColorsChange: setExportSceneColors,
+          isProse,
+        }}
         isProse={isProse}
         autoFocus
         navigation={navigation}

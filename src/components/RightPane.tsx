@@ -8,7 +8,7 @@ import { paneHandleTransition, paneTransition, reducedPaneMotion } from "./paneM
 interface RightPaneProps {
   type: string;
   isOpen?: boolean;
-  onClose: () => void;
+  onClose?: () => void;
   children: React.ReactNode;
   errorBoundaryName?: string;
   ariaLabel?: string;
@@ -92,7 +92,7 @@ export const RightPane: React.FC<RightPaneProps> = ({
           willChange: "width, opacity",
         }}
       >
-        <IconButton
+        {onClose && <IconButton
           size="small"
           aria-label="Close pane"
           onClick={onClose}
@@ -107,7 +107,7 @@ export const RightPane: React.FC<RightPaneProps> = ({
           }}
         >
           <CloseIcon sx={{ fontSize: 16 }} />
-        </IconButton>
+        </IconButton>}
         <ErrorBoundary key={type} name={errorBoundaryName}>
           <Box sx={{ width: rightPaneWidth, height: "100%", overflow: "hidden", display: "flex", flexDirection: "column" }}>
             {children}

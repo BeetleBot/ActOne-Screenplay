@@ -1,8 +1,9 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Box, Button, CircularProgress, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
+import { createPortal } from "react-dom";
+import { PreviewOverview, type CharacterHighlightColors, type PreviewGridSize, type PreviewHighlightColors, type PreviewOverviewOptions, type PreviewPageFit } from "./PreviewOverview";
 import { invoke } from "@tauri-apps/api/core";
-import { getPdfClickableLines, getPdfPageSourceRange, locatePdfSourceLine, locateSourceAtPdfPoint, type PdfClickableLine, type PdfSourceNavigation, type PdfSourceRegion } from "../utils/pdfSourceNavigation";
+import { getPdfClickableLines, getPdfPageSourceRange, locatePdfSourceLine, locateSourceAtPdfPoint, type PdfClickableLine, type PdfHighlightElement, type PdfSourceNavigation, type PdfSourceRegion } from "../utils/pdfSourceNavigation";
 import type { PDFDocumentProxy, PDFDocumentLoadingTask, PDFWorker } from "pdfjs-dist";
 
 export type RegisterPreviewExit = (handler: () => void) => () => void;
@@ -10,6 +11,8 @@ export type RegisterPreviewExit = (handler: () => void) => () => void;
 interface PdfExportPreviewProps {
   argumentsJson: string;
   isProse: boolean;
+  optionsContainer?: HTMLDivElement | null;
+  overviewOptions?: PreviewOverviewOptions;
   autoFocus?: boolean;
   navigation?: PdfSourceNavigation;
   onNavigateToSource?: (lineNumber: number | null) => void;
@@ -26,13 +29,15 @@ interface PdfPageProps {
   sourceText?: string;
   pageBreaks?: readonly number[];
   sourceRegions?: readonly PdfSourceRegion[];
+  highlightColors: PreviewHighlightColors;
+  characterColors: CharacterHighlightColors;
   isProse: boolean;
   onNavigateToSource?: (lineNumber: number) => void;
   hoveredSourceLine: number | null;
   onHoverSourceLine: (lineNumber: number | null) => void;
 }
 
-const PdfPage = memo(function PdfPage({ document, pageNumber, width, ratio, fitPage, onDoubleClick, sourceText, pageBreaks, sourceRegions, isProse, onNavigateToSource, hoveredSourceLine, onHoverSourceLine }: PdfPageProps) {
+const PdfPage = memo(function PdfPage({ document, pageNumber, width, ratio, fitPage, onDoubleClick, sourceText, pageBreaks, sourceRegions, highlightColors, characterColors, isProse, onNavigateToSource, hoveredSourceLine, onHoverSourceLine }: PdfPageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -92,6 +97,20 @@ const PdfPage = memo(function PdfPage({ document, pageNumber, width, ratio, fitP
     ? clickable.lines : [];
   const highlightedRows = hoveredSourceLine === null ? [] :
     clickableRows.filter(line => line.lineNumber === hoveredSourceLine);
+  const elementHighlights = useMemo(() => {
+    const groups: Partial<Record<PdfHighlightElement, PdfSourceRegion[]>> = {};
+    for (const region of sourceRegions ?? []) {
+      if (region.highlightElement) (groups[region.highlightElement] ??= []).push(region);
+    }
+    return groups;
+  }, [sourceRegions]);
+  const characterHighlights = useMemo(() => {
+    const groups: Record<string, PdfSourceRegion[]> = {};
+    for (const region of sourceRegions ?? []) {
+      if (region.highlightCharacter) (groups[region.highlightCharacter] ??= []).push(region);
+    }
+    return groups;
+  }, [sourceRegions]);
   return (
     <Box
       ref={containerRef}
@@ -101,13 +120,69 @@ const PdfPage = memo(function PdfPage({ document, pageNumber, width, ratio, fitP
         if (!bounds.width || !bounds.height) return;
         onDoubleClick(pageNumber, (event.clientY - bounds.top) / bounds.height, (event.clientX - bounds.left) / bounds.width);
       } : undefined}
-      style={{ width: "100%", aspectRatio: `1 / ${ratio}`, backgroundColor: "#fff", boxShadow: "var(--shadow-md)", outline: "1px solid rgba(0,0,0,0.12)", position: "relative" }}
+      style={{ width: "100%", aspectRatio: `1 / ${ratio}`, backgroundColor: "#fff", boxShadow: "var(--shadow-md)", outline: "1px solid rgba(0,0,0,0.12)", position: "relative", isolation: "isolate" }}
     >
       <canvas
         ref={canvasRef}
         aria-label={`PDF page ${pageNumber}`}
         style={{ display: "block", width: "100%", height: "100%" }}
       />
+      {visible && (Object.keys(highlightColors) as PdfHighlightElement[]).map(element => {
+        const color = highlightColors[element];
+        const rows = elementHighlights[element];
+        if (!color || !rows?.length) return null;
+        return (
+          <Box
+            key={element}
+            aria-hidden="true"
+            data-pdf-element-highlight={element}
+            sx={{ position: "absolute", inset: 0, pointerEvents: "none", mixBlendMode: "multiply" }}
+          >
+            {rows.map((row, index) => (
+              <Box
+                key={index}
+                sx={{
+                  position: "absolute",
+                  left: `${row.left * 100}%`,
+                  top: `${row.top * 100}%`,
+                  width: `${(row.right - row.left) * 100}%`,
+                  height: `${(row.bottom - row.top) * 100}%`,
+                  bgcolor: color,
+                  borderRadius: "var(--radius-xs)",
+                }}
+              />
+            ))}
+          </Box>
+        );
+      })}
+      {visible && Object.keys(characterColors).map(character => {
+        const color = characterColors[character];
+        const rows = characterHighlights[character];
+        if (!color || !rows?.length) return null;
+        return (
+          <Box
+            key={`char:${character}`}
+            aria-hidden="true"
+            data-pdf-character-highlight={character}
+            sx={{ position: "absolute", inset: 0, pointerEvents: "none", mixBlendMode: "multiply" }}
+          >
+            {rows.map((row, index) => (
+              <Box
+                key={index}
+                sx={{
+                  position: "absolute",
+                  left: `${row.left * 100}%`,
+                  top: `${row.top * 100}%`,
+                  width: `${(row.right - row.left) * 100}%`,
+                  height: `${(row.bottom - row.top) * 100}%`,
+                  bgcolor: color,
+                  borderRadius: "var(--radius-xs)",
+                }}
+              />
+            ))}
+          </Box>
+        );
+      })}
       {highlightedRows.length > 0 && (
         <Box
           aria-hidden="true"
@@ -182,15 +257,30 @@ interface PdfGenerationResult {
   sourceRegions: PdfSourceRegion[];
 }
 
-export function PdfExportPreview({ argumentsJson, isProse, autoFocus, navigation, onNavigateToSource, registerPreviewExit }: PdfExportPreviewProps) {
+export function PdfExportPreview({ argumentsJson, isProse, optionsContainer, overviewOptions, autoFocus, navigation, onNavigateToSource, registerPreviewExit }: PdfExportPreviewProps) {
   const [loaded, setLoaded] = useState<{ document: PDFDocumentProxy; task: PDFDocumentLoadingTask; pageBreaks: number[]; sourceRegions: PdfSourceRegion[]; argumentsJson: string } | null>(null);
   const document = loaded?.document;
   const sourceText = useMemo(() => loaded ? JSON.parse(loaded.argumentsJson).fountainText as string : undefined, [loaded]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [viewMode, setViewMode] = useState<"page" | "grid">("page");
+  const [gridSize, setGridSize] = useState<PreviewGridSize>("medium");
+  const [highlightColors, setHighlightColors] = useState<PreviewHighlightColors>({});
+  const [characterColors, setCharacterColors] = useState<CharacterHighlightColors>({});
+  const characters = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const region of loaded?.sourceRegions ?? []) {
+      if (region.highlightCharacter) {
+        counts.set(region.highlightCharacter, (counts.get(region.highlightCharacter) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([character]) => character);
+  }, [loaded?.sourceRegions]);
   const [zoom, setZoom] = useState(100);
-  const [fit, setFit] = useState<"page" | "width" | "custom">("page");
+  const [fit, setFit] = useState<PreviewPageFit>("page");
   const [hoveredSourceLine, setHoveredSourceLine] = useState<number | null>(null);
   const pageNavigation = useMemo(() => {
     if (!loaded) return [];
@@ -342,12 +432,21 @@ export function PdfExportPreview({ argumentsJson, isProse, autoFocus, navigation
     [loaded],
   );
 
-  const columns = 1;
-  const gap = 24;
-  const fitWidth = Math.max(1, (width - (columns - 1) * gap) / columns);
+  const gridView = viewMode === "grid";
+  const gap = gridView ? 12 : 24;
+  const fitWidth = Math.max(1, width);
+  const targetThumbnailWidth = { small: 190, medium: 230, large: 320 }[gridSize];
+  const columns = gridView
+    ? gridSize === "large"
+      ? 3
+      : Math.max(1, Math.floor((fitWidth + gap) / (targetThumbnailWidth + gap)))
+    : 1;
+  const thumbnailWidth = Math.max(1, (fitWidth - (columns - 1) * gap) / columns);
   const pageWidth = fit === "page"
     ? Math.max(1, Math.min(fitWidth, Math.round(height / pageRatio * 100) / 100))
     : fit === "width" ? fitWidth : fitWidth * zoom / 100;
+  const [locationVersion, setLocationVersion] = useState(0);
+  const pendingLocation = useRef<{ pageNumber: number; fraction?: number } | null>(null);
   useEffect(() => {
     if (!navigation || appliedNavigation.current === navigation || !loaded ||
         loaded.argumentsJson !== argumentsJson || !width || !height) return;
@@ -357,19 +456,57 @@ export function PdfExportPreview({ argumentsJson, isProse, autoFocus, navigation
     void locatePdfSourceLine(loaded.document, loaded.pageBreaks, source ?? "", navigation.lineNumber, loaded.sourceRegions)
       .then(location => {
         if (canceled || !pageContainer) return;
-        const page = pageContainer.querySelector<HTMLElement>(`[data-pdf-page="${location.pageNumber}"]`);
-        if (!page) return;
-        const bounds = page.getBoundingClientRect();
-        const containerBounds = pageContainer.getBoundingClientRect();
-        const center = bounds.top - containerBounds.top + bounds.height * location.fraction;
-        const target = pageContainer.scrollTop + center - pageContainer.clientHeight / 2;
-        const maxScroll = Math.max(0, pageContainer.scrollHeight - pageContainer.clientHeight);
-        pageContainer.scrollTop = Math.max(0, Math.min(maxScroll, target));
+        pendingLocation.current = location;
+        setViewMode("page");
+        setLocationVersion(version => version + 1);
         appliedNavigation.current = navigation;
       })
       .catch(() => { /* A superseding PDF load can cancel text extraction. */ });
     return () => { canceled = true; };
   }, [navigation, loaded, argumentsJson, width, height, pageWidth]);
+
+  useLayoutEffect(() => {
+    const container = pagesRef.current;
+    const location = pendingLocation.current;
+    if (!container || !location) return;
+    const page = container.querySelector<HTMLElement>(`[data-pdf-page="${location.pageNumber}"]`);
+    if (!page) return;
+    const bounds = page.getBoundingClientRect();
+    const offset = bounds.top - container.getBoundingClientRect().top;
+    const padding = Number.parseFloat(getComputedStyle(container).paddingTop) || 0;
+    const target = location.fraction === undefined ? offset - padding :
+      offset + bounds.height * location.fraction - container.clientHeight / 2;
+    container.scrollTop = Math.max(0, Math.min(container.scrollHeight - container.clientHeight,
+      container.scrollTop + target));
+    pendingLocation.current = null;
+    container.focus({ preventScroll: true });
+  }, [viewMode, locationVersion]);
+
+  const getVisiblePage = () => {
+    const container = pagesRef.current;
+    if (!container) return 1;
+    const bounds = container.getBoundingClientRect();
+    const centerX = bounds.left + bounds.width / 2;
+    const centerY = bounds.top + bounds.height / 2;
+    let nearest = 1;
+    let bestDistance = Infinity;
+    for (const page of container.querySelectorAll<HTMLElement>("[data-pdf-page]")) {
+      const rect = page.getBoundingClientRect();
+      const distance = Math.hypot(centerX - (rect.left + rect.width / 2), centerY - (rect.top + rect.height / 2));
+      if (distance < bestDistance) {
+        nearest = Number(page.dataset.pdfPage);
+        bestDistance = distance;
+      }
+    }
+    return nearest;
+  };
+
+  const goToPage = (next: number, mode: "page" | "grid" = "page") => {
+    pendingLocation.current = { pageNumber: Math.max(1, Math.min(document?.numPages ?? 1, next)) };
+    setViewMode(mode);
+    setHoveredSourceLine(null);
+    setLocationVersion(version => version + 1);
+  };
 
   useEffect(() => () => { ++sourceRequestRef.current; }, []);
 
@@ -441,14 +578,14 @@ export function PdfExportPreview({ argumentsJson, isProse, autoFocus, navigation
     const pages = pagesRef.current;
     if (!pages) return;
     const wheel = (event: WheelEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || !event.deltaY) return;
+      if (gridView || !(event.ctrlKey || event.metaKey) || !event.deltaY) return;
       event.preventDefault();
       event.stopPropagation();
       changeZoom(event.deltaY < 0 ? 10 : -10);
     };
     pages.addEventListener("wheel", wheel, { passive: false });
     return () => pages.removeEventListener("wheel", wheel);
-  }, [effectiveZoom]);
+  }, [effectiveZoom, gridView]);
 
   return (
     <Box
@@ -456,12 +593,18 @@ export function PdfExportPreview({ argumentsJson, isProse, autoFocus, navigation
         const ctrl = event.ctrlKey || event.metaKey;
         const pages = pagesRef.current;
         if (!pages || event.altKey || event.target instanceof HTMLInputElement) return;
-        if (ctrl && ["+", "=", "-", "0", "1", "2"].includes(event.key)) {
+        if (!gridView && ctrl && ["+", "=", "-", "0", "1", "2"].includes(event.key)) {
           event.preventDefault();
           event.stopPropagation();
           if (event.key === "0" || event.key === "1") { setZoom(100); setFit("custom"); }
           else if (event.key === "2") setFit("width");
           else changeZoom(event.key === "-" ? -25 : 25);
+          return;
+        }
+        if (!gridView && !ctrl && event.target === pages && document && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
+          event.preventDefault();
+          event.stopPropagation();
+          goToPage(getVisiblePage() + (event.key === "ArrowLeft" ? -1 : 1));
           return;
         }
         const pageStep = Math.max(1, pages.clientHeight - 40);
@@ -495,72 +638,25 @@ export function PdfExportPreview({ argumentsJson, isProse, autoFocus, navigation
 
       }}
     >
-      <Box
-        sx={{
-          px: 2,
-          py: 0.75,
-          display: "flex",
-          alignItems: "center",
-          gap: 1.5,
-          minHeight: 44,
-          flexShrink: 0,
-          flexWrap: "wrap",
-          bgcolor: "background.paper",
-          borderBottom: "1px solid",
-          borderColor: "divider",
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: 13, fontWeight: 700, lineHeight: 1.4 }}>Preview</Typography>
-          {desktop && busy && <CircularProgress size={13} />}
-          <Typography role="status" sx={{ fontSize: 11, color: "text.secondary", lineHeight: 1.4, whiteSpace: "nowrap" }}>
-            {!desktop
-              ? "Available in the desktop app"
-              : busy
-                ? "Updating…"
-                : error
-                  ? "Preview unavailable"
-                  : `${document?.numPages ?? 0} ${document?.numPages === 1 ? "page" : "pages"}`}
-          </Typography>
-        </Box>
-        <Box sx={{ ml: "auto", display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-          <ToggleButtonGroup
-            exclusive
-            size="small"
-            aria-label="Page sizing"
-            value={fit === "custom" ? null : fit}
-            onChange={(_, value: "page" | "width" | null) => { if (value) setFit(value); }}
-            sx={{
-              p: 0.25,
-              gap: 0.25,
-              bgcolor: theme => alpha(theme.palette.text.primary, 0.05),
-              borderRadius: "var(--radius-sm)",
-              "& .MuiToggleButtonGroup-grouped": {
-                m: 0,
-                px: 1.1,
-                py: 0.5,
-                minHeight: 26,
-                border: "none",
-                borderRadius: "var(--radius-xs) !important",
-                fontSize: 11,
-                fontWeight: 600,
-                lineHeight: 1.3,
-                color: "text.secondary",
-                textTransform: "none",
-                whiteSpace: "nowrap",
-                "&.Mui-selected": {
-                  color: "primary.main",
-                  bgcolor: theme => alpha(theme.palette.primary.main, 0.12),
-                  "&:hover": { bgcolor: theme => alpha(theme.palette.primary.main, 0.18) },
-                },
-              },
-            }}
-          >
-            <ToggleButton value="page">Fit page</ToggleButton>
-            <ToggleButton value="width">Fit width</ToggleButton>
-          </ToggleButtonGroup>
-        </Box>
-      </Box>
+      {optionsContainer && createPortal(
+        <PreviewOverview
+          gridView={gridView}
+          onViewModeChange={mode => {
+            if (mode !== viewMode) goToPage(getVisiblePage(), mode);
+          }}
+          gridSize={gridSize}
+          onGridSizeChange={setGridSize}
+          fit={fit}
+          onFitChange={setFit}
+          colors={highlightColors}
+          onColorChange={(element, color) => setHighlightColors(previous => ({ ...previous, [element]: color }))}
+          characters={characters}
+          characterColors={characterColors}
+          onCharacterColorChange={(character, color) => setCharacterColors(previous => ({ ...previous, [character]: color }))}
+          overviewOptions={overviewOptions}
+        />,
+        optionsContainer,
+      )}
       {error && (
         <Alert
           severity="error"
@@ -571,25 +667,70 @@ export function PdfExportPreview({ argumentsJson, isProse, autoFocus, navigation
         </Alert>
       )}
       <Box ref={pagesRef} component="div" role="region" aria-label="PDF pages" tabIndex={0} onMouseDown={() => pagesRef.current?.focus()} sx={{ overflow: "auto", flex: 1, minHeight: 0, minWidth: 0, p: { xs: 1.5, md: 3 }, overscrollBehavior: "contain", scrollbarGutter: "stable" }}>
+        {desktop && !document && !error && (
+          <Box
+            role="status"
+            aria-label="Loading preview"
+            sx={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", minHeight: 200 }}
+          >
+            <Box sx={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+              <CircularProgress
+                variant="determinate"
+                value={100}
+                size={52}
+                thickness={2.5}
+                sx={{ color: "divider", position: "absolute" }}
+              />
+              <CircularProgress
+                size={52}
+                thickness={2.5}
+                sx={{ "& .MuiCircularProgress-circle": { strokeLinecap: "round" } }}
+              />
+              <Box
+                component="svg"
+                viewBox="0 0 256 256"
+                fill="currentColor"
+                aria-hidden="true"
+                sx={{
+                  position: "absolute",
+                  width: 22,
+                  height: 22,
+                  color: "primary.main",
+                  animation: "previewIconPulse 1.4s ease-in-out infinite",
+                  "@keyframes previewIconPulse": {
+                    "0%, 100%": { opacity: 0.55, transform: "scale(0.92)" },
+                    "50%": { opacity: 1, transform: "scale(1.04)" },
+                  },
+                }}
+              >
+                <path d="M200,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V40A16,16,0,0,0,200,24Zm0,192H56V40H200V216ZM96,76A12,12,0,1,1,84,64,12,12,0,0,1,96,76Zm0,104a12,12,0,1,1-12-12A12,12,0,0,1,96,180Zm0-52a12,12,0,1,1-12-12A12,12,0,0,1,96,128Z" />
+              </Box>
+            </Box>
+          </Box>
+        )}
         <Box sx={{ width: "100%" }}>
           <Box
             data-testid="pdf-pages"
-            style={{ display: "grid", gridTemplateColumns: `repeat(1, ${pageWidth}px)`, gap: `${gap}px`, width: pageWidth, marginInline: pageWidth <= width ? "auto" : 0, opacity: busy ? 0.8 : 1 }}
+            style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, ${gridView ? thumbnailWidth : pageWidth}px)`, gap: `${gap}px`, width: gridView ? fitWidth : pageWidth, marginInline: gridView || pageWidth <= width ? "auto" : 0, opacity: busy ? 0.8 : 1 }}
           >
-            {document &&
+            {document && document.numPages > 0 &&
               Array.from({ length: document.numPages }, (_, index) => (
+                <Box key={`${document.fingerprints[0]}-${index}`}>
+                <Box component={gridView ? "button" : "div"} type={gridView ? "button" : undefined} aria-label={gridView ? `Open page ${index + 1}` : undefined} onClick={gridView ? () => goToPage(index + 1) : undefined} sx={{ display: "block", width: "100%", p: 0, border: 0, bgcolor: "transparent", cursor: gridView ? "pointer" : undefined }}>
                 <PdfPage
                   key={`${document.fingerprints[0]}-${index}`}
                   document={document}
                   pageNumber={index + 1}
-                  width={pageWidth}
+                  width={gridView ? thumbnailWidth : pageWidth}
                   ratio={pageRatio}
-                  fitPage={fit === "page"}
-                  onDoubleClick={onNavigateToSource ? handlePdfDoubleClick : undefined}
-                  onNavigateToSource={onNavigateToSource ? handleSourceLine : undefined}
-                  sourceText={onNavigateToSource ? sourceText : undefined}
+                  fitPage={gridView || fit === "page"}
+                  onDoubleClick={!gridView && onNavigateToSource ? handlePdfDoubleClick : undefined}
+                  onNavigateToSource={!gridView && onNavigateToSource ? handleSourceLine : undefined}
+                  sourceText={!gridView && onNavigateToSource ? sourceText : undefined}
                   pageBreaks={loaded?.pageBreaks}
                   sourceRegions={pageNavigation[index].regions}
+                  highlightColors={highlightColors}
+                  characterColors={characterColors}
                   isProse={isProse}
                   hoveredSourceLine={hoveredSourceLine !== null && (
                     pageNavigation[index].nativeLines.has(hoveredSourceLine) ||
@@ -598,6 +739,9 @@ export function PdfExportPreview({ argumentsJson, isProse, autoFocus, navigation
                   ) ? hoveredSourceLine : null}
                   onHoverSourceLine={setHoveredSourceLine}
                 />
+                </Box>
+                {gridView && <Typography sx={{ textAlign: "center", fontSize: 12, mt: 0.5 }}>{index + 1}</Typography>}
+                </Box>
               ))}
           </Box>
         </Box>

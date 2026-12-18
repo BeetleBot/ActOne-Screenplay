@@ -6,7 +6,7 @@ use krilla::{
 use std::collections::HashMap;
 
 use crate::pdf::{
-    PdfSourceRegion,
+    PdfHighlightElement, PdfSourceRegion,
     rich_string::RichString,
     screenplay::{Dialogue, DialogueElement, Element},
 };
@@ -24,6 +24,8 @@ pub struct SourceNavigation<'a> {
     pub page_number: usize,
     pub source_line: Option<usize>,
     pub last_line: Option<usize>,
+    pub highlight_element: Option<PdfHighlightElement>,
+    pub highlight_character: Option<String>,
     pub regions: &'a mut Vec<PdfSourceRegion>,
 }
 
@@ -890,6 +892,8 @@ pub(crate) fn draw_shaped_line(
         nav.regions.push(PdfSourceRegion {
             page_number: nav.page_number,
             line_number,
+            highlight_element: nav.highlight_element,
+            highlight_character: nav.highlight_character.clone(),
             left: ((x - 2.0) / paper.x).clamp(0.0, 1.0),
             right: ((x + line.width + 2.0) / paper.x).clamp(0.0, 1.0),
             top: ((y - font_size - 1.0) / paper.y).clamp(0.0, 1.0),

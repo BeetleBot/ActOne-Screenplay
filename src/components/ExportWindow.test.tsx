@@ -104,7 +104,12 @@ describe("Preview PDF Component", () => {
 
   it("renders without crashing and displays unified PDF settings and preview", () => {
     render(<PreviewWithSettings />);
-    expect(screen.getByText("Page & Layout")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Page & Layout" })).toHaveStyle({ fontSize: "11px", fontWeight: "700" });
+    const watermarkSection = screen.getByRole("button", { name: /Watermarks & Security/ });
+    expect(watermarkSection).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(watermarkSection);
+    expect(watermarkSection).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("checkbox", { name: "Header Watermark" })).toBeInTheDocument();
     expect(screen.getByText("Element Styles & Scene Numbers")).toBeInTheDocument();
     expect(screen.getByText("Watermarks & Security")).toBeInTheDocument();
     expect(screen.getByTestId("pdf-preview")).toBeInTheDocument();

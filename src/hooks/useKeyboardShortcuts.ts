@@ -10,6 +10,7 @@ interface ShortcutActions {
   openExportPdf: () => void;
   exportScript?: () => void;
   toggleSidebar: () => void;
+  togglePreview?: () => void;
   toggleZenMode: () => void;
   getEditorView: () => EditorView | null;
   zoomIn: () => void;
@@ -68,6 +69,12 @@ export function useKeyboardShortcuts(actions: ShortcutActions) {
       if (e.altKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
         actionsRef.current.toggleSnapshotsPanel?.();
+        return;
+      }
+
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        actionsRef.current.togglePreview?.();
         return;
       }
 

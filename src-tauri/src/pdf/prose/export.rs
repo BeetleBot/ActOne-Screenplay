@@ -382,6 +382,8 @@ impl ProsePdfExporter {
                     page_number: page_idx + 1,
                     source_line: None,
                     last_line: None,
+                    highlight_element: None,
+                    highlight_character: None,
                     regions,
                 }),
             };

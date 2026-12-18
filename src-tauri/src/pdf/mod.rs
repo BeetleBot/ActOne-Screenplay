@@ -21,12 +21,27 @@ pub use self::export::pdf::PdfExporter;
 pub use self::fadein::export as export_to_fadein;
 pub use self::fdx::export as export_to_fdx;
 
+/// Screenplay types available for preview highlighting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PdfHighlightElement {
+    SceneHeading,
+    Action,
+    Dialogue,
+    Lyrics,
+    Shot,
+}
+
 /// A clickable rendered text row, in normalized physical PDF coordinates.
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PdfSourceRegion {
     pub page_number: usize,
     pub line_number: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub highlight_element: Option<PdfHighlightElement>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub highlight_character: Option<String>,
     pub left: f32,
     pub right: f32,
     pub top: f32,

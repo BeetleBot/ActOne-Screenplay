@@ -39,6 +39,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
 }) => {
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [showStructureModal, setShowStructureModal] = useState(false);
+  const [previewOptionsContainer, setPreviewOptionsContainer] = useState<HTMLDivElement | null>(null);
   const [previewSettingsContainer, setPreviewSettingsContainer] = useState<HTMLDivElement | null>(null);
   const { paperSize, activeTab, zoomLevel, isZenMode, typewriterMode, activeRightPane, setActiveRightPane, sidebarWidth, setSidebarWidth } = useUI();
 
@@ -579,6 +580,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
               <EditorPdfPreview
                 key={`${activeFileId}:${scripts[activeScriptIndex]?.fileName ?? activeScriptIndex}`}
                 settingsContainer={showPreviewSettings ? previewSettingsContainer : null}
+                optionsContainer={showPreviewSettings ? null : previewOptionsContainer}
                 onClosePreview={onClosePreview}
                 registerPreviewExit={registerPreviewExit}
               />
@@ -588,15 +590,23 @@ export const Workspace = React.memo<WorkspaceProps>(({
       </Box>
 
       <RightPane
-        type={showPreviewSettings ? "preview" : previewActive ? "closed" : activeRightPane ?? "closed"}
-        isOpen={showPreviewSettings || (!previewActive && (activeRightPane === "search" || activeRightPane === "prompt"))}
-        onClose={() => previewActive ? onCloseExportOptions?.() : setActiveRightPane(null)}
+        type={showPreviewSettings ? "preview" : previewActive ? "preview-options" : activeRightPane ?? "closed"}
+        isOpen={previewActive || (!previewActive && (activeRightPane === "search" || activeRightPane === "prompt"))}
+        onClose={previewActive && !showPreviewSettings ? undefined : () => previewActive ? onCloseExportOptions?.() : setActiveRightPane(null)}
         errorBoundaryName={showPreviewSettings ? "preview-settings" : activeRightPane === "prompt" ? "prompt-pane" : "search-pane"}
-        ariaLabel={showPreviewSettings ? "Preview settings" : activeRightPane === "prompt" ? "UrAI Chat" : "Find and Replace"}
+        ariaLabel={showPreviewSettings ? "Preview settings" : previewActive ? "Preview Options" : activeRightPane === "prompt" ? "UrAI Chat" : "Find and Replace"}
       >
         {showPreviewSettings ? (
-          <Box ref={setPreviewSettingsContainer} sx={{ height: "100%", minHeight: 0, display: "flex", flexDirection: "column" }} />
-        ) : !previewActive && (
+          <>
+            <Typography component="h2" sx={{ px: 2, py: 1.5, fontSize: 13, fontWeight: 700, borderBottom: "1px solid", borderColor: "divider" }}>Export PDF</Typography>
+            <Box ref={setPreviewSettingsContainer} sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }} />
+          </>
+        ) : previewActive ? (
+          <>
+            <Typography component="h2" sx={{ px: 2, py: 1.5, fontSize: 13, fontWeight: 700, borderBottom: "1px solid", borderColor: "divider" }}>Preview Options</Typography>
+            <Box ref={setPreviewOptionsContainer} sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }} />
+          </>
+        ) : (
           <>
             {activeRightPane === "search" && <SearchPanel />}
             {activeRightPane === "prompt" && <UrAIChatPane />}

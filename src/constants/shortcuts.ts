@@ -124,9 +124,10 @@ export const SHORTCUTS_REGISTRY: ShortcutItem[] = [
   { id: "prev-tab", label: "Previous Tab", category: "File & Document", keys: ["Ctrl", "Shift", "Tab"] },
 
   // ===== Navigation & View =====
+  { id: "toggle-preview", label: "Toggle Preview", category: "Navigation & View", keys: ["Alt", "P"] },
   { id: "pdf-preview-scroll-zoom", label: "Preview: zoom (Eye button)", category: "Navigation & View", keys: ["Ctrl", "Scroll"] },
   { id: "pdf-preview-fit-width", label: "Preview: fit width", category: "Navigation & View", keys: ["Ctrl", "2"] },
-  { id: "pdf-preview-next-page", label: "Preview: scroll down / up", category: "Navigation & View", keys: ["Page Down / Page Up"] },
+  { id: "pdf-preview-next-page", label: "Preview: next / previous page", category: "Navigation & View", keys: ["Page Down / Page Up"] },
   { id: "pdf-preview-ends", label: "Preview: first / last page", category: "Navigation & View", keys: ["Home / End"] },
   { id: "prev-scene", label: "Previous Scene", category: "Navigation & View", keys: ["Alt", "↑"] },
   { id: "next-scene", label: "Next Scene", category: "Navigation & View", keys: ["Alt", "↓"] },

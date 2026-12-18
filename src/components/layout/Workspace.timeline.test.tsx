@@ -64,26 +64,24 @@ describe("editor timeline placement", () => {
       view.unmount();
     }
   });
-  it("keeps export settings hidden in Preview-only mode and opens the right pane on request", async () => {
-    const open = vi.fn();
+  it("keeps Preview Options open and restores it when export settings close", async () => {
     const close = vi.fn();
-    const view = render(<Workspace isSidebarOpen={false} previewOpen onOpenExportOptions={open} onCloseExportOptions={close} />);
+    const view = render(<Workspace isSidebarOpen={false} previewOpen onCloseExportOptions={close} />);
     const right = view.container.querySelector(".right-pane");
-    expect(right).toHaveAttribute("inert");
-    const tab = screen.getByRole("button", { name: "Export PDF" });
-    expect(right).not.toContainElement(tab);
-    fireEvent.click(tab);
-    expect(open).toHaveBeenCalledOnce();
-    view.rerender(<Workspace isSidebarOpen={false} previewOpen exportOptionsOpen onOpenExportOptions={open} onCloseExportOptions={close} />);
-    expect(right).toHaveAttribute("data-pane-type", "preview");
+    expect(right).toHaveAttribute("data-pane-type", "preview-options");
     expect(right).not.toHaveAttribute("inert");
+    expect(screen.getByRole("heading", { name: "Preview Options" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close pane" })).toBeNull();
+    view.rerender(<Workspace isSidebarOpen={false} previewOpen exportOptionsOpen onCloseExportOptions={close} />);
+    expect(right).toHaveAttribute("data-pane-type", "preview");
     expect(right).toContainElement(await screen.findByRole("button", { name: "Export PDF" }));
     fireEvent.click(screen.getByRole("button", { name: "Close pane" }));
     expect(close).toHaveBeenCalledOnce();
+    view.rerender(<Workspace isSidebarOpen={false} previewOpen />);
+    expect(right).toHaveAttribute("data-pane-type", "preview-options");
+    expect(right).not.toHaveAttribute("inert");
     view.rerender(<Workspace isSidebarOpen={false} previewOpen={false} />);
     expect(right).toHaveAttribute("inert");
-    expect(screen.queryByRole("button", { name: "Export PDF" })).toBeNull();
-    view.unmount();
   });
   it("does not mount hidden sidebar views", () => {
     const view = render(<Workspace isSidebarOpen={false} />);

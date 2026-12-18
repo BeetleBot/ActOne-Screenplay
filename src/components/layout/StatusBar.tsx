@@ -14,7 +14,7 @@ import { useProsePagination } from "../../hooks/useDocumentPagination";
 import { useStoreUpdateCheck } from "../../hooks";
 import { useModalWindows } from "../../hooks/useModalWindows";
 
-export const StatusBar = React.memo(() => {
+export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: boolean }) => {
   const rawText = useDocumentText();
   const parsedScreenplay = useParsedScreenplay();
   const pageBreaks = usePageBreaks();
@@ -23,7 +23,7 @@ export const StatusBar = React.memo(() => {
   const { setActiveScript } = useFileActions();
   const saveStatus = useFileSaveStatus();
   const {
-    paperSize, isZenMode, aiStatus, translationState, setTranslationState, cancelTranslation,
+    activeTab, paperSize, isZenMode, aiStatus, translationState, setTranslationState, cancelTranslation,
     spellcheckEnabled, setSpellcheckEnabled, spellcheckLanguage, setSpellcheckLanguage,
     showTimeline, timelineFilter, setTimelineFilter,
     timelineShowSections, setTimelineShowSections,
@@ -38,7 +38,8 @@ export const StatusBar = React.memo(() => {
   const pageHintId = React.useId();
   const [pageAnchor, setPageAnchor] = useState<HTMLElement | null>(null);
   const isTourActive = typeof window !== "undefined" && localStorage.getItem("actone-active-tour") === "ui";
-  const isTimelineActive = (showTimeline || isTourActive) && !isMarkdown;
+  const isPreview = previewOpen || activeTab === "preview";
+  const isTimelineActive = (showTimeline || isTourActive) && !isMarkdown && !isPreview;
   const [pageInput, setPageInput] = useState("");
   const [pageError, setPageError] = useState(false);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -534,7 +535,7 @@ export const StatusBar = React.memo(() => {
                         height: 6,
                         bgcolor: "#fff",
                         borderRadius: "1px",
-                        animation: "actone-pulse 1.2s ease-in-out infinite",
+                        animation: "actone-pulse 1s ease-in-out infinite",
                       }}
                     />
                     Stop
@@ -637,8 +638,10 @@ export const StatusBar = React.memo(() => {
                   Selection: <strong style={{ color: "var(--status-ink)" }}>{selectionStats.words.toLocaleString()} words ({selectionStats.chars.toLocaleString()} chars)</strong>
                 </Typography>
               )}
-              <Typography
-                id="status-spellcheck"
+              {!isPreview && (
+                <>
+                  <Typography
+                    id="status-spellcheck"
                 variant="caption"
                 onClick={(e) => setSpellMenuAnchorEl(e.currentTarget)}
                 sx={{
@@ -725,6 +728,8 @@ export const StatusBar = React.memo(() => {
                   />
                 </MenuItem>
               </Menu>
+                </>
+              )}
               {isTimelineActive && (
                 <Box
                   id="status-timeline-options"
@@ -750,7 +755,7 @@ export const StatusBar = React.memo(() => {
                       borderColor: isFiltered
                         ? alpha(t.palette.primary.main, 0.3)
                         : "transparent",
-                      transition: "all var(--duration-fast, 0.12s) var(--motion-snappy, ease)",
+                      transition: "all 0.15s ease",
                       "&:hover": {
                         color: "var(--status-accent)",
                         bgcolor: alpha(t.palette.primary.main, 0.08),
@@ -971,8 +976,10 @@ export const StatusBar = React.memo(() => {
                   <Typography id="status-words" variant="caption" sx={{ fontSize: 11, color: "var(--status-ink)", whiteSpace: "nowrap", display: { xs: "none", sm: "inline" } }}>
                     Words: <strong style={{ color: "var(--status-ink)" }}>{stats.words}</strong>
                   </Typography>
-                  <Typography
-                    id="status-page" component="button" type="button" variant="caption"
+                  {!isPreview && (
+                    <>
+                      <Typography
+                        id="status-page" component="button" type="button" variant="caption"
                     title="Jump to page" aria-label={`Jump to page, current page ${stats.currentPage} of ${stats.pages}`}
                     disabled={!editorView}
                     onClick={event => { setPageInput(String(currentPage)); setPageError(false); setPageAnchor(event.currentTarget); }}
@@ -1008,6 +1015,8 @@ export const StatusBar = React.memo(() => {
                       </Typography>}
                     </Box>
                   </Popover>
+                    </>
+                  )}
                 </>
               )}
             </Box>

@@ -355,6 +355,10 @@ function AppInner() {
     exportScript: useCallback(() => {
       setShowExportScriptWindow(true);
     }, [setShowExportScriptWindow]),
+    togglePreview: useCallback(() => {
+      if (previewOpen) closePreview();
+      else openPreview();
+    }, [previewOpen, closePreview, openPreview]),
     toggleSidebar: useCallback(() => {
       if (activeRightPane) {
         setActiveRightPane(null);

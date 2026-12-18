@@ -14,7 +14,7 @@ use krilla::{
 };
 
 use crate::pdf::{
-    ElementFormat, ElementFormats, Exporter, MirrorOption, PdfSourceRegion, Screenplay,
+    ElementFormat, ElementFormats, Exporter, MirrorOption, PdfHighlightElement, PdfSourceRegion, Screenplay,
     rich_string::RichString,
     screenplay::{Element, Span},
 };
@@ -784,6 +784,20 @@ impl PdfExporter {
                         page_number: page_idx + 1,
                         source_line: Some(*start_line),
                         last_line: Some(*end_line),
+                        highlight_element: match element {
+                            Element::Heading { .. } => Some(PdfHighlightElement::SceneHeading),
+                            Element::Action(_) => Some(PdfHighlightElement::Action),
+                            Element::Dialogue(_) | Element::DualDialogue(_, _) => {
+                                Some(PdfHighlightElement::Dialogue)
+                            }
+                            Element::Lyrics(_) => Some(PdfHighlightElement::Lyrics),
+                            Element::Shot(_) => Some(PdfHighlightElement::Shot),
+                            _ => None,
+                        },
+                        highlight_character: match element {
+                            Element::Dialogue(d) => Some(d.character.to_plain_string().trim().to_uppercase()).filter(|s| !s.is_empty()),
+                            _ => None,
+                        },
                         regions,
                     }),
                 };
@@ -824,6 +838,9 @@ impl PdfExporter {
                                 right: layout_info.size.page_right_margin(),
                             };
 
+                            if let Some(nav) = ctx.navigation.as_mut() {
+                                nav.highlight_element = None;
+                            }
                             let saved_y = *ctx.y_position;
                             let mut temp_res = None;
                             write_element(
@@ -850,6 +867,9 @@ impl PdfExporter {
                             }
                         }
 
+                        if let Some(nav) = ctx.navigation.as_mut() {
+                            nav.highlight_element = Some(PdfHighlightElement::SceneHeading);
+                        }
                         outline.push_child(OutlineNode::new(
                             slug.to_plain_string().to_uppercase(),
                             XyzDestination::new(
@@ -1022,6 +1042,9 @@ impl PdfExporter {
                         let draw_left = !continuing || residual_dual_dialogue_idx.0.is_some();
                         let draw_right = !continuing || residual_dual_dialogue_idx.1.is_some();
                         if draw_left {
+                            if let Some(nav) = ctx.navigation.as_mut() {
+                                nav.highlight_character = Some(dialogue0.character.to_plain_string().trim().to_uppercase()).filter(|s| !s.is_empty());
+                            }
                             premature_exit |= write_dialogue(
                                 &mut ctx,
                                 &d0_styled,
@@ -1036,6 +1059,7 @@ impl PdfExporter {
                             if let Some(nav) = ctx.navigation.as_mut() {
                                 nav.source_line =
                                     Some(end_line.saturating_sub(dialogue1.elements.len()));
+                                nav.highlight_character = Some(dialogue1.character.to_plain_string().trim().to_uppercase()).filter(|s| !s.is_empty());
                             }
                             premature_exit |= write_dialogue(
                                 &mut ctx,
@@ -1375,6 +1399,42 @@ fn draw_watermarks(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preview_source_regions_identify_screenplay_highlight_elements() {
+        let source = "INT. ROOM - DAY #1#\n\nThe rain falls.\n\nBOB\n(quietly)\nHello.\n\nALICE ^\nHi.\n\n~A song.\n\nCUT TO:\n";
+        let screenplay = crate::pdf::parse(source);
+        let exporter = PdfExporter {
+            title_page: false,
+            mirror_scene_numbers: MirrorOption::Mirror,
+            ..Default::default()
+        };
+        let mut bytes = Vec::new();
+        let mut regions = Vec::new();
+        exporter
+            .export_with_navigation(&screenplay, &mut bytes, Some(&mut regions))
+            .unwrap();
+        for (line, kind) in [
+            (1, PdfHighlightElement::SceneHeading),
+            (3, PdfHighlightElement::Action),
+            (5, PdfHighlightElement::Dialogue),
+            (6, PdfHighlightElement::Dialogue),
+            (7, PdfHighlightElement::Dialogue),
+            (9, PdfHighlightElement::Dialogue),
+            (10, PdfHighlightElement::Dialogue),
+            (12, PdfHighlightElement::Lyrics),
+        ] {
+            assert!(
+                regions.iter().any(|r| r.line_number == line && r.highlight_element == Some(kind)),
+                "missing {kind:?} at source line {line}"
+            );
+        }
+        assert_eq!(
+            regions.iter().filter(|r| r.line_number == 1 && r.highlight_element == Some(PdfHighlightElement::SceneHeading)).count(),
+            1
+        );
+        assert!(regions.iter().any(|r| r.line_number == 14 && r.highlight_element.is_none()));
+    }
 
     #[test]
     fn wrapped_page_breaks_reference_real_source_lines() {

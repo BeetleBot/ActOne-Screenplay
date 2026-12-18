@@ -97,7 +97,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
           {isTimelineVisible && (
             <ErrorBoundary name="timeline"><TimelineView /></ErrorBoundary>
           )}
-          <ErrorBoundary name="status"><StatusBar /></ErrorBoundary>
+          <ErrorBoundary name="status"><StatusBar previewOpen={previewOpen} /></ErrorBoundary>
         </Box>
       </Box>
     </Box>

@@ -181,8 +181,12 @@ export interface PdfClickableLine {
   bottom: number;
 }
 
+export type PdfHighlightElement = "sceneHeading" | "action" | "dialogue" | "lyrics" | "shot";
+
 export interface PdfSourceRegion extends PdfClickableLine {
   pageNumber: number;
+  highlightElement?: PdfHighlightElement;
+  highlightCharacter?: string;
 }
 
 interface ClickablePageCache {
