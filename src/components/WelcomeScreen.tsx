@@ -1,13 +1,14 @@
 import { BROWSER_SCREENPLAY_ACCEPT } from "../utils/importFormats";
 import { openWiki } from "../utils/openWiki";
 import React, { useEffect } from "react";
-import { useFile } from "../context";
+import { useFile, useTheme as useAppTheme } from "../context";
 import type { RecentFile } from "../context/FileContext";
+import { themes, THEME_CATEGORIES, ADAPTIVE_THEME_META } from "../theme";
 import { invoke } from "@tauri-apps/api/core";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useModalWindows, useStoreUpdateCheck } from "../hooks";
-import { Box, Typography, useTheme, alpha, IconButton, Tooltip } from "@mui/material";
+import { Box, Typography, useTheme, alpha, IconButton, Tooltip, Popover } from "@mui/material";
 import { logger } from "../utils/logger";
 import { parseScriptFileToFountain } from "../utils/text";
 import { ThemeLogo } from "./ThemeLogo";
@@ -22,6 +23,8 @@ import {
   FolderOpenIcon,
   UploadIcon,
   SupportHeartIcon,
+  ColorLensIcon,
+  SettingsIcon,
 } from "./Icons";
 
 interface WelcomeScreenWindowProps {
@@ -66,7 +69,9 @@ function RecentThumbnail({ src, fileType }: { src?: string; fileType: ReturnType
 
 export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standalone = false, onOpenTutorials }) => {
   const { newFile, openFile, recentFiles, openFilePath, removeFromRecent, importAsActoneProject } = useFile();
-  const { openTutorialsWindow } = useModalWindows();
+  const { openTutorialsWindow, openSettingsWindow } = useModalWindows();
+  const { theme: currentThemeId, setTheme, customThemes } = useAppTheme();
+  const [themeAnchorEl, setThemeAnchorEl] = React.useState<HTMLElement | null>(null);
   const appVersion = __APP_VERSION__;
   const appChannel = __APP_CHANNEL__;
 
@@ -719,6 +724,161 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
               <HelpOutlinedIcon sx={{ fontSize: 15 }} />
             </IconButton>
           </Tooltip>
+
+          <Tooltip title="Theme">
+            <IconButton
+              onClick={(e) => setThemeAnchorEl(e.currentTarget)}
+              aria-label="Theme"
+              size="small"
+              sx={{
+                p: 0.4,
+                color: "text.secondary",
+                borderRadius: "5px",
+                "&:hover": { color: "text.primary", bgcolor: (t) => alpha(t.palette.text.primary, 0.06) },
+              }}
+            >
+              <ColorLensIcon sx={{ fontSize: 15 }} />
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip title="Settings">
+            <IconButton
+              onClick={() => openSettingsWindow()}
+              aria-label="Settings"
+              size="small"
+              sx={{
+                p: 0.4,
+                color: "text.secondary",
+                borderRadius: "5px",
+                "&:hover": { color: "text.primary", bgcolor: (t) => alpha(t.palette.text.primary, 0.06) },
+              }}
+            >
+              <SettingsIcon sx={{ fontSize: 15 }} />
+            </IconButton>
+          </Tooltip>
+
+          <Popover
+            open={Boolean(themeAnchorEl)}
+            anchorEl={themeAnchorEl}
+            onClose={() => setThemeAnchorEl(null)}
+            anchorOrigin={{ vertical: "top", horizontal: "right" }}
+            transformOrigin={{ vertical: "bottom", horizontal: "right" }}
+            slotProps={{
+              paper: {
+                sx: {
+                  p: 1.5,
+                  width: 240,
+                  bgcolor: "background.paper",
+                  border: "1px solid",
+                  borderColor: "divider",
+                  borderRadius: "10px",
+                  backgroundImage: "none",
+                },
+              },
+            }}
+          >
+            {THEME_CATEGORIES.map((cat) => {
+              const catThemes = themes.filter((t) => t.category === cat.category);
+              return (
+                <Box key={cat.label}>
+                  <Typography variant="caption" sx={{ display: "block", color: "text.disabled", fontSize: "0.6rem", mb: 0.5, fontWeight: 600 }}>
+                    {cat.label}
+                  </Typography>
+                  <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap", mb: 1 }}>
+                    {cat.adaptiveId && (() => {
+                      const meta = ADAPTIVE_THEME_META[cat.adaptiveId!];
+                      const isActive = currentThemeId === cat.adaptiveId;
+                      return (
+                        <Tooltip key={cat.adaptiveId} title={meta.label + " (follows system)"} placement="top">
+                          <Box
+                            onClick={() => {
+                              setTheme(cat.adaptiveId!);
+                              setThemeAnchorEl(null);
+                            }}
+                            sx={{
+                              width: 28, height: 28, borderRadius: "6px", cursor: "pointer",
+                              border: "2px solid", borderColor: isActive ? "primary.main" : "transparent",
+                              display: "grid", gridTemplateColumns: "1fr 1fr", overflow: "hidden",
+                              boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+                              "&:hover": { borderColor: isActive ? "primary.main" : "divider", transform: "scale(1.05)" },
+                              transition: "background-color var(--duration-fast) ease, color var(--duration-fast) ease, opacity var(--duration-fast) ease",
+                            }}
+                          >
+                            <Box sx={{ bgcolor: meta.swatchColors[0] }} />
+                            <Box sx={{ bgcolor: meta.swatchColors[1] }} />
+                            <Box sx={{ bgcolor: meta.swatchColors[2] }} />
+                            <Box sx={{ bgcolor: meta.swatchColors[3] }} />
+                          </Box>
+                        </Tooltip>
+                      );
+                    })()}
+                    {catThemes.map((t) => {
+                      const isActive = currentThemeId === t.id;
+                      return (
+                        <Tooltip key={t.id} title={t.name} placement="top">
+                          <Box
+                            onClick={() => {
+                              setTheme(t.id);
+                              setThemeAnchorEl(null);
+                            }}
+                            sx={{
+                              width: 28, height: 28, borderRadius: "6px", cursor: "pointer",
+                              border: "2px solid", borderColor: isActive ? "primary.main" : "transparent",
+                              display: "grid", gridTemplateColumns: "1fr 1fr", overflow: "hidden",
+                              boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+                              "&:hover": { borderColor: isActive ? "primary.main" : "divider", transform: "scale(1.05)" },
+                              transition: "background-color var(--duration-fast) ease, color var(--duration-fast) ease, opacity var(--duration-fast) ease",
+                            }}
+                          >
+                            <Box sx={{ bgcolor: t.colors.editor }} />
+                            <Box sx={{ bgcolor: t.colors.sidebar }} />
+                            <Box sx={{ bgcolor: t.colors.accent }} />
+                            <Box sx={{ bgcolor: t.colors.dropdown }} />
+                          </Box>
+                        </Tooltip>
+                      );
+                    })}
+                  </Box>
+                </Box>
+              );
+            })}
+
+            {customThemes.length > 0 && (
+              <>
+                <Typography variant="caption" sx={{ display: "block", color: "text.disabled", fontSize: "0.6rem", mb: 0.5, fontWeight: 600 }}>
+                  Custom
+                </Typography>
+                <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+                  {customThemes.map((t) => {
+                    const isActive = currentThemeId === t.id;
+                    return (
+                      <Tooltip key={t.id} title={t.name} placement="top">
+                        <Box
+                          onClick={() => {
+                            setTheme(t.id);
+                            setThemeAnchorEl(null);
+                          }}
+                          sx={{
+                            width: 28, height: 28, borderRadius: "6px", cursor: "pointer",
+                            border: "2px solid", borderColor: isActive ? "primary.main" : "transparent",
+                            display: "grid", gridTemplateColumns: "1fr 1fr", overflow: "hidden",
+                            boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+                            "&:hover": { borderColor: isActive ? "primary.main" : "divider", transform: "scale(1.05)" },
+                            transition: "background-color var(--duration-fast) ease, color var(--duration-fast) ease, opacity var(--duration-fast) ease",
+                          }}
+                        >
+                          <Box sx={{ bgcolor: t.colors.editor }} />
+                          <Box sx={{ bgcolor: t.colors.sidebar }} />
+                          <Box sx={{ bgcolor: t.colors.accent }} />
+                          <Box sx={{ bgcolor: t.colors.dropdown }} />
+                        </Box>
+                      </Tooltip>
+                    );
+                  })}
+                </Box>
+              </>
+            )}
+          </Popover>
         </Box>
       </Box>
     </Box>
