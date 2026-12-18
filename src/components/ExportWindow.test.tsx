@@ -167,6 +167,7 @@ describe("ExportScriptWindow Component", () => {
     { prose: false, nav: "Fountain", button: "Export to Fountain (.fountain)", command: "export_fountain", extension: "fountain" },
     { prose: false, nav: "Final Draft (.fdx)", button: "Export to Final Draft (.fdx)", command: "export_fdx", extension: "fdx" },
     { prose: false, nav: "Fade In (.fadein)", button: "Export to Fade In (.fadein)", command: "export_fadein", extension: "fadein" },
+    { prose: false, nav: "Scrite (.scrite)", button: "Export to Scrite (.scrite)", command: "export_scrite", extension: "scrite" },
     { prose: true, nav: "Markdown (.md)", button: "Export to Markdown (.md)", command: "export_markdown", extension: "md" },
   ])("offers completion actions for $extension exports", async ({ prose, nav, button, command, extension }) => {
     if (prose) mockFileState.scripts = [{ name: "Draft", type: "markdown", path: "Draft.md" }];

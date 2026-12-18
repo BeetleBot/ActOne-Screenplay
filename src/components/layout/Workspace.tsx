@@ -498,7 +498,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                         Import File...
                       </Typography>
                       <Typography sx={{ color: 'text.secondary', fontSize: '0.76rem', lineHeight: 1.3, mt: 0.25 }}>
-                        Import .fountain, .pdf, .fdx, .fadein, .docx, or .md
+                        Import .fountain, .pdf, .fdx, .fadein, .scrite, .docx, or .md
                       </Typography>
                     </Box>
                   </Box>

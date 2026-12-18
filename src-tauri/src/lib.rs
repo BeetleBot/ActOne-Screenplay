@@ -137,13 +137,14 @@ fn parse_pdf_to_fountain(path: String) -> Result<String, String> {
     pdf2fountain::parse_pdf_file_to_fountain(&path).map_err(|e| e.to_string())
 }
 
-const COMBINED_IMPORT_EXTENSIONS: &[&str] = &["pdf", "fdx", "fadein", "docx", "fountain", "txt", "md", "markdown"];
+const COMBINED_IMPORT_EXTENSIONS: &[&str] = &["pdf", "fdx", "fadein", "scrite", "docx", "fountain", "txt", "md", "markdown"];
 
 fn import_format_filter(format: &str) -> Option<(&'static str, &'static [&'static str])> {
     match format {
         "pdf" => Some(("PDF Screenplay (.pdf)", &["pdf"])),
         "fdx" => Some(("Final Draft (.fdx)", &["fdx"])),
         "fadein" => Some(("Fade In (.fadein)", &["fadein"])),
+        "scrite" => Some(("Scrite (.scrite)", &["scrite"])),
         "docx" => Some(("Microsoft Word (.docx)", &["docx"])),
         "fountain" => Some(("Fountain (.fountain, .txt)", &["fountain", "txt"])),
         "canvas" => Some(("Canvas (.excalidraw)", &["excalidraw"])),
@@ -159,7 +160,7 @@ async fn import_script_dialog(format: Option<String>) -> Option<serde_json::Valu
     let dialog = if let Some((label, extensions)) = chosen {
         dialog.add_filter(label, extensions)
     } else {
-        ["pdf", "fdx", "fadein", "docx", "fountain", "markdown"].into_iter()
+        ["pdf", "fdx", "fadein", "scrite", "docx", "fountain", "markdown"].into_iter()
             .filter_map(import_format_filter)
             .fold(
                 dialog.add_filter(
@@ -848,6 +849,29 @@ fn generate_fadein_bytes(fountain_text: String) -> Result<Vec<u8>, String> {
 }
 
 #[tauri::command]
+fn export_scrite(fountain_text: String, default_directory: Option<String>) -> Result<Option<String>, String> {
+    let mut dialog = rfd::FileDialog::new();
+    if let Some(dir) = &default_directory {
+        dialog = dialog.set_directory(dir);
+    }
+    let Some(file) = dialog.add_filter("Scrite File", &["scrite"]).save_file() else { return Ok(None); };
+    let Some(file) = save_path_with_extension(file, "scrite")? else {
+        return Ok(None);
+    };
+
+    let screenplay = pdf::parse(&fountain_text);
+    let packed = file_formats::export_scrite(&screenplay)?;
+    write_export_file(&file, &packed)?;
+    Ok(Some(file.to_string_lossy().to_string()))
+}
+
+#[tauri::command]
+fn generate_scrite_bytes(fountain_text: String) -> Result<Vec<u8>, String> {
+    let screenplay = pdf::parse(&fountain_text);
+    file_formats::export_scrite(&screenplay)
+}
+
+#[tauri::command]
 fn generate_fdx_string(fountain_text: String) -> String {
     let screenplay = pdf::parse(&fountain_text);
     pdf::export_to_fdx(&screenplay)
@@ -1295,6 +1319,8 @@ pub fn run() {
             export_fountain,
             export_fdx,
             export_fadein,
+            export_scrite,
+            generate_scrite_bytes,
             pick_directory,
             generate_pdf_bytes,
             read_file_content,

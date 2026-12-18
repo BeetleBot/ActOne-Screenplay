@@ -347,7 +347,7 @@ export const ScriptsView = React.memo(() => {
             Drop files to add to project
           </Typography>
           <Typography variant="caption" sx={{ color: "text.secondary", fontSize: "0.72rem", maxWidth: 210, lineHeight: 1.4 }}>
-            Import .fountain, .pdf, .fdx, .fadein, .docx, or .md as a new script
+            Import .fountain, .pdf, .fdx, .fadein, .scrite, .docx, or .md as a new script
           </Typography>
         </Box>
       )}
@@ -491,7 +491,7 @@ export const ScriptsView = React.memo(() => {
                 Click + above to add a screenplay or prose document.
               </Typography>
               <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.7rem", opacity: 0.8, mb: 1.5 }}>
-                Or drag & drop files here (.fountain, .pdf, .fdx, .fadein, .docx, .md)
+                Or drag & drop files here (.fountain, .pdf, .fdx, .fadein, .scrite, .docx, .md)
               </Typography>
               <Button
                 size="small"

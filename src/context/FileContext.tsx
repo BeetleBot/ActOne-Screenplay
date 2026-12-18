@@ -723,11 +723,11 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!isActone) {
       const lower = path.toLowerCase();
       const isPdf = lower.endsWith(".pdf");
-      const isFadeIn = lower.endsWith(".fadein");
+      const isFadeIn = lower.endsWith(".fadein") || lower.endsWith(".scrite");
       const isCanvas = lower.endsWith(".excalidraw");
       const isMarkdown = lower.endsWith(".md") || lower.endsWith(".markdown");
 
-      const scriptName = path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|docx|pdf|md|markdown|excalidraw)$/i, "") || "Untitled";
+      const scriptName = path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|scrite|docx|pdf|md|markdown|excalidraw)$/i, "") || "Untitled";
 
       try {
         let content = "";
@@ -1689,13 +1689,13 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const file = files.find(f => f.id === activeFileId);
     if (!file || !file.scripts) return null;
 
-    const baseName = path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|docx|pdf|md|markdown|excalidraw)$/i, "") || "Imported";
+    const baseName = path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|scrite|docx|pdf|md|markdown|excalidraw)$/i, "") || "Imported";
     setImportingScriptName(baseName);
 
     try {
       const lower = path.toLowerCase();
       const isPdf = lower.endsWith(".pdf");
-      const isFadeIn = lower.endsWith(".fadein");
+      const isFadeIn = lower.endsWith(".fadein") || lower.endsWith(".scrite");
       const isCanvas = lower.endsWith(".excalidraw");
       const isMarkdown = lower.endsWith(".md") || lower.endsWith(".markdown");
 
@@ -1772,7 +1772,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const result = await invoke<{ path: string; name?: string; extension?: string } | null>("import_script_dialog", type ? { format: type } : undefined);
         if (!result || !result.path) return null;
-        fileName = result.name || result.path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|docx|pdf|md|markdown|excalidraw)$/i, "") || "Imported";
+        fileName = result.name || result.path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|scrite|docx|pdf|md|markdown|excalidraw)$/i, "") || "Imported";
         importedPath = result.path;
         if (/\.m(?:d|arkdown)$/i.test(importedPath)) documentType = "markdown";
         
@@ -1780,7 +1780,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (importedPath.toLowerCase().endsWith(".pdf")) {
           content = await invoke<string>("parse_pdf_to_fountain", { path: result.path });
-        } else if (result.path.toLowerCase().endsWith(".fadein") || result.path.toLowerCase().endsWith(".docx")) {
+        } else if (result.path.toLowerCase().endsWith(".fadein") || result.path.toLowerCase().endsWith(".scrite") || result.path.toLowerCase().endsWith(".docx")) {
           content = await invoke<string>("import_script_content", { path: result.path });
         } else {
           content = await invoke<string>((documentType === "markdown" || documentType === "canvas") ? "read_file_content" : "import_script_content", { path: result.path });
@@ -1805,11 +1805,12 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const f = input.files?.[0];
           if (!f) { resolve(null); return; }
           if (/\.m(?:d|arkdown)$/i.test(f.name)) documentType = "markdown";
-          fileName = f.name.replace(/\.(fountain|txt|fdx|fadein|docx|pdf|md|markdown|excalidraw)$/i, "");
+          importedPath = f.name;
+          fileName = f.name.replace(/\.(fountain|txt|fdx|fadein|scrite|docx|pdf|md|markdown|excalidraw)$/i, "");
           setImportingScriptName(fileName);
           if (f.name.toLowerCase().endsWith(".pdf")) {
             resolve(null);
-          } else if (f.name.toLowerCase().endsWith(".fadein")) {
+          } else if (f.name.toLowerCase().endsWith(".fadein") || f.name.toLowerCase().endsWith(".scrite")) {
             const buf = await f.arrayBuffer();
             resolve(parseScriptFileToFountain(f.name, new Uint8Array(buf)));
           } else {

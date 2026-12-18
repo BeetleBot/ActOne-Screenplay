@@ -281,7 +281,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
             fountainText = await invoke<string>("parse_pdf_to_fountain", { path: result.path });
           } else if (result.path.toLowerCase().endsWith(".docx")) {
             fountainText = await invoke<string>("import_script_content", { path: result.path });
-          } else if (result.path.toLowerCase().endsWith(".fadein")) {
+          } else if (result.path.toLowerCase().endsWith(".fadein") || result.path.toLowerCase().endsWith(".scrite")) {
             const bytes = await invoke<number[]>("read_file_binary", { path: result.path });
             fountainText = parseScriptFileToFountain(result.path, new Uint8Array(bytes));
           } else {
@@ -293,7 +293,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
             result.path
               .split(/[/\\]/)
               .pop()
-              ?.replace(/\.(fountain|txt|fdx|fadein|docx|pdf)$/i, "") ||
+              ?.replace(/\.(fountain|txt|fdx|fadein|scrite|docx|pdf)$/i, "") ||
             "Untitled";
 
           localStorage.setItem("pending-import-name", scriptName);
@@ -325,9 +325,9 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
     input.onchange = async () => {
       const f = input.files?.[0];
       if (!f) return;
-      const name = f.name.replace(/\.(fountain|txt|fdx|fadein)$/i, "");
+      const name = f.name.replace(/\.(fountain|txt|fdx|fadein|scrite)$/i, "");
       let fountainText: string;
-      if (f.name.toLowerCase().endsWith(".fadein")) {
+      if (f.name.toLowerCase().endsWith(".fadein") || f.name.toLowerCase().endsWith(".scrite")) {
         const buf = await f.arrayBuffer();
         fountainText = parseScriptFileToFountain(f.name, new Uint8Array(buf));
       } else {

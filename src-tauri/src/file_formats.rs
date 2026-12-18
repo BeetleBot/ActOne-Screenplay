@@ -1,5 +1,7 @@
 //! Import and export preparation shared by native file commands.
 mod docx;
+mod scrite;
+pub use scrite::export as export_scrite;
 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -448,6 +450,9 @@ pub fn import_script(name: &str, bytes: &[u8]) -> Result<String, String> {
     let lower = name.to_lowercase();
     if lower.ends_with(".docx") {
         return docx::import(bytes);
+    }
+    if lower.ends_with(".scrite") {
+        return scrite::import(bytes);
     }
     if lower.ends_with(".fadein") {
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes))

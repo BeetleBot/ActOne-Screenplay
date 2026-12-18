@@ -1067,6 +1067,10 @@ function DropOverlay({ target }: { target?: "scripts" | "editor" | null }) {
         </span>
         <span style={{ opacity: 0.35 }}>|</span>
         <span style={{ display: "flex", alignItems: "center", gap: 3 }}>
+          <DescriptionIcon sx={{ fontSize: 14 }} /> .scrite
+        </span>
+        <span style={{ opacity: 0.35 }}>|</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 3 }}>
           <DescriptionIcon sx={{ fontSize: 14 }} /> .docx
         </span>
         <span style={{ opacity: 0.35 }}>|</span>

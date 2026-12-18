@@ -15,6 +15,12 @@ export function getImportNotice(format: string | null): ConfirmOptions | undefin
         message: "Word screenplays can use different styles and spacing. After importing, review the title page, scene headings, character cues, and dialogue to make sure ActOne recognized them correctly.",
         buttons: [...buttons],
       };
+    case "scrite":
+      return {
+        title: "Scrite Import Note",
+        message: "Only title page metadata, ActBreak, Episode Break, synopses, scene headings, action, characters, parentheticals, dialogue, shots, and transitions are imported. Scrite-specific features (such as structure canvas, notes, attachments, and character relationships) are not imported.",
+        buttons: [...buttons],
+      };
     default:
       return undefined;
   }

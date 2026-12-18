@@ -1,5 +1,6 @@
 import { ParsedLine, stripFormatting } from "../parser";
 import { parseFadeInToFountain, parseFadeInXmlToFountain } from "./fadeinParser";
+import { parseScriteToFountain } from "./scriteParser";
 
 export const countWords = (text: string): number => {
   return text.trim().split(/\s+/).filter((w) => w !== "").length;
@@ -178,10 +179,14 @@ export function parseFdxToFountain(xmlText: string): string {
 }
 
 /**
- * Unified script parser that converts .fdx, .fadein, and .fountain into Fountain text.
+ * Unified script parser that converts .fdx, .fadein, .scrite, and .fountain into Fountain text.
  */
 export function parseScriptFileToFountain(fileName: string, data: Uint8Array | string): string {
   const lower = fileName.toLowerCase();
+
+  if (lower.endsWith(".scrite")) {
+    return parseScriteToFountain(data);
+  }
 
   if (lower.endsWith(".fadein")) {
     if (data instanceof Uint8Array) {

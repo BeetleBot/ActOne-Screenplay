@@ -127,7 +127,7 @@ describe("WelcomeScreenWindow", () => {
 
   it("opens one browser picker for all supported screenplay formats", () => {
     const picker = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
-      expect(this.accept).toBe(".fountain,.txt,.fdx,.fadein");
+      expect(this.accept).toBe(".fountain,.txt,.fdx,.fadein,.scrite");
     });
     try {
       render(<WelcomeScreenWindow />);

@@ -27,7 +27,7 @@ import { isProseScript } from "../utils/scriptMode";
 import { prepareFountainExport } from "../utils/fileCore";
 import type { ExportWindowData } from "../utils/exportWindow";
 
-type ScriptFormat = "fountain" | "fdx" | "fadein" | "markdown";
+type ScriptFormat = "fountain" | "fdx" | "fadein" | "scrite" | "markdown";
 
 export interface ExportScriptWindowProps {
   data?: ExportWindowData;
@@ -248,6 +248,27 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
     }
   };
 
+  const handleExportScrite = async () => {
+    try {
+      const cleaned = await prepareFountainExport(rawText, {
+        sections: exportSections,
+        synopses: exportSynopses,
+        titlePage: exportTitlePage,
+      });
+      const result = await invoke<string | null>("export_scrite", {
+        fountainText: cleaned,
+        defaultDirectory: getLastExportDir(),
+      });
+      if (result) {
+        saveLastExportDir(result);
+        setExportedPath(result);
+      }
+    } catch (e) {
+      logger.error("export", "handleExportScrite failed", e);
+      setExportError("Scrite export failed. Please try again or choose another location.");
+    }
+  };
+
   const handleExport = async () => {
     if (isExporting) return;
     setIsExporting(true);
@@ -261,6 +282,8 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
         await handleExportFDX();
       } else if (format === "fadein") {
         await handleExportFadeIn();
+      } else if (format === "scrite") {
+        await handleExportScrite();
       } else {
         await handleExportFountain();
       }
@@ -271,7 +294,13 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
 
   const formatButtonLabel = isProse
     ? "Export to Markdown (.md)"
-    : (format === "fdx" ? "Export to Final Draft (.fdx)" : format === "fadein" ? "Export to Fade In (.fadein)" : "Export to Fountain (.fountain)");
+    : (format === "fdx"
+      ? "Export to Final Draft (.fdx)"
+      : format === "fadein"
+        ? "Export to Fade In (.fadein)"
+        : format === "scrite"
+          ? "Export to Scrite (.scrite)"
+          : "Export to Fountain (.fountain)");
 
   if (exportedPath) return <ExportCompleteDialog path={exportedPath} onClose={onClose} />;
 
@@ -335,6 +364,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
               { id: "fountain", label: "Fountain" },
               { id: "fdx", label: "Final Draft (.fdx)" },
               { id: "fadein", label: "Fade In (.fadein)" },
+              { id: "scrite", label: "Scrite (.scrite)" },
             ].map(({ id, label }) => {
               const isSelected = format === id;
               return (
@@ -418,7 +448,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
             </Typography>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
               <OptionRow label="Include Title Page" checked={exportTitlePage} onChange={setExportTitlePage} />
-              {format === "fountain" && (
+              {(format === "fountain" || format === "scrite") && (
                 <>
                   <OptionRow label="Section Headings (#)" checked={exportSections} onChange={setExportSections} />
                   <OptionRow label="Include Synopses (=)" checked={exportSynopses} onChange={setExportSynopses} />
@@ -429,6 +459,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
               {format === "fountain" && "Strips app-specific markers and colors, outputting standardized Fountain plain text."}
               {format === "fdx" && "Converts screenplay elements into Final Draft XML compatible with Final Draft & Highland."}
               {format === "fadein" && "Generates native Fade In package bundle with character, scene, and dialogue layout."}
+              {format === "scrite" && "Generates a Scrite (.scrite) archive with scenes, elements, Act/Episode breaks, and synopses."}
             </Typography>
           </Box>
         ) : (

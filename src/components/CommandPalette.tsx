@@ -213,14 +213,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
             fountainText = await invoke<string>("parse_pdf_to_fountain", { path: result.path });
           } else if (result.path.toLowerCase().endsWith(".docx")) {
             fountainText = await invoke<string>("import_script_content", { path: result.path });
-          } else if (result.path.toLowerCase().endsWith(".fadein")) {
+          } else if (result.path.toLowerCase().endsWith(".fadein") || result.path.toLowerCase().endsWith(".scrite")) {
             const bytes = await invoke<number[]>("read_file_binary", { path: result.path });
             fountainText = parseScriptFileToFountain(result.path, new Uint8Array(bytes));
           } else {
             const raw = await invoke<string>("read_file_content", { path: result.path });
             fountainText = parseScriptFileToFountain(result.path, raw);
           }
-          const scriptName = result.name || result.path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|docx|pdf)$/i, "") || "Untitled";
+          const scriptName = result.name || result.path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|scrite|docx|pdf)$/i, "") || "Untitled";
           await importAsActoneProject(fountainText, scriptName, false);
           const notice = getImportNotice(result.path.toLowerCase().split(".").pop() ?? null);
           if (notice) await confirm(notice);
@@ -235,9 +235,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
       input.onchange = async () => {
         const f = input.files?.[0];
         if (!f) return;
-        const name = f.name.replace(/\.(fountain|txt|fdx|fadein)$/i, "");
+        const name = f.name.replace(/\.(fountain|txt|fdx|fadein|scrite)$/i, "");
         let fountainText: string;
-        if (f.name.toLowerCase().endsWith(".fadein")) {
+        if (f.name.toLowerCase().endsWith(".fadein") || f.name.toLowerCase().endsWith(".scrite")) {
           const buf = await f.arrayBuffer();
           fountainText = parseScriptFileToFountain(f.name, new Uint8Array(buf));
         } else {
@@ -245,6 +245,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
           fountainText = parseScriptFileToFountain(f.name, text);
         }
         await importAsActoneProject(fountainText, name, false);
+        const notice = getImportNotice(f.name.toLowerCase().split(".").pop() ?? null);
+        if (notice) await confirm(notice);
       };
       input.click();
     }
