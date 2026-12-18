@@ -1,0 +1,65 @@
+/* ActOne Motion tokens, also loaded before React for startup. */
+:root {
+  --duration-instant: 80ms;
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --duration-smooth: 260ms;
+  --duration-cinematic: 360ms;
+  --duration-slow: var(--duration-smooth);
+  --duration-breathe: 1800ms;
+  --duration-spin: 800ms;
+  --duration-highlight: 3200ms;
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-flow: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-release: cubic-bezier(0.4, 0, 1, 1);
+  --ease-tactile: cubic-bezier(0.34, 1.25, 0.64, 1);
+  --easing-spring: var(--ease-tactile);
+  --easing-snappy: var(--ease-glide);
+  --easing-standard: var(--ease-flow);
+  --motion-interactive: background-color var(--duration-fast) var(--ease-glide),
+    color var(--duration-fast) var(--ease-glide),
+    border-color var(--duration-fast) var(--ease-glide),
+    opacity var(--duration-fast) var(--ease-glide),
+    box-shadow var(--duration-fast) var(--ease-glide),
+    transform var(--duration-fast) var(--ease-glide);
+}
+@keyframes actone-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes actone-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes actone-popover {
+  from { transform: scale(.97); }
+  to { transform: scale(1); }
+}
+@keyframes actone-float {
+  from { transform: translateY(8px) scale(.96); }
+  to { transform: translateY(0) scale(1); }
+}
+@keyframes actone-pulse {
+  0%, 100% { opacity: .65; }
+  50% { opacity: 1; }
+}
+@keyframes actone-breathe {
+  0%, 100% { opacity: .55; transform: scale(.96); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-smooth: 0ms;
+    --duration-cinematic: 0ms;
+    --duration-highlight: 0ms;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

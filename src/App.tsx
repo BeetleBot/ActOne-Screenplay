@@ -1,3 +1,4 @@
+import { usePdfPreview } from "./hooks/usePdfPreview";
 import { createBreakdownWindowData } from "./document/breakdownWindowBridge";
 import { isCanvasScript } from "./utils/scriptMode";
 import { getImportNotice } from "./utils/importNotice";
@@ -133,8 +134,8 @@ function AppInner() {
 
   const isStandalone = !isEditorWindow;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewExportOptionsOpen, setPreviewExportOptionsOpen] = useState(false);
+  const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
+  const { previewOpen, previewExportOptionsOpen, openPreview, openExportPdf, closePreview, closeExportOptions } = usePdfPreview(hasNoScripts, scriptFileName, closeSidebar);
   const [dragTarget, setDragTarget] = useState<"scripts" | "editor" | null>(null);
 
   const {
@@ -320,28 +321,11 @@ function AppInner() {
 
 
 
-  const openPreview = useCallback(() => {
-    if (hasNoScripts || /\.excalidraw$/i.test(scriptFileName)) return;
+  const openExportScript = useCallback(() => {
+    closeSidebar();
     flushPendingEditorEdits();
-    setPreviewExportOptionsOpen(false);
-    setPreviewOpen(true);
-  }, [hasNoScripts, scriptFileName]);
-
-  const openExportPdf = useCallback(() => {
-    if (/\.excalidraw$/i.test(scriptFileName)) {
-      window.dispatchEvent(new Event("actone:canvas-export-image"));
-      return;
-    }
-    if (hasNoScripts) return;
-    flushPendingEditorEdits();
-    setPreviewExportOptionsOpen(true);
-    setPreviewOpen(true);
-  }, [hasNoScripts, scriptFileName]);
-
-  const closePreview = useCallback(() => {
-    setPreviewOpen(false);
-    setPreviewExportOptionsOpen(false);
-  }, []);
+    setShowExportScriptWindow(true);
+  }, [closeSidebar, setShowExportScriptWindow]);
 
   useKeyboardShortcuts({
     newFile,
@@ -352,9 +336,7 @@ function AppInner() {
     togglePalette,
     openModelPalette: useCallback(() => setIsModelPaletteOpen(true), []),
     openExportPdf,
-    exportScript: useCallback(() => {
-      setShowExportScriptWindow(true);
-    }, [setShowExportScriptWindow]),
+    exportScript: openExportScript,
     togglePreview: useCallback(() => {
       if (previewOpen) closePreview();
       else openPreview();
@@ -958,7 +940,7 @@ function AppInner() {
               previewOpen={previewOpen}
               onClosePreview={closePreview}
               previewExportOptionsOpen={previewExportOptionsOpen}
-              onCloseExportOptions={() => setPreviewExportOptionsOpen(false)}
+              onCloseExportOptions={closeExportOptions}
               onTogglePreview={() => {
                 if (previewOpen) closePreview();
                 else openPreview();
@@ -973,6 +955,7 @@ function AppInner() {
         setIsPaletteOpen={setIsPaletteOpen}
         onOpenPreview={openPreview}
         onOpenExportPdf={openExportPdf}
+        onOpenExportScript={openExportScript}
         showExportScriptWindow={showExportScriptWindow}
         setShowExportScriptWindow={setShowExportScriptWindow}
         showStructureModal={showStructureModal}
@@ -1077,7 +1060,7 @@ function DropOverlay({ target }: { target?: "scripts" | "editor" | null }) {
         background: "rgba(0,0,0,0.4)",
         backdropFilter: "blur(2px)",
         color: "white",
-        transition: "all 0.15s ease",
+        transition: "var(--motion-interactive)",
       }}
     >
       <FolderOpenIcon sx={{ fontSize: 44 }} />

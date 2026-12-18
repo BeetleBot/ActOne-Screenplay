@@ -9,10 +9,6 @@
   }
 }
 
-@keyframes ai-pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 1; }
-}
 
 @keyframes ai-fade-in {
   from { opacity: 0; transform: translateY(4px); }
@@ -44,13 +40,13 @@
 }
 
 .ai-message-fade-in {
-  animation: ai-fade-in 0.2s ease-out;
+  animation: ai-fade-in var(--duration-normal) var(--ease-glide);
 }
 
 .ai-step-line {
-  animation: ai-fade-in 0.15s ease-out;
+  animation: ai-fade-in var(--duration-fast) var(--ease-glide);
 }
 
 .ai-thinking-pulse {
-  animation: ai-pulse 1.8s ease-in-out infinite;
+  animation: actone-pulse var(--duration-breathe) var(--ease-flow) infinite;
 }

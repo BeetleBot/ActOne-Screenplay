@@ -90,7 +90,6 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
       fullWidth
       maxWidth="md"
       disableScrollLock
-      transitionDuration={200}
       sx={{
         "& .MuiDialog-paper": {
           borderRadius: '12px',
@@ -367,6 +366,10 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
             </Box>
           )}
         </Box>
+
+        <Typography variant="caption" sx={{ px: 3, py: 1, color: "text.secondary" }}>
+          ActOne follows your operating system’s reduced-motion preference. Enable it in your system accessibility settings for fewer animations.
+        </Typography>
 
         {/* Footer with Copyright Info & Wiki Button */}
         <Box

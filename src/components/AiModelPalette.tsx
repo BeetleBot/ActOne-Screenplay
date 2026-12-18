@@ -353,7 +353,7 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
                   my: 0.15,
                   borderRadius: "6px",
                   gap: 1,
-                  transition: "all var(--duration-fast) ease",
+                  transition: "var(--motion-interactive)",
                   bgcolor: isSelected
                     ? `${theme.palette.primary.main}20`
                     : it.active && it.id !== "disable"

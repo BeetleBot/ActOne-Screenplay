@@ -446,7 +446,7 @@ export const SearchPanel: React.FC = React.memo(() => {
             py: 0.6,
             borderRadius: "8px",
             mb: 0.3,
-            transition: "all var(--duration-fast) ease",
+            transition: "var(--motion-interactive)",
             bgcolor: isActive ? "action.selected" : "transparent",
             "&.Mui-selected": {
               bgcolor: "action.selected",
@@ -477,7 +477,7 @@ export const SearchPanel: React.FC = React.memo(() => {
               mr: 1,
               mt: 0.25,
               flexShrink: 0,
-              transition: "all var(--duration-fast) ease",
+              transition: "var(--motion-interactive)",
               "&:hover": { borderColor: "primary.main" },
             }}
           >

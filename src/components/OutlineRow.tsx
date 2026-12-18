@@ -94,7 +94,7 @@ export const OutlineRow = React.memo(function OutlineRow({
           borderTop: "none",
           bgcolor: dropPlacement === "inside" ? "action.selected" : "transparent",
           outline: dropPlacement === "inside" ? "1px solid var(--button-color)" : undefined,
-          transition: "background-color var(--duration-fast) ease",
+          transition: "background-color var(--duration-fast) var(--ease-glide)",
           "&:hover .outline-drag, &:focus-within .outline-drag": { opacity: 1 },
         }}
       >

@@ -50,7 +50,8 @@ it.each([false, true])("toggles the embedded preview in prose mode %s", isProse 
   mount();
   fireEvent.click(screen.getByRole("button", { name: "Preview" }));
   expect(screen.getByText("Preview", { selector: ".editor-container" })).toBeInTheDocument();
-  expect(screen.queryByTestId("timeline")).toBeNull();
+  if (isProse) expect(screen.queryByTestId("timeline")).toBeNull();
+  else expect(screen.getByTestId("timeline").closest("[inert]")).not.toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Preview" }));
   expect(screen.getByText("Editor")).toBeInTheDocument();
   expect(exitPreview).toHaveBeenCalledOnce();

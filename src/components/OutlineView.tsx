@@ -1,3 +1,4 @@
+import { motionScrollBehavior } from "../theme/motion";
 import { automaticInk, isHexColor } from "../theme/paletteEngine";
 import { revealVirtualRow } from "./revealVirtualRow";
 import { Compartment, StateEffect } from "@codemirror/state";
@@ -535,7 +536,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
         scrollToLine(target.lineNumber, true);
         requestAnimationFrame(() => {
           const el = listRef.current?.querySelector(`[data-prose-heading-id="${target.id}"]`) as HTMLElement;
-          el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          el?.scrollIntoView({ block: "nearest", behavior: motionScrollBehavior() });
         });
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
@@ -544,7 +545,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
         scrollToLine(target.lineNumber, true);
         requestAnimationFrame(() => {
           const el = listRef.current?.querySelector(`[data-prose-heading-id="${target.id}"]`) as HTMLElement;
-          el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          el?.scrollIntoView({ block: "nearest", behavior: motionScrollBehavior() });
         });
       } else if (e.key === "Enter") {
         e.preventDefault();
@@ -567,7 +568,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
       virtualListRef.current?.scrollToRow({ index: nextIdx, align: "auto" });
       requestAnimationFrame(() => {
         const el = listRef.current?.querySelector(`[data-scene-id="${target.line.id}"]`) as HTMLElement;
-        el?.scrollIntoView({ block: "center", behavior: "smooth" });
+        el?.scrollIntoView({ block: "center", behavior: motionScrollBehavior() });
       });
     };
 
@@ -806,12 +807,12 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
   };
   const flatNodes = selectable;
   const sceneIndexMap = useMemo(() => new Map(scenesItems.map((item, index) => [item.line.id, index])), [scenesItems]);
-  const [listWidth, setListWidth] = useState(0);
+  // Preserve the last measured heights during live width changes. The row observer
+  // updates wrapped content as it reflows without resetting every row to an estimate.
   const rowHeightKeys = useMemo(
     () =>
       flatNodes.map((node) =>
         JSON.stringify([
-          listWidth,
           outlineFontSize,
           node.depth,
           node.item.line.type,
@@ -822,7 +823,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
           showSynopses ? node.synopses.map((synopsis) => synopsis.line.text) : [],
         ]),
       ),
-    [flatNodes, listWidth, outlineFontSize, showSynopses, showStorylines],
+    [flatNodes, outlineFontSize, showSynopses, showStorylines],
   );
   const rowHeight = useKeyedRowHeights(rowHeightKeys);
   const handleContextMenu = useCallback((event: React.MouseEvent, item: OutlineItem) => {
@@ -1036,7 +1037,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
                           : "color-mix(in srgb, var(--text-main) 8%, transparent)",
                         bgcolor: isActive ? "action.selected" : "background.paper",
                         boxShadow: isActive ? "0 1px 3px rgba(0,0,0,0.06)" : "0 1px 2px rgba(0,0,0,0.02)",
-                        transition: "all var(--duration-fast) ease",
+                        transition: "var(--motion-interactive)",
                         "&:hover": {
                           bgcolor: "action.hover",
                           borderColor: "color-mix(in srgb, var(--button-color) 40%, transparent)",
@@ -1358,7 +1359,6 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
               rowProps={rowProps}
               overscanCount={6}
               defaultHeight={500}
-              onResize={({ width }) => setListWidth(width)}
               style={{ height: "100%", width: "100%", outline: "none", scrollbarGutter: "stable" }}
             />
           )}

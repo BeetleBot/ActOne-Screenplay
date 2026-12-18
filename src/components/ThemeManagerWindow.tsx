@@ -221,7 +221,7 @@ export const ThemeManagerWindow: React.FC = () => {
                         const meta = ADAPTIVE_THEME_META[cat.adaptiveId!];
                         const isActive = themeId === cat.adaptiveId;
                         return (
-                          <Box onClick={() => setTheme(cat.adaptiveId!)} sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 1, mb: 0.5, borderRadius: '8px', cursor: "pointer", border: "2px solid", borderColor: isActive ? "primary.main" : "divider", bgcolor: isActive ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" }, transition: "all var(--duration-fast) ease" }}>
+                          <Box onClick={() => setTheme(cat.adaptiveId!)} sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 1, mb: 0.5, borderRadius: '8px', cursor: "pointer", border: "2px solid", borderColor: isActive ? "primary.main" : "divider", bgcolor: isActive ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" }, transition: "var(--motion-interactive)" }}>
                             <Box sx={{ width: 32, height: 32, borderRadius: '6px', overflow: "hidden", display: "flex", flexShrink: 0, border: "1px solid", borderColor: "divider" }}>
                               <Box sx={{ flex: 1, bgcolor: meta.splitLightBg, display: "flex", alignItems: "center", justifyContent: "center" }}>
                                 <Box sx={{ width: 5, height: 5, borderRadius: "50%", bgcolor: meta.splitLightDot }} />
@@ -244,7 +244,7 @@ export const ThemeManagerWindow: React.FC = () => {
                         const isActive = themeId === t.id;
                         const tc = t.colors;
                         return (
-                          <Box key={t.id} onClick={() => setTheme(t.id)} sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 1, mb: 0.5, borderRadius: '8px', cursor: "pointer", border: "2px solid", borderColor: isActive ? "primary.main" : "divider", bgcolor: isActive ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" }, transition: "all var(--duration-fast) ease" }}>
+                          <Box key={t.id} onClick={() => setTheme(t.id)} sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 1, mb: 0.5, borderRadius: '8px', cursor: "pointer", border: "2px solid", borderColor: isActive ? "primary.main" : "divider", bgcolor: isActive ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" }, transition: "var(--motion-interactive)" }}>
                             <Box sx={{ width: 32, height: 32, borderRadius: '6px', overflow: "hidden", display: "grid", gridTemplateColumns: "1fr 1fr", flexShrink: 0, border: "1px solid", borderColor: "divider" }}>
                               <Box sx={{ bgcolor: tc.editor }} />
                               <Box sx={{ bgcolor: tc.sidebar }} />
@@ -275,7 +275,7 @@ export const ThemeManagerWindow: React.FC = () => {
                 {customThemes.map(ct => {
                   const isActive = themeId === ct.id;
                   return (
-                    <Box key={ct.id} sx={{ display: "flex", alignItems: "center", gap: 1, p: 1, mb: 0.5, borderRadius: '8px', cursor: "pointer", border: "2px solid", borderColor: isActive ? "primary.main" : "transparent", bgcolor: isActive ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" }, transition: "all var(--duration-fast) ease" }} onClick={() => setTheme(ct.id)}>
+                    <Box key={ct.id} sx={{ display: "flex", alignItems: "center", gap: 1, p: 1, mb: 0.5, borderRadius: '8px', cursor: "pointer", border: "2px solid", borderColor: isActive ? "primary.main" : "transparent", bgcolor: isActive ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" }, transition: "var(--motion-interactive)" }} onClick={() => setTheme(ct.id)}>
                       <Box sx={{ width: 28, height: 28, borderRadius: '6px', overflow: "hidden", display: "flex", flexShrink: 0, border: "1px solid", borderColor: "divider" }}>
                         <Box sx={{ width: 7, bgcolor: ct.colors.sidebar }} />
                         <Box sx={{ flex: 1, bgcolor: ct.colors.editor, display: "flex", alignItems: "center", justifyContent: "center" }}>

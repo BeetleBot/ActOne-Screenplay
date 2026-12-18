@@ -1,6 +1,6 @@
 import React from "react";
 import { createPortal } from "react-dom";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 const mock = vi.hoisted(() => ({ empty: false, loading: false, index: 0, rightPane: null as string | null, addScript: vi.fn() }));
 
@@ -41,6 +41,25 @@ vi.mock("../TimelineView", () => ({ TimelineView: () => <div data-testid="timeli
 import { Workspace } from "./Workspace";
 
 describe("editor timeline placement", () => {
+  it("keeps navigator content at its full width throughout a closing transition", () => {
+    vi.useFakeTimers();
+    const view = render(<Workspace isSidebarOpen />);
+    try {
+      const navigator = screen.getByTestId("navigator");
+      const content = navigator.closest(".sidebar-content");
+      view.rerender(<Workspace isSidebarOpen={false} />);
+      expect(navigator.closest(".sidebar")).toHaveAttribute("inert");
+      expect(content).toHaveStyle({ width: "300px", minWidth: "300px", maxWidth: "300px" });
+      act(() => vi.advanceTimersByTime(180));
+      expect(screen.getByTestId("navigator")).toBe(navigator);
+      act(() => vi.advanceTimersByTime(80));
+      expect(screen.queryByTestId("navigator")).toBeNull();
+    } finally {
+      view.unmount();
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps the same pane shells and resize handles across open, switch, and close", () => {
     const view = render(<Workspace isSidebarOpen={false} />);
     const right = view.container.querySelector(".right-pane");
@@ -57,7 +76,7 @@ describe("editor timeline placement", () => {
       view.rerender(<Workspace isSidebarOpen />);
       expect(view.container.querySelector(".right-pane")).toBe(right);
       expect(right).toHaveAttribute("inert");
-      expect(screen.queryByText("Chat panel contents")).toBeNull();
+      expect(screen.getByText("Chat panel contents").closest(".right-pane")).toHaveAttribute("inert");
       expect(view.container.querySelector(".sidebar-resizer")).toBe(leftHandle);
     } finally {
       mock.rightPane = null;
@@ -72,6 +91,9 @@ describe("editor timeline placement", () => {
     expect(right).not.toHaveAttribute("inert");
     expect(screen.getByRole("heading", { name: "Preview Options" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close pane" })).toBeNull();
+    view.rerender(<Workspace isSidebarOpen previewOpen onCloseExportOptions={close} />);
+    expect(screen.getByTestId("navigator").closest(".sidebar")).not.toHaveAttribute("inert");
+    expect(right).toHaveAttribute("data-pane-type", "preview-options");
     view.rerender(<Workspace isSidebarOpen={false} previewOpen exportOptionsOpen onCloseExportOptions={close} />);
     expect(right).toHaveAttribute("data-pane-type", "preview");
     expect(right).toContainElement(await screen.findByRole("button", { name: "Export PDF" }));

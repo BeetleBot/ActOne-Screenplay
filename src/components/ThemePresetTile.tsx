@@ -9,7 +9,7 @@ export interface ThemePresetTileProps {
 }
 
 export function ThemePresetTile({ name, colors, selected, onSelect }: ThemePresetTileProps) {
-  return <ButtonBase aria-label={`Use ${name} preset`} aria-pressed={selected} onClick={onSelect} sx={{ width: 56, flexShrink: 0, borderRadius: "6px", border: "2px solid", borderColor: selected ? "primary.main" : "divider", display: "flex", flexDirection: "column", overflow: "hidden", "&:hover": { borderColor: "primary.main" }, transition: "border-color var(--duration-fast) ease" }}>
+  return <ButtonBase aria-label={`Use ${name} preset`} aria-pressed={selected} onClick={onSelect} sx={{ width: 56, flexShrink: 0, borderRadius: "6px", border: "2px solid", borderColor: selected ? "primary.main" : "divider", display: "flex", flexDirection: "column", overflow: "hidden", "&:hover": { borderColor: "primary.main" }, transition: "border-color var(--duration-fast) var(--ease-glide)" }}>
     <Box role="img" aria-label={`${name} palette preview`} sx={{ width: "100%", height: 40, flexShrink: 0, bgcolor: colors.sidebar, p: "4px", boxSizing: "border-box" }}>
       <Box sx={{ height: 4, width: 16, bgcolor: colors.accent, borderRadius: "2px", mb: "3px" }} />
       <Box sx={{ display: "flex", height: 25, gap: "4px" }}>

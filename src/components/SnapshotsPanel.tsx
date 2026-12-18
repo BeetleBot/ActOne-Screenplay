@@ -201,7 +201,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
                       backgroundColor: isSelected
                         ? "var(--button-color, primary.main)"
                         : "color-mix(in srgb, var(--text-main) 6%, transparent)",
-                      transition: "all 0.15s ease",
+                      transition: "var(--motion-interactive)",
                       "&:hover": {
                         backgroundColor: isSelected
                           ? "var(--button-color, primary.main)"
@@ -250,7 +250,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
                           borderColor: "color-mix(in srgb, var(--text-main) 10%, transparent)",
                           bgcolor: "background.paper",
                           boxShadow: "0 1px 2px rgba(0,0,0,0.02)",
-                          transition: "all var(--duration-fast) ease",
+                          transition: "var(--motion-interactive)",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "space-between",

@@ -29,11 +29,11 @@ Canvas documents embed the upstream hand-drawn editor in the existing workspace,
 - Dark mode uses same layers with higher opacity: Welcome island `0 10px 30px -4px rgba(0,0,0,0.5)` (`WelcomeScreen.tsx:655`).
 
 ### Motion
-- Dialogs fade in over 180ms and out over 120ms. Menus and popovers use a 160ms opening and a 100ms closing transition. New UrAI messages fade in with a 4px rise. Existing messages stay in place while text streams.
+- Dialogs enter over 260ms and exit over 180ms. Menus and popovers use 180ms opening and 120ms closing. See [Animations.md](Animations.md) for the shared motion system. New UrAI messages fade in with a 4px rise. Existing messages stay in place while text streams.
 - Activity and header controls transition their fill, text color, shadow, and press scale. Input outlines transition when focus changes. Reduced-motion preferences remove decorative movement and the shared surface transitions.
 `src/index.css:29`
 - `fast 0.12s`, `normal 0.20s`, `slow 0.28s`; `spring cubic-bezier(0.34,1.56,0.64,1)`, `snappy 0.16,1,0.3,1`. All buttons scale `0.97` on `:active` (`src/index.css:855`).
-- Document preparation uses an inline SVG ActOne logo (`public/window-loading.css`): a 48px logo with a 1.4s linear rotation, centered in an overlay attached to the editor container, outside document scrolling. Reduced-motion preferences disable rotation. Project navigation remains available.
+- Document preparation uses an inline SVG ActOne logo (`public/window-loading.css`): a 48px logo with a 1.8s breathing cycle, centered in an overlay attached to the editor container, outside document scrolling. Reduced-motion preferences disable breathing. Project navigation remains available.
 
 ### Layout
 - TitleBar `40px` (`TitleBar.tsx:106`), uppercase `11px 700 0.04em` (`TitleBar.tsx:133`), controls `28x28 6px`.
@@ -82,11 +82,11 @@ Adaptive meta (`ADAPTIVE_THEME_META:36`) groups: `adaptive` (Classic), `catppucc
 
 ### Extruded Panes & Mutual Exclusivity (`src/components/layout/Workspace.tsx`, `src/components/RightPane.tsx`)
 - **Extruded Geometry:** Sidebars and right-side panels extrude directly out of the continuous window chrome without interior dividing borders (`border: 'none'`, `boxShadow: 'none'`).
-- **Motion:** Activity-bar panes, Find and Replace, and UrAI Chat use the same 240ms width transition and 180ms fade. Pane shells and resize handles stay mounted so the first open and subsequent closes animate. Dragging and reduced-motion preferences disable the transition.
-- **Fluid Content:** The shell clips the content at the configured pane width during animation, so controls and text keep their layout while the pane slides. Closing releases the pane contents immediately.
+- **Motion:** Activity-bar panes, Find and Replace, and UrAI Chat use the same 260ms opening, 180ms closing and 180ms fade. Pane shells and resize handles stay mounted so the first open and subsequent closes animate. Dragging and reduced-motion preferences disable the transition.
+- **Fluid Content:** The shell clips the content at the configured pane width during animation, so controls and text keep their layout while the pane slides. Closing clips the full-width sidebar content without fading it out and retains it through the exit. Find and Replace and UrAI remain inert during their 180ms exit. Preview portals release immediately.
 - **Mutual Pane Exclusivity:** Only one pane (Left Sidebar or Right Pane) is open at any time. Opening a sidebar closes right panels (UrAI/Search) and vice-versa.
 - **Persistence:** Pane dimensions (`sidebarWidth` 180–800px, `rightPaneWidth` 240–700px) are persisted in `localStorage`.
-- **Preview:** The Eye button opens vertically scrollable PDF pages in the editor area alongside the resizable, non-dismissible Preview Options pane. The Overview section uses a segmented size selector (Small, Medium, Large in Grid view; Fit Width, Fit Page in Page view) and compact circular pastel color swatches for Scene Headers, Action, All Dialogue and Lyrics. Selecting one of twenty pastel swatches highlights rendered rows of the chosen screenplay element type in Page and Grid views. The picker initially displays ten swatches; More expands the remaining ten, and a native color picker allows a custom highlight color. Remove Highlighting clears that element’s color. Multiplicative color overlays preserve the visibility of printed text. The Overview card has icon buttons for Page and Grid views. Preview Options and Export PDF use shared `PdfPaneSections` for the scroll area, card borders and radii, uppercase section headings, accordion headers, checkbox rows, and form field styling. Grid displays numbered page thumbnails that scroll directly to the selected sheet in continuous Page view. The Ctrl+P and Export PDF command enter Preview with that pane already open. The export pane can coexist with the scene navigator. Navigable PDF text rows receive a restrained, rounded gray hover tint and a pointer cursor. Rows wrapped from the same source line highlight together with a single composited gray layer, using the shaped PDF row geometry; double-clicking returns to the corresponding source line.
+- **Preview:** The Eye button opens vertically scrollable PDF pages in the editor area alongside the resizable, non-dismissible Preview Options pane. The Overview section uses a segmented size selector (Small, Medium, Large in Grid view; Fit Width, Fit Page in Page view) and compact circular pastel color swatches for Scene Headers, Action, All Dialogue and Lyrics. Selecting one of twenty pastel swatches highlights rendered rows of the chosen screenplay element type in Page and Grid views. The picker initially displays ten swatches; More expands the remaining ten, and a native color picker allows a custom highlight color. Remove Highlighting clears that element’s color. Multiplicative color overlays preserve the visibility of printed text. The Overview card has icon buttons for Page and Grid views. Preview Options and Export PDF use shared `PdfPaneSections` for the scroll area, card borders and radii, uppercase section headings, accordion headers, checkbox rows, and form field styling. Grid displays numbered page thumbnails that scroll directly to the selected sheet in continuous Page view. The Ctrl+P and Export PDF command enter Preview with that pane already open. Entering Preview or Export PDF closes the left sidebar in the same state update. The writer can reopen it during Preview, where it can coexist with the right pane. Opening the separate script export window also closes the left sidebar. Navigable PDF text rows receive a restrained, rounded gray hover tint and a pointer cursor. Rows wrapped from the same source line highlight together with a single composited gray layer, using the shaped PDF row geometry; double-clicking returns to the corresponding source line.
 
 ### TitleBar (`src/components/TitleBar.tsx:103`)
 Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and close `alpha(error,0.15)`.
@@ -130,7 +130,7 @@ Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and
 
 - Use `derived ThemeConfig` — never hard-code a hex. For website, map to CSS vars, not raw hex.
 - Keep radii/shadows from Section 2. No custom `border-radius: 0` or left accent bars (`AGENTS.md:8` forbids left bars on Outline items).
-- Use `240ms cubic-bezier(0.25, 1, 0.5, 1)` for layout transitions and preserve mutual pane exclusivity.
+- Use the shared 260ms Glide transition for layout transitions and preserve mutual pane exclusivity.
 - Icons are centralized (`src/components/Icons.tsx`). Fonts via `fonts.css`.
 - Guard Tauri calls, normalize `\r\n`, use `e.key` — see `AGENTS.md`.
 
@@ -141,7 +141,7 @@ Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and
 
 ### Window loading
 
-All window startup and screen-loading states use `WindowLoading`, a centered transparent ActOne mark with no visible loading text. `public/window-loading.css` supplies the shared breathing animation (96px mark, 0.85–1.15 scale, 0.3–1 opacity) and theme colors. The same markup appears in `index.html` before React starts, in Suspense fallbacks, and in document handoffs such as Export and X-Ray. Reduced-motion preferences disable the pulse. Embedded loading regions use the same mark without covering their window chrome.
+All window startup and screen-loading states use `WindowLoading`, a centered transparent ActOne mark with no visible loading text. `public/window-loading.css` supplies the shared breathing animation (96px mark, 0.96–1.04 scale, 0.55–1 opacity) and theme colors. The same markup appears in `index.html` before React starts, in Suspense fallbacks, and in document handoffs such as Export and X-Ray. Reduced-motion preferences disable the pulse. Embedded loading regions use the same mark without covering their window chrome.
 
 ### Yellow scene and marker colors
 

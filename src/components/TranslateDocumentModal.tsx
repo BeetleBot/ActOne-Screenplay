@@ -497,21 +497,7 @@ export const TranslateDocumentModal: React.FC = () => {
                 display: "flex", alignItems: "center", justifyContent: "center",
                 color: "primary.main",
                 position: "relative",
-                animation: (translationState === "running" || job?.state === "running") ? "pulseAura 2.2s infinite ease-in-out" : "none",
-                "@keyframes pulseAura": {
-                  "0%": {
-                    boxShadow: (t: any) => `0 0 0 0 ${alpha(t.palette.primary.main, 0.5)}`,
-                    transform: "scale(1)",
-                  },
-                  "50%": {
-                    boxShadow: (t: any) => `0 0 0 10px ${alpha(t.palette.primary.main, 0)}`,
-                    transform: "scale(1.06)",
-                  },
-                  "100%": {
-                    boxShadow: (t: any) => `0 0 0 0 ${alpha(t.palette.primary.main, 0)}`,
-                    transform: "scale(1)",
-                  },
-                }
+                animation: (translationState === "running" || job?.state === "running") ? "actone-breathe var(--duration-breathe) infinite var(--ease-flow)" : "none",
               }}>
                 <AutoAwesomeIcon sx={{ fontSize: 22 }} />
               </Box>
@@ -541,7 +527,7 @@ export const TranslateDocumentModal: React.FC = () => {
               mb: 2,
               position: "relative",
               overflow: "hidden",
-              transition: "border-color 0.3s ease"
+              transition: "border-color var(--duration-smooth) var(--ease-glide)"
             }}>
               {isFinished ? (
                 <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
@@ -604,12 +590,7 @@ export const TranslateDocumentModal: React.FC = () => {
                             borderRadius: "50%",
                             flexShrink: 0,
                             bgcolor: isPaused ? "warning.main" : isWaiting ? "warning.main" : isPreflight ? "info.main" : "primary.main",
-                            animation: (translationState === "running" || job?.state === "running") ? "pulseDot 1.5s infinite ease-in-out" : "none",
-                            "@keyframes pulseDot": {
-                              "0%": { opacity: 0.4, transform: "scale(0.8)" },
-                              "50%": { opacity: 1, transform: "scale(1.2)" },
-                              "100%": { opacity: 0.4, transform: "scale(0.8)" },
-                            }
+                            animation: (translationState === "running" || job?.state === "running") ? "actone-breathe var(--duration-breathe) infinite var(--ease-flow)" : "none",
                           }}
                         />
                       )}
@@ -633,7 +614,7 @@ export const TranslateDocumentModal: React.FC = () => {
                       bgcolor: (t) => alpha(t.palette.primary.main, 0.12),
                       "& .MuiLinearProgress-bar": {
                         borderRadius: 4,
-                        transition: "transform 0.4s ease",
+                        transition: "transform var(--duration-cinematic) var(--ease-glide)",
                         background: (t) => isError ? t.palette.error.main : `linear-gradient(90deg, ${t.palette.primary.main}, ${alpha(t.palette.primary.light || t.palette.primary.main, 0.85)})`,
                         boxShadow: (t) => isError ? "none" : `0 0 10px ${alpha(t.palette.primary.main, 0.5)}`
                       }

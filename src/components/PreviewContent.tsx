@@ -513,7 +513,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                                   fontWeight: attr === "bold" ? 800 : 600,
                                   fontStyle: attr === "italic" ? "italic" : "normal",
                                   textDecoration: attr === "underline" ? "underline" : "none",
-                                  transition: "all 0.1s ease",
+                                  transition: "var(--motion-interactive)",
                                   '&:hover': {
                                     borderColor: on ? "primary.dark" : "text.secondary",
                                   },

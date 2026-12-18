@@ -181,7 +181,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
               fontWeight: 700,
               whiteSpace: 'nowrap',
               flexShrink: 0,
-              transition: 'all 0.15s ease',
+              transition: 'var(--motion-interactive)',
               '&:hover': {
                 bgcolor: (t) => alpha(t.palette.primary.main, 0.25),
               },
@@ -203,7 +203,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
               borderRadius: '6px',
               color: 'text.secondary',
               '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
-              transition: 'all 0.15s ease',
+              transition: 'var(--motion-interactive)',
             }}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ pointerEvents: "none" }}>
@@ -223,7 +223,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
               borderRadius: '6px',
               color: 'text.secondary',
               '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
-              transition: 'all 0.15s ease',
+              transition: 'var(--motion-interactive)',
             }}
           >
             {isMaximized ? (
@@ -250,7 +250,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
               borderRadius: '6px',
               color: 'text.secondary',
               '&:hover': { bgcolor: (theme) => alpha(theme.palette.error.main, 0.15), color: (theme) => theme.palette.error.main },
-              transition: 'all 0.15s ease',
+              transition: 'var(--motion-interactive)',
             }}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ pointerEvents: "none" }}>

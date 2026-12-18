@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: actone-window-breathe 1.5s ease-in-out infinite;
+  animation: actone-breathe var(--duration-breathe) var(--ease-flow) infinite;
   will-change: transform, opacity;
 }
 .actone-window-loading-logo svg {
@@ -33,10 +33,7 @@
   -webkit-mask: url('/favicon.svg') center / contain no-repeat;
   mask: url('/favicon.svg') center / contain no-repeat;
 }
-@keyframes actone-window-breathe {
-  0%, 100% { opacity: .35; transform: scale(.88); }
-  50% { opacity: 1; transform: scale(1.12); }
-}
+
 .actone-document-loading {
   min-height: 50vh;
   background: transparent;
@@ -52,12 +49,10 @@
   width: 48px;
   height: 48px;
   opacity: .6;
-  animation: actone-document-spin 1.4s linear infinite;
+  animation: actone-breathe var(--duration-breathe) var(--ease-flow) infinite;
   will-change: transform;
 }
-@keyframes actone-document-spin {
-  to { transform: rotate(360deg); }
-}
+
 @media (prefers-reduced-motion: reduce) {
   .actone-window-loading-logo,
   .actone-document-loading-logo { animation: none; will-change: auto; }

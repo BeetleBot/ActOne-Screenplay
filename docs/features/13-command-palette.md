@@ -5,7 +5,7 @@
 ## Features
 
 - **Fuzzy search**: Type any part of a command name to find it
-- **Keyboard navigation**: Arrow keys to select, Enter to execute
+- **Keyboard navigation**: Arrow keys to select, Enter to execute. Escape closes the palette from any search mode; Backspace in an empty sub-search returns to the main commands.
 - **Category grouping**: Commands are logically grouped
 - **Theming**: Follows the active theme
 

@@ -103,7 +103,7 @@ export const CrossWindowTourCard: React.FC<CrossWindowTourCardProps> = ({
     position: "fixed",
     zIndex: 999999,
     width: step.cardWidth ?? 320,
-    transition: dragOffset ? "transform 0.15s ease-out" : "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
+    transition: dragOffset ? "transform var(--duration-fast) var(--ease-glide)" : "var(--motion-interactive)",
   };
 
   const isSidebarTarget = step.targetId === "activity-bar" ||

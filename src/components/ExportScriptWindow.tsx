@@ -50,7 +50,7 @@ const OptionRow: React.FC<{
       px: 1,
       cursor: "pointer",
       borderRadius: "6px",
-      transition: "background-color 0.15s ease",
+      transition: "background-color var(--duration-fast) var(--ease-glide)",
       '&:hover': { bgcolor: "action.hover" },
       userSelect: "none",
     }}
@@ -311,7 +311,6 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
       fullScreen
       maxWidth={false}
       disableScrollLock
-      transitionDuration={150}
       sx={{
         '& .MuiDialog-paper': {
           borderRadius: 0,
@@ -379,7 +378,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
                     color: isSelected ? "text.primary" : "text.secondary",
                     bgcolor: isSelected ? "background.paper !important" : "transparent",
                     boxShadow: isSelected ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-                    transition: "all 0.15s ease",
+                    transition: "var(--motion-interactive)",
                     "&:hover": {
                       bgcolor: isSelected ? "background.paper !important" : (t) => alpha(t.palette.text.primary, 0.05),
                     },

@@ -14,7 +14,7 @@ it("supports window-specific accessible labels and embedded loading areas", () =
   expect(screen.queryByText("Loading X-Ray")).not.toBeInTheDocument();
 });
 
-it("places the spinning SVG above the scrolling document", () => {
+it("places the document loading SVG above the scrolling document", () => {
   const host = document.createElement("div");
   host.className = "editor-container";
   document.body.appendChild(host);

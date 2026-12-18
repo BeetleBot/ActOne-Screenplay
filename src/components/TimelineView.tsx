@@ -620,7 +620,7 @@ export const TimelineView: React.FC = () => {
                       "--seg-bg": sceneBg,
                       "--seg-text": sceneInk,
                       opacity: 1,
-                      transition: "opacity 0.25s ease",
+                      transition: "opacity var(--duration-smooth) var(--ease-glide)",
                       cursor: "inherit",
                     } as React.CSSProperties
                   }

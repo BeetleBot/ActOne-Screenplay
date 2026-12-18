@@ -8,7 +8,6 @@ const QuickGuideModal = lazy(() => import('./QuickGuideModal').then(module => ({
 const FixFormattingModal = lazy(() => import('./FixFormattingModal').then(module => ({ default: module.FixFormattingModal })));
 import { ErrorBoundary } from './ErrorBoundary';
 import { TranslateDocumentModal } from './TranslateDocumentModal';
-import { flushPendingEditorEdits } from '../editor/pendingEdits';
 import { Alert } from '@mui/material';
 import { useFile, useUI } from '../context';
 import { openExportScriptWindow } from '../utils/exportWindow';
@@ -20,6 +19,7 @@ export interface ModalManagerProps {
   setIsPaletteOpen: (open: boolean) => void;
   onOpenPreview: () => void;
   onOpenExportPdf: () => void;
+  onOpenExportScript: () => void;
   showExportScriptWindow?: boolean;
   setShowExportScriptWindow?: (open: boolean) => void;
   showStructureModal: boolean;
@@ -45,6 +45,7 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
   setIsPaletteOpen,
   onOpenPreview,
   onOpenExportPdf,
+  onOpenExportScript,
   showExportScriptWindow = false,
   setShowExportScriptWindow,
   showStructureModal,
@@ -93,10 +94,7 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
           onClose={() => setIsPaletteOpen(false)}
           onOpenPreview={onOpenPreview}
           onOpenExportPdf={onOpenExportPdf}
-          onExportScript={() => {
-            flushPendingEditorEdits();
-            setShowExportScriptWindow?.(true);
-          }}
+          onExportScript={onOpenExportScript}
           toggleSidebar={toggleSidebar}
           isSidebarOpen={isSidebarOpen}
           onOpenStructureModal={() => setShowStructureModal(true)}

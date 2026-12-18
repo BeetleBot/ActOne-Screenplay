@@ -26,6 +26,26 @@ afterEach(() => {
   delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
 });
 
+it("defers embedded generation until the workspace entrance finishes and cancels a quick close", async () => {
+  vi.useFakeTimers();
+  try {
+    const registerPreviewExit = () => () => {};
+    const first = render(<PdfExportPreview argumentsJson="{}" isProse={false} registerPreviewExit={registerPreviewExit} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(259); });
+    expect(invoke).not.toHaveBeenCalled();
+    first.unmount();
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(invoke).not.toHaveBeenCalled();
+
+    const second = render(<PdfExportPreview argumentsJson="{}" isProse={false} registerPreviewExit={registerPreviewExit} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(260); });
+    expect(invoke).toHaveBeenCalledTimes(1);
+    second.unmount();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("refreshes the actual PDF bytes when font and watermark settings change", async () => {
   const { rerender } = render(
     <PdfExportPreview argumentsJson={JSON.stringify({ fontFamily: "courier-prime" })} isProse={false} />,

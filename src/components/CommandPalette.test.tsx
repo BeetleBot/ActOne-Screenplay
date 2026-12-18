@@ -295,7 +295,7 @@ describe("CommandPalette Component", () => {
     expect(defaultProps.onClose).toHaveBeenCalled();
   });
 
-  it("navigates back from recent projects sub-menu with Escape", () => {
+  it("dismisses the palette from a submenu with one Escape", () => {
     render(<CommandPalette {...defaultProps} isOpen />);
     fireEvent.click(screen.getByText("Open Recent Projects..."));
     expect(screen.getByPlaceholderText("Search recent projects...")).toBeTruthy();
@@ -303,12 +303,6 @@ describe("CommandPalette Component", () => {
     const input = screen.getByRole("textbox");
     fireEvent.keyDown(input, { key: "Escape" });
 
-    // Should return to main commands view without closing palette
-    expect(screen.getByPlaceholderText(/Type a command or search/i)).toBeTruthy();
-    expect(defaultProps.onClose).not.toHaveBeenCalled();
-
-    // Second Escape closes palette
-    fireEvent.keyDown(input, { key: "Escape" });
     expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
   });
 

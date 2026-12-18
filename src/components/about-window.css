@@ -80,7 +80,7 @@
   background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 72%, #ff4d6d)) !important;
   box-shadow: 0 4px 18px color-mix(in srgb, var(--accent-color) 28%, transparent) !important;
   letter-spacing: 0.2px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+  transition: transform var(--duration-fast) var(--ease-glide), box-shadow var(--duration-fast) var(--ease-glide) !important;
 }
 
 .about-support-btn:hover {
@@ -293,7 +293,7 @@
   background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 72%, #ff4d6d)) !important;
   box-shadow: 0 4px 18px color-mix(in srgb, var(--accent-color) 28%, transparent) !important;
   letter-spacing: 0.2px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+  transition: transform var(--duration-fast) var(--ease-glide), box-shadow var(--duration-fast) var(--ease-glide) !important;
 }
 
 .about-support-btn:hover {

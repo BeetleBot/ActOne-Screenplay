@@ -1,3 +1,5 @@
+import { MotionFade } from "../components/MotionFade";
+import { motion, surfaceTiming, popoverTiming } from "./motion";
 import { automaticInk, blend, contrastingLine, readableOn, resolveUiColors } from "./paletteEngine";
 import { createTheme, type ThemeOptions } from '@mui/material/styles';
 
@@ -363,7 +365,8 @@ const shared: ThemeOptions = {
   },
   shape: { borderRadius: 6 },
   transitions: {
-    duration: { shortest: 120, shorter: 200, short: 300 },
+    duration: { shortest: motion.duration.instant, shorter: motion.duration.fast, short: motion.duration.normal, standard: motion.duration.smooth, complex: motion.duration.cinematic, enteringScreen: motion.duration.smooth, leavingScreen: motion.duration.normal },
+    easing: { easeInOut: motion.easing.flow, easeOut: motion.easing.glide, easeIn: motion.easing.release, sharp: motion.easing.glide },
   },
 };
 
@@ -686,6 +689,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
 
   return createTheme({
     ...shared,
+    motion: { reducedMotion: "system" },
     palette: {
       mode: t.isDark ? 'dark' : 'light',
       primary: { main: uiAccent, contrastText: automaticInk(uiAccent) },
@@ -725,7 +729,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             borderRadius: 6,
             textTransform: 'none',
             fontWeight: 600,
-            transition: 'all 0.15s ease-in-out',
+            transition: 'var(--motion-interactive)',
           },
           contained: {
             background: c.accent,
@@ -797,10 +801,13 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
       },
       MuiDialog: {
         defaultProps: {
-          transitionDuration: { enter: 180, exit: 120 },
+          transitionDuration: surfaceTiming,
+          slots: { transition: MotionFade },
+          slotProps: { transition: { easing: { enter: motion.easing.glide, exit: motion.easing.release } } },
         },
         styleOverrides: {
           paper: {
+            animation: "actone-float var(--duration-smooth) var(--ease-glide) both",
             borderRadius: 12,
             outline: 'none',
             border: '1px solid',
@@ -817,10 +824,12 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
       },
       MuiPopover: {
         defaultProps: {
-          transitionDuration: { enter: 160, exit: 100 },
+          transitionDuration: popoverTiming,
+          slots: { transition: MotionFade },
           slotProps: {
             paper: {
               sx: {
+                animation: "actone-popover var(--duration-normal) var(--ease-glide) both",
                 borderRadius: '8px',
                 border: '1px solid',
                 borderColor: c.border,
@@ -839,10 +848,12 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
       },
       MuiMenu: {
         defaultProps: {
-          transitionDuration: { enter: 160, exit: 100 },
+          transitionDuration: popoverTiming,
+          slots: { transition: MotionFade },
           slotProps: {
             paper: {
               sx: {
+                animation: "actone-popover var(--duration-normal) var(--ease-glide) both",
                 borderRadius: '8px',
                 border: '1px solid',
                 borderColor: c.border,
@@ -879,7 +890,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             minHeight: '28px',
             borderRadius: 6,
             margin: '2px 6px',
-            transition: 'background-color 0.1s',
+            transition: 'background-color var(--duration-instant)',
             '&.Mui-selected': {
               backgroundColor: 'action.selected',
             },
@@ -922,7 +933,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             color: menuInk,
             border: '1px solid',
             borderColor: c.border,
-            transition: 'border-color var(--duration-fast) ease, background-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease',
+            transition: 'border-color var(--duration-fast) var(--ease-glide), background-color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-fast) var(--ease-glide)',
             '& fieldset': { border: 'none' },
             '&:hover': { 
               backgroundColor: 'action.hover',
@@ -1012,7 +1023,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             border: '1.5px solid',
             borderColor: c.accent,
             backgroundColor: c.dropdown,
-            transition: 'transform 0.15s, box-shadow 0.15s',
+            transition: 'transform var(--duration-fast), box-shadow var(--duration-fast)',
             '&:hover, &.Mui-focusVisible': {
               boxShadow: `0 0 0 6px color-mix(in srgb, ${c.accent} 16%, transparent)`,
             },
@@ -1069,11 +1080,11 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             height: 16,
             borderRadius: 8,
             backgroundColor: uiMuted,
-            transition: 'background-color 0.16s ease',
+            transition: 'background-color var(--duration-normal) var(--ease-glide)',
           },
           switchBase: {
             padding: 3,
-            transition: 'transform 0.16s ease',
+            transition: 'transform var(--duration-normal) var(--ease-glide)',
             '&.Mui-disabled': { opacity: 0.45 },
             '&.Mui-checked': {
               transform: 'translateX(14px)',

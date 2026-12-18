@@ -261,19 +261,22 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
       setSearch("");
       setSelectedIndex(0);
       setViewMode("commands");
-      setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 50);
+      const frame = requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+      return () => cancelAnimationFrame(frame);
     }
   }, [isOpen]);
 
   useEffect(() => {
     if (prevOpen.current && !isOpen) {
       if (editorView) {
-        setTimeout(() => {
-          // Only refocus editor if focus hasn't already been claimed by a newly opened window/modal/input
+        const frame = requestAnimationFrame(() => {
+          // Leave focus alone if the command opened another input or window.
           if (!document.activeElement || document.activeElement === document.body) {
             editorView.contentDOM.focus({ preventScroll: true });
           }
-        }, 50);
+        });
+        prevOpen.current = isOpen;
+        return () => cancelAnimationFrame(frame);
       }
     }
     prevOpen.current = isOpen;
@@ -714,12 +717,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     } else if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
-      if (viewMode !== "commands") {
-        setViewMode("commands");
-        setSelectedIndex(0);
-      } else {
-        onClose();
-      }
+      onClose();
     }
   };
 
@@ -747,14 +745,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
   return (
     <Dialog
       open
-      onClose={(_event, reason) => {
-        if (reason === "escapeKeyDown" && viewMode !== "commands") {
-          setViewMode("commands");
-          setSelectedIndex(0);
-          return;
-        }
-        onClose();
-      }}
+      onClose={onClose}
       fullWidth
       maxWidth="xs"
       scroll="paper"
@@ -766,9 +757,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
           sx: {
             borderRadius: "14px",
             overflow: "hidden",
-            backgroundColor: theme.palette.background.paper + (isDark ? "e6" : "f2"),
-            backdropFilter: "blur(20px)",
-            WebkitBackdropFilter: "blur(20px)",
+            backgroundColor: theme.palette.background.paper,
             border: "1px solid",
             borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.1)",
             boxShadow: isDark
@@ -889,7 +878,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
                         my: 0.25,
                         borderRadius: "6px",
                         gap: 1.2,
-                        transition: "all var(--duration-fast) ease",
+                        transition: "var(--motion-interactive)",
                         "&.Mui-selected": {
                           backgroundColor: `${theme.palette.primary.main}20`,
                         },

@@ -652,8 +652,8 @@
   font-size: 0.875rem;
   outline: none;
   transition:
-    border-color 0.12s ease,
-    box-shadow 0.12s ease;
+    border-color var(--duration-fast) var(--ease-glide),
+    box-shadow var(--duration-fast) var(--ease-glide);
 }
 
 .cm-prose-search-input:focus {
@@ -697,9 +697,9 @@
   color: var(--prose-editor-fg-muted, #888);
   cursor: pointer;
   transition:
-    background-color 0.12s ease,
-    color 0.12s ease,
-    border-color 0.12s ease;
+    background-color var(--duration-fast) var(--ease-glide),
+    color var(--duration-fast) var(--ease-glide),
+    border-color var(--duration-fast) var(--ease-glide);
 }
 
 .cm-prose-search-btn:hover {
@@ -745,7 +745,7 @@
     color-mix(in srgb, var(--prose-editor-accent-soft, #a78bfa) 28%, transparent 72%)
   );
   border-radius: 0.2rem;
-  animation: prose-initial-reveal-fade 3.2s ease-out forwards;
+  animation: prose-initial-reveal-fade var(--duration-highlight) var(--ease-glide) forwards;
 }
 
 @keyframes prose-initial-reveal-fade {

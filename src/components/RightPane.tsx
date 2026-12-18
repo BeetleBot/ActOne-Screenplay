@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import { useMotionPresence } from "../hooks/useMotionPresence";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Box, Paper, IconButton } from "@mui/material";
 import { useUI } from "../context";
 import { CloseIcon } from "./Icons";
@@ -25,6 +26,14 @@ export const RightPane: React.FC<RightPaneProps> = ({
   const { rightPaneWidth, setRightPaneWidth } = useUI();
   const [isDragging, setIsDragging] = useState(false);
   const effectiveWidth = isOpen ? rightPaneWidth : 0;
+  const present = useMotionPresence(isOpen);
+  const lastContent = useRef({ type, children, errorBoundaryName });
+  useLayoutEffect(() => {
+    if (isOpen) lastContent.current = { type, children, errorBoundaryName };
+  }, [isOpen, type, children, errorBoundaryName]);
+  // Preview portals must be released immediately when their host is removed.
+  const keepClosingContent = present && ["search", "prompt"].includes(lastContent.current.type);
+  const content = isOpen ? { type, children, errorBoundaryName } : keepClosingContent ? lastContent.current : null;
 
   useEffect(() => {
     if (!isDragging) return;
@@ -60,6 +69,7 @@ export const RightPane: React.FC<RightPaneProps> = ({
           pointerEvents: isOpen ? 'auto' : 'none',
           "&:hover": { bgcolor: "primary.main", opacity: 0.5 },
           transition: isDragging ? "none" : paneHandleTransition,
+          "--pane-duration": isOpen ? "var(--duration-smooth)" : "var(--duration-normal)",
           ...reducedPaneMotion,
         }}
       />
@@ -89,7 +99,7 @@ export const RightPane: React.FC<RightPaneProps> = ({
           opacity: isOpen ? 1 : 0,
           transition: isDragging ? "none" : paneTransition,
           ...reducedPaneMotion,
-          willChange: "width, opacity",
+          "--pane-duration": isOpen ? "var(--duration-smooth)" : "var(--duration-normal)",
         }}
       >
         {onClose && <IconButton
@@ -108,11 +118,11 @@ export const RightPane: React.FC<RightPaneProps> = ({
         >
           <CloseIcon sx={{ fontSize: 16 }} />
         </IconButton>}
-        <ErrorBoundary key={type} name={errorBoundaryName}>
+        {content && <ErrorBoundary key={content.type} name={content.errorBoundaryName}>
           <Box sx={{ width: rightPaneWidth, height: "100%", overflow: "hidden", display: "flex", flexDirection: "column" }}>
-            {children}
+            {content.children}
           </Box>
-        </ErrorBoundary>
+        </ErrorBoundary>}
       </Paper>
     </>
   );

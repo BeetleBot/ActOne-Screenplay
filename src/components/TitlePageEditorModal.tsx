@@ -217,7 +217,7 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
   const hasTitlePage = Object.values(fields).some(v => v.trim().length > 0);
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="xs" disableScrollLock transitionDuration={200} sx={{ '& .MuiDialog-paper': { borderRadius: '12px', overflow: 'hidden' } }}>
+    <Dialog open onClose={onClose} fullWidth maxWidth="xs" disableScrollLock sx={{ '& .MuiDialog-paper': { borderRadius: '12px', overflow: 'hidden' } }}>
       <DialogTitle sx={{ m: 0, p: 0 }}>
         <TitleBar
           title="Title Page Editor"

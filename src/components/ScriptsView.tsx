@@ -371,12 +371,7 @@ export const ScriptsView = React.memo(() => {
                 borderRadius: "10px",
                 fontSize: "0.62rem",
                 fontWeight: 600,
-                animation: "pulse 1.4s infinite ease-in-out",
-                "@keyframes pulse": {
-                  "0%": { opacity: 0.6 },
-                  "50%": { opacity: 1 },
-                  "100%": { opacity: 0.6 },
-                },
+                animation: "actone-pulse var(--duration-breathe) infinite var(--ease-flow)",
               }}
             >
               <CircularProgress size={8} thickness={6} color="inherit" />
@@ -474,7 +469,7 @@ export const ScriptsView = React.memo(() => {
                 bgcolor: (t) => alpha(t.palette.text.primary, 0.02),
                 textAlign: "center",
                 cursor: "pointer",
-                transition: "all 0.2s ease",
+                transition: "var(--motion-interactive)",
                 "&:hover": {
                   borderColor: "primary.main",
                   bgcolor: (t) => alpha(t.palette.primary.main, 0.05),
@@ -579,7 +574,7 @@ export const ScriptsView = React.memo(() => {
                           ? "color-mix(in srgb, var(--button-color, #2EAADC) 6%, background.paper)"
                           : "background.paper",
                         boxShadow: isActive ? "0 1px 4px rgba(0,0,0,0.08)" : "0 1px 2px rgba(0,0,0,0.02)",
-                        transition: "all var(--duration-fast) ease",
+                        transition: "var(--motion-interactive)",
                         "&:hover": {
                           bgcolor: isTranslating ? undefined : "action.hover",
                           borderColor: isTranslating ? undefined : "color-mix(in srgb, var(--button-color) 40%, transparent)",
@@ -654,11 +649,7 @@ export const ScriptsView = React.memo(() => {
                             minWidth: 0,
                             ...(isTranslating && {
                               color: "var(--button-color, primary.main)",
-                              animation: "pulseText 1.8s ease-in-out infinite",
-                              "@keyframes pulseText": {
-                                "0%, 100%": { opacity: 1 },
-                                "50%": { opacity: 0.4 },
-                              },
+                              animation: "actone-pulse var(--duration-breathe) var(--ease-flow) infinite",
                             }),
                           }}
                         >
@@ -741,11 +732,7 @@ export const ScriptsView = React.memo(() => {
                     boxShadow: (t) => `0 2px 14px ${alpha(t.palette.primary.main, 0.18)}`,
                     position: "relative",
                     overflow: "hidden",
-                    animation: "fadeInSlide 0.25s ease-out",
-                    "@keyframes fadeInSlide": {
-                      from: { opacity: 0, transform: "translateY(-6px)" },
-                      to: { opacity: 1, transform: "translateY(0)" },
-                    },
+                    animation: "actone-rise var(--duration-smooth) var(--ease-glide)",
                   }}
                 >
                   <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 0.8 }}>
@@ -774,12 +761,7 @@ export const ScriptsView = React.memo(() => {
                         fontWeight: 700,
                         letterSpacing: "0.04em",
                         textTransform: "uppercase",
-                        animation: "pulseTag 1.2s infinite ease-in-out",
-                        "@keyframes pulseTag": {
-                          "0%": { opacity: 0.7 },
-                          "50%": { opacity: 1 },
-                          "100%": { opacity: 0.7 },
-                        },
+                        animation: "actone-pulse var(--duration-breathe) infinite var(--ease-flow)",
                       }}
                     >
                       IMPORTING
@@ -827,7 +809,7 @@ export const ScriptsView = React.memo(() => {
                   justifyContent: "center",
                   gap: 1,
                   cursor: "pointer",
-                  transition: "all 0.15s ease",
+                  transition: "var(--motion-interactive)",
                   "&:hover": {
                     borderColor: "primary.main",
                     bgcolor: (t) => alpha(t.palette.primary.main, 0.05),

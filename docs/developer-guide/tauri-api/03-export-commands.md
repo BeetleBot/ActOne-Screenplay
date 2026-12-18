@@ -86,7 +86,7 @@ interface ElementFormat { bold: boolean; italic: boolean; underline: boolean; }
 
 ## `generate_pdf_bytes`
 
-Generates PDF bytes in memory without a save dialog. The screenplay and prose preview commands return a byte array by default. Passing optional `includePageBreaks: true` returns `{ bytes, pageBreaks, sourceRegions }` from the same rendering pass. Page breaks and region line/page numbers are one-based. Region rectangles use normalized page coordinates, derived from the rendered shaping/layout geometry, for source navigation and highlighting. Screenplay rows additionally carry optional `highlightElement` values `sceneHeading`, `action`, `dialogue` or `lyrics`. Scene numbers, other screenplay elements and prose rows omit the category; preview color selection is handled by the frontend.
+Generates PDF bytes in memory without a save dialog. Both screenplay and prose commands are async Tauri commands; PDF shaping and rendering run on the blocking worker pool so the desktop event loop remains available. The screenplay and prose preview commands return a byte array by default. Passing optional `includePageBreaks: true` returns `{ bytes, pageBreaks, sourceRegions }` from the same rendering pass. Page breaks and region line/page numbers are one-based. Region rectangles use normalized page coordinates, derived from the rendered shaping/layout geometry, for source navigation and highlighting. Screenplay rows additionally carry optional `highlightElement` values `sceneHeading`, `action`, `dialogue` or `lyrics`. Scene numbers, other screenplay elements and prose rows omit the category; preview color selection is handled by the frontend.
 
 ```typescript
 invoke<number[] | null>("generate_pdf_bytes", {

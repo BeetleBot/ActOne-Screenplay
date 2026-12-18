@@ -1,3 +1,4 @@
+import { motionScrollBehavior } from "../theme/motion";
 import React, { useState } from "react";
 import { useFile, useEditor, useParking } from "../context";
 import { TodoView } from "./TodoView";
@@ -182,7 +183,7 @@ export const SidebarViews = React.memo<SidebarViewProps>(({ activeTab }) => {
         setActiveItemIdx(nextIdx);
         const target = items[nextIdx];
         const el = e.currentTarget.querySelector(`[data-card-id="${target.id}"]`) as HTMLElement;
-        el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        el?.scrollIntoView({ block: "nearest", behavior: motionScrollBehavior() });
       } else if (e.key === "Enter") {
         e.preventDefault();
         if (activeItemIdx >= 0 && activeItemIdx < items.length) {
@@ -259,7 +260,7 @@ export const SidebarViews = React.memo<SidebarViewProps>(({ activeTab }) => {
                     flexShrink: 0,
                     bgcolor: isSelected ? "action.selected" : "background.paper",
                     borderColor: isSelected ? "primary.main" : "divider",
-                    transition: "all var(--duration-fast) ease",
+                    transition: "var(--motion-interactive)",
                     "&:hover": {
                       borderColor: "primary.main",
                       bgcolor: isSelected ? "action.selected" : "action.hover",

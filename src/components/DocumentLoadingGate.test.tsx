@@ -5,7 +5,7 @@ import { DocumentLoadingGate } from "./DocumentLoadingGate";
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-it("shows a spinning logo before mounting the editor, then replaces it with content", async () => {
+it("shows a breathing logo before mounting the editor, then replaces it with content", async () => {
   const editor = vi.fn(() => <div>Document content</div>);
   const Editor = editor;
   const onPresented = vi.fn();

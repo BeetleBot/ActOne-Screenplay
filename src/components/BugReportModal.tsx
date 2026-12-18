@@ -269,7 +269,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({ isOpen, onClose 
                       sx={{
                         fontSize: 16,
                         transform: showSystemDetails ? 'rotate(180deg)' : 'none',
-                        transition: 'transform 0.2s',
+                        transition: 'transform var(--duration-normal)',
                       }}
                     />
                   }

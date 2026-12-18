@@ -1,3 +1,5 @@
+import Collapse from "@mui/material/Collapse";
+import { focusTransition, motion } from "../../theme/motion";
 import React from "react";
 import Box from "@mui/material/Box";
 import { useUI, useWorkspaceMetadata } from "../../context";
@@ -89,14 +91,14 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
               bgcolor: 'transparent',
               overflow: 'hidden',
               pointerEvents: 'none',
-              transition: 'width 240ms cubic-bezier(0.25, 1, 0.5, 1), min-width 240ms cubic-bezier(0.25, 1, 0.5, 1), max-width 240ms cubic-bezier(0.25, 1, 0.5, 1)',
+              transition: focusTransition,
             }}
           />
         </Box>
         <Box component="footer" sx={{ display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', flexShrink: 0 }}>
-          {isTimelineVisible && (
+          <Collapse in={isTimelineVisible} mountOnEnter unmountOnExit timeout={{ enter: motion.duration.smooth, exit: motion.duration.normal }} inert={!isTimelineVisible}>
             <ErrorBoundary name="timeline"><TimelineView /></ErrorBoundary>
-          )}
+          </Collapse>
           <ErrorBoundary name="status"><StatusBar previewOpen={previewOpen} /></ErrorBoundary>
         </Box>
       </Box>

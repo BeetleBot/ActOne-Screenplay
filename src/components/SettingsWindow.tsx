@@ -876,7 +876,7 @@ export const SettingsWindow: React.FC = () => {
                     color: isSelected ? "text.primary" : "text.secondary",
                     bgcolor: isSelected ? "background.paper !important" : "transparent",
                     boxShadow: isSelected ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-                    transition: "all 0.15s ease",
+                    transition: "var(--motion-interactive)",
                     "&:hover": {
                       bgcolor: isSelected ? "background.paper !important" : (t) => alpha(t.palette.text.primary, 0.05),
                     },
@@ -1027,7 +1027,7 @@ export const SettingsWindow: React.FC = () => {
                     mb: 1,
                     background: "linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 72%, #ff4d6d))",
                     boxShadow: "0 4px 14px color-mix(in srgb, var(--accent-color) 28%, transparent)",
-                    transition: "transform 0.15s ease, box-shadow 0.15s ease",
+                    transition: "transform var(--duration-fast) var(--ease-glide), box-shadow var(--duration-fast) var(--ease-glide)",
                     "&:hover": {
                       transform: "translateY(-1px)",
                       boxShadow: "0 6px 18px color-mix(in srgb, var(--accent-color) 38%, transparent)",
@@ -2380,7 +2380,7 @@ export const SettingsWindow: React.FC = () => {
                                 p: 1.5,
                                 mb: 1.5,
                                 bgcolor: isActive ? (t) => alpha(t.palette.primary.main, 0.08) : "background.paper",
-                                transition: "all 0.15s ease",
+                                transition: "var(--motion-interactive)",
                                 cursor: isEditing ? "default" : "pointer",
                                 "&:hover": isEditing
                                   ? {}

@@ -1,3 +1,4 @@
+import { motion } from "../theme/motion";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
 import { createPortal } from "react-dom";
@@ -308,11 +309,12 @@ export function PdfExportPreview({ argumentsJson, isProse, optionsContainer, ove
   const queueRef = useRef<Promise<unknown>>(Promise.resolve());
   const rendererRef = useRef<Promise<{ pdfjs: typeof import("pdfjs-dist/legacy/build/pdf.mjs"); worker: PDFWorker }> | null>(null);
   const cacheRef = useRef(new Map<string, PdfGenerationResult>());
+  const initialDelay = registerPreviewExit && typeof window !== "undefined" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? motion.duration.smooth : motion.duration.instant;
   const desktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
   useEffect(() => {
     if (!desktop) return;
-    const renderer = Promise.all([import("pdfjs-dist/legacy/build/pdf.mjs"), import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")]).then(
+    const createRenderer = () => Promise.all([import("pdfjs-dist/legacy/build/pdf.mjs"), import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")]).then(
       async ([pdfjs, { default: workerUrl }]) => {
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
         const worker = new pdfjs.PDFWorker();
@@ -325,12 +327,18 @@ export function PdfExportPreview({ argumentsJson, isProse, optionsContainer, ove
         }
       },
     );
-    rendererRef.current = renderer;
-    void renderer.catch(() => {});
+    // Start the worker only after the workspace entrance has settled.
+    const timer = window.setTimeout(() => {
+      const renderer = createRenderer();
+      rendererRef.current = renderer;
+      void renderer.catch(() => {});
+    }, initialDelay);
     return () => {
-      void renderer.then(({ worker }) => worker.destroy()).catch(() => {});
+      window.clearTimeout(timer);
+      void rendererRef.current?.then(({ worker }) => worker.destroy()).catch(() => {});
+      rendererRef.current = null;
     };
-  }, [desktop]);
+  }, [desktop, initialDelay]);
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
@@ -417,13 +425,13 @@ export function PdfExportPreview({ argumentsJson, isProse, optionsContainer, ove
             if (generation === generationRef.current) setBusy(false);
           }
         });
-    }, 80);
+    }, loaded ? motion.duration.instant : initialDelay);
     return () => {
       ++generationRef.current;
       window.clearTimeout(timer);
       if (!adopted) void loading?.destroy();
     };
-  }, [argumentsJson, isProse, desktop, retry]);
+  }, [argumentsJson, isProse, desktop, retry, initialDelay]);
 
   useEffect(
     () => () => {
@@ -696,11 +704,7 @@ export function PdfExportPreview({ argumentsJson, isProse, optionsContainer, ove
                   width: 22,
                   height: 22,
                   color: "primary.main",
-                  animation: "previewIconPulse 1.4s ease-in-out infinite",
-                  "@keyframes previewIconPulse": {
-                    "0%, 100%": { opacity: 0.55, transform: "scale(0.92)" },
-                    "50%": { opacity: 1, transform: "scale(1.04)" },
-                  },
+                  animation: "actone-breathe var(--duration-breathe) var(--ease-flow) infinite",
                 }}
               >
                 <path d="M200,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V40A16,16,0,0,0,200,24Zm0,192H56V40H200V216ZM96,76A12,12,0,1,1,84,64,12,12,0,0,1,96,76Zm0,104a12,12,0,1,1-12-12A12,12,0,0,1,96,180Zm0-52a12,12,0,1,1-12-12A12,12,0,0,1,96,128Z" />

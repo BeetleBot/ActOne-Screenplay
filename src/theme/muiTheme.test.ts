@@ -1,11 +1,12 @@
 import { deriveAllColors, mixHex, deriveThemeBg, themes, createActOneTheme, getThemeHighlightColors } from "./muiTheme";
 
 it("provides matching menu and popover motion and a quicker dialog exit", () => {
-  const { components } = createActOneTheme(themes[0]);
+  const { components, motion } = createActOneTheme(themes[0]);
+  expect(motion.reducedMotion).toBe("system");
   const menu = components?.MuiMenu?.defaultProps?.transitionDuration;
-  expect(menu).toEqual({ enter: 160, exit: 100 });
+  expect(menu).toEqual({ enter: 180, exit: 120 });
   expect(components?.MuiPopover?.defaultProps?.transitionDuration).toEqual(menu);
-  expect(components?.MuiDialog?.defaultProps?.transitionDuration).toEqual({ enter: 180, exit: 120 });
+  expect(components?.MuiDialog?.defaultProps?.transitionDuration).toEqual({ enter: 260, exit: 180 });
 });
 
 describe("deriveAllColors", () => {

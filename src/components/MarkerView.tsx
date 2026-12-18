@@ -1,3 +1,4 @@
+import { motionScrollBehavior } from "../theme/motion";
 import { automaticInk, isHexColor } from "../theme/paletteEngine";
 import React, { useState, useMemo } from "react";
 import { useFile, useEditor } from "../context";
@@ -121,7 +122,7 @@ export const MarkerView = React.memo(() => {
       scrollToLine(target.index, true);
 
       const el = e.currentTarget.querySelector(`[data-marker-id="${target.line.id}"]`) as HTMLElement;
-      el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      el?.scrollIntoView({ block: "nearest", behavior: motionScrollBehavior() });
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (activeMarkerIdx >= 0 && activeMarkerIdx < filteredMarkers.length) {
@@ -325,7 +326,7 @@ export const MarkerView = React.memo(() => {
                       ? "var(--button-color, primary.main)"
                       : "color-mix(in srgb, var(--text-main) 10%, transparent)",
                     boxShadow: isSelected ? "0 1px 3px rgba(0,0,0,0.06)" : "0 1px 2px rgba(0,0,0,0.02)",
-                    transition: "all var(--duration-fast) ease",
+                    transition: "var(--motion-interactive)",
                     bgcolor: isSelected
                       ? (colorVal.startsWith("var")
                           ? `color-mix(in srgb, ${colorVal} 24%, transparent)`

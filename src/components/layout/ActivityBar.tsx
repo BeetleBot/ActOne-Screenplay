@@ -1,3 +1,4 @@
+import { focusTransition } from "../../theme/motion";
 import React, { useState, useCallback } from "react";
 import { useUI, useWorkspaceMetadata, useTheme } from "../../context";
 import { PILL_RADIUS } from "../../constants";
@@ -102,6 +103,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
   return (
     <Box
       id="activity-bar"
+      inert={isZenMode}
       sx={{
         width: isZenMode ? 0 : 48, 
         minWidth: isZenMode ? 0 : 48,
@@ -112,6 +114,8 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
         borderRight: 'none',
         flexShrink: 0,
         pointerEvents: isZenMode ? 'none' : 'auto',
+        transition: focusTransition,
+        opacity: isZenMode ? 0 : 1,
         overflow: 'hidden',
         py: 0.75,
       }}
@@ -149,7 +153,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
             color: 'text.primary',
             border: 'none',
             mb: 0.5,
-            transition: 'background-color var(--duration-fast) ease, color var(--duration-fast) ease, box-shadow var(--duration-normal) ease, transform var(--duration-fast) var(--easing-snappy)',
+            transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
             '&:hover': {
               bgcolor: (t) => alpha(t.palette.primary.main, 0.14),
               color: 'primary.main',
@@ -202,7 +206,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
                   flexShrink: 0,
                   opacity: disabled ? 0.4 : 1,
                   pointerEvents: disabled ? 'none' : 'auto',
-                  transition: 'background-color var(--duration-fast) ease, color var(--duration-fast) ease, box-shadow var(--duration-normal) ease, transform var(--duration-fast) var(--easing-snappy)',
+                  transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
                   '&:hover': {
                     bgcolor: disabled ? 'transparent' : (isActive ? 'primary.main' : (t) => alpha(t.palette.text.primary, 0.08)),
                     color: disabled ? 'text.secondary' : (isActive ? 'primary.contrastText' : 'text.primary'),
@@ -250,7 +254,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
           cursor: 'pointer',
           color: anchorEl ? 'primary.contrastText' : 'text.secondary',
           bgcolor: anchorEl ? 'primary.main' : 'transparent',
-          transition: 'background-color var(--duration-fast) ease, color var(--duration-fast) ease, box-shadow var(--duration-normal) ease, transform var(--duration-fast) var(--easing-snappy)',
+          transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
           '&:hover': {
             bgcolor: anchorEl ? 'primary.main' : (t) => alpha(t.palette.text.primary, 0.08),
             color: anchorEl ? 'primary.contrastText' : 'text.primary',
@@ -387,7 +391,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
                               display: 'grid', gridTemplateColumns: '1fr 1fr', overflow: 'hidden',
                               boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
                               '&:hover': { borderColor: isActive ? 'primary.main' : 'divider', transform: 'scale(1.05)' },
-                              transition: 'background-color var(--duration-fast) ease, color var(--duration-fast) ease, opacity var(--duration-fast) ease',
+                              transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), opacity var(--duration-fast) var(--ease-glide)',
                             }}
                           >
                             <Box sx={{ bgcolor: meta.swatchColors[0] }} />
@@ -410,7 +414,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
                               display: 'grid', gridTemplateColumns: '1fr 1fr', overflow: 'hidden',
                               boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
                               '&:hover': { borderColor: isActive ? 'primary.main' : 'divider', transform: 'scale(1.05)' },
-                              transition: 'background-color var(--duration-fast) ease, color var(--duration-fast) ease, opacity var(--duration-fast) ease',
+                              transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), opacity var(--duration-fast) var(--ease-glide)',
                             }}
                           >
                             <Box sx={{ bgcolor: t.colors.editor }} />
@@ -444,7 +448,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
                             display: 'grid', gridTemplateColumns: '1fr 1fr', overflow: 'hidden',
                             boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
                             '&:hover': { borderColor: isActive ? 'primary.main' : 'divider', transform: 'scale(1.05)' },
-                            transition: 'background-color var(--duration-fast) ease, color var(--duration-fast) ease, opacity var(--duration-fast) ease',
+                            transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), opacity var(--duration-fast) var(--ease-glide)',
                           }}
                         >
                           <Box sx={{ bgcolor: t.colors.editor }} />

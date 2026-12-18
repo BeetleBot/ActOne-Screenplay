@@ -1,3 +1,4 @@
+import { focusTransition } from "../../theme/motion";
 import { getLineFacts } from "../../document/lineFacts";
 import { EditorView } from "@codemirror/view";
 import React, { useMemo, useState, useEffect } from "react";
@@ -304,12 +305,13 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
     setAnchorEl(null);
   };
 
-  if (scripts[activeScriptIndex]?.type === "canvas") return <Box id="status-bar" sx={{ height: isZenMode ? 0 : 30, px: 2, display: "flex", alignItems: "center", gap: 2, fontSize: 11, color: "text.secondary" }}><span>{activeScriptName} / Canvas</span><span>{saveStatus === "saving" ? "Saving..." : saveStatus === "saved" ? "Saved" : ""}</span></Box>;
+  if (scripts[activeScriptIndex]?.type === "canvas") return <Box id="status-bar" inert={isZenMode} sx={{ transition: focusTransition, opacity: isZenMode ? 0 : 1, overflow: "hidden", height: isZenMode ? 0 : 30, px: 2, display: "flex", alignItems: "center", gap: 2, fontSize: 11, color: "text.secondary" }}><span>{activeScriptName} / Canvas</span><span>{saveStatus === "saving" ? "Saving..." : saveStatus === "saved" ? "Saved" : ""}</span></Box>;
   const fileName = filePath ? filePath.split(/[/\\]/).pop() || "Untitled" : "Untitled";
 
   return (
     <Box 
       id="status-bar"
+      inert={isZenMode}
       sx={{ 
         height: isZenMode ? 0 : 30, 
         bgcolor: 'transparent',
@@ -323,6 +325,8 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
         userSelect: "none", 
         flexShrink: isZenMode ? 1 : 0,
         pointerEvents: isZenMode ? 'none' : 'auto',
+        transition: focusTransition,
+        opacity: isZenMode ? 0 : 1,
         overflow: 'hidden',
       }}
 
@@ -352,7 +356,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
             textOverflow: "ellipsis",
             maxWidth: { xs: 150, sm: 250, md: 350 },
             flexShrink: 0,
-            transition: "all 0.15s ease",
+            transition: "var(--motion-interactive)",
           }}
         >
           <Typography variant="caption" sx={{ fontSize: 11, color: "inherit", fontWeight: 500 }}>
@@ -379,7 +383,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
               alignItems: "center", 
               gap: 0.5,
               opacity: 1,
-              transition: "opacity var(--duration-fast) ease-in-out",
+              transition: "opacity var(--duration-fast) var(--ease-flow)",
               flexShrink: 0
             }}
           >
@@ -392,7 +396,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                   borderColor: "var(--status-accent)",
                   borderTopColor: "transparent",
                   borderRadius: "50%",
-                  animation: "spin 0.8s linear infinite",
+                  animation: "spin var(--duration-spin) linear infinite",
                 }}
               />
             )}
@@ -432,7 +436,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                     height: 8,
                     bgcolor: "primary.main",
                     borderRadius: "1px",
-                    animation: "actone-pulse 1s ease-in-out infinite",
+                    animation: "actone-pulse var(--duration-breathe) var(--ease-flow) infinite",
                   }}
                 />
               )}
@@ -535,7 +539,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                         height: 6,
                         bgcolor: "#fff",
                         borderRadius: "1px",
-                        animation: "actone-pulse 1s ease-in-out infinite",
+                        animation: "actone-pulse var(--duration-breathe) var(--ease-flow) infinite",
                       }}
                     />
                     Stop
@@ -625,7 +629,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                     borderRight: 1,
                     borderColor: 'divider',
                     flexShrink: 0,
-                    transition: 'opacity 0.2s ease',
+                    transition: 'opacity var(--duration-normal) var(--ease-glide)',
                     '&:hover': { opacity: 1 }
                   }}
                 >
@@ -653,7 +657,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                   alignItems: "center",
                   gap: 0.4,
                   whiteSpace: "nowrap",
-                  transition: "opacity 0.15s ease, color 0.15s ease",
+                  transition: "opacity var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide)",
                   "&:hover": { color: "var(--status-accent)", opacity: 1 },
                 }}
                 title={spellcheckEnabled ? `Spellcheck: ${installedLangs.find(l => l.code === spellcheckLanguage)?.name || spellcheckLanguage.toUpperCase()} (On)` : `Spellcheck: ${installedLangs.find(l => l.code === spellcheckLanguage)?.name || spellcheckLanguage.toUpperCase()} (Off)`}
@@ -755,7 +759,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                       borderColor: isFiltered
                         ? alpha(t.palette.primary.main, 0.3)
                         : "transparent",
-                      transition: "all 0.15s ease",
+                      transition: "var(--motion-interactive)",
                       "&:hover": {
                         color: "var(--status-accent)",
                         bgcolor: alpha(t.palette.primary.main, 0.08),

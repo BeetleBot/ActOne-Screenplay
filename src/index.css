@@ -26,13 +26,6 @@
   --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04);
   --shadow-floating: 0 20px 48px -8px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.06);
 
-  --duration-fast: 0.12s;
-  --duration-normal: 0.20s;
-  --duration-slow: 0.28s;
-  --easing-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --easing-snappy: cubic-bezier(0.16, 1, 0.3, 1);
-  --easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
-
   --bg-app: #ffffff;
   --bg-sidebar: #f8f9fa;
   --bg-editor-wrapper: #ffffff;
@@ -343,7 +336,7 @@ body {
 
 .cm-line-focus-mode .cm-line {
   opacity: 0.35;
-  transition: opacity var(--duration-normal) ease-in-out;
+  transition: opacity var(--duration-normal) var(--ease-flow);
 }
 
 .cm-line-focus-mode .cm-activeLine-always {
@@ -656,7 +649,7 @@ body.dark-theme {
   border-radius: 9999px;
   border: 1px solid transparent;
   background-clip: padding-box;
-  transition: background 0.2s ease;
+  transition: background var(--duration-normal) var(--ease-glide);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -910,7 +903,7 @@ button,
 .MuiIconButton-root,
 .MuiCard-root,
 .cm-tooltip-autocomplete ul li {
-  transition: transform var(--duration-fast) var(--easing-snappy), background-color var(--duration-fast) ease, color var(--duration-fast) ease, box-shadow var(--duration-normal) ease, border-color var(--duration-fast) ease !important;
+  transition: transform var(--duration-instant) var(--ease-tactile), background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), border-color var(--duration-fast) var(--ease-glide) !important;
 }
 
 button:enabled:active {
@@ -1023,30 +1016,8 @@ button:enabled:active {
   }
 }
 
-@keyframes actone-pulse {
-
-  0%,
-  100% {
-    opacity: 0.4;
-    transform: scale(1);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.35);
-  }
-}
 
 /* Timeline View Styles — Integrated seamlessly as part of Status Bar aesthetic */
-@keyframes timelineSlideUp {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 .timeline-container {
   background: transparent;
   padding: 4px 14px 4px 14px;
@@ -1057,8 +1028,7 @@ button:enabled:active {
   flex-shrink: 0;
   width: 100%;
   border-top: none;
-  animation: timelineSlideUp var(--duration-normal, 0.24s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: opacity;
+  animation: actone-rise var(--duration-smooth) var(--ease-glide) both;
 }
 
 .timeline-track-wrapper {
@@ -1118,7 +1088,7 @@ button:enabled:active {
   border-radius: var(--radius-xs, 4px);
   background: var(--timeline-line);
   margin: 0 4px;
-  transition: background-color var(--duration-fast, 0.12s);
+  transition: background-color var(--duration-fast);
 }
 .timeline-segment:hover .timeline-track-line,
 .timeline-segment.active .timeline-track-line {
@@ -1147,7 +1117,7 @@ button:enabled:active {
   border: 0;
   margin: 0;
   --scene-outline: rgba(255, 255, 255, 0.06);
-  transition: box-shadow var(--duration-fast, 0.12s) ease,
+  transition: box-shadow var(--duration-fast) var(--ease-glide),
               border-color var(--duration-fast, 0.12s) ease,
               opacity var(--duration-normal, 0.20s) ease;
 }
@@ -1207,7 +1177,7 @@ body:not(.dark-theme) .timeline-segment.scene-segment::before {
   letter-spacing: 0.04em;
   text-align: center;
   flex-shrink: 0;
-  transition: color var(--duration-fast, 0.12s) ease;
+  transition: color var(--duration-fast) var(--ease-glide);
   text-shadow: none;
 }
 
@@ -1245,7 +1215,7 @@ body:not(.dark-theme) .timeline-segment.scene-segment::before {
   user-select: none;
   pointer-events: none;
   text-align: center;
-  transition: color var(--duration-fast, 0.12s) ease;
+  transition: color var(--duration-fast) var(--ease-glide);
 }
 
 body:not(.dark-theme) .timeline-segment-number {
@@ -1339,7 +1309,7 @@ body:not(.dark-theme) .timeline-segment-number {
   border-radius: 0 !important;
   box-shadow: none !important;
   padding: 0;
-  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform var(--duration-normal) var(--ease-glide);
 }
 
 .timeline-marker-pin:hover {
@@ -1379,7 +1349,7 @@ body:not(.dark-theme) .timeline-segment-number {
   border-radius: 9999px;
   cursor: pointer;
   transform-origin: center;
-  transition: opacity 0.2s ease, transform var(--transition-fast, 0.12s) ease;
+  transition: opacity var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--ease-glide);
 }
 
 .cm-structure-line:hover {
@@ -1419,7 +1389,7 @@ body:not(.dark-theme) .timeline-segment-number {
   vertical-align: middle;
   opacity: 0.6;
   user-select: none;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition: opacity var(--duration-fast) var(--ease-glide), transform var(--duration-fast) var(--ease-glide);
 }
 
 .cm-fountain-section {

@@ -207,7 +207,7 @@
   border-radius: 6px;
   color: var(--text-muted);
   opacity: 0;
-  transition: opacity 0.15s ease, background-color 0.15s ease;
+  transition: opacity var(--duration-fast) var(--ease-glide), background-color var(--duration-fast) var(--ease-glide);
 }
 
 .welcome-recent:hover .welcome-recent-remove,

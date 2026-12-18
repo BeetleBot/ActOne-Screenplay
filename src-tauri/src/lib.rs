@@ -691,6 +691,31 @@ mod document_layout_tests {
         ));
         assert!(result.is_some(), "background layout should return page breaks");
     }
+
+    #[test]
+    fn pdf_preview_commands_complete_on_background_runtime() {
+        let screenplay = tauri::async_runtime::block_on(super::generate_pdf_bytes(
+            "INT. ROOM - DAY\n\nA writer opens a script.".into(),
+            "letter".into(), "courier-prime".into(), "{}".into(), "off".into(),
+            false, false, true, None, None, None, vec![],
+            None, None, None, None, None, None, None, None, None, None, None, None,
+            None, Some(true),
+        ));
+        let prose = tauri::async_runtime::block_on(super::generate_prose_pdf_bytes(
+            "# Chapter One\n\nA writer opens a script.".into(),
+            None, None, None,
+            None, None, None, None, None, None, None, None, None, None, None, None,
+            None, Some(true),
+        ));
+        for response in [screenplay, prose] {
+            match response {
+                Some(super::PdfPreviewResponse::WithPageBreaks { bytes, .. }) => {
+                    assert!(bytes.starts_with(b"%PDF"));
+                }
+                _ => panic!("expected PDF bytes with navigation data"),
+            }
+        }
+    }
 }
 
 #[tauri::command]
@@ -749,7 +774,7 @@ impl PdfPreviewResponse {
 
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-fn generate_pdf_bytes(
+async fn generate_pdf_bytes(
     fountain_text: String,
     paper_size: String,
     font_family: String,
@@ -821,15 +846,18 @@ fn generate_pdf_bytes(
         watermark_center_grayscale: watermark_center_grayscale.unwrap_or(false),
         script_fonts: serde_json::from_str(&script_fonts.unwrap_or_default()).unwrap_or_default(),
     };
-    if include_page_breaks.unwrap_or(false) {
-        pdf::generate_pdf_with_source_regions(&fountain_text, config).ok().map(
-            |(bytes, page_breaks, source_regions)| {
-                PdfPreviewResponse::new(bytes, page_breaks, source_regions, include_page_breaks)
-            },
-        )
-    } else {
-        pdf::generate_pdf_bytes(&fountain_text, config).ok().map(PdfPreviewResponse::Bytes)
-    }
+    // PDF generation can be expensive and must not occupy the native UI thread.
+    tauri::async_runtime::spawn_blocking(move || {
+        if include_page_breaks.unwrap_or(false) {
+            pdf::generate_pdf_with_source_regions(&fountain_text, config).ok().map(
+                |(bytes, page_breaks, source_regions)| {
+                    PdfPreviewResponse::new(bytes, page_breaks, source_regions, include_page_breaks)
+                },
+            )
+        } else {
+            pdf::generate_pdf_bytes(&fountain_text, config).ok().map(PdfPreviewResponse::Bytes)
+        }
+    }).await.ok().flatten()
 }
 
 #[tauri::command]
@@ -1041,7 +1069,7 @@ fn export_prose_pdf(
 
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-fn generate_prose_pdf_bytes(
+async fn generate_prose_pdf_bytes(
     markdown_text: String,
     prose_style: Option<String>,
     paper_size: Option<String>,
@@ -1094,16 +1122,18 @@ fn generate_prose_pdf_bytes(
         script_fonts: serde_json::from_str(&script_fonts.unwrap_or_default()).unwrap_or_default(),
     };
 
-    let mut buf = std::io::Cursor::new(Vec::new());
-    let mut source_regions = Vec::new();
-    let regions = if include_page_breaks.unwrap_or(false) {
-        Some(&mut source_regions)
-    } else {
-        None
-    };
-    exporter.export_with_navigation(&markdown_text, &mut buf, regions)
-        .ok()
-        .map(|page_breaks| PdfPreviewResponse::new(buf.into_inner(), page_breaks, source_regions, include_page_breaks))
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut buf = std::io::Cursor::new(Vec::new());
+        let mut source_regions = Vec::new();
+        let regions = if include_page_breaks.unwrap_or(false) {
+            Some(&mut source_regions)
+        } else {
+            None
+        };
+        exporter.export_with_navigation(&markdown_text, &mut buf, regions)
+            .ok()
+            .map(|page_breaks| PdfPreviewResponse::new(buf.into_inner(), page_breaks, source_regions, include_page_breaks))
+    }).await.ok().flatten()
 }
 
 #[tauri::command]

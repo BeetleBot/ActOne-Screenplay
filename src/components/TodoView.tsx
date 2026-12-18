@@ -1,3 +1,4 @@
+import { motionScrollBehavior } from "../theme/motion";
 import React, { useState, useCallback } from "react";
 import { useFile, useEditor } from "../context";
 import { ActoneBanner } from "./ActoneBanner";
@@ -91,7 +92,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
 
       const target = activeTodos[nextIdx];
       const el = e.currentTarget.querySelector(`[data-todo-id="${target.id}"]`) as HTMLElement;
-      el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      el?.scrollIntoView({ block: "nearest", behavior: motionScrollBehavior() });
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       if (activeTodoIdx >= 0 && activeTodoIdx < activeTodos.length) {

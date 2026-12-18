@@ -218,7 +218,7 @@ export const SprintView = React.memo(() => {
                         letterSpacing: "0.02em",
                         cursor: "pointer",
                         textTransform: "uppercase",
-                        transition: "all 0.15s ease",
+                        transition: "var(--motion-interactive)",
                         userSelect: "none",
                         "&:hover": {
                           bgcolor: (t) => isSelected ? alpha(t.palette.primary.main, 0.28) : alpha(t.palette.text.primary, 0.09),

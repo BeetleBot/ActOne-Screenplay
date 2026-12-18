@@ -164,7 +164,6 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
       fullWidth
       maxWidth="md"
       disableScrollLock
-      transitionDuration={200}
       sx={{ "& .MuiDialog-paper": { borderRadius: "12px", overflow: "hidden", maxWidth: 780 } }}
     >
       <DialogTitle sx={{ m: 0, p: 0 }}>
@@ -255,7 +254,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
                         ? alpha(theme.palette.primary.main, isDark ? 0.16 : 0.09)
                         : "transparent",
                       cursor: "pointer",
-                      transition: "background-color var(--duration-fast) ease, border-color var(--duration-fast) ease",
+                      transition: "background-color var(--duration-fast) var(--ease-glide), border-color var(--duration-fast) var(--ease-glide)",
                       "&:hover": {
                         bgcolor: isSelected
                           ? alpha(theme.palette.primary.main, isDark ? 0.2 : 0.12)

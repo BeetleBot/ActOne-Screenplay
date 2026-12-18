@@ -1,3 +1,5 @@
+import { motion } from "../../theme/motion";
+import { useMotionPresence } from "../../hooks/useMotionPresence";
 import Button from "@mui/material/Button";
 import { WindowLoading } from "../WindowLoading";
 import { DocumentLoadingGate } from "../DocumentLoadingGate";
@@ -159,6 +161,8 @@ export const Workspace = React.memo<WorkspaceProps>(({
   }, []);
 
   const isSidebarVisible = isSidebarOpen && !isZenMode;
+  // Keep the content beyond the width transition so paint and teardown cannot race.
+  const sidebarPresent = useMotionPresence(isSidebarVisible, motion.duration.smooth);
   const effectiveSidebarWidth = isSidebarVisible ? sidebarWidth : 0;
 
   return (
@@ -195,10 +199,9 @@ export const Workspace = React.memo<WorkspaceProps>(({
           display: 'flex',
           flexDirection: 'column',
           pointerEvents: isSidebarVisible ? 'auto' : 'none',
-          opacity: isSidebarVisible ? 1 : 0,
           transition: isDragging ? "none" : paneTransition,
           ...reducedPaneMotion,
-          willChange: 'width, opacity',
+          "--pane-duration": isSidebarVisible ? "var(--duration-smooth)" : "var(--duration-normal)",
         }}
         onMouseDown={(e) => {
           const target = e.target as HTMLElement;
@@ -209,9 +212,9 @@ export const Workspace = React.memo<WorkspaceProps>(({
           }
         }}
       >
-        <Box className="sidebar-content" sx={{ width: sidebarWidth, height: '100%', overflow: 'auto' }}>
+        <Box className="sidebar-content" sx={{ width: sidebarWidth, minWidth: sidebarWidth, maxWidth: sidebarWidth, flexShrink: 0, alignSelf: "flex-start", height: '100%', overflow: 'auto' }}>
           <ErrorBoundary name="sidebar">
-            {isSidebarVisible && <SidebarViews activeTab={activeTab} />}
+            {sidebarPresent && <Box key={activeTab} sx={{ height: "100%", animation: "actone-fade var(--duration-normal) var(--ease-glide) both" }}><SidebarViews activeTab={activeTab} /></Box>}
           </ErrorBoundary>
         </Box>
       </Paper>
@@ -228,6 +231,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
           borderRadius: '2px',
           '&:hover': { bgcolor: 'primary.main', opacity: 0.5 },
           transition: isDragging ? "none" : paneHandleTransition,
+          "--pane-duration": isSidebarVisible ? "var(--duration-smooth)" : "var(--duration-normal)",
           ...reducedPaneMotion,
         }}
       />
@@ -245,7 +249,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
           borderBottomLeftRadius: isZenMode ? 0 : '12px',
           borderTopRightRadius: isZenMode ? 0 : '12px',
           borderBottomRightRadius: isZenMode ? 0 : '12px',
-          transition: 'border-radius 240ms cubic-bezier(0.25, 1, 0.5, 1)',
+          transition: 'border-radius var(--duration-smooth) var(--ease-glide)',
         }}
       >
 
@@ -345,7 +349,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                     cursor: 'pointer',
                     textAlign: 'left',
                     font: 'inherit',
-                    transition: 'all 0.15s ease',
+                    transition: 'var(--motion-interactive)',
                     '&:hover': {
                       bgcolor: 'action.hover',
                       borderColor: 'divider',
@@ -409,7 +413,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                     cursor: 'pointer',
                     textAlign: 'left',
                     font: 'inherit',
-                    transition: 'all 0.15s ease',
+                    transition: 'var(--motion-interactive)',
                     '&:hover': {
                       bgcolor: 'action.hover',
                       borderColor: 'divider',
@@ -457,7 +461,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                 <Box component="button" type="button" onClick={() => void addScript(undefined, "canvas")}
                   sx={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5,
                     border: '1px solid', borderColor: 'transparent', borderRadius: '8px', bgcolor: 'transparent',
-                    color: 'text.primary', cursor: 'pointer', textAlign: 'left', font: 'inherit', transition: 'all 0.15s ease',
+                    color: 'text.primary', cursor: 'pointer', textAlign: 'left', font: 'inherit', transition: 'var(--motion-interactive)',
                     '&:hover': { bgcolor: 'action.hover', borderColor: 'divider', transform: 'translateY(-1px)' },
                     '&:active': { transform: 'scale(0.99)' } }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -490,7 +494,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                     cursor: 'pointer',
                     textAlign: 'left',
                     font: 'inherit',
-                    transition: 'all 0.15s ease',
+                    transition: 'var(--motion-interactive)',
                     '&:hover': {
                       bgcolor: 'action.hover',
                       borderColor: 'divider',
@@ -543,7 +547,8 @@ export const Workspace = React.memo<WorkspaceProps>(({
           <Box
             id="editor-workspace"
             className={`editor-scroll-area ${typewriterMode ? 'typewriter-active' : ''}`}
-            sx={{ flex: 1, overflow: 'auto', visibility: previewActive ? 'hidden' : 'visible' }}
+            inert={previewActive}
+            sx={{ flex: 1, overflow: 'auto', visibility: previewActive ? 'hidden' : 'visible', opacity: previewActive ? 0 : 1, transition: previewActive ? 'none' : "opacity var(--duration-normal) var(--ease-glide)" }}
             onMouseDown={(e) => {
               const target = e.target as HTMLElement;
               if (target.id === "editor-workspace" || target.classList.contains("editor-paper")) {
@@ -575,7 +580,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
           </Box>
         )}
         {previewActive && (
-          <Box sx={{ position: "absolute", inset: 0, display: "flex" }}>
+          <Box sx={{ position: "absolute", inset: 0, display: "flex", animation: "actone-fade var(--duration-smooth) var(--ease-glide) both" }}>
             <ErrorBoundary name="page-preview">
               <EditorPdfPreview
                 key={`${activeFileId}:${scripts[activeScriptIndex]?.fileName ?? activeScriptIndex}`}

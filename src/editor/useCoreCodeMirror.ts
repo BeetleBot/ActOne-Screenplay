@@ -105,7 +105,7 @@ export const editorTheme = EditorView.theme({
     justifyContent: "center !important",
   },
   ".cm-rephrasing-pulse": {
-    animation: "cm-rephrase-pulse-anim 1.5s infinite ease-in-out",
+    animation: "cm-rephrase-pulse-anim var(--duration-breathe) infinite var(--ease-flow)",
   },
   "@keyframes cm-rephrase-pulse-anim": {
     "0%": { opacity: 1, backgroundColor: "rgba(100, 149, 237, 0.2)" },

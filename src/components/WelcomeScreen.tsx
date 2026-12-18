@@ -429,7 +429,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
               fontWeight: 700,
               whiteSpace: "nowrap",
               flexShrink: 0,
-              transition: "all 0.15s ease",
+              transition: "var(--motion-interactive)",
               "&:hover": {
                 bgcolor: (t) => alpha(t.palette.primary.main, 0.25),
               },
@@ -448,7 +448,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
             borderRadius: "6px",
             color: "text.secondary",
             "&:hover": { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: "text.primary" },
-            transition: "all 0.15s ease",
+            transition: "var(--motion-interactive)",
           }}
         >
           <svg width="11" height="11" viewBox="0 0 12 12" fill="none" style={{ pointerEvents: "none" }}>
@@ -465,7 +465,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
             borderRadius: "6px",
             color: "text.secondary",
             "&:hover": { bgcolor: (t) => alpha(t.palette.error.main, 0.15), color: (t) => t.palette.error.main },
-            transition: "all 0.15s ease",
+            transition: "var(--motion-interactive)",
           }}
         >
           <svg width="11" height="11" viewBox="0 0 12 12" fill="none" style={{ pointerEvents: "none" }}>
@@ -641,7 +641,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
               fontSize: 11,
               fontWeight: 600,
               color: "text.secondary",
-              transition: "color 0.15s ease",
+              transition: "color var(--duration-fast) var(--ease-glide)",
             }}
           >
             iyal.ink
@@ -664,7 +664,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
               py: 0.35,
               borderRadius: "5px",
               cursor: "pointer",
-              transition: "all 0.15s ease",
+              transition: "var(--motion-interactive)",
               color: "text.secondary",
               "&:hover": {
                 color: "text.primary",
@@ -697,7 +697,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
               background: (t) => `linear-gradient(135deg, ${t.palette.primary.main}, color-mix(in srgb, ${t.palette.primary.main} 72%, #ff4d6d))`,
               boxShadow: (t) => `0 2px 10px ${alpha(t.palette.primary.main, 0.28)}`,
               cursor: "pointer",
-              transition: "transform 0.15s ease, box-shadow 0.15s ease",
+              transition: "transform var(--duration-fast) var(--ease-glide), box-shadow var(--duration-fast) var(--ease-glide)",
               color: "primary.contrastText",
               "&:hover": {
                 transform: "translateY(-1px)",
@@ -801,7 +801,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
                               display: "grid", gridTemplateColumns: "1fr 1fr", overflow: "hidden",
                               boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
                               "&:hover": { borderColor: isActive ? "primary.main" : "divider", transform: "scale(1.05)" },
-                              transition: "background-color var(--duration-fast) ease, color var(--duration-fast) ease, opacity var(--duration-fast) ease",
+                              transition: "background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), opacity var(--duration-fast) var(--ease-glide)",
                             }}
                           >
                             <Box sx={{ bgcolor: meta.swatchColors[0] }} />
@@ -827,7 +827,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
                               display: "grid", gridTemplateColumns: "1fr 1fr", overflow: "hidden",
                               boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
                               "&:hover": { borderColor: isActive ? "primary.main" : "divider", transform: "scale(1.05)" },
-                              transition: "background-color var(--duration-fast) ease, color var(--duration-fast) ease, opacity var(--duration-fast) ease",
+                              transition: "background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), opacity var(--duration-fast) var(--ease-glide)",
                             }}
                           >
                             <Box sx={{ bgcolor: t.colors.editor }} />
@@ -864,7 +864,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
                             display: "grid", gridTemplateColumns: "1fr 1fr", overflow: "hidden",
                             boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
                             "&:hover": { borderColor: isActive ? "primary.main" : "divider", transform: "scale(1.05)" },
-                            transition: "background-color var(--duration-fast) ease, color var(--duration-fast) ease, opacity var(--duration-fast) ease",
+                            transition: "background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), opacity var(--duration-fast) var(--ease-glide)",
                           }}
                         >
                           <Box sx={{ bgcolor: t.colors.editor }} />

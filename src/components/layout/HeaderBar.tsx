@@ -1,3 +1,5 @@
+import { motionScrollBehavior } from "../../theme/motion";
+import { focusTransition } from "../../theme/motion";
 import React, { useState, useEffect, useRef } from "react";
 import { useFileActions, useWorkspaceMetadata, useUI } from "../../context";
 import { getTauriWindow } from "../../utils";
@@ -40,7 +42,7 @@ export const HeaderBar = React.memo(() => {
 
   useEffect(() => {
     const activeTab = tabsContainerRef.current?.querySelector(".header-tab.active");
-    if (activeTab) activeTab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    if (activeTab) activeTab.scrollIntoView({ behavior: motionScrollBehavior(), block: 'nearest', inline: 'center' });
   }, [activeFileId]);
 
   useEffect(() => {
@@ -91,6 +93,7 @@ export const HeaderBar = React.memo(() => {
   return (
     <AppBar
       id="header-bar"
+      inert={isZenMode}
       position="static"
       elevation={0}
       onMouseDown={handleStartDrag}
@@ -102,6 +105,8 @@ export const HeaderBar = React.memo(() => {
         minHeight: isZenMode ? 0 : 46,
         zIndex: 10,
         pointerEvents: isZenMode ? 'none' : 'auto',
+        transition: focusTransition,
+        opacity: isZenMode ? 0 : 1,
         overflow: 'hidden',
       }}
 
@@ -180,7 +185,7 @@ export const HeaderBar = React.memo(() => {
                       ? alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.6 : 0.5)
                       : alpha(theme.palette.text.primary, 0.1),
                   },
-                  transition: 'background-color var(--duration-fast) ease, color var(--duration-fast) ease, box-shadow var(--duration-normal) ease, transform var(--duration-fast) var(--easing-snappy)',
+                  transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
                   position: 'relative',
                 }}
               >
@@ -239,7 +244,7 @@ export const HeaderBar = React.memo(() => {
                   color: 'primary.main', 
                   bgcolor: (t) => alpha(t.palette.primary.main, 0.15),
                 },
-                transition: 'background-color var(--duration-fast) ease, color var(--duration-fast) ease, box-shadow var(--duration-normal) ease, transform var(--duration-fast) var(--easing-snappy)',
+                transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
               }}
             >
               <AddIcon sx={{ fontSize: 16 }} />
@@ -284,7 +289,7 @@ export const HeaderBar = React.memo(() => {
                 borderRadius: '6px',
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
-                transition: 'background-color var(--duration-fast) ease, color var(--duration-fast) ease, box-shadow var(--duration-normal) ease, transform var(--duration-fast) var(--easing-snappy)',
+                transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
               }}
             >
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -301,7 +306,7 @@ export const HeaderBar = React.memo(() => {
                 borderRadius: '6px',
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
-                transition: 'background-color var(--duration-fast) ease, color var(--duration-fast) ease, box-shadow var(--duration-normal) ease, transform var(--duration-fast) var(--easing-snappy)',
+                transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
               }}
             >
               {isMaximized ? (
@@ -325,7 +330,7 @@ export const HeaderBar = React.memo(() => {
                 borderRadius: '6px',
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (theme) => alpha(theme.palette.error.main, 0.15), color: (theme) => theme.palette.error.main },
-                transition: 'background-color var(--duration-fast) ease, color var(--duration-fast) ease, box-shadow var(--duration-normal) ease, transform var(--duration-fast) var(--easing-snappy)',
+                transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
               }}
             >
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
