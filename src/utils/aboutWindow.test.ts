@@ -29,11 +29,13 @@ describe("openAboutWindow", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("opens one independently resizable window for concurrent requests", async () => {
+  it("opens one fixed-size window for concurrent requests", async () => {
     await Promise.all([openAboutWindow(), openAboutWindow()]);
     expect(mocks.create).toHaveBeenCalledExactlyOnceWith("about", expect.objectContaining({
       url: "/?modal=about",
-      resizable: true,
+      width: 500,
+      height: 470,
+      resizable: false,
     }));
     expect(mocks.create.mock.calls[0][1]).not.toHaveProperty("parent");
   });

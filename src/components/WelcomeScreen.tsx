@@ -21,6 +21,7 @@ import {
   AddIcon,
   FolderOpenIcon,
   UploadIcon,
+  SupportHeartIcon,
 } from "./Icons";
 
 interface WelcomeScreenWindowProps {
@@ -668,6 +669,39 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           >
             <DiscordIcon sx={{ fontSize: 13 }} />
             <Typography sx={{ fontSize: 11, fontWeight: 500 }}>Discord</Typography>
+          </Box>
+
+          <Box
+            component="button"
+            type="button"
+            onClick={() => {
+              if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+                void import("@tauri-apps/plugin-opener").then(({ openUrl }) => openUrl("https://www.iyal.ink/support"));
+              } else {
+                window.open("https://www.iyal.ink/support", "_blank", "noopener,noreferrer");
+              }
+            }}
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 0.5,
+              px: 1.1,
+              py: 0.4,
+              borderRadius: "6px",
+              border: "none",
+              background: (t) => `linear-gradient(135deg, ${t.palette.primary.main}, color-mix(in srgb, ${t.palette.primary.main} 72%, #ff4d6d))`,
+              boxShadow: (t) => `0 2px 10px ${alpha(t.palette.primary.main, 0.28)}`,
+              cursor: "pointer",
+              transition: "transform 0.15s ease, box-shadow 0.15s ease",
+              color: "primary.contrastText",
+              "&:hover": {
+                transform: "translateY(-1px)",
+                boxShadow: (t) => `0 4px 14px ${alpha(t.palette.primary.main, 0.38)}`,
+              },
+            }}
+          >
+            <SupportHeartIcon sx={{ fontSize: 13 }} />
+            <Typography sx={{ fontSize: 11, fontWeight: 500 }}>Support Us</Typography>
           </Box>
 
           <Tooltip title="Wiki">

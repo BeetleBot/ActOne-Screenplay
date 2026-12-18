@@ -42,6 +42,7 @@ describe("AboutWindow", () => {
   it("shows searchable major dependencies", () => {
     render(<AboutWindow />);
     expect(screen.getByRole("link", { name: "GPL-3.0" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Major dependencies" }));
     expect(screen.getByRole("link", { name: "Excalidraw" })).toBeTruthy();
     expect(screen.getByText("Canvas drawing and storyboarding")).toBeTruthy();
     expect(screen.queryByText(/^(npm|Cargo)$/)).toBeNull();
@@ -54,6 +55,9 @@ describe("AboutWindow", () => {
     fireEvent.change(searchbox, { target: { value: "adler2" } });
     expect(screen.queryByRole("link", { name: "adler2" })).toBeNull();
     expect(screen.getByText("No matching packages.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("link", { name: "GPL-3.0" })).toBeTruthy();
   });
 
   it("copies support details and closes on Escape", async () => {

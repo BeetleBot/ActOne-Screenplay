@@ -25,7 +25,7 @@ import {
 import { ThemeProvider as MuiThemeProvider, alpha } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 import { TitleBar } from "./TitleBar";
-import { RestartAltIcon, AddIcon, DeleteIcon, EditIcon, CheckIcon, ContentCopyIcon } from "./Icons";
+import { RestartAltIcon, AddIcon, DeleteIcon, EditIcon, CheckIcon, ContentCopyIcon, SupportHeartIcon } from "./Icons";
 import { createActOneTheme } from "../theme";
 import { resolveThemeConfig, type CustomTheme } from "../theme/themeUtils";
 import { initThemeEngine, setThemeState as engineSetTheme, onThemeChanged } from "../theme/ThemeEngine";
@@ -1007,6 +1007,35 @@ export const SettingsWindow: React.FC = () => {
                 )}
               </Box>
               <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: "8px", p: 1.5, mt: 1.5 }}>
+                <Button
+                  variant="contained"
+                  fullWidth
+                  size="small"
+                  startIcon={<SupportHeartIcon sx={{ fontSize: 14 }} />}
+                  onClick={() => {
+                    if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+                      void import("@tauri-apps/plugin-opener").then(({ openUrl }) => openUrl("https://www.iyal.ink/support"));
+                    } else {
+                      window.open("https://www.iyal.ink/support", "_blank", "noopener,noreferrer");
+                    }
+                  }}
+                  sx={{
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    textTransform: "none",
+                    borderRadius: "8px",
+                    mb: 1,
+                    background: "linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 72%, #ff4d6d))",
+                    boxShadow: "0 4px 14px color-mix(in srgb, var(--accent-color) 28%, transparent)",
+                    transition: "transform 0.15s ease, box-shadow 0.15s ease",
+                    "&:hover": {
+                      transform: "translateY(-1px)",
+                      boxShadow: "0 6px 18px color-mix(in srgb, var(--accent-color) 38%, transparent)",
+                    },
+                  }}
+                >
+                  Support Us
+                </Button>
                 <Button
                   variant="outlined"
                   color="error"

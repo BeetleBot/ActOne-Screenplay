@@ -16,11 +16,9 @@ async function openDesktopAboutWindow() {
   const child = new WebviewWindow(label, {
     url: route,
     title: "About ActOne",
-    width: 640,
-    height: 490,
-    minWidth: 375,
-    minHeight: 360,
-    resizable: true,
+    width: 500,
+    height: 470,
+    resizable: false,
     center: true,
     decorations: false,
   });
@@ -42,7 +40,7 @@ export function openAboutWindow(): Promise<void> {
     return Promise.resolve();
   }
 
-  browserWindow = window.open(route, label, "popup,width=640,height=490");
+  browserWindow = window.open(route, label, "popup,width=500,height=470");
   return browserWindow
     ? Promise.resolve()
     : Promise.reject(new Error("Allow pop-ups to open the About window."));

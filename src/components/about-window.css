@@ -14,8 +14,9 @@
   max-width: 880px;
   min-height: 0;
   margin-inline: auto;
-  padding: 10px 14px 8px;
+  padding: 12px 14px 10px;
   overflow: auto;
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent-color) 12%, transparent) 0%, transparent 62%);
 }
 
 .about-brand {
@@ -73,6 +74,20 @@
   color: var(--text-muted);
 }
 
+.about-support-btn {
+  border-radius: 10px !important;
+  padding-block: 10px !important;
+  background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 72%, #ff4d6d)) !important;
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--accent-color) 28%, transparent) !important;
+  letter-spacing: 0.2px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.about-support-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--accent-color) 38%, transparent) !important;
+}
+
 .about-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.9fr) minmax(168px, 1fr);
@@ -82,18 +97,35 @@
   gap: 10px;
 }
 
-.about-dependencies,
 .about-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
   min-width: 0;
+  flex: 1;
+}
+
+.about-details > section {
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 10px;
+  padding: 10px 12px;
   background: color-mix(in srgb, var(--text-main) 3%, var(--bg-app));
 }
 
+.about-details > section:last-of-type,
+.about-details > button {
+  grid-column: 1 / -1;
+}
+
 .about-dependencies {
+  min-width: 0;
   min-height: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text-main) 3%, var(--bg-app));
   padding: 9px 10px 6px;
 }
 
@@ -255,7 +287,21 @@
 }
 
 @media (max-width: 460px) {
-  .about-grid {
+  .about-support-btn {
+  border-radius: 10px !important;
+  padding-block: 10px !important;
+  background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 72%, #ff4d6d)) !important;
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--accent-color) 28%, transparent) !important;
+  letter-spacing: 0.2px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.about-support-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--accent-color) 38%, transparent) !important;
+}
+
+.about-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
   }
