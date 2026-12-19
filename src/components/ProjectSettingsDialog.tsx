@@ -155,7 +155,7 @@ export async function openProjectSettingsWindow(data: ProjectSettingsData, apply
   const cleanup = () => { stopReady(); stopApply?.(); };
   try {
     stopApply = await owner.listen<ProjectDetails>(`${label}:apply`, async ({ payload }) => {
-      let success = false;
+      let success: boolean;
       try {
         await apply(payload);
         success = true;

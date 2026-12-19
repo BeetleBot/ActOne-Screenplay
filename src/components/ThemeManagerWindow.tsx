@@ -4,12 +4,13 @@ import { Box, ButtonBase, Typography, IconButton, Button, TextField } from "@mui
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 import { TitleBar } from "./TitleBar";
-import { createActOneTheme, themes, THEME_CATEGORIES, ADAPTIVE_THEME_META, type ThemeColors } from "../theme";
+import { createActOneTheme, themes, THEME_CATEGORIES, type ThemeColors } from "../theme";
 import { resolveThemeConfig } from "../theme/themeUtils";
 import { defaultLiveSource, initThemeEngine, setThemeState as engineSetTheme, onThemeChanged, getInitialThemeId, getInitialCustomThemes } from "../theme/ThemeEngine";
 import { AddIcon, DeleteIcon, CheckIcon, DownloadIcon, UploadIcon } from "./Icons";
 import { invoke } from "@tauri-apps/api/core";
 import { ThemePresetTile } from "./ThemePresetTile";
+import { ThemeSwatch } from "./ThemeSwatch";
 import { ThemeRecipeEditor } from "./ThemeRecipeEditor";
 import { compileTheme, themeIsDark } from "../theme/paletteEngine";
 import { ThemeManagerPreview } from "./ThemeManagerPreview";
@@ -220,7 +221,6 @@ export const ThemeManagerWindow: React.FC = () => {
                       <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 10, color: "text.secondary", letterSpacing: 0.5, mb: 0.75, display: "block" }}>{cat.label}</Typography>
                       {catThemes.map(t => {
                         const selected = themeId === t.id;
-                        const auto = ADAPTIVE_THEME_META[t.id];
                         const colors = t.id === "live" ? customThemes.find(item => item.id === "live")?.colors ?? t.colors : t.colors;
                         return (
                           <ButtonBase key={t.id} aria-pressed={selected} onClick={() => setTheme(t.id)}
@@ -229,12 +229,8 @@ export const ThemeManagerWindow: React.FC = () => {
                               "&:hover": { bgcolor: selected ? "action.selected" : "action.hover" },
                               "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
                               transition: "var(--motion-interactive)" }}>
-                            <Box aria-hidden sx={{ width: 42, height: 28, borderRadius: "6px", overflow: "hidden",
-                              display: "flex", border: "1px solid", borderColor: "divider" }}>
-                              <Box sx={{ width: auto ? "50%" : "32%", bgcolor: auto?.splitLightBg ?? colors.sidebar }} />
-                              <Box sx={{ flex: 1, display: "grid", placeItems: "center", bgcolor: auto?.splitDarkBg ?? colors.editor }}>
-                                <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: auto?.splitDarkDot ?? colors.accent }} />
-                              </Box>
+                            <Box sx={{ width: 42, height: 32, borderRadius: "6px", p: "2px", flexShrink: 0, border: "1px solid", borderColor: "divider", boxSizing: "border-box" }}>
+                              <ThemeSwatch themeId={t.id} colors={colors} />
                             </Box>
                             <Typography sx={{ flex: 1, textAlign: "left", fontWeight: selected ? 650 : 500, fontSize: 13 }}>{t.name}</Typography>
                             <CheckIcon aria-hidden sx={{ fontSize: 17, flexShrink: 0, color: "primary.main", opacity: selected ? 1 : 0, transition: "opacity var(--duration-normal) var(--ease-glide)" }} />
@@ -258,11 +254,8 @@ export const ThemeManagerWindow: React.FC = () => {
                   const isActive = themeId === ct.id;
                   return (
                     <Box key={ct.id} sx={{ display: "flex", alignItems: "center", gap: 1, p: 1, mb: 0.5, borderRadius: '8px', cursor: "pointer", border: "2px solid", borderColor: isActive ? "primary.main" : "transparent", bgcolor: isActive ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" }, transition: "var(--motion-interactive)" }} onClick={() => setTheme(ct.id)}>
-                      <Box sx={{ width: 28, height: 28, borderRadius: '6px', overflow: "hidden", display: "flex", flexShrink: 0, border: "1px solid", borderColor: "divider" }}>
-                        <Box sx={{ width: 7, bgcolor: ct.colors.sidebar }} />
-                        <Box sx={{ flex: 1, bgcolor: ct.colors.editor, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <Box sx={{ width: 5, height: 5, borderRadius: "50%", bgcolor: ct.colors.accent }} />
-                        </Box>
+                      <Box sx={{ width: 42, height: 32, borderRadius: "6px", p: "2px", flexShrink: 0, border: "1px solid", borderColor: "divider", boxSizing: "border-box" }}>
+                        <ThemeSwatch themeId={ct.id} colors={ct.colors} />
                       </Box>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 0.5, fontSize: 12 }}>

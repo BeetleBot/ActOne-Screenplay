@@ -141,7 +141,8 @@ describe("Canvas save bridge", () => {
     "saves changes to %s even when drawing elements are unchanged",
     async (field) => {
       const view = render(<CanvasEditor />);
-      await waitFor(() => expect(view.getByTestId("canvas-ready")).toBeTruthy());
+      // Wait for the initial onChange effect to establish the baseline before editing.
+      await waitFor(() => expect(mock.apiReady).toHaveBeenCalled());
       const state = { [field]: field === "viewBackgroundColor" ? "#123456" : field === "gridModeEnabled" ? true : 40 };
       act(() => {
         mock.change?.(mock.elements, state, mock.files);

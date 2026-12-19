@@ -1,14 +1,12 @@
 # Error Reporting
 
-ActOne automatically reports application failures to the configured private Discord crash-report channel. Reports include an error code, timestamp, app version, error type, component, operating system and version, architecture, processor, CPU count, memory totals, WebView details, locale, network state, and a limited stack trace.
-
-Screenplay content and full file paths are not included.
+ActOne uses Sentry for automatic crash reports and voluntary feedback. Runtime configuration lives in `src/utils/sentry.ts`. Release builds use `actone@<version>`. See [private source maps](../developer-guide/10-build-deploy.md#private-sentry-source-maps) for build credentials and verification.
 
 ## Severity model
 
 Every report is tagged with a severity that determines how the app recovers:
 
-- **`pane`** — a contained component failed (Outline, editor, sidebar, activity bar, status bar). The pane shows a compact inline error bar with a Retry action; the rest of the app keeps running. No window is opened and no restart happens. The report is still sent to Discord automatically.
+- **`pane`** — a contained component failed (Outline, editor, sidebar, activity bar, status bar). The pane shows a compact inline error bar with a Retry action; the rest of the app keeps running. No window is opened and no restart happens. The report is still queued for Sentry automatically.
 - **`window`** — the current window's root renderer failed. A compact separate crash window (540×480) opens with the error code, a **Reload Window** action, and an auto-sent report.
 - **`app`** — the process is unusable (root boundary, Rust panic). The crash window opens with a **Restart App** action.
 
@@ -20,28 +18,14 @@ The crash window is a small standalone `WebviewWindow("crash-report")` opened at
 
 ## Reporting pipeline
 
-- Errors are captured by `ErrorBoundary` components, the global `uncaught`/`unhandledrejection` handlers, the pre-mount `index.html` handler, and the Rust panic hook.
-- Reports are queued locally when Discord or the network is unavailable and retried automatically.
-- Multi-window and crash window deduplication is enforced through localStorage sent-code tracking and in-flight transmission locks, ensuring each crash report code is transmitted to Discord exactly once.
-- Modal windows (e.g. `/?modal=crash`, `/?modal=settings`) skip startup queue flushing so only the primary window manages background queue retry.
-- Diagnostics are merged at send time, so a report captured before system info resolves still includes full OS/CPU/RAM details.
-- Recent action trails (the last 30 operational logs preceding the crash) are captured and included in the Discord embed and error details for instant reproduction context.
-- Embeds are color-coded by severity: 🔴 `#E53935` for `app` crashes, 🟠 `#FB8C00` for `window` crashes, and 🟡 `#FDD835` for `pane` failures.
-- Session uptime and privacy-preserved script metrics (mode, scenes count, lines count, estimated pages without text content) are automatically included.
-- Full diagnostic reports and complete un-truncated logs are uploaded alongside the embed as a `.txt` attachment (`crash-ACT-xxxx.txt`) via multipart POST.
-- Rapid error bursts and tight render loops are automatically throttled and aggregated into occurrence duration summaries.
-- Rust panic details are written to the application data directory and flushed at startup with `severity: "app"`.
-- Expected Tauri window-teardown errors, including invalid resource IDs from a closing WebView, are retained for diagnostics but do not open a crash window.
-
-There is no previous-session detection and no "send report" button: a crashed session already sent its report live, and clean-exit detection was unreliable.
+- React boundaries, window errors and rejected promises call `captureError`. The early handler in `index.html` can queue errors before React mounts. The main window also reads pending Rust panics at startup. ActOne owns the global handlers, so Sentry's GlobalHandlers and BrowserApiErrors integrations are disabled.
+- The first occurrence per window session and error signature enters the local queue. Later occurrences update local counts. The queue retains up to 50 reports, with a limit of 10 SDK handoffs per session. A sent-code list and temporary in-flight claims reduce duplicates across windows.
+- Each queued report becomes one exception with the original name and stack, or one message when only text is available. The unique ACT code, component, severity, diagnostics, session uptime, script metrics and recent log entries travel as extras. Keep document text, secrets and file paths out of log messages.
+- When a WebView supplies asset coordinates without a stack, the window handler can reconstruct a frame for a bundled JavaScript file. A handled parser worker failure falls back to synchronous parsing without opening a crash window.
+- The main window drains pending reports on startup. A synchronous SDK failure leaves the report queued. SDK acceptance does not guarantee network delivery. When local storage is full, reporting attempts a direct handoff. Development builds suppress reporting.
+- Automatic crash reports have no persistent user ID. Treat Sentry's zero-user counts as unknown. The Report a Bug form sends feedback separately using the description and optional contact fields.
 
 ## Recovery commands
 
-- `reload_window(label)` — reloads only the given webview (empty label targets `"main"`); other windows survive.
-- `restart_app()` — full process restart for crashes that make the app unusable.
-
-## Discord Configuration
-
-The webhook is configured in `src/constants/reporting.ts` and sent through the Rust `send_error_report` command. Keep the Discord channel private because a webhook URL is distributed with the application and can be extracted from an installed copy.
-
-Development builds never send to Discord: when running under Vite dev (`npm run tauri dev`), reports are still captured and surfaced in the crash UI, but they are not queued or posted. This is enforced in `src/utils/errorReport.ts` via `isDevReporting()` (`import.meta.env.DEV` and non-test mode), so testing crashes locally won't spam the channel.
+- `reload_window(label)` reloads the selected webview. An empty label targets the main window.
+- `restart_app()` restarts the process when the application is unusable.

@@ -195,7 +195,8 @@ describe("revamped theme library", () => {
       "Classic Light", "Classic Dark", "Classic Auto", "Pitch Light", "Pitch Dark", "Pitch Auto", "Live Theme",
       "Parchment", "Sage", "Porcelain", "Espresso", "Midnight", "Noir", "Solarized Light", "Solarized Dark",
     ]);
-    expect(themes.filter(t => t.category === "classic")).toHaveLength(7);
+    expect(themes.filter(t => t.category === "classic")).toHaveLength(4);
+    expect(themes.filter(t => t.category === "auto").map(t => t.id)).toEqual(["adaptive", "pitch-adaptive", "live"]);
   });
   it.each([
     ["parchment", "#e5dccd", "#f7f0e3", "#916c47"],

@@ -10,8 +10,8 @@ Snapshots are copies of your file at specific points in time, stored in a snapsh
 
 | Type | Created When | Retention |
 |------|-------------|-----------|
-| `auto` | Periodically (every few minutes) | Max 5–100 (default 20, configurable) |
-| `on_save` | Every manual save | Max 5–100 (default 20, configurable) |
+| `auto` | Every five minutes by default | Shares the automatic limit (default 10) |
+| `on_save` | On a successful save transition | Shares the automatic limit (default 10) |
 | `manual` | User-initiated | Kept until manually deleted |
 
 ### Storage Locations
@@ -39,6 +39,8 @@ Use the three-dot menu on each card. **Open as File** opens a new unsaved editab
 The panel includes a pill button (`6px`) to open the snapshot directory in the system file manager.
 
 ## Native storage
+
+The editor and Rust both default to enabled when no preference exists. An explicit disabled preference blocks creation. `SnapshotContext` holds the latest capture callback in a ref so editing does not restart the interval. Manual, timed and on-save requests share one creation path. A failure removes the optimistic entry, leaves manual inputs available for retry and shows a message in the panel until the next success or project change. The operational log includes a category without the native error path.
 
 Rust packs live project snapshots, gives rapid snapshots distinct names, serializes index mutations, and atomically replaces the index before retention removes old files. See [Snapshot Commands](../developer-guide/tauri-api/06-snapshot-commands.md) for payloads and current storage limitations.
 

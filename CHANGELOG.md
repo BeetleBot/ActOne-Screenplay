@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.2] - 2026-12-18
+
+### Fixed
+
+- The editor keeps the previous selection when a click or drag returns an invalid cursor position. Edits still apply.
+- **Create Task** and UrAI now keep To-Dos with the active script and preserve tasks in other scripts.
+- Snapshots work before the first visit to Settings. Continuous typing no longer postpones scheduled snapshots. The Snapshots panel explains failed attempts and keeps manual notes for retry.
+- The parser can recover from worker startup errors without opening the crash window.
+- Crash reports combine diagnostics and stack frames in one event. Release builds can upload private source maps to Sentry.
+
 ## [0.8.1] - 2026-12-16
 
 ### Added / Improved

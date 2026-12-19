@@ -1,8 +1,14 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { WelcomeScreenWindow } from "./WelcomeScreen";
 import { invoke } from "@tauri-apps/api/core";
 import { readFileSync } from "node:fs";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+
+const { startDragging, setTheme } = vi.hoisted(() => ({
+  startDragging: vi.fn().mockResolvedValue(undefined),
+  setTheme: vi.fn(),
+}));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn().mockResolvedValue([]),
@@ -34,7 +40,7 @@ vi.mock("@tauri-apps/api/window", () => ({
     isMaximized: vi.fn().mockResolvedValue(false),
     isResizable: vi.fn().mockResolvedValue(false),
     onResized: vi.fn().mockResolvedValue(() => {}),
-    startDragging: vi.fn(),
+    startDragging,
   }),
 }));
 
@@ -61,7 +67,7 @@ vi.mock("../context/FileContext", () => ({
 vi.mock("../context/ThemeContext", () => ({
   useTheme: () => ({
     theme: "light",
-    setTheme: vi.fn(),
+    setTheme,
     mode: "light",
     toggleMode: vi.fn(),
     customThemes: [],
@@ -157,6 +163,44 @@ describe("WelcomeScreenWindow", () => {
     expect(screen.getByText("Discord")).toBeInTheDocument();
     expect(screen.queryByText("Theme")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Wiki")).toBeInTheDocument();
+  });
+
+  it("selects themes and dismisses on backdrop clicks without starting native window dragging", async () => {
+    vi.mocked(getCurrentWindow().startDragging).mockClear();
+    setTheme.mockClear();
+    render(<WelcomeScreenWindow standalone />);
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    const dark = screen.getByRole("button", { name: "Classic Dark" });
+    fireEvent.mouseDown(dark.firstElementChild!);
+    fireEvent.click(dark);
+    expect(setTheme).toHaveBeenCalledWith("dark");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Classic Dark" })).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    const backdrop = document.querySelector(".MuiPopover-root .MuiBackdrop-root")!;
+    expect(backdrop).toBeInTheDocument();
+    fireEvent.mouseDown(backdrop);
+    fireEvent.click(backdrop);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Classic Dark" })).not.toBeInTheDocument());
+    expect(startDragging).not.toHaveBeenCalled();
+  });
+
+  it("shows workspace swatches and groups automatic themes first", () => {
+    render(<WelcomeScreenWindow />);
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    const light = screen.getByRole("button", { name: "Classic Light" });
+    const live = screen.getByRole("button", { name: "Live Theme" });
+    expect(light).toHaveStyle({ width: "36px", height: "32px", flexShrink: "0" });
+    expect(live).toHaveStyle({ width: "36px", height: "32px", flexShrink: "0" });
+    const lightSwatch = light.querySelector('[data-theme-swatch="light"]')!;
+    expect(lightSwatch.children).toHaveLength(2);
+    const classicAuto = screen.getByRole("button", { name: "Classic Auto" });
+    const pitchAuto = screen.getByRole("button", { name: "Pitch Auto" });
+    expect(classicAuto.querySelector('[data-theme-swatch="adaptive"]')?.children).toHaveLength(2);
+    expect(pitchAuto.querySelector('[data-theme-swatch="pitch-adaptive"]')?.children).toHaveLength(2);
+    expect(classicAuto.compareDocumentPosition(light) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(live.querySelector('[data-theme-swatch="live"]')).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Solarized Dark" })).toBeVisible();
   });
 
   it("shows shortcut hints for the standalone welcome window", () => {

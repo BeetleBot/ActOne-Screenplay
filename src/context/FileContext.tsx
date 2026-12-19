@@ -800,7 +800,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    let settings = {};
+    let settings: Record<string, unknown>;
     let scripts: ScriptInfo[];
     const bundleName = path.split(/[/\\]/).pop()?.replace(/\.(actone|zip|actone\.zip)$/i, "") || "Untitled";
 
@@ -811,7 +811,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       settings = bundle.settings;
       if (bundle.isLegacy) {
         await saveActoneFile(path, scripts, settings);
-        logger.info("file", `Automatically upgraded legacy bundle: ${path}`);
+        logger.info("file", "Automatically upgraded legacy bundle");
       }
     } catch (e) {
       logger.error("file", "Failed to open file path", e);
@@ -956,7 +956,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
             settings = bundle.settings;
             if (bundle.isLegacy) {
               await saveActoneFile(res.path, scripts, settings);
-              logger.info("file", `Automatically upgraded legacy bundle to Gen 3: ${res.path}`);
+              logger.info("file", "Automatically upgraded legacy bundle to Gen 3");
             }
           } catch (e) {
             logger.error("file", "Failed to read actone bundle", e);
@@ -1709,7 +1709,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
           content = await invoke<string>((isMarkdown || isCanvas) ? "read_file_content" : "import_script_content", { path });
         }
       } catch (e) {
-        logger.error("file", `Failed to import script from path: ${path}`, e);
+        logger.error("file", "Failed to import script from path", e);
         setImportingScriptName(null);
         await confirm({
           title: "Import Failed",

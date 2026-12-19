@@ -1,19 +1,37 @@
 import { EditorSelection, EditorState, StateEffect } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
 import { autoContdField } from "./autoContd";
 import { lineTypesField } from "./fountainSyntax";
 import { ghostSuggestionField } from "./inlineAutocomplete";
 import { selectionGuard } from "./selectionGuard";
+import { emptyLineSelectionPlugin } from "./emptyLineSelection";
 
 function editor(lines: number) {
   return EditorState.create({
     doc: Array.from({ length: lines }, (_, i) => i === 4 ? "===" : "Action").join("\n"),
     selection: { anchor: 5, head: 2 },
-    extensions: [selectionGuard, ghostSuggestionField, lineTypesField, autoContdField, EditorState.allowMultipleSelections.of(true)],
+    extensions: [selectionGuard, ghostSuggestionField, lineTypesField, autoContdField, emptyLineSelectionPlugin, EditorState.allowMultipleSelections.of(true)],
   });
 }
 
 describe("editor selection guard", () => {
+  it("can resolve the DOM selection and refocus after a malformed drag", () => {
+    const view = new EditorView({ state: editor(11), parent: document.body });
+    try {
+      view.dispatch({ selection: { anchor: 2, head: NaN }, userEvent: "select.pointer" });
+      view.focus();
+      expect(view.plugin(emptyLineSelectionPlugin)).not.toBeNull();
+      const head = view.state.selection.main.head;
+      expect(head).toBe(2);
+      expect(view.domAtPos(head).node).toBeDefined();
+      view.dispatch({ selection: { anchor: 8 } });
+      expect(view.state.selection.main.head).toBe(8);
+    } finally {
+      view.destroy();
+    }
+  });
+
   it.each([11, 40])("survives invalid pointer selections in a %i-line document", lines => {
     const state = editor(lines);
     for (const selection of [{ anchor: NaN }, { anchor: 1, head: NaN }, { anchor: -1 }, { anchor: 0.5 }]) {

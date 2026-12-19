@@ -39,15 +39,16 @@ describe('BugReportModal Component', () => {
     render(<BugReportModal isOpen={true} onClose={onClose} />);
     expect(screen.getByText(/REPORT A BUG/i)).toBeTruthy();
     expect(screen.getByText(/Send Bug Report to Developer/i)).toBeTruthy();
+    expect(screen.getByText(/Sentry receives your description/i)).toBeTruthy();
     expect(screen.getByLabelText(/Your Name/i)).toBeTruthy();
     expect(screen.getByLabelText(/Contact Email/i)).toBeTruthy();
     expect(screen.getByLabelText(/Explain the bug/i)).toBeTruthy();
-    expect(screen.getByText(/No screenplay text, dialogue, character names, or story files are ever collected/i)).toBeTruthy();
+    expect(screen.getByText(/Your project file stays on your device/i)).toBeTruthy();
   });
 
   it('allows toggling system details', () => {
     render(<BugReportModal isOpen={true} onClose={onClose} />);
-    const toggleButton = screen.getByRole('button', { name: /View auto-detected details/i });
+    const toggleButton = screen.getByRole('button', { name: /View local system details/i });
     expect(toggleButton).toBeTruthy();
     fireEvent.click(toggleButton);
     expect(screen.getByText(/Arch Linux/i)).toBeTruthy();

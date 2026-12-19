@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** August 28, 2026
+**Last updated:** December 19, 2026
 
 **ActOne** is a cross-platform screenplay editor. This privacy policy explains how we handle your data.
 
@@ -48,20 +48,17 @@ The only dependencies that interact with external resources are:
 
 ## Crash Reporting
 
-When the application crashes, ActOne automatically sends a report to the configured private crash-report channel (a Discord webhook). Reports include an error code, timestamp, app version, error type, severity, component, operating system and version, architecture, processor, CPU count, memory totals, WebView details, locale, session uptime, network state, a limited stack trace, anonymous script metrics (mode, scene count, line count, estimated page count), and recent operational log events preceding the failure.
+When the application crashes, ActOne automatically sends a report to the development team's Sentry project. Reports can include an error code, app version, error type, severity, component, operating system and version, architecture, processor, CPU count, memory totals, WebView details, locale, session uptime, network state, a stack trace, script metrics (mode, scene count, line count, estimated page count), and recent operational log events preceding the failure.
 
-- Reports are sent automatically; there is no "send report" confirmation dialog.
-- The webhook URL is distributed inside the application and can be extracted from an installed copy.
+- ActOne queues reports locally before sending them and does not assign a persistent user ID for crash reporting.
 - **No screenplay text, dialogue, character names, or story content is ever included in crash reports.**
 
 ## User-Initiated Bug Reporting
 
 You can voluntarily submit bug reports using **Report a Bug** from the Command Palette (<kbd>Ctrl+K</kbd>).
 
-- When submitting a bug report, you provide a description of the issue and may optionally include your name, contact email, and Discord username.
-- The report includes auto-detected system diagnostics (OS, processor, memory, app version, resolution) and recent operational app logs.
-- **No screenplay text, dialogue, character names, or file content is ever transmitted.**
-- The report is sent directly to the development team's private bug-reporting channel.
+- Sentry receives the description you submit and any name or email address you choose to include.
+- ActOne does not attach your project file. Avoid including private writing or sensitive information in your description.
 
 ## Changes to This Policy
 

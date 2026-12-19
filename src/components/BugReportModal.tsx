@@ -258,7 +258,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({ isOpen, onClose 
             >
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                  System Diagnostics & Privacy Guarantee
+                  What gets sent
                 </Typography>
                 <Button
                   size="small"
@@ -275,15 +275,15 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({ isOpen, onClose 
                   }
                   sx={{ textTransform: 'none', py: 0, px: 1, minWidth: 0, fontSize: '0.75rem' }}
                 >
-                  {showSystemDetails ? 'Hide details' : 'View auto-detected details'}
+                  {showSystemDetails ? 'Hide details' : 'View local system details'}
                 </Button>
               </Box>
 
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, lineHeight: 1.4 }}>
-                Submitting this report will send your description, contact info (if provided), system diagnostics, and recent app event logs directly to the developer.
+                Sentry receives your description and any contact details you provide so the developer can follow up.
               </Typography>
               <Typography variant="caption" color="primary.main" sx={{ display: 'block', mt: 0.25, fontWeight: 600 }}>
-                🔒 No screenplay text, dialogue, character names, or story files are ever collected.
+                Your project file stays on your device. Leave private writing out of the description.
               </Typography>
 
               <Collapse in={showSystemDetails}>

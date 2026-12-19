@@ -3,7 +3,7 @@ import { openWiki } from "../utils/openWiki";
 import React, { useEffect } from "react";
 import { useFile, useTheme as useAppTheme } from "../context";
 import type { RecentFile } from "../context/FileContext";
-import { themes, THEME_CATEGORIES, ADAPTIVE_THEME_META } from "../theme";
+import { themes, THEME_CATEGORIES } from "../theme";
 import { invoke } from "@tauri-apps/api/core";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -12,6 +12,7 @@ import { Box, Typography, useTheme, alpha, IconButton, Tooltip, Popover } from "
 import { logger } from "../utils/logger";
 import { parseScriptFileToFountain } from "../utils/text";
 import { ThemeLogo } from "./ThemeLogo";
+import { ThemeSwatchButton } from "./ThemeSwatch";
 import "./welcome.css";
 import {
   HelpOutlinedIcon,
@@ -206,6 +207,9 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
   const handleStartDrag = async (e: React.MouseEvent) => {
     if (e.button === 0) {
       const target = e.target as HTMLElement;
+      // Portaled popovers bubble React events through this window despite
+      // living outside its DOM. Native dragging would swallow their clicks.
+      if (!e.currentTarget.contains(target) || themeAnchorEl) return;
       const isInteractive = target.closest("button") || target.tagName === "BUTTON" || target.closest("[role='button']") || target.closest(".clickable");
       if (!isInteractive) {
         try {
@@ -761,6 +765,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
             open={Boolean(themeAnchorEl)}
             anchorEl={themeAnchorEl}
             onClose={() => setThemeAnchorEl(null)}
+            onMouseDown={(e) => e.stopPropagation()}
             anchorOrigin={{ vertical: "top", horizontal: "right" }}
             transformOrigin={{ vertical: "bottom", horizontal: "right" }}
             slotProps={{
@@ -785,57 +790,11 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
                     {cat.label}
                   </Typography>
                   <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap", mb: 1 }}>
-                    {cat.adaptiveId && (() => {
-                      const meta = ADAPTIVE_THEME_META[cat.adaptiveId!];
-                      const isActive = currentThemeId === cat.adaptiveId;
-                      return (
-                        <Tooltip key={cat.adaptiveId} title={meta.label + " (follows system)"} placement="top">
-                          <Box
-                            onClick={() => {
-                              setTheme(cat.adaptiveId!);
-                              setThemeAnchorEl(null);
-                            }}
-                            sx={{
-                              width: 28, height: 28, borderRadius: "6px", cursor: "pointer",
-                              border: "2px solid", borderColor: isActive ? "primary.main" : "transparent",
-                              display: "grid", gridTemplateColumns: "1fr 1fr", overflow: "hidden",
-                              boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                              "&:hover": { borderColor: isActive ? "primary.main" : "divider", transform: "scale(1.05)" },
-                              transition: "background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), opacity var(--duration-fast) var(--ease-glide)",
-                            }}
-                          >
-                            <Box sx={{ bgcolor: meta.swatchColors[0] }} />
-                            <Box sx={{ bgcolor: meta.swatchColors[1] }} />
-                            <Box sx={{ bgcolor: meta.swatchColors[2] }} />
-                            <Box sx={{ bgcolor: meta.swatchColors[3] }} />
-                          </Box>
-                        </Tooltip>
-                      );
-                    })()}
                     {catThemes.map((t) => {
                       const isActive = currentThemeId === t.id;
                       return (
-                        <Tooltip key={t.id} title={t.name} placement="top">
-                          <Box
-                            onClick={() => {
-                              setTheme(t.id);
-                              setThemeAnchorEl(null);
-                            }}
-                            sx={{
-                              width: 28, height: 28, borderRadius: "6px", cursor: "pointer",
-                              border: "2px solid", borderColor: isActive ? "primary.main" : "transparent",
-                              display: "grid", gridTemplateColumns: "1fr 1fr", overflow: "hidden",
-                              boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                              "&:hover": { borderColor: isActive ? "primary.main" : "divider", transform: "scale(1.05)" },
-                              transition: "background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), opacity var(--duration-fast) var(--ease-glide)",
-                            }}
-                          >
-                            <Box sx={{ bgcolor: t.colors.editor }} />
-                            <Box sx={{ bgcolor: t.colors.sidebar }} />
-                            <Box sx={{ bgcolor: t.colors.accent }} />
-                            <Box sx={{ bgcolor: t.colors.dropdown }} />
-                          </Box>
-                        </Tooltip>
+                        <ThemeSwatchButton key={t.id} themeId={t.id} name={t.name} colors={t.colors}
+                          selected={isActive} onSelect={() => { setTheme(t.id); setThemeAnchorEl(null); }} />
                       );
                     })}
                   </Box>
@@ -852,27 +811,8 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
                   {customThemes.filter(t => t.id !== "live").map((t) => {
                     const isActive = currentThemeId === t.id;
                     return (
-                      <Tooltip key={t.id} title={t.name} placement="top">
-                        <Box
-                          onClick={() => {
-                            setTheme(t.id);
-                            setThemeAnchorEl(null);
-                          }}
-                          sx={{
-                            width: 28, height: 28, borderRadius: "6px", cursor: "pointer",
-                            border: "2px solid", borderColor: isActive ? "primary.main" : "transparent",
-                            display: "grid", gridTemplateColumns: "1fr 1fr", overflow: "hidden",
-                            boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                            "&:hover": { borderColor: isActive ? "primary.main" : "divider", transform: "scale(1.05)" },
-                            transition: "background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), opacity var(--duration-fast) var(--ease-glide)",
-                          }}
-                        >
-                          <Box sx={{ bgcolor: t.colors.editor }} />
-                          <Box sx={{ bgcolor: t.colors.sidebar }} />
-                          <Box sx={{ bgcolor: t.colors.accent }} />
-                          <Box sx={{ bgcolor: t.colors.dropdown }} />
-                        </Box>
-                      </Tooltip>
+                      <ThemeSwatchButton key={t.id} themeId={t.id} name={t.name} colors={t.colors}
+                        selected={isActive} onSelect={() => { setTheme(t.id); setThemeAnchorEl(null); }} />
                     );
                   })}
                 </Box>

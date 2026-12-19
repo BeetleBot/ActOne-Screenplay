@@ -53,6 +53,7 @@ Use transform and opacity where possible. Layout changes are limited to surfaces
 - UrAI message entrances and progress indicators, translation progress, export preview and editor feedback use shared timings.
 - Virtualized scene rows only transition visual feedback. Typing, selection and dragging remain direct.
 - Theme Manager uses Fade to switch between the library and recipe editor and between preview tabs. Selection indicators retain their space and transition opacity. Live Theme settings use Rise on entry and the integration guide uses Fade in both Theme Manager and Quick Guide. Incoming palette changes update the mounted preview directly without replaying entrance animations.
+- The welcome screen uses the shared popover timing for its theme picker. Pointer events from the picker and its backdrop must bypass native window dragging so mouse selection and outside dismissal work normally.
 
 ## Verification
 

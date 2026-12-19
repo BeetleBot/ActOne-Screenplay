@@ -18,7 +18,7 @@ export function LiveThemeHelp() {
   return (
     <Box sx={{ display: "grid", gap: 1.5, overflowWrap: "anywhere" }}>
       <Typography variant="subtitle2">Connect Live Theme</Typography>
-      <Typography variant="body2">Choose Classic → Live Theme, then open Theme Manager and select your colour source above the preview on the right. Changes apply to all open windows as soon as the palette is ready.</Typography>
+      <Typography variant="body2">Choose Auto → Live Theme, then open Theme Manager and select your colour source above the preview on the right. Changes apply to all open windows as soon as the palette is ready.</Typography>
       <Typography variant="subtitle2">Matugen (Linux and Windows)</Typography>
       <Typography variant="body2">Select External file. On Linux, create the file ~/.config/matugen/templates/actone.actheme with the following content.</Typography>
       <Box component="pre" sx={{ whiteSpace: "pre-wrap", m: 0, p: 1, bgcolor: "action.hover", borderRadius: 1 }}>{template}</Box>

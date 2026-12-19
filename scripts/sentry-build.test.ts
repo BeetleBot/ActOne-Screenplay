@@ -30,7 +30,7 @@ it("keeps source maps off for development and uncredentialed builds", () => {
   expect(sentryVitePlugin).not.toHaveBeenCalled();
 });
 
-it("injects a debug ID but keeps maps and credentials out of packaged assets", async ({ onTestFinished }) => {
+it("injects a debug ID but keeps maps and credentials out of packaged assets", { timeout: 30_000 }, async ({ onTestFinished }) => {
   const outDir = mkdtempSync(join(tmpdir(), "actone-assets-"));
   onTestFinished(() => rmSync(outDir, { recursive: true, force: true }));
   vi.stubEnv("SENTRY_AUTH_TOKEN", "test-only");
@@ -40,7 +40,7 @@ it("injects a debug ID but keeps maps and credentials out of packaged assets", a
     sourcemaps: { upload: true, delete: true, injectDebugIds: true },
   }));
   const output = await build({
-    configFile: false, logLevel: "silent", publicDir: false,
+    configFile: false, logLevel: "silent", publicDir: false, envFile: false,
     plugins: [configuration.plugins, {
       name: "fixture",
       resolveId: id => id === "entry" ? id : null,

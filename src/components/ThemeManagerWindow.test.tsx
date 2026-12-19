@@ -8,6 +8,7 @@ vi.mock("./WindowResizeHandles", () => ({ WindowResizeHandles: () => null }));
 it("keeps Live Theme controls outside the library and hides them for other themes", async () => {
   render(<ThemeManagerWindow />);
   const library = screen.getByRole("navigation", { name: "Theme library" });
+  expect(within(library).getByRole("button", { name: "Live Theme" }).querySelector('[data-theme-swatch="live"]')).toBeInTheDocument();
   fireEvent.click(within(library).getByRole("button", { name: "Live Theme" }));
   const settings = await screen.findByRole("region", { name: "Live Theme settings" });
   expect(library).not.toContainElement(settings);

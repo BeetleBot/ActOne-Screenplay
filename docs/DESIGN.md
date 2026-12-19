@@ -57,7 +57,8 @@ Default borders: dark `rgba(255,255,255,0.10)` / light `rgba(0,0,0,0.10)`; `text
 | `dark` | **Classic Dark** (site default) | `#101010` | `#CCCCCC` | `#555555` | `#101010` |
 | Editorial and Solarized | See the theme registry in `muiTheme.ts` | | | | |
 
-Classic contains Classic Light/Dark/Auto, Pitch Light/Dark/Auto and Live Theme. Editorial and Solarized use the shared palette compiler.
+Auto is the first theme section and contains Classic Auto, Pitch Auto and Live Theme. Classic contains Classic Light/Dark and Pitch Light/Dark. Editorial and Solarized use the shared palette compiler.
+Theme pickers and the Theme Manager share minimal colour compositions with a sidebar band, writing-paper surface and circular accent for fixed and custom palettes, paired light/dark samples for system-controlled palettes, and a soft full-spectrum swatch with a sparkle icon for Live Theme. Compact pickers use 36 × 32px tiles with an accent outline for the selected theme. Hover and selection feedback use shared motion tokens.
 
 > **Current site:** `iyal-ink/actone` is **Classic Dark only** — no toggle. Keep tokens ready for future multi-theme.
 

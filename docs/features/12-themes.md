@@ -4,7 +4,8 @@
 
 The theme picker offers 15 entries in three categories.
 
-- Classic: Classic Light, Classic Dark, Classic Auto, Pitch Light, Pitch Dark, Pitch Auto, Live Theme.
+- Auto: Classic Auto, Pitch Auto, Live Theme.
+- Classic: Classic Light, Classic Dark, Pitch Light, Pitch Dark.
 - Editorial: Parchment, Sage, Porcelain, Espresso, Midnight, Noir.
 - Solarized: Solarized Light, Solarized Dark.
 
@@ -12,7 +13,9 @@ Classic Auto and Pitch Auto follow system light/dark appearance. Older saved the
 
 ## Live Theme
 
-Select Classic → Live Theme in Quick Settings, then choose the colour source above the preview on the right in Theme Manager. The in-app Integration guide contains instructions for all supported sources. Choose Entire workspace, Interface only or Accent only to control the colours that follow the provider. The latter two modes retain the prior theme’s paper and writing ink. Accent only also retains its interface. The status reports whether the provider is connected, waiting or invalid. Reload requests an immediate read and Open theme folder opens the external palette directory.
+Look for the multicolour spectrum swatch with a sparkle symbol in the welcome screen, Quick Settings and Theme Manager to identify Live Theme. Its actual workspace colours follow the selected source.
+
+Select Auto → Live Theme in Quick Settings, then choose the colour source above the preview on the right in Theme Manager. The in-app Integration guide contains instructions for all supported sources. Choose Entire workspace, Interface only or Accent only to control the colours that follow the provider. The latter two modes retain the prior theme’s paper and writing ink. Accent only also retains its interface. The status reports whether the provider is connected, waiting or invalid. Reload requests an immediate read and Open theme folder opens the external palette directory.
 
 The external palette is JSON stored at `~/.config/actone/live.actheme` on Linux and `%APPDATA%/actone/live.actheme` on Windows. A starter file is created when the external file provider is activated. It uses a versioned three-seed recipe.
 

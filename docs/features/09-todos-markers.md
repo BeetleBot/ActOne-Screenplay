@@ -7,7 +7,7 @@
 ### Creating Tasks
 - **Pill input** (`20px` radius) at the top of the Tasks panel — type and press `Enter`
 - Select text in the editor → Right-click → **Create Task**
-- Tasks can also be created via the editor context menu
+- The editor and UrAI use `appendScriptTodo` in `src/utils/perScriptSettings.ts`. Read the active script’s array before appending and merge only its key. Other scripts keep their tasks. Legacy unkeyed arrays remain readable.
 
 ### Task Management
 - **Rounded rows** (`8px` radius, `6px` for completed muted rows) with circular checkboxes and spring animation

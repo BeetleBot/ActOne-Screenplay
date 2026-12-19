@@ -30,13 +30,12 @@ export interface ThemeConfig {
   desc: string;
   isDark: boolean;
   colors: ThemeColors;
-  category: "classic" | "catppuccin" | "pitch" | "pastel" | "other" | "custom" | "editorial" | "solarized";
+  category: "auto" | "classic" | "catppuccin" | "pitch" | "pastel" | "other" | "custom" | "editorial" | "solarized";
 }
 
 export interface ThemeCategory {
   label: string;
   category: string;
-  adaptiveId?: string;
 }
 
 export const ADAPTIVE_THEME_META: Record<string, {
@@ -74,6 +73,7 @@ export const ADAPTIVE_THEME_META: Record<string, {
 };
 
 export const THEME_CATEGORIES: ThemeCategory[] = [
+  { label: "AUTO", category: "auto" },
   { label: "CLASSIC", category: "classic" },
   { label: "EDITORIAL", category: "editorial" },
   { label: "SOLARIZED", category: "solarized" },
@@ -356,10 +356,10 @@ function paletteTheme(id: string, name: string, category: ThemeConfig["category"
 const classic = legacyThemes.filter(t => ["light", "dark", "pitch-white", "pitch-black"].includes(t.id)).map(t => ({ ...t, category: "classic" as const }));
 export const themes: ThemeConfig[] = [
   classic[0], classic[1],
-  { ...classic[0], id: "adaptive", name: "Classic Auto" },
+  { ...classic[0], id: "adaptive", name: "Classic Auto", category: "auto" },
   classic[2], classic[3],
-  { ...classic[2], id: "pitch-adaptive", name: "Pitch Auto" },
-  { ...classic[0], id: "live", name: "Live Theme", desc: "Follow external palette changes" },
+  { ...classic[2], id: "pitch-adaptive", name: "Pitch Auto", category: "auto" },
+  { ...classic[0], id: "live", name: "Live Theme", category: "auto", desc: "Follow external palette changes" },
   paletteTheme("parchment", "Parchment", "editorial", "#E5DCCD", "#F7F0E3", "#916C47"),
   paletteTheme("sage", "Sage", "editorial", "#DCE5DB", "#F2F5ED", "#52785C"),
   paletteTheme("porcelain", "Porcelain", "editorial", "#E1E7EC", "#F5F7FA", "#527394"),

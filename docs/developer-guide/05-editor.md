@@ -202,3 +202,7 @@ Located in `src/editor/fountainFold.ts` and `src/editor/structureLines.ts`.
 - The browser harness verifies Chromium layout; it does not replace native WebView2 or Linux WebKitGTK smoke testing.
 
 Scope rails are spaced 8px apart at 100% zoom. Act and sequence text begins 24px to the right of its matching rail. Fold controls sit to the left of scene numbers, using the actual label length to reserve space. Rails expose native hover tooltips: act/sequence names, or the scene number followed by its heading. Marker equality includes the label so heading edits refresh tooltip text even when geometry stays unchanged.
+
+## Selection validation
+
+`useCoreCodeMirror` installs `selectionGuard` in both editors. CodeMirror runs transaction filters in reverse precedence order, so the lowest precedence filter checks explicit selections before extensions read transaction state. An invalid range restores the previous selection mapped across the pending changes. Text, effects and annotations survive. CodeMirror validates oversized positive offsets before filters run, so callers must still clamp restored positions. Transactions with filtering disabled and initial state creation must supply valid ranges themselves.

@@ -13,6 +13,15 @@ npm run tauri build   # Full build
 
 The `prebuild` hook runs `sync-version.js`, which stamps the `package.json` version into `tauri.conf.json` and `Cargo.toml`.
 
+## Private Sentry source maps
+
+The production Vite build uses the [Sentry Vite plugin](https://docs.sentry.io/platforms/javascript/sourcemaps/uploading/vite/) for `iyalink/javascript-react` when the build process has a nonempty `SENTRY_AUTH_TOKEN`. Use an organization token with CI release upload access. Keep it in a secret store. Never add a `VITE_` prefix or put the token in application code. The runtime DSN and MCP sign-in do not authorize build uploads.
+
+- The Linux tag workflow does not pass a Sentry token. It builds without source map uploads. Enabling them in a future release requires explicitly wiring a GitHub Actions secret into the build.
+- The Windows packaging script runs the normal Tauri build without a token prompt. Vite skips uploads unless the build environment already provides the token.
+- Without the variable, builds skip map generation and upload. With it, hidden maps and injected debug IDs link stack frames to `actone@<package version>`. The plugin removes maps from the packaged frontend. Check the upload summary and confirm that `dist` contains no `.map` files before publishing.
+- Run `npm test -- scripts/sentry-build.test.ts` to verify debug ID injection and packaging offline. For end-to-end validation, check an event from that exact build for mapped TypeScript frames in Sentry. Rebuilding older tags may produce different hashes and cannot reliably repair historical events.
+
 The Tauri application identifier is `ink.iyal.actone`, matching the Flatpak application ID. Keep the Flatpak manifest, desktop filename, icon name, and MetaInfo ID aligned. Tauri's application data directory depends on this identifier; installations using the previous identifier may retain preferences and other app data in their previous directory. This change does not migrate that data automatically.
 
 ## Chunk Splitting (Vite config)
