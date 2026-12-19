@@ -23,6 +23,7 @@ import {
 import { autoContdField, updateAutoContdEffect } from "./autoContd";
 import { fountainFoldService, fountainFoldTogglePlugin, fountainFoldCodeExtension, foldKeymap } from "./fountainFold";
 import { getStructureLinesExtension, getStructureLinesInner, structureLinesCompartment } from "./structureLines";
+import { applyCharacterRenameMetadata, characterRenameHistory, type CharacterRenameMetadata } from "./characterRenameHistory";
 
 const smartQuotesExtension = EditorState.transactionFilter.of((tr) => {
   if (localStorage.getItem("actone-smart-quotes-enabled") !== "true") return tr;
@@ -186,8 +187,17 @@ function handleTab(view: EditorView): boolean {
 }
 
 export function useScriptCodeMirror(containerRef: React.RefObject<HTMLDivElement | null>) {
-  const { hideSyntaxEnabled, autoContdEnabled, activeRightPane, structureLinesEnabled } = useUI();
-  const { scriptFileName, parsedDoc } = useFile();
+  const { hideSyntaxEnabled, autoContdEnabled, activeRightPane, structureLinesEnabled, setTimelineFilter } = useUI();
+  const { scriptFileName, parsedDoc, activeFileId, updateSettings } = useFile();
+  const onRenameMetadata = useRef<(metadata: CharacterRenameMetadata) => void>(() => {});
+  onRenameMetadata.current = metadata => {
+    if (metadata.fileId !== activeFileId || metadata.scriptFileName !== scriptFileName) return;
+    if (metadata.patches.length) updateSettings(settings => applyCharacterRenameMetadata(settings, metadata));
+    if (metadata.timeline) {
+      const { before, after } = metadata.timeline;
+      setTimelineFilter(current => current.type === before.type && current.values.join("\0") === before.values.join("\0") ? after : current);
+    }
+  };
 
   const scriptFileNameRef = useRef(scriptFileName);
   useEffect(() => { scriptFileNameRef.current = scriptFileName; }, [scriptFileName]);
@@ -225,6 +235,7 @@ export function useScriptCodeMirror(containerRef: React.RefObject<HTMLDivElement
     fountainKeymap,
     autocompletion({ override: [fountainCompletionSource], activateOnTyping: false }),
     lineTypesField,
+    characterRenameHistory(metadata => onRenameMetadata.current(metadata)),
     cachedCharactersField,
     cachedLocationsField,
     fountainHighlightPlugin,

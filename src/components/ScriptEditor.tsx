@@ -6,6 +6,7 @@ import { useScriptCodeMirror } from "../editor";
 import { logger } from "../utils/logger";
 import { CoreEditor, type MenuSelectionSnap } from "./editor/CoreEditor";
 import { type ContextMenuItem, type ContextMenuItemDef } from "./ContextMenu";
+import { characterCueAtPosition } from "../document/characterRename";
 
 const HIGHLIGHT_COLORS = [
   { key: "red", label: "Red", color: "var(--scene-color-red)" },
@@ -34,8 +35,8 @@ const MARKER_COLORS = [
 
 export const ScriptEditor = React.memo(() => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { setActiveRightPane, setActiveTab, setIsTranslationModalOpen, setTranslationSetupTarget } = useUI();
-  const { parsedDoc, activeScriptIndex, activeFileId } = useFile();
+  const { setActiveRightPane, setActiveTab, setIsTranslationModalOpen, setTranslationSetupTarget, openCharacterRename } = useUI();
+  const { parsedDoc, activeScriptIndex, activeFileId, scriptFileName } = useFile();
   const { prompt: showPrompt } = useCustomModal();
 
   const viewRef = useScriptCodeMirror(containerRef);
@@ -182,6 +183,9 @@ export const ScriptEditor = React.memo(() => {
     closeMenu: () => void,
   ): ContextMenuItem[] => {
     const isSceneLine = currentSceneLine !== null;
+    const view = viewRef.current;
+    const cueName = view && !view.state.readOnly && snap?.contextPosition != null
+      ? characterCueAtPosition(view.state, snap.contextPosition) : null;
 
     const uraiItems: ContextMenuItemDef[] = hasSel
       ? [
@@ -211,6 +215,13 @@ export const ScriptEditor = React.memo(() => {
         ];
 
     return [
+      ...(cueName ? [{
+        label: "Rename Character…",
+        action: () => {
+          closeMenu();
+          openCharacterRename(cueName, activeFileId, scriptFileName);
+        },
+      }] : []),
       { label: "UrAI", children: uraiItems },
       "separator",
       {

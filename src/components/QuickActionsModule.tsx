@@ -4,6 +4,7 @@ import { getSceneTitle } from "../utils/text";
 import { themes } from "../theme";
 import type { CustomTheme } from "../theme/themeUtils";
 import type { RecentFile } from "../context";
+import { normalizeCharacterSpeaker } from "../document/characterRename";
 import {
   ViewAgendaIcon,
   BeenhereIcon,
@@ -13,14 +14,7 @@ import {
   BookmarkIcon,
 } from "./Icons";
 
-export function normalizeCharacterSpeaker(text: string): string {
-  return stripFormatting(text)
-    .replace(/^@\s*/, "")
-    .replace(/\s*\^\s*$/, "")
-    .replace(/\s*\([^)]*\)/g, "")
-    .trim()
-    .toUpperCase();
-}
+export { normalizeCharacterSpeaker };
 
 export type QuickActionType = "scenes" | "recent" | "characters" | "themes" | "markers";
 

@@ -11,6 +11,7 @@ import Alert from "@mui/material/Alert";
 import Paper from "@mui/material/Paper";
 import { SidebarViews } from "../SidebarViews";
 import { SearchPanel } from "../SearchPanel";
+import { CharacterRenamePane } from "../CharacterRenamePane";
 import { RightPane } from "../RightPane";
 import { paneHandleTransition, paneTransition, reducedPaneMotion } from "../paneMotion";
 import { ScriptEditor } from "../ScriptEditor";
@@ -43,14 +44,19 @@ export const Workspace = React.memo<WorkspaceProps>(({
   const [showStructureModal, setShowStructureModal] = useState(false);
   const [previewOptionsContainer, setPreviewOptionsContainer] = useState<HTMLDivElement | null>(null);
   const [previewSettingsContainer, setPreviewSettingsContainer] = useState<HTMLDivElement | null>(null);
-  const { paperSize, activeTab, zoomLevel, isZenMode, typewriterMode, activeRightPane, setActiveRightPane, sidebarWidth, setSidebarWidth } = useUI();
+  const { paperSize, activeTab, zoomLevel, isZenMode, typewriterMode, activeRightPane, setActiveRightPane, sidebarWidth, setSidebarWidth, characterRenameRequest } = useUI();
 
   const { editorView } = useEditor();
   const { addScript, importScript, prepareDocument } = useFileActions();
-  const { hasNoScripts, isProse: isMarkdown, scripts, activeScriptIndex, activeFileId, documentLoadError } = useWorkspaceMetadata();
+  const { hasNoScripts, isProse: isMarkdown, scripts, activeScriptIndex, activeFileId, scriptFileName, documentLoadError } = useWorkspaceMetadata();
   const isCanvas = scripts[activeScriptIndex]?.type === "canvas";
   const previewActive = !!previewOpen && !hasNoScripts && !isCanvas && !documentLoadError;
   const showPreviewSettings = previewActive && exportOptionsOpen;
+  const renameOpen = activeRightPane === "rename-character" && !!characterRenameRequest &&
+    characterRenameRequest.fileId === activeFileId && characterRenameRequest.scriptFileName === scriptFileName && !isMarkdown && !isCanvas && !hasNoScripts && !documentLoadError;
+  useEffect(() => {
+    if (activeRightPane === "rename-character" && !renameOpen) setActiveRightPane(null);
+  }, [activeRightPane, renameOpen, setActiveRightPane]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -596,10 +602,10 @@ export const Workspace = React.memo<WorkspaceProps>(({
 
       <RightPane
         type={showPreviewSettings ? "preview" : previewActive ? "preview-options" : activeRightPane ?? "closed"}
-        isOpen={previewActive || (!previewActive && (activeRightPane === "search" || activeRightPane === "prompt"))}
+        isOpen={previewActive || (!previewActive && (activeRightPane === "search" || activeRightPane === "prompt" || renameOpen))}
         onClose={previewActive && !showPreviewSettings ? undefined : () => previewActive ? onCloseExportOptions?.() : setActiveRightPane(null)}
-        errorBoundaryName={showPreviewSettings ? "preview-settings" : activeRightPane === "prompt" ? "prompt-pane" : "search-pane"}
-        ariaLabel={showPreviewSettings ? "Preview settings" : previewActive ? "Preview Options" : activeRightPane === "prompt" ? "UrAI Chat" : "Find and Replace"}
+        errorBoundaryName={showPreviewSettings ? "preview-settings" : activeRightPane === "prompt" ? "prompt-pane" : renameOpen ? "character-rename-pane" : "search-pane"}
+        ariaLabel={showPreviewSettings ? "Preview settings" : previewActive ? "Preview Options" : activeRightPane === "prompt" ? "UrAI Chat" : renameOpen ? "Rename Character" : "Find and Replace"}
       >
         {showPreviewSettings ? (
           <>
@@ -614,6 +620,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
         ) : (
           <>
             {activeRightPane === "search" && <SearchPanel />}
+            {renameOpen && characterRenameRequest && <CharacterRenamePane key={characterRenameRequest.id} request={characterRenameRequest} />}
             {activeRightPane === "prompt" && <UrAIChatPane />}
           </>
         )}

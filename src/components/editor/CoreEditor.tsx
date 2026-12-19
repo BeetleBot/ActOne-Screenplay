@@ -16,6 +16,7 @@ export interface MenuSelectionSnap {
   from: number;
   to: number;
   text: string;
+  contextPosition?: number | null;
 }
 
 export interface CoreEditorProps {
@@ -84,6 +85,7 @@ export const CoreEditor = React.memo(({ containerRef, viewRef, extraContextMenuI
         from: activeSel.from,
         to: activeSel.to,
         text: activeSel.from !== activeSel.to ? v.state.sliceDoc(activeSel.from, activeSel.to) : "",
+        contextPosition: pos,
       };
     }
 

@@ -48,6 +48,7 @@ Use transform and opacity where possible. Layout changes are limited to surfaces
 ## Surface mapping
 
 - Workspace uses Reveal for side panes and Timeline, Fade for sidebar content and Preview, and Focus for Zen Mode chrome.
+- Rename Character shares Find and Replace's right-pane reveal and retained exit content. Match selection and scrolling remain direct, with shared control feedback for checkboxes and result rows.
 - Dialogs and menus inherit timing from the MUI theme. Control feedback uses shared property transitions.
 - Startup and document loading use one breathing ActOne mark, with 96px and 48px sizes respectively.
 - UrAI message entrances and progress indicators, translation progress, export preview and editor feedback use shared timings.

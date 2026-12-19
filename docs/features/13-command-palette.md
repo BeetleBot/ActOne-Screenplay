@@ -26,6 +26,7 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 - Undo / Redo
 - Cut / Copy / Paste
 - Find in Screenplay
+- Rename Character… (opens the screenplay-specific rename pane with an empty character field)
 - Enable / Disable Spellcheck
 
 ### View & Navigation

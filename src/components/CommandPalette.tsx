@@ -162,7 +162,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
 
   const { editorView, scrollToLine } = useEditor();
   const pageBreaks = usePageBreaks();
-  const { parsedDoc, rawText } = useFile();
+  const { parsedDoc, rawText, scriptFileName } = useFile();
   const { autoAddSceneNumbers, clearSceneNumbers } = useScriptEditor();
 
   const {
@@ -185,6 +185,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     setSpellcheckEnabled,
     activeRightPane,
     setActiveRightPane,
+    openCharacterRename,
     showTimeline,
     setShowTimeline,
   } = useUI();
@@ -415,6 +416,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
       }] : []),
       { id: "edit-paste", name: "Paste Clipboard", category: "Edit", icon: <AssignmentIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+V", action: () => handleEditorAction("paste") },
       { id: "edit-find", name: isProse ? "Find in Document" : "Find in Screenplay", category: "Edit", icon: <SearchIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+F", action: () => handleEditorAction("find") },
+      ...(!isProse && editorView && activeFileId && !editorView.state.readOnly ? [{
+        id: "edit-rename-character", name: "Rename Character…", category: "Edit", icon: <PersonIcon sx={{ fontSize: 16 }} />,
+        action: () => {
+          onClose();
+          openCharacterRename("", activeFileId, scriptFileName);
+        },
+      }] : []),
       { id: "edit-spellcheck", name: spellcheckEnabled ? "Disable Spellcheck" : "Enable Spellcheck", category: "Edit", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setSpellcheckEnabled(!spellcheckEnabled); onClose(); } },
     ] : []),
 

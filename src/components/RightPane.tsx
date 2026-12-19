@@ -32,7 +32,7 @@ export const RightPane: React.FC<RightPaneProps> = ({
     if (isOpen) lastContent.current = { type, children, errorBoundaryName };
   }, [isOpen, type, children, errorBoundaryName]);
   // Preview portals must be released immediately when their host is removed.
-  const keepClosingContent = present && ["search", "prompt"].includes(lastContent.current.type);
+  const keepClosingContent = present && ["search", "prompt", "rename-character"].includes(lastContent.current.type);
   const content = isOpen ? { type, children, errorBoundaryName } : keepClosingContent ? lastContent.current : null;
 
   useEffect(() => {

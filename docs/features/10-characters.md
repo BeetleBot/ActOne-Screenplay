@@ -22,6 +22,10 @@ Character gender information is:
 
 The character list populates autocomplete suggestions — as you type a character name in the editor, previously used names appear as ghost text suggestions.
 
+## Character Rename
+
+The editor context menu on character cue lines opens the Rename Character right pane with the character preselected. The Command Palette opens the pane with an empty character field. The operation targets the active screenplay and includes character cues, action, dialogue, headings, parentheticals, synopsis, and screenplay notes and cast tags. The user reviews the detected occurrences and can exclude individual matches. A full rename updates the character's stored profile, gender, and relationship references. The normal document update pipeline refreshes character-dependent analyses and autocomplete. See [Rename Character](01-editor.md#rename-character) for the implementation and undo behavior.
+
 ## Use Cases
 
 - Tracking character appearances

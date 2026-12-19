@@ -103,6 +103,14 @@ Keeps your editing line vertically centered on screen. As you type, the page scr
 - **Visuals**: Pill Find/Replace inputs (`20px` radius, paper bg), match-count pill chip, result rows as `8px` rounded items with subtle hover, draggable left edge with rounded hover glow to resize.
 
 
+### Rename Character
+
+The Command Palette (`Ctrl+K`, **Rename Character…**) opens a dedicated right pane with an empty character field. On character name lines, the editor context menu offers the same command with the speaker already selected. Other screenplay elements omit that context menu item. The character picker also accepts manually entered names for non-speaking characters. The pane lists exact speaker cues and whole-name mentions with scene, element, and line context, individual selection, and a live before/after preview. All occurrences are selected by default. It closes when the active document changes.
+
+`src/document/characterRename.ts` indexes the current CodeMirror document using the Fountain editor's line classification. It splits source segments at notes and heading scene numbers, matches cue identities independently from their extensions, and accepts names with Unicode letters and multiple words. The desktop calls `find_character_rename_matches` in `src-tauri/src/character_rename.rs` for case-insensitive matching on a blocking worker and receives UTF-16 offsets. The browser uses the equivalent TypeScript matcher. Stale asynchronous results are discarded. Cue and heading replacements use uppercase, while other elements preserve the occurrence's case. Ordinary notes and production items are included, and cast tags match complete entries. Title-page credits and structural annotations are excluded.
+
+`CharacterRenamePane` sends checked edits as a single isolated CodeMirror history transaction. `characterRenameHistory` records reversible per-script changes to character profiles, relationship names, gender data, legacy cast definitions and ranges, and the active timeline character filter. Excluding any speaker cues retains the source profile. A destination character collision requires explicit merge confirmation, with existing destination profile fields taking precedence. Source edits and metadata are restored by undo/redo during the editor session.
+
 ### Dual Dialogue Indentation
 
 When a character name ends with `^`, the line and its associated dialogue block are classified as **dual dialogue** and indented further right (character at `3.5in`, parenthetical at `2.9in`, dialogue at `2.3in`) to visually distinguish the second speaker in a side-by-side pair. The first speaker uses standard indentation.

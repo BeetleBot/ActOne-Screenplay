@@ -42,6 +42,7 @@ export interface TranslationJob {
 }
 
 export type TimelineFilter = { type: 'default' | 'character' | 'location' | 'time' | 'setting' | 'marker'; values: string[] };
+export interface CharacterRenameRequest { name: string; fileId: string; scriptFileName: string; id: number }
 
 export interface UIContextProps {
   fontFamily: 'courier-prime' | 'courier-prime-sans';
@@ -57,7 +58,7 @@ export interface UIContextProps {
   showTimeline: boolean;
   setShowTimeline: (show: boolean) => void;
   timelineFilter: TimelineFilter;
-  setTimelineFilter: (filter: TimelineFilter) => void;
+  setTimelineFilter: React.Dispatch<React.SetStateAction<TimelineFilter>>;
   timelineShowSections: boolean;
   setTimelineShowSections: (show: boolean) => void;
   timelineShowSceneNumbers: boolean;
@@ -79,6 +80,8 @@ export interface UIContextProps {
 
   activeRightPane: string | null;
   setActiveRightPane: (pane: string | null) => void;
+  characterRenameRequest: CharacterRenameRequest | null;
+  openCharacterRename: (name: string, fileId: string, scriptFileName: string) => void;
   rightPaneWidth: number;
   setRightPaneWidth: (w: number) => void;
   sidebarWidth: number;
@@ -363,6 +366,11 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   });
 
   const [activeRightPane, setActiveRightPaneState] = useState<string | null>(null);
+  const [characterRenameRequest, setCharacterRenameRequest] = useState<CharacterRenameRequest | null>(null);
+  const openCharacterRename = useCallback((name: string, fileId: string, scriptFileName: string) => {
+    setCharacterRenameRequest(previous => ({ name, fileId, scriptFileName, id: (previous?.id ?? 0) + 1 }));
+    setActiveRightPaneState("rename-character");
+  }, []);
   const [rightPaneWidth, setRightPaneWidthState] = useState<number>(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEYS.RIGHT_PANE_WIDTH);
@@ -645,6 +653,8 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
         activeRightPane,
         setActiveRightPane: setActiveRightPaneState,
+        characterRenameRequest,
+        openCharacterRename,
         rightPaneWidth,
         setRightPaneWidth,
         sidebarWidth,

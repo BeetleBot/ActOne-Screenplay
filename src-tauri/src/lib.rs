@@ -151,6 +151,7 @@ fn install_panic_hook(path: PathBuf) {
 }
 
 mod live_theme;
+mod character_rename;
 pub mod actone;
 pub mod file_formats;
 // Reference implementations for parity tests; React owns live UI state.
@@ -1429,6 +1430,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            character_rename::find_character_rename_matches,
             actone::read_actone_bundle,
             actone::unpack_actone_bundle,
             actone::pack_actone_bundle,

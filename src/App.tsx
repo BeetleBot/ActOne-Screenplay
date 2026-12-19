@@ -145,6 +145,7 @@ function AppInner() {
     setIsZenMode,
     activeRightPane,
     setActiveRightPane,
+    characterRenameRequest,
     activeTab,
     setActiveTab,
     showTimeline,
@@ -404,10 +405,14 @@ function AppInner() {
   }, [activeRightPane, isSidebarOpen]);
 
   useEffect(() => {
-    if (isSidebarOpen && activeRightPane) {
+    if (isSidebarOpen && activeRightPane && activeRightPane !== "rename-character") {
       setActiveRightPane(null);
     }
   }, [isSidebarOpen, activeRightPane, setActiveRightPane]);
+
+  useEffect(() => {
+    if (characterRenameRequest) closePreview();
+  }, [characterRenameRequest, closePreview]);
 
 
   // Microsoft Store license verification check
@@ -965,7 +970,10 @@ function AppInner() {
         showShortcutsModal={showShortcutsModal}
         setShowShortcutsModal={setShowShortcutsModal}
         isSidebarOpen={isSidebarOpen}
-        toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+        toggleSidebar={() => {
+          if (!isSidebarOpen) setActiveRightPane(null);
+          setIsSidebarOpen(!isSidebarOpen);
+        }}
         toggleSnapshotsPanel={() => {
           if (isSidebarOpen && activeTab === "snapshots") {
             setIsSidebarOpen(false);

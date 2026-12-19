@@ -35,7 +35,7 @@ export const SYNTAX_REGISTRY: SyntaxItem[] = [
     forcedSyntax: "@",
     autoExample: "JOHN\nHello, world.",
     forcedExample: "@McDONALD\nWhere is the briefcase?",
-    description: "Auto-detected when an ALL-CAPS line follows a blank line. Force character names containing lowercase letters (e.g. McDONALD or van HELSING) using a leading @"
+    description: "Auto-detected when an ALL-CAPS line follows a blank line. Force character names containing lowercase letters (e.g. McDONALD or van HELSING) using a leading @. To change a character throughout the screenplay, right-click their character name line to select that character, or open Rename Character from Ctrl+K and choose the character yourself. Enter a new name and review the checked mentions in the right pane. ActOne preserves capitalization in action and dialogue, uses uppercase for character cues and scene headings, and updates the character profile when all cues are renamed. Undo the rename with Ctrl+Z."
   },
   {
     name: "Transition",

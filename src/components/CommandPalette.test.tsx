@@ -20,6 +20,7 @@ const nativeProjectWindow = vi.hoisted(() => ({
   setDecorations: vi.fn().mockResolvedValue(undefined),
   show: vi.fn().mockResolvedValue(undefined),
 }));
+const openCharacterRenameMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => nativeProjectWindow }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({ label: "project-settings-main", listen: vi.fn().mockResolvedValue(() => {}) }),
@@ -87,6 +88,7 @@ vi.mock("../context", () => ({
     setStructureLinesEnabled: structureLinesToggle,
     lineFocusEnabled: false,
     setLineFocusEnabled: vi.fn(),
+    openCharacterRename: openCharacterRenameMock,
   }),
   useCustomModal: () => ({
     confirm: confirmMock,
@@ -266,6 +268,16 @@ describe("CommandPalette Component", () => {
     screen.getByText("Copy Current Scene").click();
 
     expect(copySceneMock).toHaveBeenCalledWith("INT. HOUSE - NIGHT\n\nBOB\nHello.\n\n");
+    expect(defaultProps.onClose).toHaveBeenCalled();
+  });
+
+  it.each(["ARUN", "Hello"])("opens Rename Character empty even with the cursor on %s", (word) => {
+    const text = "INT. ROOM - DAY\n\nARUN (V.O.)\nHello.";
+    editorViewRef.current = { state: EditorState.create({ doc: text, selection: { anchor: text.indexOf(word) } }) };
+    render(<CommandPalette {...defaultProps} isOpen />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Rename Character" } });
+    fireEvent.click(screen.getByText("Rename Character…"));
+    expect(openCharacterRenameMock).toHaveBeenCalledWith("", "file-1", "test.fountain");
     expect(defaultProps.onClose).toHaveBeenCalled();
   });
 
