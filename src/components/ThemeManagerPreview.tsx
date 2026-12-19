@@ -38,7 +38,7 @@ export function ThemeManagerPreview({ config, draft }: ThemeManagerPreviewProps)
         <Tab label="UI elements" id="preview-tab-2" aria-controls="preview-panel-2" />
       </Tabs>
       <ThemeProvider theme={previewTheme}>
-        <Box role="tabpanel" id={`preview-panel-${view}`} aria-labelledby={`preview-tab-${view}`} sx={{ ...vars, flex: 1, minHeight: 0, overflow: "auto", bgcolor: "background.paper", color: "text.primary", border: "1px solid", borderColor: "divider", borderRadius: "12px", isolation: "isolate", "& ::selection": { bgcolor: c.selectionBg, color: c.selectionText } }}>
+        <Box key={view} role="tabpanel" id={`preview-panel-${view}`} aria-labelledby={`preview-tab-${view}`} sx={{ ...vars, flex: 1, minHeight: 0, overflow: "auto", bgcolor: "background.paper", color: "text.primary", border: "1px solid", borderColor: "divider", borderRadius: "12px", isolation: "isolate", animation: "actone-fade var(--duration-normal) var(--ease-glide) both", "& ::selection": { bgcolor: c.selectionBg, color: c.selectionText } }}>
           {view === 0 && <Box sx={{ minWidth: 540, height: "100%", minHeight: 480, display: "flex", flexDirection: "column" }}>
             <Box sx={{ height: 46, display: "flex", alignItems: "center", gap: 1, px: 1.5 }}>
               <Typography variant="subtitle2" sx={{ flex: 1 }}>The Next Chapter</Typography>

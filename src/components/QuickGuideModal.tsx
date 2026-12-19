@@ -172,7 +172,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
 
         {/* Scrollable Content */}
         <Box sx={{ flex: 1, overflowY: "auto", px: 3, py: 2.5, display: "flex", flexDirection: "column", gap: 2 }}>
-          {tab === "live-theme" && <LiveThemeHelp />}
+          {tab === "live-theme" && <Box sx={{ animation: "actone-fade var(--duration-normal) var(--ease-glide) both" }}><LiveThemeHelp /></Box>}
           {/* Tab 1: Shortcuts Grid */}
           {tab === "shortcuts" && (
             <Box

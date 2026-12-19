@@ -29,4 +29,13 @@ describe("Theme Manager preview", () => {
     expect(document.body.style.cssText).toBe(previous);
     expect(document.querySelector('style[data-emotion]')?.textContent ?? "").not.toContain("body {");
   });
+  it("swaps preview panels on tab changes without remounting for palette updates", () => {
+    const { rerender } = render(<ThemeManagerPreview config={themes[0]} draft={false} />);
+    const workspace = screen.getByRole("tabpanel");
+    rerender(<ThemeManagerPreview config={themes[1]} draft={false} />);
+    expect(screen.getByRole("tabpanel")).toBe(workspace);
+    fireEvent.click(screen.getByRole("tab", { name: "Prose & notes" }));
+    expect(screen.getByRole("tabpanel")).not.toBe(workspace);
+    expect(screen.getByText("The world of the story")).toBeVisible();
+  });
 });

@@ -189,7 +189,7 @@ export const ThemeManagerWindow: React.FC = () => {
             border: "1px solid", borderColor: "divider", borderRadius: "12px", p: 1.5, minHeight: 0,
           }}>
             {showForm ? (
-              <Box sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "auto" }}>
+              <Box sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "auto", animation: "actone-fade var(--duration-normal) var(--ease-glide) both" }}>
                 <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 10, color: "text.secondary", letterSpacing: 0.5, mb: 1.25, display: "block" }}>
                   {editingId ? "EDIT THEME" : "CREATE THEME"}
                 </Typography>
@@ -212,7 +212,7 @@ export const ThemeManagerWindow: React.FC = () => {
                 </Box>
               </Box>
             ) : (
-              <Box component="nav" aria-label="Theme library" sx={{ flex: 1, overflow: "auto", pr: 0.5 }}>
+              <Box component="nav" aria-label="Theme library" sx={{ flex: 1, overflow: "auto", pr: 0.5, animation: "actone-fade var(--duration-normal) var(--ease-glide) both" }}>
                 {THEME_CATEGORIES.map(cat => {
                   const catThemes = themes.filter(t => t.category === cat.category);
                   return (
@@ -237,7 +237,7 @@ export const ThemeManagerWindow: React.FC = () => {
                               </Box>
                             </Box>
                             <Typography sx={{ flex: 1, textAlign: "left", fontWeight: selected ? 650 : 500, fontSize: 13 }}>{t.name}</Typography>
-                            {selected && <CheckIcon sx={{ fontSize: 17, color: "primary.main", animation: "actone-fade var(--duration-normal) var(--ease-glide)" }} />}
+                            <CheckIcon aria-hidden sx={{ fontSize: 17, flexShrink: 0, color: "primary.main", opacity: selected ? 1 : 0, transition: "opacity var(--duration-normal) var(--ease-glide)" }} />
                           </ButtonBase>
                         );
                       })}
