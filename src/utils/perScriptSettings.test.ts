@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  appendScriptTodo,
   getPerScriptSetting,
   getPerScriptSettingArray,
   getPerScriptSettingObject,
@@ -9,6 +10,18 @@ import {
   removeSettingsKey,
   updatePerScriptSetting,
 } from "./perScriptSettings";
+
+describe("Create Task from selection", () => {
+  const todo = { text: "Selected text", id: "2", createdAt: 2, completed: false };
+  it("appends without spreading the per-script dictionary or losing sibling lists", () => {
+    const settings = { todos: { "a.fountain": [{ id: "1" }], "b.fountain": [] }, unrelated: true };
+    expect(appendScriptTodo(settings, "a.fountain", todo)).toEqual({
+      todos: { "a.fountain": [{ id: "1" }, todo], "b.fountain": [] }, unrelated: true,
+    });
+    expect(appendScriptTodo(settings, "", todo)).toBe(settings);
+    expect(appendScriptTodo({ todos: [{ id: "1" }] }, "", todo)).toEqual({ todos: [{ id: "1" }, todo] });
+  });
+});
 
 describe("getPerScriptSetting", () => {
   it("handles basic and missing settings", () => {

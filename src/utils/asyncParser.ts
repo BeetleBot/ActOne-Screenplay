@@ -48,7 +48,12 @@ function getWorker(): Worker | null {
   try {
     const instance = new Worker(new URL("../workers/parserWorker.ts", import.meta.url), { type: "module" });
     worker = instance;
-    instance.onerror = () => failWorker(instance);
+    instance.onerror = event => {
+      // This failure is handled by synchronous parsing. Do not also propagate
+      // the worker's exception to window.onerror and open the crash screen.
+      event.preventDefault();
+      failWorker(instance);
+    };
     instance.onmessageerror = () => failWorker(instance);
     instance.onmessage = (event: MessageEvent<ParseResponseMessage>) => {
       const response = event.data;

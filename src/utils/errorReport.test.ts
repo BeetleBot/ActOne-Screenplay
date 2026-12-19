@@ -26,6 +26,7 @@ beforeEach(() => {
   localStorage.clear();
   resetErrorReportSessionForTests();
   vi.restoreAllMocks();
+  vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -75,11 +76,37 @@ describe("captureError", () => {
 });
 
 describe("flushErrorReports", () => {
-  it("dispatches queued reports to Sentry and clears them", async () => {
-    captureError({ type: "render", error: new Error("flush me") });
+  it("sends the original frames and diagnostics together, once per distinct failure", async () => {
+    const error = new TypeError("flush me");
+    const report = captureError({ type: "render", error });
+    captureError({ type: "render", error });
+    await vi.waitFor(() => expect(queue()).toHaveLength(0));
+    expect(sentry.captureExceptionToSentry).toHaveBeenCalledTimes(1);
+    expect(sentry.captureExceptionToSentry).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "TypeError", stack: error.stack, message: error.message }),
+      expect.objectContaining({ code: report.code, diagnostics: report.diagnostics }), "error",
+    );
+    expect(sentry.captureMessageToSentry).not.toHaveBeenCalled();
+  });
+
+  it("retries a failed handoff using the saved stack", async () => {
+    vi.mocked(sentry.captureExceptionToSentry).mockImplementationOnce(() => { throw new Error("offline"); });
+    captureError({ type: "pre-mount", message: "startup", stack: "at main.js:1:2" });
+    await Promise.resolve();
+    expect(queue()).toHaveLength(1);
     await flushErrorReports();
     expect(queue()).toHaveLength(0);
-    expect(sentry.captureMessageToSentry).toHaveBeenCalled();
+    expect(sentry.captureMessageToSentry).not.toHaveBeenCalled();
+    expect(sentry.captureExceptionToSentry).toHaveBeenLastCalledWith(
+      expect.objectContaining({ stack: "at main.js:1:2" }), expect.anything(), "error",
+    );
+  });
+
+  it("keeps unique IDs out of message titles even without storage", () => {
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => { throw new Error("quota"); });
+    const report = captureError({ type: "rust-panic", severity: "app", message: "panic" });
+    expect(sentry.captureMessageToSentry).toHaveBeenCalledTimes(1);
+    expect(sentry.captureMessageToSentry).toHaveBeenCalledWith("panic", "fatal", expect.objectContaining({ code: report.code }));
   });
 
   it("stops after the per-session send limit", async () => {

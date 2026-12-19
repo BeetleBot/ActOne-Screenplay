@@ -45,6 +45,18 @@ export function getPerScriptSettingArray<T = any>(
   return fallback;
 }
 
+export function appendScriptTodo(
+  settings: Record<string, unknown>,
+  scriptFileName: string,
+  todo: { id: string; text: string; completed: boolean; createdAt: number },
+) {
+  const current = settings.todos;
+  // Never replace a project's keyed lists with a flat list during a document switch.
+  if (!scriptFileName && current && typeof current === "object" && !Array.isArray(current)) return settings;
+  const todos = getPerScriptSettingArray<unknown>("todos", settings, scriptFileName);
+  return { ...settings, ...updatePerScriptSetting(settings, "todos", scriptFileName, [...todos, todo]) };
+}
+
 export function getPerScriptSettingObject<T = Record<string, any>>(
   key: string,
   settings: Record<string, any> | undefined,

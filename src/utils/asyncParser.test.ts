@@ -67,4 +67,20 @@ describe("asyncParser - parseScreenplayAsync", () => {
     expect(result.lines.length).toBeGreaterThan(0);
     expect(result.lines.some((l) => l.text === "SARAH")).toBe(true);
   });
+
+  it("handles worker startup errors locally when the synchronous parser succeeds", async () => {
+    vi.resetModules();
+    const { parseScreenplayAsync: parse } = await import("./asyncParser");
+    const event = new ErrorEvent("error", { cancelable: true, message: "document is not defined" });
+    const terminate = vi.fn();
+    globalThis.Worker = class {
+      onerror?: (event: ErrorEvent) => void;
+      terminate = terminate;
+      postMessage() { this.onerror?.(event); }
+    } as unknown as typeof Worker;
+    const result = await parse("INT. ROOM - DAY");
+    expect(result.lines[0].type).toBe(LineType.heading);
+    expect(event.defaultPrevented).toBe(true);
+    expect(terminate).toHaveBeenCalledOnce();
+  });
 });

@@ -23,9 +23,13 @@ initSentry();
 
 (window as Window & { __actoneErrorModuleLoaded?: boolean }).__actoneErrorModuleLoaded = true;
 
-window.onerror = (message, source, _line, _col, error) => {
+window.onerror = (message, source, line, col, error) => {
   try {
-    const report = captureError({ type: "uncaught", error: error ?? message, filename: source || undefined, message: error ? undefined : String(message), severity: "window" });
+    // Some WebViews supply just a script name and coordinates for worker errors.
+    // Restrict synthesized frames to packaged assets, excluding paths and queries.
+    const asset = source?.match(/^(?:tauri:\/\/localhost|https?:\/\/tauri\.localhost)\/assets\/[\w.-]+\.m?js(?=$|[?#])/i)?.[0];
+    const stack = !error?.stack && asset && line ? `    at ${asset}:${line}:${col || 1}` : undefined;
+    const report = captureError({ type: "uncaught", error: error ?? message, stack, filename: source || undefined, message: error ? undefined : String(message), severity: "window" });
     if (typeof wasJustCaughtByBoundary === "function" && !wasJustCaughtByBoundary() && typeof isTransientTauriTeardownError === "function" && !isTransientTauriTeardownError(report.message)) {
       showCrashScreen(report);
     }

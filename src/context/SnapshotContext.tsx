@@ -84,7 +84,8 @@ export interface SnapshotContextProps {
   setPanelOpen: React.Dispatch<React.SetStateAction<boolean>>;
   settings: SnapshotSettings;
   updateSettings: (partial: Partial<SnapshotSettings>) => void;
-  createSnapshot: (comment?: string, type?: "manual" | "auto" | "on_save", customTag?: string) => Promise<void>;
+  creationError: string | null;
+  createSnapshot: (comment?: string, type?: "manual" | "auto" | "on_save", customTag?: string) => Promise<boolean>;
   refreshSnapshots: () => Promise<void>;
   deleteSnapshot: (info: SnapshotInfo) => Promise<void>;
   openSnapshotAsFile: (info: SnapshotInfo) => Promise<void>;
@@ -101,21 +102,24 @@ export const useSnapshots = () => {
 export const SnapshotProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { filePath, saveStatus, openSnapshotAsNewProject, getSnapshotPayload } = useFile();
   const [snapshots, setSnapshots] = useState<SnapshotInfo[]>([]);
+  const [creationError, setCreationError] = useState<string | null>(null);
+  const currentPath = useRef(filePath);
+  currentPath.current = filePath;
   const [isPanelOpen, setPanelOpen] = useState(false);
   const panelOpenRef = useRef(isPanelOpen);
   panelOpenRef.current = isPanelOpen;
   const [settings, setSettings] = useState<SnapshotSettings>(loadSettings);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => { setCreationError(null); }, [filePath, settings.enabled]);
   const prevSaveStatusRef = useRef<"idle" | "saving" | "saved">("idle");
 
   const refreshSnapshots = useCallback(async () => {
-    if (!isPanelOpen || !settings.enabled || !filePath) {
+    if (!isPanelOpen || !settings.enabled || !filePath || typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) {
       setSnapshots([]);
       return;
     }
     try {
       const list = await invoke<SnapshotInfo[]>("get_snapshots", { filePath });
-      if (panelOpenRef.current) setSnapshots(list.reverse());
+      if (panelOpenRef.current && currentPath.current === filePath) setSnapshots(list.reverse());
     } catch (e) {
       logger.warn("snapshots", "Failed to load snapshots", e);
     }
@@ -166,7 +170,7 @@ export const SnapshotProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const createSnapshot = useCallback(async (comment?: string, type?: "manual" | "auto" | "on_save", customTag?: string) => {
-    if (!filePath || !settings.enabled) return;
+    if (!filePath || !settings.enabled || typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return false;
 
     // Optimistic update: instantly add temporary item to list
     const tempId = `temp-${Date.now()}`;
@@ -180,10 +184,11 @@ export const SnapshotProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       file_size: 0,
       custom_tag: customTag || "",
     };
-    setSnapshots((prev) => [tempItem, ...prev]);
+    if (isPanelOpen) setSnapshots((prev) => [tempItem, ...prev]);
 
     try {
       const payload = await getSnapshotPayload();
+      if (currentPath.current !== filePath) return false;
       await invoke("create_snapshot", {
         filePath,
         comment: comment || null,
@@ -193,35 +198,36 @@ export const SnapshotProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         bytes: payload?.bytes ?? null,
         project: payload?.project ?? null,
       });
-      await refreshSnapshots();
+      if (currentPath.current === filePath) {
+        setCreationError(null);
+        await refreshSnapshots();
+      }
+      return true;
     } catch (e) {
-      logger.warn("snapshots", "Failed to create snapshot", e);
-      await refreshSnapshots(); // Revert to backend state on error
+      const reason = /snapshots are disabled/i.test(String(e)) ? "Snapshots are disabled in Settings."
+        : /permission denied|access is denied|read-only|os error (5|13|30)\b/i.test(String(e)) ? "Check write access to the project folder."
+        : /no space|disk full|os error (28|112)\b/i.test(String(e)) ? "Free up disk space and try again."
+        : "Check the project folder and available disk space.";
+      logger.warn("snapshots", `Failed to create ${type || "manual"} snapshot. ${reason}`, e);
+      if (currentPath.current === filePath) {
+        setCreationError(`Could not save a snapshot. ${reason}`);
+        setSnapshots(prev => prev.filter(item => item.id !== tempId));
+        await refreshSnapshots();
+      }
+      return false;
     }
-  }, [filePath, settings.enabled, getSnapshotPayload, refreshSnapshots]);
+  }, [filePath, settings.enabled, getSnapshotPayload, refreshSnapshots, isPanelOpen]);
 
   // On-save trigger: watch saveStatus transition "saving" -> "saved"
   useEffect(() => {
     if (prevSaveStatusRef.current === "saving" && saveStatus === "saved" && settings.enabled && settings.on_save && filePath) {
-      getSnapshotPayload().then((payload) => {
-        return invoke("create_snapshot", {
-          filePath,
-          comment: null,
-          snapshotType: "on_save",
-          customTag: null,
-          content: payload?.content ?? null,
-          bytes: payload?.bytes ?? null,
-        project: payload?.project ?? null,
-        });
-      }).then(() => refreshSnapshots()).catch((e) =>
-        logger.warn("snapshots", "on-save snapshot failed", e)
-      );
+      void createSnapshot(undefined, "on_save");
     }
     prevSaveStatusRef.current = saveStatus;
-  }, [saveStatus, settings.enabled, settings.on_save, filePath, getSnapshotPayload, refreshSnapshots]);
+  }, [saveStatus, settings.enabled, settings.on_save, filePath, createSnapshot]);
 
   const deleteSnapshot = useCallback(async (info: SnapshotInfo) => {
-    if (!filePath) return;
+    if (!filePath || typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
 
     // Optimistic update: instantly remove item from list
     setSnapshots((prev) => prev.filter((s) => s.id !== info.id));
@@ -243,25 +249,17 @@ export const SnapshotProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [openSnapshotAsNewProject]);
 
-  // Auto-snapshot timer
+  // Editing changes the payload callback. Keep the interval running while the
+  // writer types and always read the latest live content at the deadline.
+  const createRef = useRef(createSnapshot);
+  createRef.current = createSnapshot;
   useEffect(() => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    if (settings.enabled && settings.auto_enabled && settings.auto_interval_minutes > 0) {
-      const ms = settings.auto_interval_minutes * 60 * 1000;
-      timerRef.current = setInterval(() => {
-        createSnapshot(undefined, "auto");
-      }, ms);
-    }
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
-      }
-    };
-  }, [settings.enabled, settings.auto_enabled, settings.auto_interval_minutes, createSnapshot]);
+    if (!filePath || !settings.enabled || !settings.auto_enabled || !(settings.auto_interval_minutes > 0)) return;
+    const timer = setInterval(() => {
+      void createRef.current(undefined, "auto");
+    }, settings.auto_interval_minutes * 60_000);
+    return () => clearInterval(timer);
+  }, [filePath, settings.enabled, settings.auto_enabled, settings.auto_interval_minutes]);
 
   const updateSettings = useCallback((partial: Partial<SnapshotSettings>) => {
     setSettings((prev) => {
@@ -279,6 +277,7 @@ export const SnapshotProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setPanelOpen,
         settings,
         updateSettings,
+        creationError,
         createSnapshot,
         refreshSnapshots,
         deleteSnapshot,

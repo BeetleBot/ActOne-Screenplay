@@ -22,6 +22,16 @@ vi.mock("./context/UIContext", () => ({ UIProvider: ({ children }: { children: R
 
 afterEach(cleanup);
 
+it("preserves coordinates for packaged scripts without adding arbitrary URLs to stacks", async () => {
+  await import("./main");
+  const { captureError } = await import("./utils/errorReport");
+  vi.mocked(captureError).mockReturnValue({ message: "document is not defined" } as ReturnType<typeof captureError>);
+  window.onerror?.("document is not defined", "http://tauri.localhost/assets/parser.js?private", 42, 10);
+  expect(captureError).toHaveBeenLastCalledWith(expect.objectContaining({ stack: "    at http://tauri.localhost/assets/parser.js:42:10" }));
+  window.onerror?.("unknown", "file:///private.js", 42, 10);
+  expect(captureError).toHaveBeenLastCalledWith(expect.objectContaining({ stack: undefined }));
+});
+
 it("opens without flashing loading text and displays the app when its module is ready", async () => {
   await import("./main");
   render(startup.render.mock.calls[0][0]);

@@ -8,6 +8,7 @@ import { search } from "@codemirror/search";
 import { useDocumentText, useFileActions, useWorkspaceMetadata, useParsedScreenplay, useUI, useEditor, useCursor } from "../context";
 import { STORAGE_KEYS } from "../constants";
 import { emptyLineSelectionPlugin } from "./emptyLineSelection";
+import { selectionGuard } from "./selectionGuard";
 import { rephraseHighlightField } from "./rephraseState";
 import { contextMenuHighlightField } from "./contextMenuState";
 import { pendingScrollTargetY } from "./cursorScroll";
@@ -315,6 +316,7 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
     if (!containerRef.current) return;
 
     const extensions = [
+      selectionGuard,
       history(),
       edgeLineNumbers,
       lineNumbersCompartment.of(lineNumbersEnabled ? [lineNumbers(), highlightActiveLineGutter()] : []),

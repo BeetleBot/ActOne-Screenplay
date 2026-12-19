@@ -31,7 +31,7 @@ interface SnapshotsPanelProps {
 }
 
 export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
-  const { snapshots, settings, createSnapshot, deleteSnapshot, openSnapshotAsFile, updateSettings, setPanelOpen } = useSnapshots();
+  const { snapshots, settings, creationError, createSnapshot, deleteSnapshot, openSnapshotAsFile, updateSettings, setPanelOpen } = useSnapshots();
   React.useEffect(() => {
     setPanelOpen?.(true);
     return () => setPanelOpen?.(false);
@@ -45,7 +45,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; info: SnapshotInfo } | null>(null);
 
   const handleCreate = useCallback(async () => {
-    await createSnapshot(comment.trim() || undefined, "manual", tag.trim() || undefined);
+    if (!await createSnapshot(comment.trim() || undefined, "manual", tag.trim() || undefined)) return;
     setComment("");
     setTag("");
   }, [createSnapshot, comment, tag]);
@@ -82,7 +82,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
           Snapshots
         </Typography>
         <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
-          <Tooltip title="Snapshots captures previous states of your script. Take manual snapshots, or configure automatic interval snapshots.">
+          <Tooltip title="Snapshots keep earlier versions of your work in the project folder. If a snapshot fails, check that you can write to that folder and have enough disk space.">
             <span>
               <InfoOutlinedIcon sx={{ fontSize: 14, opacity: 0.6, cursor: "help" }} />
             </span>
@@ -98,6 +98,9 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
       </Box>
 
       <Box sx={{ flex: 1, display: "flex", flexDirection: "column", p: 1.5, gap: 1.2, overflow: "hidden" }}>
+        {settings.enabled && creationError && (
+          <Typography role="alert" variant="body2" color="error">{creationError}</Typography>
+        )}
         {/* Create snapshot pane / Enable snapshot button */}
         {settings.enabled ? (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 0.8 }}>

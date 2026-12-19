@@ -315,6 +315,24 @@ describe("aiTools (UrAI AI Tools)", () => {
         expect(emptyTodos).toBe("No project To-Dos found.");
       });
 
+      it("adds and reads tasks for the active script without overwriting other lists", () => {
+        let settings: Record<string, unknown> = { todos: {
+          "a.fountain": [{ text: "Other script" }],
+          "b.fountain": [{ text: "Keep this" }],
+        } };
+        const scriptFileName = "b.fountain";
+        executeToolCall("add_project_todo", { taskText: "New" }, {
+          doc: createMockDoc([], settings), scriptFileName,
+          updateSettings: updater => { settings = updater(settings); },
+        });
+        const doc = createMockDoc([], settings);
+        const result = executeToolCall("read_project_todos", {}, { doc, scriptFileName });
+        expect(result).toContain("Keep this");
+        expect(result).toContain("New");
+        expect(result).not.toContain("Other script");
+        expect(executeToolCall("read_project_todos", {}, { doc, scriptFileName: "a.fountain" })).toContain("Other script");
+      });
+
       it("handles add_project_todo error on missing text or updater", () => {
         const doc = createMockDoc();
         expect(executeToolCall("add_project_todo", {}, { doc })).toBe("Error: taskText required.");

@@ -4,6 +4,7 @@ import React from "react";
 import type { SnapshotInfo } from "../context/SnapshotContext";
 
 let mockSnapshots: SnapshotInfo[] = [];
+let mockCreationError: string | null = null;
 let mockSettings: { enabled: boolean; auto_enabled?: boolean; auto_interval_minutes?: number } = {
   enabled: true,
 };
@@ -16,6 +17,7 @@ const mockOpenSettingsWindow = vi.fn();
 
 vi.mock("../context/SnapshotContext", () => ({
   useSnapshots: () => ({
+    creationError: mockCreationError,
     get snapshots() {
       return mockSnapshots;
     },
@@ -46,6 +48,8 @@ import { SnapshotsPanel } from "./SnapshotsPanel";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockCreationError = null;
+  mockCreateSnapshot.mockResolvedValue(true);
   mockSettings = { enabled: true };
   mockSnapshots = [
     {
@@ -125,6 +129,16 @@ describe("SnapshotsPanel Component", () => {
   });
 
   describe("Manual snapshot creation", () => {
+    it("keeps the comment available for a retry when creation fails", async () => {
+      mockCreateSnapshot.mockResolvedValueOnce(false);
+      mockCreationError = "Could not save a snapshot. Check write access to the project folder.";
+      render(<SnapshotsPanel />);
+      expect(screen.getByRole("alert")).toHaveTextContent("Check write access");
+      const input = screen.getByPlaceholderText("Comment (optional)...");
+      fireEvent.change(input, { target: { value: "Keep this note" } });
+      await act(async () => { fireEvent.click(screen.getByText("New Snapshot")); });
+      expect(input).toHaveValue("Keep this note");
+    });
     it("creates a manual snapshot with comment and tag on button click", async () => {
       render(<SnapshotsPanel />);
       const commentInput = screen.getByPlaceholderText("Comment (optional)...") as HTMLInputElement;

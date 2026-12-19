@@ -40,6 +40,43 @@ beforeEach(() => {
 });
 
 describe("SnapshotContext", () => {
+  it("does not postpone the next automatic snapshot on each edit", async () => {
+    vi.mocked(invoke).mockImplementation(async command => {
+      if (command === "open_file_dialog") return { path: "C:/scripts/test.fountain", content: "First draft" };
+    });
+    const { result, unmount } = renderHook(useCombinedHook, { wrapper });
+    await act(async () => { await result.current.file.openFile(); });
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      act(() => result.current.snapshot.updateSettings({ auto_interval_minutes: 1 }));
+      act(() => vi.advanceTimersByTime(45_000));
+      act(() => result.current.file.setRawText("Live revision"));
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+      expect(invoke).toHaveBeenCalledWith("create_snapshot", expect.objectContaining({
+        snapshotType: "auto", content: "Live revision",
+      }));
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
+  });
+  it("explains a failed save without exposing the path and clears the warning on success", async () => {
+    let fail = true;
+    vi.mocked(invoke).mockImplementation(async command => {
+      if (command === "open_file_dialog") return { path: "C:/private/test.fountain", content: "INT. ROOM - DAY" };
+      if (command === "get_snapshots") return [];
+      if (command === "create_snapshot" && fail) throw new Error("Permission denied: C:/private");
+    });
+    const { result } = renderHook(useCombinedHook, { wrapper });
+    await act(async () => { await result.current.file.openFile(); });
+    await act(async () => { expect(await result.current.snapshot.createSnapshot(undefined, "on_save")).toBe(false); });
+    expect(result.current.snapshot.creationError).toContain("write access");
+    expect(result.current.snapshot.creationError).not.toContain("private");
+    expect(result.current.snapshot.snapshots).toEqual([]);
+    fail = false;
+    await act(async () => { expect(await result.current.snapshot.createSnapshot()).toBe(true); });
+    expect(result.current.snapshot.creationError).toBeNull();
+  });
   it("loads snapshot history only while the panel is open", async () => {
     vi.mocked(invoke).mockImplementation(async command => {
       if (command === "open_file_dialog") return { path: "C:/scripts/test.fountain", content: "INT. ROOM - DAY" };

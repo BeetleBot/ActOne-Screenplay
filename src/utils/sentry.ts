@@ -9,6 +9,10 @@ export function initSentry(): void {
     release: `actone@${getAppVersion()}`,
     environment: import.meta.env?.MODE || "production",
     sendDefaultPii: false,
+    // main.tsx owns window errors and rejections, including event callbacks.
+    integrations: defaults => defaults.filter(integration =>
+      integration.name !== "GlobalHandlers" && integration.name !== "BrowserApiErrors"
+    ),
     beforeSend(event) {
       if (import.meta.env?.DEV) {
         return null;
@@ -28,8 +32,9 @@ export function initSentry(): void {
   });
 }
 
-export function captureExceptionToSentry(err: unknown, extra?: Record<string, unknown>): void {
+export function captureExceptionToSentry(err: unknown, extra?: Record<string, unknown>, level: Sentry.SeverityLevel = "error"): void {
   Sentry.withScope((scope) => {
+    scope.setLevel(level);
     if (extra) {
       scope.setExtras(extra);
     }

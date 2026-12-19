@@ -1,7 +1,7 @@
 import { createXrayWindowData } from "../document/documentWindowBridge";
 import { FountainDocument, LineType } from "../parser/FountainParser";
 import { buildScreenplayIndex } from "../utils/sceneIndexer";
-import { getPerScriptSettingObject, updatePerScriptSetting } from "../utils/perScriptSettings";
+import { appendScriptTodo, getPerScriptSettingArray, getPerScriptSettingObject, updatePerScriptSetting } from "../utils/perScriptSettings";
 
 export interface AIToolDeclaration {
   name: string;
@@ -132,7 +132,7 @@ export const URAI_TOOLS: AIToolDeclaration[] = [
   },
   {
     name: "add_project_todo",
-    description: "Add a new task to the project's To-Do list.",
+    description: "Add a new task to the active script's To-Do list.",
     parameters: {
       type: "object",
       properties: {
@@ -160,7 +160,7 @@ export const URAI_TOOLS: AIToolDeclaration[] = [
   },
   {
     name: "read_project_todos",
-    description: "Retrieve the list of active project To-Dos.",
+    description: "Retrieve the active script's To-Dos.",
     parameters: {
       type: "object",
       properties: {},
@@ -474,12 +474,13 @@ export function executeToolCall(
     if (!task) return "Error: taskText required.";
 
     if (context.updateSettings) {
-      context.updateSettings((prev: Record<string, unknown>) => {
-        const safe = prev && typeof prev === "object" ? prev : {};
-        const existing = Array.isArray(safe.todos) ? safe.todos : [];
-        const newTodo = { id: `todo-${Date.now()}`, text: task, completed: false, createdAt: Date.now() };
-        return { ...safe, todos: [...existing, newTodo] };
-      });
+      const current = context.doc.settings?.todos;
+      if (!context.scriptFileName && current && typeof current === "object" && !Array.isArray(current)) {
+        return "Error: Select a script before adding a To-Do.";
+      }
+      const createdAt = Date.now();
+      const todo = { id: `todo-${createdAt}`, text: task, completed: false, createdAt };
+      context.updateSettings(prev => appendScriptTodo(prev, context.scriptFileName || "", todo));
       return `Added To-Do: "${task}" to project task list.`;
     }
     return "Error: Cannot update settings in this context.";
@@ -502,14 +503,9 @@ export function executeToolCall(
   }
 
   if (name === "read_project_todos") {
-    const raw = context.doc.settings?.todos;
-    let todos: Array<{ text: string; completed: boolean }> = [];
-    if (Array.isArray(raw)) {
-      todos = raw;
-    } else if (raw && typeof raw === "object") {
-      const keys = Object.keys(raw);
-      todos = keys.length > 0 && Array.isArray((raw as Record<string, unknown>)[keys[0]]) ? (raw as Record<string, unknown>)[keys[0]] as Array<{ text: string; completed: boolean }> : [];
-    }
+    const todos = getPerScriptSettingArray<{ text: string; completed: boolean }>(
+      "todos", context.doc.settings, context.scriptFileName || "",
+    ).filter(todo => typeof todo?.text === "string");
     if (todos.length === 0) return "No project To-Dos found.";
     return "Project To-Dos:\n" + todos.map((t) => `- [${t.completed ? "x" : " "}] ${t.text}`).join("\n");
   }

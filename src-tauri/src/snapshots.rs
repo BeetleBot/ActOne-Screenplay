@@ -228,7 +228,8 @@ fn app_prefs_enabled(state: &crate::app_prefs::AppPrefsState) -> bool {
         .map(|p| {
             p.get("actone-snapshots-enabled")
                 .map(|s| s == "true")
-                .unwrap_or(false)
+                // Match DEFAULTS on first launch, before Settings has ever been saved.
+                .unwrap_or(true)
         })
         .unwrap_or(false)
 }
@@ -322,7 +323,7 @@ pub fn create_snapshot_impl(
         .map(|p| {
             p.get("actone-snapshot-max-retention")
                 .and_then(|s| s.parse::<usize>().ok())
-                .unwrap_or(20)
+                .unwrap_or(10)
         })
         .unwrap_or(20);
 
@@ -568,6 +569,34 @@ mod tests {
             dir,
             crate::app_prefs::AppPrefsState(std::sync::Mutex::new(prefs)),
         )
+    }
+
+    #[test]
+    fn fresh_preferences_allow_snapshots_but_explicit_disable_still_wins() {
+        let (dir, state) = fixture("first_launch", 10);
+        state.0.lock().unwrap().clear();
+        let project = dir.join("draft.fountain");
+        let create = |kind: &str| {
+            create_snapshot_impl(
+                &state,
+                &project.to_string_lossy(),
+                None,
+                Some(kind.into()),
+                None,
+                Some("live draft".into()),
+                None,
+            )
+        };
+        for kind in ["auto", "manual", "on_save"] {
+            let info = create(kind).unwrap();
+            assert_eq!(fs::read_to_string(info.snapshot_path).unwrap(), "live draft");
+        }
+        state.0.lock().unwrap().insert(
+            "actone-snapshots-enabled".into(),
+            "false".into(),
+        );
+        assert_eq!(create("on_save").unwrap_err(), "Snapshots are disabled");
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

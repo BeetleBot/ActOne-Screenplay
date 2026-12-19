@@ -25,6 +25,7 @@ export interface ErrorReport {
   type: ErrorReportType;
   severity: ErrorSeverity;
   message: string;
+  errorName?: string;
   stack?: string;
   recentLogs?: string;
   sessionUptime?: string;
@@ -199,14 +200,24 @@ function readQueue(): ErrorReport[] {
   const storage = safeStorage();
   if (!storage) return [];
   try {
-    return JSON.parse(storage.getItem(ERROR_REPORT_QUEUE_KEY) || "[]") as ErrorReport[];
+    const value: unknown = JSON.parse(storage.getItem(ERROR_REPORT_QUEUE_KEY) || "[]");
+    return Array.isArray(value) ? value.filter(item =>
+      item && typeof item.code === "string" && typeof item.message === "string"
+    ) : [];
   } catch {
     return [];
   }
 }
 
-function writeQueue(queue: ErrorReport[]): void {
-  safeStorage()?.setItem(ERROR_REPORT_QUEUE_KEY, JSON.stringify(queue.slice(-ERROR_REPORT_MAX_QUEUE)));
+function writeQueue(queue: ErrorReport[]): boolean {
+  try {
+    const storage = safeStorage();
+    if (!storage) return false;
+    storage.setItem(ERROR_REPORT_QUEUE_KEY, JSON.stringify(queue.slice(-ERROR_REPORT_MAX_QUEUE)));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function memoryLabel(mb: number): string {
@@ -276,7 +287,7 @@ export function buildLogAttachmentText(report: ErrorReport): string {
 
 async function dispatchReportToSentry(report: ErrorReport): Promise<void> {
   if (isDevReporting()) return;
-  captureMessageToSentry(`${report.code}: ${report.message}`, report.severity === "app" ? "fatal" : "error", {
+  const extra = {
     code: report.code,
     type: report.type,
     severity: report.severity,
@@ -284,7 +295,20 @@ async function dispatchReportToSentry(report: ErrorReport): Promise<void> {
     scriptContext: report.scriptContext,
     diagnostics: report.diagnostics,
     recentLogs: report.recentLogs,
-  });
+    sessionUptime: report.sessionUptime,
+    appVersion: report.appVersion,
+  };
+  const level = report.severity === "app" ? "fatal" : "error";
+  if (report.stack || report.errorName) {
+    // A retry may run in another window or after restart. Keep the original
+    // frames instead of reporting a stack pointing at this queue drain.
+    const error = new Error(report.message);
+    error.name = report.errorName || "Error";
+    error.stack = report.stack;
+    captureExceptionToSentry(error, extra, level);
+  } else {
+    captureMessageToSentry(report.message, level, extra);
+  }
 }
 
 function readSentKeys(): Set<string> {
@@ -358,7 +382,7 @@ function releaseInFlight(code: string): void {
 }
 
 export async function flushErrorReports(): Promise<void> {
-  if (sending || sentThisSession >= MAX_SENDS_PER_SESSION) return;
+  if (isDevReporting() || sending || sentThisSession >= MAX_SENDS_PER_SESSION) return;
   sending = true;
   try {
     let queue = readQueue();
@@ -375,7 +399,7 @@ export async function flushErrorReports(): Promise<void> {
 
       if (readSentKeys().has(current.code)) {
         queue = readQueue().filter((report) => report.code !== current.code);
-        writeQueue(queue);
+        if (!writeQueue(queue)) break;
         continue;
       }
 
@@ -389,9 +413,8 @@ export async function flushErrorReports(): Promise<void> {
         sentThisSession += 1;
         recordSentKey(current.code);
         queue = readQueue().filter((report) => report.code !== current.code);
-        writeQueue(queue);
+        if (!writeQueue(queue)) break;
       } catch {
-        releaseInFlight(current.code);
         break;
       } finally {
         releaseInFlight(current.code);
@@ -447,6 +470,7 @@ export function captureError(input: {
     type: input.type,
     severity: input.severity ?? "window",
     message,
+    errorName: input.error instanceof Error ? input.error.name : undefined,
     stack,
     recentLogs: recentLogs || undefined,
     sessionUptime: formatUptime(now - sessionStartedAt),
@@ -461,30 +485,16 @@ export function captureError(input: {
     diagnostics: diagnostics(),
   };
   logger.error("error-report", `${report.code}: ${message}`, input.error);
-  try {
-    if (input.error) {
-      captureExceptionToSentry(input.error, {
-        code: report.code,
-        type: report.type,
-        severity: report.severity,
-        component: report.component,
-        scriptContext: report.scriptContext,
-      });
-    } else {
-      captureMessageToSentry(`${report.code}: ${message}`, report.severity === "app" ? "fatal" : "error", {
-        type: report.type,
-        component: report.component,
-        scriptContext: report.scriptContext,
-      });
-    }
-  } catch {
-    /* Sentry capture failure shouldn't disrupt error handling */
-  }
   if (occurrence === 1 && !isDevReporting()) {
     const queue = readQueue();
     queue.push(report);
-    writeQueue(queue);
-    void flushErrorReports();
+    if (writeQueue(queue)) {
+      void flushErrorReports();
+    } else if (sentThisSession < MAX_SENDS_PER_SESSION) {
+      // A full or unavailable WebView store must not break crash recovery.
+      sentThisSession++;
+      void dispatchReportToSentry(report).catch(() => { /* No storage for retry. */ });
+    }
   }
   return report;
 }

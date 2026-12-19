@@ -10,6 +10,7 @@ import { getWordAtPosition } from "../../utils/wordUtils";
 import { spellDecoField } from "../../editor/spellcheck";
 import { logger } from "../../utils/logger";
 import { isProseScript } from "../../utils/scriptMode";
+import { appendScriptTodo } from "../../utils/perScriptSettings";
 
 export interface MenuSelectionSnap {
   from: number;
@@ -26,7 +27,7 @@ export interface CoreEditorProps {
 export const CoreEditor = React.memo(({ containerRef, viewRef, extraContextMenuItems }: CoreEditorProps) => {
   const { fontFamily, spellcheckEnabled } = useUI();
   const { updateSettings } = useEditor();
-  const { files, activeFileId } = useFile();
+  const { files, activeFileId, scriptFileName } = useFile();
   const parking = useParking();
 
   const activeFile = files?.find(f => f.id === activeFileId);
@@ -284,19 +285,9 @@ export const CoreEditor = React.memo(({ containerRef, viewRef, extraContextMenuI
   const handleCreateTaskFromSelection = () => {
     const text = (menuSelectionRef.current?.text ?? "").trim();
     if (!text) return;
-    updateSettings((prev) => {
-      const todos = prev.todos || [];
-      const newTodo = {
-        id: Date.now().toString(),
-        text,
-        completed: false,
-        createdAt: Date.now(),
-      };
-      return {
-        ...prev,
-        todos: [...(todos as any[]), newTodo],
-      };
-    });
+    const createdAt = Date.now();
+    const todo = { id: String(createdAt), text, completed: false, createdAt };
+    updateSettings(prev => appendScriptTodo(prev, scriptFileName, todo));
     handleClose();
   };
 

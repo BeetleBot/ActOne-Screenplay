@@ -113,7 +113,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
         <Typography variant="subtitle2" sx={{ fontWeight: 700, opacity: 0.8, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>
           Tasks
         </Typography>
-        <Tooltip title="Tasks (To-Do) helps you track tasks and action items for this screenplay bundle.">
+        <Tooltip title="Tasks belong to the current script. Select text in the editor and right-click Create Task to add it here.">
           <span>
             <InfoOutlinedIcon sx={{ fontSize: 14, opacity: 0.6, cursor: "help" }} />
           </span>
