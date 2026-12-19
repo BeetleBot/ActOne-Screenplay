@@ -1,14 +1,27 @@
 # Changelog
 
-## [0.8.2] - 2026-12-18
+## [0.8.2] - 2026-12-19
+
+### Added / Improved
+
+- **Scrite (`.scrite`) Import & Export** – Added import and export support for Scrite (`.scrite`) files across desktop and browser file pickers, the Welcome screen, Scripts sidebar, Command Palette, and the Export Script window. Imports and exports title page metadata, Act/Episode breaks, synopses, scene headings, action, characters, parentheticals, dialogue, shots, and transitions, and displays a **Scrite Import Note** explaining unsupported Scrite-specific features (structure canvas, notes, attachments, and character relationships).
+- **Theme Manager Revamp & Live Theme** – Rebuilt Theme Manager (`1000 × 700` resizable window) around a three-seed palette compiler (`interface`, `paper`, `accent`) with automatic 4.5:1 contrast calculation, optional UI/writing ink overrides, named palette presets, and live preview tabs.
+  - **Live Theme**: Added live palette synchronization for **Windows Accent** (default on Windows), **External file / Matugen** (`live.actheme`, default on Linux), and **Pywal / Pywal16**, with **Entire workspace**, **Interface only**, and **Accent only** scope modes plus an in-app Integration guide.
+  - **Unified Theme Swatches**: Added a shared `ThemeSwatch` indicator across Quick Settings, Theme Manager, and the Welcome screen.
+- **PDF Preview & Export Workflow** – Integrated PDF export directly into the right-hand Preview Options pane (`Ctrl+P` opens Preview with options visible; `Ctrl+Shift+P` opens document export), replacing the standalone PDF export window.
+  - **Overview & Sizing**: Added a Grid **Overview** mode with **Small**, **Medium**, and **Large** thumbnails, **Fit Width** / **Fit Page** sizing (defaulting to fit-page), and clickable PDF-to-source navigation.
+  - **Preview Highlights & Shortcuts**: Added 20 pastel preview highlighters (plus custom color) for scene headers, action, dialogue, or lyrics, and keyboard shortcuts (`Ctrl+Scroll` zoom, `Ctrl+2` fit width, `Page Down / Page Up` scroll, `Home / End` first/last page).
+- **ActOne Motion System** – Introduced unified motion tokens (`public/motion.css`, `src/theme/motion.ts`) and patterns (`Fade`, `Rise`, `Reveal`, `Focus`, `Breathe`, `Press`) across workspace side panes, Timeline, Zen Mode, dialogs, menus, startup/document loading, Theme Manager, and Welcome screen, honoring system reduced-motion preferences.
+- **Welcome Screen, Settings & Support Links** – Added a **Theme** dropdown, **Settings** button, and **Support Us** links on the Welcome screen, Settings window, and About window (alongside `.github/FUNDING.yml` and refreshed `README.md`).
 
 ### Fixed
 
-- The editor keeps the previous selection when a click or drag returns an invalid cursor position. Edits still apply.
-- **Create Task** and UrAI now keep To-Dos with the active script and preserve tasks in other scripts.
-- Snapshots work before the first visit to Settings. Continuous typing no longer postpones scheduled snapshots. The Snapshots panel explains failed attempts and keeps manual notes for retry.
-- The parser can recover from worker startup errors without opening the crash window.
-- Crash reports combine diagnostics and stack frames in one event. Release builds can upload private source maps to Sentry.
+- **Editor Selection Guard** – The editor keeps the previous selection when a click or drag returns an invalid or malformed cursor position while edits still apply.
+- **Per-Script To-Dos** – **Create Task** and UrAI now keep To-Dos with the active script and preserve tasks in other scripts.
+- **Snapshots Reliability** – Snapshots work before the first visit to Settings, continuous typing no longer postpones scheduled snapshots, and the Snapshots panel explains failed attempts while keeping manual notes for retry.
+- **Parser Worker Recovery** – The parser can recover from worker startup errors without opening the crash window.
+- **Unified Crash Reports & Privacy** – Crash reports combine diagnostics and stack frames in one event, release builds can upload private source maps to Sentry, and the Bug Report modal and `PRIVACY.md` clarify data collection.
+- **Welcome Screen & Theme Motion Polish** – Fixed box-sizing in the Welcome screen layout and aligned Theme Manager and Live Theme transitions with ActOne Motion (including pointer-event handling for the Welcome screen theme picker).
 
 ## [0.8.1] - 2026-12-16
 
