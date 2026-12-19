@@ -17,6 +17,7 @@ import {
   MenuBookIcon,
 } from "./Icons";
 import { openWiki } from "../utils/openWiki";
+import { LiveThemeHelp } from "./LiveThemeHelp";
 import { TitleBar } from "./TitleBar";
 import { SHORTCUTS_REGISTRY, SYNTAX_REGISTRY, QUICK_ACTIONS_REGISTRY, type ShortcutItem } from "../constants/shortcuts";
 interface QuickGuideModalProps {
@@ -30,7 +31,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
 }) => {
   const muiTheme = useMuiTheme();
   const isDark = muiTheme.palette.mode === "dark";
-  const [tab, setTab] = useState<"shortcuts" | "quick-actions" | "syntax">("shortcuts");
+  const [tab, setTab] = useState<"shortcuts" | "quick-actions" | "syntax" | "live-theme">("shortcuts");
   const [search, setSearch] = useState("");
 
   const handleOpenWiki = () => {
@@ -138,9 +139,10 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
             <ToggleButton value="shortcuts" sx={{ fontSize: 12, py: 0.5, px: 2, textTransform: "none", fontWeight: 600 }}>Shortcuts</ToggleButton>
             <ToggleButton value="quick-actions" sx={{ fontSize: 12, py: 0.5, px: 2, textTransform: "none", fontWeight: 600 }}>Quick Actions</ToggleButton>
             <ToggleButton value="syntax" sx={{ fontSize: 12, py: 0.5, px: 2, textTransform: "none", fontWeight: 600 }}>Syntax Reference</ToggleButton>
+            <ToggleButton value="live-theme" sx={{ fontSize: 12, py: 0.5, px: 2, textTransform: "none", fontWeight: 600 }}>Live Theme</ToggleButton>
           </ToggleButtonGroup>
 
-          <Box
+          {tab !== "live-theme" && <Box
             sx={{
               display: "flex",
               alignItems: "center",
@@ -165,11 +167,12 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                 "& input": { p: 0 },
               }}
             />
-          </Box>
+          </Box>}
         </Box>
 
         {/* Scrollable Content */}
         <Box sx={{ flex: 1, overflowY: "auto", px: 3, py: 2.5, display: "flex", flexDirection: "column", gap: 2 }}>
+          {tab === "live-theme" && <LiveThemeHelp />}
           {/* Tab 1: Shortcuts Grid */}
           {tab === "shortcuts" && (
             <Box

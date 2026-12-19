@@ -1,11 +1,12 @@
+import { LiveThemeHelp } from "./LiveThemeHelp";
 import React, { useState, useEffect, useMemo } from "react";
-import { Box, Typography, IconButton, Button, TextField } from "@mui/material";
+import { Box, ButtonBase, Typography, IconButton, Button, TextField } from "@mui/material";
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 import { TitleBar } from "./TitleBar";
 import { createActOneTheme, themes, THEME_CATEGORIES, ADAPTIVE_THEME_META, type ThemeColors } from "../theme";
 import { resolveThemeConfig } from "../theme/themeUtils";
-import { initThemeEngine, setThemeState as engineSetTheme, onThemeChanged, getInitialThemeId, getInitialCustomThemes } from "../theme/ThemeEngine";
+import { defaultLiveSource, initThemeEngine, setThemeState as engineSetTheme, onThemeChanged, getInitialThemeId, getInitialCustomThemes } from "../theme/ThemeEngine";
 import { AddIcon, DeleteIcon, CheckIcon, DownloadIcon, UploadIcon } from "./Icons";
 import { invoke } from "@tauri-apps/api/core";
 import { ThemePresetTile } from "./ThemePresetTile";
@@ -25,6 +26,11 @@ interface CustomTheme {
 
 
 export const ThemeManagerWindow: React.FC = () => {
+  const [showLiveHelp, setShowLiveHelp] = useState(false);
+  const [liveMode, setLiveMode] = useState("workspace");
+  const [liveStatus, setLiveStatus] = useState("waiting");
+  const [pywalPath, setPywalPath] = useState("");
+  const [liveSource, setLiveSource] = useState<string>(defaultLiveSource);
   const [themeId, setThemeId] = useState(() => getInitialThemeId());
   const [customThemes, setCustomThemes] = useState<CustomTheme[]>(() => getInitialCustomThemes() as CustomTheme[]);
   const [systemDark, setSystemDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -42,12 +48,13 @@ export const ThemeManagerWindow: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    initThemeEngine().then((state) => {
-      setThemeId(state.themeId);
-      try { setCustomThemes(JSON.parse(state.customThemes)); } catch { setCustomThemes([]); }
-    });
+    void initThemeEngine();
     return onThemeChanged((state) => {
       setThemeId(state.themeId);
+      setLiveSource(state.liveSource ?? defaultLiveSource());
+      setLiveMode(state.liveMode ?? "workspace");
+      setLiveStatus(state.liveStatus ?? "waiting");
+      setPywalPath(state.livePywalPath ?? "");
       try { setCustomThemes(JSON.parse(state.customThemes)); } catch { setCustomThemes([]); }
     });
   }, []);
@@ -178,8 +185,8 @@ export const ThemeManagerWindow: React.FC = () => {
         <Box sx={{ flex: 1, display: "flex", gap: 1.5, p: 2, minHeight: 0 }}>
           {/* Left pane */}
           <Box sx={{
-            width: "40%", flex: "0 0 40%", minWidth: 300, display: "flex", flexDirection: "column",
-            border: "1px solid", borderColor: "divider", borderRadius: '10px', p: 1.5, minHeight: 0,
+            width: "34%", flex: "0 0 34%", minWidth: 300, display: "flex", flexDirection: "column",
+            border: "1px solid", borderColor: "divider", borderRadius: "12px", p: 1.5, minHeight: 0,
           }}>
             {showForm ? (
               <Box sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "auto" }}>
@@ -194,13 +201,7 @@ export const ThemeManagerWindow: React.FC = () => {
                 </Box>
                 <Typography variant="caption" sx={{ display: "block", fontWeight: 600, mb: 1, color: "text.secondary", fontSize: "10px", letterSpacing: "0.05em" }}>PRESETS</Typography>
                 <Box sx={{ display: "flex", gap: 0.75, mb: 2, flexWrap: "wrap" }}>
-                  {[
-                    { name: "Noir", colors: { sidebar: "#1a1a2e", editor: "#0f0f1a", accent: "#e94560" } },
-                    { name: "Ocean", colors: { sidebar: "#0d2137", editor: "#132a45", accent: "#00b4d8" } },
-                    { name: "Sunset", colors: { sidebar: "#2d1b2e", editor: "#3d1f2e", accent: "#ff6b35" } },
-                    { name: "Forest", colors: { sidebar: "#1a2e1a", editor: "#1f3d1f", accent: "#6b8c42" } },
-                    { name: "Lavender", colors: { sidebar: "#1e1a2e", editor: "#2a1f3d", accent: "#b39ddb" } },
-                  ].map(p => (
+                  {themes.filter(t => t.category === "editorial" || t.category === "solarized").map(p => (
                     <ThemePresetTile key={p.name} name={p.name} colors={p.colors} selected={form.sidebar.toLowerCase() === p.colors.sidebar && form.editor.toLowerCase() === p.colors.editor && form.accent.toLowerCase() === p.colors.accent} onSelect={() => applyPreset(p)} />
                   ))}
                 </Box>
@@ -211,52 +212,33 @@ export const ThemeManagerWindow: React.FC = () => {
                 </Box>
               </Box>
             ) : (
-              <Box sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "auto", pr: 0.5 }}>
+              <Box component="nav" aria-label="Theme library" sx={{ flex: 1, overflow: "auto", pr: 0.5 }}>
                 {THEME_CATEGORIES.map(cat => {
                   const catThemes = themes.filter(t => t.category === cat.category);
                   return (
                     <Box key={cat.label} sx={{ mb: 1.5 }}>
                       <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 10, color: "text.secondary", letterSpacing: 0.5, mb: 0.75, display: "block" }}>{cat.label}</Typography>
-                      {cat.adaptiveId && (() => {
-                        const meta = ADAPTIVE_THEME_META[cat.adaptiveId!];
-                        const isActive = themeId === cat.adaptiveId;
-                        return (
-                          <Box onClick={() => setTheme(cat.adaptiveId!)} sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 1, mb: 0.5, borderRadius: '8px', cursor: "pointer", border: "2px solid", borderColor: isActive ? "primary.main" : "divider", bgcolor: isActive ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" }, transition: "var(--motion-interactive)" }}>
-                            <Box sx={{ width: 32, height: 32, borderRadius: '6px', overflow: "hidden", display: "flex", flexShrink: 0, border: "1px solid", borderColor: "divider" }}>
-                              <Box sx={{ flex: 1, bgcolor: meta.splitLightBg, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                <Box sx={{ width: 5, height: 5, borderRadius: "50%", bgcolor: meta.splitLightDot }} />
-                              </Box>
-                              <Box sx={{ width: "2px", bgcolor: "divider" }} />
-                              <Box sx={{ flex: 1, bgcolor: meta.splitDarkBg, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                <Box sx={{ width: 5, height: 5, borderRadius: "50%", bgcolor: meta.splitDarkDot }} />
-                              </Box>
-                            </Box>
-                            <Box sx={{ flex: 1, minWidth: 0 }}>
-                              <Typography variant="body2" sx={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 0.5, fontSize: 12 }}>
-                                {isActive && <CheckIcon sx={{ fontSize: 14, color: "primary.main" }} />}{meta.label}
-                              </Typography>
-                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 10 }}>Follows system preference</Typography>
-                            </Box>
-                          </Box>
-                        );
-                      })()}
                       {catThemes.map(t => {
-                        const isActive = themeId === t.id;
-                        const tc = t.colors;
+                        const selected = themeId === t.id;
+                        const auto = ADAPTIVE_THEME_META[t.id];
+                        const colors = t.id === "live" ? customThemes.find(item => item.id === "live")?.colors ?? t.colors : t.colors;
                         return (
-                          <Box key={t.id} onClick={() => setTheme(t.id)} sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 1, mb: 0.5, borderRadius: '8px', cursor: "pointer", border: "2px solid", borderColor: isActive ? "primary.main" : "divider", bgcolor: isActive ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" }, transition: "var(--motion-interactive)" }}>
-                            <Box sx={{ width: 32, height: 32, borderRadius: '6px', overflow: "hidden", display: "grid", gridTemplateColumns: "1fr 1fr", flexShrink: 0, border: "1px solid", borderColor: "divider" }}>
-                              <Box sx={{ bgcolor: tc.editor }} />
-                              <Box sx={{ bgcolor: tc.sidebar }} />
-                              <Box sx={{ bgcolor: tc.accent }} />
-                              <Box sx={{ bgcolor: tc.dropdown }} />
+                          <ButtonBase key={t.id} aria-pressed={selected} onClick={() => setTheme(t.id)}
+                            sx={{ width: "100%", justifyContent: "flex-start", gap: 1.5, px: 1.25, py: 0.875, mb: 0.25,
+                              borderRadius: "8px", bgcolor: selected ? "action.selected" : "transparent",
+                              "&:hover": { bgcolor: selected ? "action.selected" : "action.hover" },
+                              "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
+                              transition: "var(--motion-interactive)" }}>
+                            <Box aria-hidden sx={{ width: 42, height: 28, borderRadius: "6px", overflow: "hidden",
+                              display: "flex", border: "1px solid", borderColor: "divider" }}>
+                              <Box sx={{ width: auto ? "50%" : "32%", bgcolor: auto?.splitLightBg ?? colors.sidebar }} />
+                              <Box sx={{ flex: 1, display: "grid", placeItems: "center", bgcolor: auto?.splitDarkBg ?? colors.editor }}>
+                                <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: auto?.splitDarkDot ?? colors.accent }} />
+                              </Box>
                             </Box>
-                            <Box sx={{ flex: 1, minWidth: 0 }}>
-                              <Typography variant="body2" sx={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 0.5, fontSize: 12 }}>
-                                {isActive && <CheckIcon sx={{ fontSize: 14, color: "primary.main" }} />}{t.name}
-                              </Typography>
-                            </Box>
-                          </Box>
+                            <Typography sx={{ flex: 1, textAlign: "left", fontWeight: selected ? 650 : 500, fontSize: 13 }}>{t.name}</Typography>
+                            {selected && <CheckIcon sx={{ fontSize: 17, color: "primary.main", animation: "actone-fade var(--duration-normal) var(--ease-glide)" }} />}
+                          </ButtonBase>
                         );
                       })}
                     </Box>
@@ -269,10 +251,10 @@ export const ThemeManagerWindow: React.FC = () => {
                     <Button size="small" startIcon={<AddIcon sx={{ fontSize: 14 }} />} onClick={startCreate} sx={{ borderRadius: '6px', fontSize: 11 }}>Create</Button>
                   </Box>
                 </Box>
-                {customThemes.length === 0 && (
+                {!customThemes.some(t => t.id !== "live") && (
                   <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 2, fontSize: "0.8rem", fontStyle: "italic" }}>No custom themes yet.</Typography>
                 )}
-                {customThemes.map(ct => {
+                {customThemes.filter(t => t.id !== "live").map(ct => {
                   const isActive = themeId === ct.id;
                   return (
                     <Box key={ct.id} sx={{ display: "flex", alignItems: "center", gap: 1, p: 1, mb: 0.5, borderRadius: '8px', cursor: "pointer", border: "2px solid", borderColor: isActive ? "primary.main" : "transparent", bgcolor: isActive ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" }, transition: "var(--motion-interactive)" }} onClick={() => setTheme(ct.id)}>
@@ -303,8 +285,55 @@ export const ThemeManagerWindow: React.FC = () => {
             )}
           </Box>
           {/* Right pane: preview */}
-          <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", border: "1px solid", borderColor: "divider", borderRadius: '10px', p: 1.5, minHeight: 0 }}>
-            <ThemeManagerPreview config={previewConfig} draft={showForm} />
+          <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", border: "1px solid", borderColor: "divider", borderRadius: "12px", p: 1.5, minHeight: 0 }}>
+            {!showForm && themeId === "live" && (
+              <Box component="section" aria-label="Live Theme settings" sx={{ flexShrink: 0, maxHeight: "55%", overflow: "auto",
+                p: 1.5, mb: 1.5, bgcolor: "action.hover", borderRadius: "10px", animation: "actone-rise var(--duration-smooth) var(--ease-glide)" }}>
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 2 }}>
+                  <Typography variant="subtitle2">Live Theme</Typography>
+                  <Typography role="status" variant="caption" color="text.secondary">
+                    {liveStatus === "connected" ? "Connected" : liveStatus === "invalid" ? "Invalid palette · keeping last colours" : "Waiting for palette"}
+                  </Typography>
+                </Box>
+                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(195px, 100%), 1fr))", gap: 1.5 }}>
+                    <TextField select fullWidth size="small" label="Live Theme source" value={liveSource}
+                      slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
+                      onChange={e => { setLiveSource(e.target.value); void engineSetTheme({ liveSource: e.target.value }); }}>
+                      {defaultLiveSource() === "windows" && <option value="windows">Windows Accent</option>}
+                      <option value="file">External file (Matugen)</option>
+                      <option value="pywal">Pywal / Pywal16</option>
+                    </TextField>
+                    {liveSource === "pywal" && (
+                      <TextField fullWidth size="small" label="Pywal palette path" value={pywalPath}
+                        placeholder="Default: ~/.cache/wal/colors.json" sx={{ gridColumn: "1 / -1", order: 1 }}
+                        onChange={e => setPywalPath(e.target.value)}
+                        onBlur={() => void engineSetTheme({ livePywalPath: pywalPath.trim() })}
+                        onKeyDown={e => { if (e.key === "Enter") e.currentTarget.querySelector("input")?.blur(); }}
+                        helperText="Optional absolute path to colors.json" />
+                    )}
+                    <TextField select fullWidth size="small" label="Synchronize" value={liveMode}
+                      slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
+                      onChange={e => { setLiveMode(e.target.value); void engineSetTheme({ liveMode: e.target.value }); }}>
+                      <option value="workspace">Entire workspace</option>
+                      <option value="interface">Interface only</option>
+                      <option value="accent">Accent only</option>
+                    </TextField>
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 1 }}>
+                    {typeof window !== "undefined" && "__TAURI_INTERNALS__" in window && (
+                      <Box sx={{ display: "contents" }}>
+                        <Button size="small" onClick={() => void invoke("reload_live_theme").catch(console.error)}>Reload</Button>
+                        <Button size="small" onClick={() => void invoke<string>("live_theme_folder").then(path => invoke("open_folder", { path })).catch(console.error)}>Open theme folder</Button>
+                      </Box>
+                    )}
+                    <Button size="small" aria-expanded={showLiveHelp} onClick={() => setShowLiveHelp(v => !v)}>{showLiveHelp ? "Hide integration guide" : "Integration guide"}</Button>
+                </Box>
+                {showLiveHelp && <Box sx={{ mt: 1, animation: "actone-fade var(--duration-normal) var(--ease-glide)" }}><LiveThemeHelp /></Box>}
+              </Box>
+            )}
+            <Box sx={{ flex: 1, minHeight: 0 }}>
+              <ThemeManagerPreview config={previewConfig} draft={showForm} />
+            </Box>
           </Box>
         </Box>
       </Box>

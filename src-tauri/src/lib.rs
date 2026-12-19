@@ -16,6 +16,26 @@ pub struct ThemeState {
     theme_id: String,
     app_scale: u32,
     custom_themes: String,
+    #[serde(default = "default_live_source")]
+    live_source: String,
+    #[serde(default)]
+    live_palette: Option<serde_json::Value>,
+    #[serde(default)]
+    live_mode: String,
+    #[serde(default)]
+    live_base_theme: String,
+    #[serde(default)]
+    live_status: String,
+    #[serde(default)]
+    live_pywal_path: String,
+}
+
+fn default_live_source() -> String {
+    if cfg!(target_os = "windows") {
+        "windows".into()
+    } else {
+        "file".into()
+    }
 }
 
 impl Default for ThemeState {
@@ -24,6 +44,12 @@ impl Default for ThemeState {
             theme_id: "light".to_string(),
             app_scale: 100,
             custom_themes: "[]".to_string(),
+            live_source: default_live_source(),
+            live_palette: None,
+            live_mode: "workspace".into(),
+            live_base_theme: "light".into(),
+            live_status: "waiting".into(),
+            live_pywal_path: String::new(),
         }
     }
 }
@@ -49,9 +75,21 @@ fn set_theme_state(
     theme_id: Option<String>,
     app_scale: Option<u32>,
     custom_themes: Option<String>,
+    live_source: Option<String>,
+    live_mode: Option<String>,
+    live_pywal_path: Option<String>,
 ) -> Result<(), String> {
+    if live_source.as_deref().is_some_and(|source| !matches!(source, "file" | "pywal" | "windows")) {
+        return Err("Unknown live theme source".into());
+    }
+    if live_mode.as_deref().is_some_and(|mode| !matches!(mode, "workspace" | "interface" | "accent")) {
+        return Err("Unknown synchronization mode".into());
+    }
     let mut current = state.0.lock().map_err(|e| e.to_string())?;
     if let Some(id) = theme_id {
+        if id == "live" && current.theme_id != "live" {
+            current.live_base_theme = current.theme_id.clone();
+        }
         current.theme_id = id;
     }
     if let Some(scale) = app_scale {
@@ -60,8 +98,22 @@ fn set_theme_state(
     if let Some(themes) = custom_themes {
         current.custom_themes = themes;
     }
+    if let Some(source) = live_source {
+        if current.live_source != source {
+            current.live_status = "waiting".into();
+        }
+        current.live_source = source;
+    }
+    if let Some(mode) = live_mode {
+        current.live_mode = mode;
+    }
+    if let Some(path) = live_pywal_path {
+        if current.live_pywal_path != path {
+            current.live_status = "waiting".into();
+        }
+        current.live_pywal_path = path;
+    }
     let saved = current.clone();
-    drop(current);
 
     let file_path = theme_file_path(&app);
     if let Some(parent) = file_path.parent() {
@@ -98,6 +150,7 @@ fn install_panic_hook(path: PathBuf) {
     }));
 }
 
+mod live_theme;
 pub mod actone;
 pub mod file_formats;
 // Reference implementations for parity tests; React owns live UI state.
@@ -1362,6 +1415,7 @@ pub fn run() {
                 ThemeState::default()
             };
             app.manage(ThemeConfig(Mutex::new(theme_state)));
+            live_theme::start(handle.clone());
 
             app.manage(app_prefs::PrefsStorage(app_prefs::prefs_file_path(handle)));
             let prefs = app_prefs::load_prefs(handle);
@@ -1406,6 +1460,8 @@ pub fn run() {
             save_file_binary,
             structures::get_structures,
             structures::get_structure_template,
+            live_theme::reload_live_theme,
+            live_theme::live_theme_folder,
             get_theme_state,
             set_theme_state,
             get_system_fonts,

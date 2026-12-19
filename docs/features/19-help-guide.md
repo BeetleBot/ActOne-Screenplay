@@ -11,3 +11,7 @@ Preview opens with the line containing your cursor centered on screen when possi
 User documentation lives in the project's GitHub wiki repository, `ActOne-Screenplay.wiki`. The website and Flatpak help metadata point to the same wiki. Update the wiki and the desktop or website changes together when moving or renaming a documented feature. [ActOne desktop manual](https://github.com/BeetleBot/ActOne-Screenplay/wiki)
 
 The guide also explains that ActOne follows the operating system’s reduced-motion accessibility preference. CSS and MUI motion use the shared tokens in [Animations.md](../Animations.md).
+
+## Live Theme integration guide
+
+The Quick Guide includes a Live Theme tab with setup steps for Matugen, Pywal/Pywal16, Windows Accent and external JSON files. The same guide is accessible from Theme Manager when Live Theme is selected.

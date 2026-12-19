@@ -52,7 +52,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode; followTheme?: 
     const saved = localStorage.getItem(THEME_ID_KEY);
     if (saved) {
       if (saved === "adaptive" || saved === "catppuccin-adaptive" || saved === "pitch-adaptive") return saved;
-      if (themes.some(t => t.id === saved)) return saved;
+      if (themes.some(t => t.id === saved) || resolveThemeConfig(saved, [], false).id === saved) return saved;
       const customs = loadCustomThemes();
       if (customs.some(t => t.id === saved)) return saved;
     }

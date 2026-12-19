@@ -279,3 +279,20 @@ describe("themeUtils", () => {
     });
   });
 });
+
+describe("Live Theme recipe import", () => {
+  const recipe = { version: 1, name: "Matugen", colors: { interface: "#202124", paper: "#fafafa", accent: "#aabbcc" } };
+
+  it("compiles separate interface and paper with generated ink", () => {
+    const theme = importTheme(JSON.stringify(recipe));
+    expect(theme.isDark).toBe(true);
+    expect(theme.colors.sidebar).toBe("#202124");
+    expect(theme.colors.editor).toBe("#fafafa");
+    expect(theme.colors.editorText).toBe("#202124");
+    expect(theme.colors.accent).toBe("#aabbcc");
+  });
+
+  it.each(["interface", "paper", "accent", "text", "editorText"])("rejects invalid %s", role => {
+    expect(() => importTheme(JSON.stringify({ ...recipe, colors: { ...recipe.colors, [role]: "url(x)" } }))).toThrow();
+  });
+});

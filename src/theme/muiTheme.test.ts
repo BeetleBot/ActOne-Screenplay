@@ -188,3 +188,23 @@ describe("yellow scene and marker contrast", () => {
     }
   });
 });
+
+describe("revamped theme library", () => {
+  it("offers exactly 15 themes in the agreed order", () => {
+    expect(themes.map(t => t.name)).toEqual([
+      "Classic Light", "Classic Dark", "Classic Auto", "Pitch Light", "Pitch Dark", "Pitch Auto", "Live Theme",
+      "Parchment", "Sage", "Porcelain", "Espresso", "Midnight", "Noir", "Solarized Light", "Solarized Dark",
+    ]);
+    expect(themes.filter(t => t.category === "classic")).toHaveLength(7);
+  });
+  it.each([
+    ["parchment", "#e5dccd", "#f7f0e3", "#916c47"],
+    ["sage", "#dce5db", "#f2f5ed", "#52785c"],
+    ["porcelain", "#e1e7ec", "#f5f7fa", "#527394"],
+    ["espresso", "#24201d", "#302923", "#c5a179"],
+    ["midnight", "#151c29", "#1c2535", "#91a9cf"],
+    ["noir", "#252329", "#302d35", "#b5a0c5"],
+  ])("preserves the selected %s palette", (id, sidebar, editor, accent) => {
+    expect(themes.find(t => t.id === id)?.colors).toMatchObject({ sidebar, editor, accent });
+  });
+});

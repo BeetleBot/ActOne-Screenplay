@@ -843,13 +843,13 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
               );
             })}
 
-            {customThemes.length > 0 && (
+            {customThemes.some(t => t.id !== "live") && (
               <>
                 <Typography variant="caption" sx={{ display: "block", color: "text.disabled", fontSize: "0.6rem", mb: 0.5, fontWeight: 600 }}>
                   Custom
                 </Typography>
                 <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
-                  {customThemes.map((t) => {
+                  {customThemes.filter(t => t.id !== "live").map((t) => {
                     const isActive = currentThemeId === t.id;
                     return (
                       <Tooltip key={t.id} title={t.name} placement="top">

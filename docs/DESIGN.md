@@ -43,7 +43,7 @@ Canvas documents embed the upstream hand-drawn editor in the existing workspace,
 
 ### Engine
 `src/theme/muiTheme.ts:77` `deriveAllColors({editor, text, accent, sidebar, button}, isDark, overrides)` produces:
-`editor/text/accent/sidebar/button/selectionText/selectionBg/dropdown/dropdownText/border/textSecondary`. Optional `app` separates UI background from `editor`; optional `editorText` separates writing foreground from UI `text`. Legacy themes fall back to the shared colours. Theme Manager uses three palette seeds (Interface, Accent, Writing paper), optional manual text overrides and a large interactive preview in a resizable 1000 × 700 window with a 40/60 split. The pure palette compiler derives supporting roles and independently readable UI/writing foregrounds; legacy palettes remain supported.
+`editor/text/accent/sidebar/button/selectionText/selectionBg/dropdown/dropdownText/border/textSecondary`. Optional `app` separates UI background from `editor`; optional `editorText` separates writing foreground from UI `text`. Legacy themes fall back to the shared colours. Theme Manager uses three palette seeds (Interface, Accent, Writing paper), optional manual text overrides and a large interactive preview in a resizable 1000 × 700 window with a 34/66 split. The pure palette compiler derives supporting roles and independently readable UI/writing foregrounds; legacy palettes remain supported.
 
 Default borders: dark `rgba(255,255,255,0.10)` / light `rgba(0,0,0,0.10)`; `textSecondary` dark `rgba(255,255,255,0.54)`.
 
@@ -55,9 +55,9 @@ Default borders: dark `rgba(255,255,255,0.10)` / light `rgba(0,0,0,0.10)`; `text
 |---|---|---|---|---|---|
 | `light` | Classic Light | `#EEEEEE` | `#101010` | `#555555` | `#EEEEEE` |
 | `dark` | **Classic Dark** (site default) | `#101010` | `#CCCCCC` | `#555555` | `#101010` |
-| `catppuccin-latte/mocha`, `pitch-white/black`, 12 pastels… see full table in `muiTheme.ts:130-342` |
+| Editorial and Solarized | See the theme registry in `muiTheme.ts` | | | | |
 
-Adaptive meta (`ADAPTIVE_THEME_META:36`) groups: `adaptive` (Classic), `catppuccin-adaptive`, `pitch-adaptive`.
+Classic contains Classic Light/Dark/Auto, Pitch Light/Dark/Auto and Live Theme. Editorial and Solarized use the shared palette compiler.
 
 > **Current site:** `iyal-ink/actone` is **Classic Dark only** — no toggle. Keep tokens ready for future multi-theme.
 

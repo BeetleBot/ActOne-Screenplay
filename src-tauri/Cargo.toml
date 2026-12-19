@@ -50,9 +50,10 @@ pollster = "0.4"
 tokio = { version = "1.53.1", features = ["rt-multi-thread", "macros", "time"] }
 keyring = { version = "3.6.3", features = ["windows-native", "sync-secret-service", "crypto-rust"] }
 sha2 = "0.10"
+notify = "8"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.62", features = ["Services_Store", "Foundation"] }
+windows = { version = "0.62", features = ["Services_Store", "Foundation", "UI_ViewManagement", "Win32_System_WinRT"] }
 pollster = "0.4"
 
 [profile.release]

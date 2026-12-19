@@ -430,13 +430,13 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
               );
             })}
 
-            {customThemes.length > 0 && (
+            {customThemes.some(t => t.id !== "live") && (
               <>
                 <Typography variant="caption" sx={{ display: 'block', color: 'text.disabled', fontSize: '0.6rem', mb: 0.5, fontWeight: 600 }}>
                   Custom
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mb: 1 }}>
-                  {customThemes.map((t) => {
+                  {customThemes.filter(t => t.id !== "live").map((t) => {
                     const isActive = theme === t.id;
                     return (
                       <Tooltip key={t.id} title={t.name} placement="top">

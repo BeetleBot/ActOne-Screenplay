@@ -1,6 +1,6 @@
 import { MotionFade } from "../components/MotionFade";
 import { motion, surfaceTiming, popoverTiming } from "./motion";
-import { automaticInk, blend, contrastingLine, readableOn, resolveUiColors } from "./paletteEngine";
+import { compileTheme, themeIsDark, automaticInk, blend, contrastingLine, readableOn, resolveUiColors } from "./paletteEngine";
 import { createTheme, type ThemeOptions } from '@mui/material/styles';
 
 export type ThemeId = 'adaptive' | 'catppuccin-adaptive' | 'pitch-adaptive' | 'catppuccin-latte' | 'catppuccin-mocha' | 'light' | 'dark' | 'pitch-white' | 'pitch-black' | 'sunrise' | 'sunset' | 'mint' | 'forest' | 'rose' | 'berry' | 'ocean' | 'honey' | 'plum' | 'sky' | 'slate';
@@ -30,7 +30,7 @@ export interface ThemeConfig {
   desc: string;
   isDark: boolean;
   colors: ThemeColors;
-  category: "classic" | "catppuccin" | "pitch" | "pastel" | "other" | "custom";
+  category: "classic" | "catppuccin" | "pitch" | "pastel" | "other" | "custom" | "editorial" | "solarized";
 }
 
 export interface ThemeCategory {
@@ -48,7 +48,7 @@ export const ADAPTIVE_THEME_META: Record<string, {
   swatchColors: [string, string, string, string];
 }> = {
   adaptive: {
-    label: "Adaptive",
+    label: "Classic Auto",
     splitLightBg: "#EEEEEE",
     splitLightDot: "#555555",
     splitDarkBg: "#101010",
@@ -64,7 +64,7 @@ export const ADAPTIVE_THEME_META: Record<string, {
     swatchColors: ["#eff1f5", "#181825", "#8839ef", "#cba6f7"],
   },
   "pitch-adaptive": {
-    label: "Pitch Adaptive",
+    label: "Pitch Auto",
     splitLightBg: "#ffffff",
     splitLightDot: "#000000",
     splitDarkBg: "#000000",
@@ -74,10 +74,9 @@ export const ADAPTIVE_THEME_META: Record<string, {
 };
 
 export const THEME_CATEGORIES: ThemeCategory[] = [
-  { label: "CLASSIC", category: "classic", adaptiveId: "adaptive" },
-  { label: "CATPPUCCIN", category: "catppuccin", adaptiveId: "catppuccin-adaptive" },
-  { label: "PITCH", category: "pitch", adaptiveId: "pitch-adaptive" },
-  { label: "PASTEL", category: "pastel" },
+  { label: "CLASSIC", category: "classic" },
+  { label: "EDITORIAL", category: "editorial" },
+  { label: "SOLARIZED", category: "solarized" },
 ];
 
 export function deriveAllColors(colors: {
@@ -104,7 +103,7 @@ export function deriveAllColors(colors: {
   };
 }
 
-export const themes: ThemeConfig[] = [
+const legacyThemes: ThemeConfig[] = [
   {
     id: "light",
     name: "Classic Light",
@@ -348,6 +347,32 @@ export const themes: ThemeConfig[] = [
     }, true),
   },
 ];
+
+function paletteTheme(id: string, name: string, category: ThemeConfig["category"], surface: string, paper: string, accent: string): ThemeConfig {
+  const colors = compileTheme({ interface: surface, paper, accent });
+  return { id, name, category, colors, isDark: themeIsDark(colors), desc: name };
+}
+
+const classic = legacyThemes.filter(t => ["light", "dark", "pitch-white", "pitch-black"].includes(t.id)).map(t => ({ ...t, category: "classic" as const }));
+export const themes: ThemeConfig[] = [
+  classic[0], classic[1],
+  { ...classic[0], id: "adaptive", name: "Classic Auto" },
+  classic[2], classic[3],
+  { ...classic[2], id: "pitch-adaptive", name: "Pitch Auto" },
+  { ...classic[0], id: "live", name: "Live Theme", desc: "Follow external palette changes" },
+  paletteTheme("parchment", "Parchment", "editorial", "#E5DCCD", "#F7F0E3", "#916C47"),
+  paletteTheme("sage", "Sage", "editorial", "#DCE5DB", "#F2F5ED", "#52785C"),
+  paletteTheme("porcelain", "Porcelain", "editorial", "#E1E7EC", "#F5F7FA", "#527394"),
+  paletteTheme("espresso", "Espresso", "editorial", "#24201D", "#302923", "#C5A179"),
+  paletteTheme("midnight", "Midnight", "editorial", "#151C29", "#1C2535", "#91A9CF"),
+  paletteTheme("noir", "Noir", "editorial", "#252329", "#302D35", "#B5A0C5"),
+  paletteTheme("solarized-light", "Solarized Light", "solarized", "#eee8d5", "#fdf6e3", "#268bd2"),
+  paletteTheme("solarized-dark", "Solarized Dark", "solarized", "#002b36", "#073642", "#2aa198"),
+];
+
+export function findLegacyTheme(id: string): ThemeConfig | undefined {
+  return legacyThemes.find(t => t.id === id);
+}
 
 const shared: ThemeOptions = {
   typography: {

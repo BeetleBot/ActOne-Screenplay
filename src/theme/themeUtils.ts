@@ -1,4 +1,5 @@
-import { themes, deriveAllColors, type ThemeConfig, type ThemeColors, getEditorVars } from "./muiTheme";
+import { compileTheme, themeIsDark, isHexColor } from "./paletteEngine";
+import { findLegacyTheme, themes, deriveAllColors, type ThemeConfig, type ThemeColors, getEditorVars } from "./muiTheme";
 
 export interface CustomTheme {
   id: string;
@@ -130,6 +131,17 @@ export function exportTheme(theme: CustomTheme | ThemeConfig): string {
 
 export function importTheme(jsonString: string): CustomTheme {
   const parsed = JSON.parse(jsonString);
+  if (parsed?.version === 1 && typeof parsed.name === "string" && parsed.name.trim()) {
+    const palette = parsed.colors;
+    if (!palette || !isHexColor(palette.interface) || !isHexColor(palette.paper) || !isHexColor(palette.accent)
+        || (palette.text !== undefined && !isHexColor(palette.text))
+        || (palette.editorText !== undefined && !isHexColor(palette.editorText))) {
+      throw new Error("Invalid theme format");
+    }
+    const colors = compileTheme({ interface: palette.interface, paper: palette.paper, accent: palette.accent,
+      uiText: palette.text, writingText: palette.editorText });
+    return { id: "import-" + Math.random().toString(36).slice(2), name: parsed.name.trim(), isDark: themeIsDark(colors), colors };
+  }
   if (!validateTheme(parsed)) {
     throw new Error("Invalid theme format");
   }
@@ -231,21 +243,21 @@ export function resolveThemeConfig(
 ): ThemeConfig {
   if (themeId === "adaptive") {
     const id = systemDark ? "dark" : "light";
-    const theme = themes.find(x => x.id === id);
+    const theme = themes.find(x => x.id === id) ?? findLegacyTheme(id);
     if (theme) return theme;
   }
   if (themeId === "catppuccin-adaptive") {
     const id = systemDark ? "catppuccin-mocha" : "catppuccin-latte";
-    const theme = themes.find(x => x.id === id);
+    const theme = themes.find(x => x.id === id) ?? findLegacyTheme(id);
     if (theme) return theme;
   }
   if (themeId === "pitch-adaptive") {
     const id = systemDark ? "pitch-black" : "pitch-white";
-    const theme = themes.find(x => x.id === id);
+    const theme = themes.find(x => x.id === id) ?? findLegacyTheme(id);
     if (theme) return theme;
   }
-  const builtin = themes.find(x => x.id === themeId);
-  if (builtin) return builtin;
+  const builtin = themes.find(x => x.id === themeId) ?? findLegacyTheme(themeId);
+  if (builtin && themeId !== "live") return builtin;
   const custom = customThemes.find(x => x.id === themeId);
   if (custom) {
     return {
@@ -257,5 +269,5 @@ export function resolveThemeConfig(
       colors: completeCustomColors(custom.colors, custom.isDark),
     };
   }
-  return themes[0];
+  return builtin ?? themes[0];
 }

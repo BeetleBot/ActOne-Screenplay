@@ -80,7 +80,7 @@ Temporary text storage (see Parking feature doc). Park selected text (right-clic
 
 The gear icon at the bottom of the activity bar opens a Quick Settings popover with pill scrollbars and rounded corners:
 - **Editor Preferences**: Typewriter Mode, Hide Fountain Markup, Syntax Colors toggles
-- **Theme**: Grid of theme swatches organized by category (Classic, Catppuccin, Pitch, Pastel, Custom), including adaptive variants — tiles are `6px` rounded with soft shadow, plus "Open Theme Manager" link
+- **Theme**: Grid of theme swatches organized by category (Classic, Editorial, Solarized, Custom), including adaptive variants — tiles are `6px` rounded with soft shadow, plus "Open Theme Manager" link
 - **Layout & Page**: Letter/A4 paper size toggle
 - **Full Settings**: Opens the Settings window (five pill-segmented tabs)
 

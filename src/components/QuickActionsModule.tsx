@@ -340,7 +340,7 @@ export function buildThemeQuickActionItems(params: {
     action: () => onSelectTheme(t.id),
   }));
 
-  const customItems: QuickActionPaletteItem[] = customThemes.map((c) => ({
+  const customItems: QuickActionPaletteItem[] = customThemes.filter(t => t.id !== "live").map((c) => ({
     id: `theme-custom-${c.id}`,
     name: c.name,
     category: "Custom Themes",

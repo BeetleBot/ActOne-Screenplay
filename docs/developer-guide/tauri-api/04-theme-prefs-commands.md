@@ -11,6 +11,10 @@ interface ThemeState {
     themeId: string;
     appScale: number;
     customThemes: string; // JSON string of CustomTheme[]
+    liveSource?: string; // file, pywal or windows
+    liveMode?: string; // workspace, interface or accent
+    liveStatus?: string; // connected, waiting or invalid
+    livePywalPath?: string; // optional palette path
 }
 ```
 
@@ -31,12 +35,17 @@ invoke<void>("set_theme_state", {
     themeId?: string,        // New theme ID (optional)
     appScale?: number,       // New scale percentage (optional)
     customThemes?: string,   // New custom themes JSON (optional)
+    liveSource?: string,     // Live Theme provider (optional)
+    liveMode?: string,       // synchronization scope (optional)
+    livePywalPath?: string,  // custom Pywal file (optional)
 });
 ```
 
 All parameters are optional — only provided fields are updated.
 
 **Events emitted:** `theme:state-changed` with the full `ThemeState` payload.
+
+`reload_live_theme` requests an immediate provider read. `live_theme_folder` creates and returns the platform external-palette directory.
 
 ## App Preferences Commands
 

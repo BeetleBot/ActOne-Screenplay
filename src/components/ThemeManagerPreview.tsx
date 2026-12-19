@@ -25,13 +25,13 @@ export function ThemeManagerPreview({ config, draft }: ThemeManagerPreviewProps)
   const c = { ...config.colors, editorText: config.colors.editorText ?? config.colors.text, editorMuted: "var(--editor-muted)" };
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1 }}>
+      {(draft || config.id !== "live") && <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1 }}>
         <Box>
           <Typography variant="subtitle2">{config.name || "Untitled theme"}</Typography>
           <Typography variant="caption" color="text.secondary">{draft ? "Unsaved preview · Save to keep your changes" : "Live preview · Sample content"}</Typography>
         </Box>
         <Chip size="small" label={config.isDark ? "Dark" : "Light"} />
-      </Box>
+      </Box>}
       <Tabs value={view} onChange={(_, value: number) => setView(value)} aria-label="Theme preview views" variant="scrollable" sx={{ mb: 1 }}>
         <Tab label="Workspace" id="preview-tab-0" aria-controls="preview-panel-0" />
         <Tab label="Prose & notes" id="preview-tab-1" aria-controls="preview-panel-1" />

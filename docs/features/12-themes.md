@@ -2,61 +2,78 @@
 
 ## Built-in Themes
 
-ActOne includes 17 built-in themes organized into sections:
+The theme picker offers 15 entries in three categories.
 
-### Classic
+- Classic: Classic Light, Classic Dark, Classic Auto, Pitch Light, Pitch Dark, Pitch Auto, Live Theme.
+- Editorial: Parchment, Sage, Porcelain, Espresso, Midnight, Noir.
+- Solarized: Solarized Light, Solarized Dark.
 
-| Theme | Mode | Description |
-|-------|------|-------------|
-| Classic Light | Light | Clean light theme |
-| Classic Dark | Dark | Clean dark theme |
-| Adaptive | Auto | Follows system light/dark preference |
+Classic Auto and Pitch Auto follow system light/dark appearance. Older saved theme IDs still resolve for compatibility.
 
-### Catppuccin
+## Live Theme
 
-| Theme | Mode | Description |
-|-------|------|-------------|
-| Catppuccin Latte | Light | Soft light theme with purple accents |
-| Catppuccin Mocha | Dark | Rich dark theme with purple accents |
-| Catppuccin Adaptive | Auto | Follows system preference (Latte/Mocha) |
+Select Classic → Live Theme in Quick Settings, then choose the colour source above the preview on the right in Theme Manager. The in-app Integration guide contains instructions for all supported sources. Choose Entire workspace, Interface only or Accent only to control the colours that follow the provider. The latter two modes retain the prior theme’s paper and writing ink. Accent only also retains its interface. The status reports whether the provider is connected, waiting or invalid. Reload requests an immediate read and Open theme folder opens the external palette directory.
 
-### Pitch
+The external palette is JSON stored at `~/.config/actone/live.actheme` on Linux and `%APPDATA%/actone/live.actheme` on Windows. A starter file is created when the external file provider is activated. It uses a versioned three-seed recipe.
 
-| Theme | Mode | Description |
-|-------|------|-------------|
-| Pitch Light | Light | Pure white e-ink style, black on white |
-| Pitch Dark | Dark | Pure black background with grey tones |
-| Pitch Adaptive | Auto | Follows system preference (white/black) |
+```json
+{
+  "version": 1,
+  "name": "Live Theme",
+  "colors": {
+    "interface": "#1c1b1f",
+    "paper": "#242328",
+    "accent": "#d0bcff"
+  }
+}
+```
 
-### Pastel
+Optional `text` and `editorText` foregrounds can be supplied. The palette compiler derives all supporting roles. The same schema is supported by Theme Manager import.
 
-| Theme | Mode | Description |
-|-------|------|-------------|
-| Sunrise | Light | Warm cream with coral accents |
-| Sunset | Dark | Deep warm brown with coral accents |
-| Mint | Light | Pale mint with green accents |
-| Forest | Dark | Deep forest green with green accents |
-| Rose | Light | Soft blush with rose accents |
-| Berry | Dark | Deep berry with rose accents |
-| Ocean | Dark | Deep teal blue |
-| Honey | Light | Warm golden cream |
-| Plum | Dark | Dark plum purple |
-| Sky | Light | Light pastel blue |
-| Slate | Dark | Dark blue-grey |
+### Matugen
 
-## Selecting a Theme
+1. Select External file in Theme Manager.
+2. Create `~/.config/matugen/templates/actone.actheme`.
 
-Open **Quick Settings** (gear icon in the Activity Bar) to see a grid of theme swatches organized by section — tiles are `6px` rounded with soft shadow. Click any swatch to switch instantly. The active theme is highlighted with a primary-colored border. Custom popovers and menus use `8px` radius with ambient shadow.
+```json
+{
+  "version": 1,
+  "name": "Matugen",
+  "colors": {
+    "interface": "{{colors.surface_container.default.hex}}",
+    "paper": "{{colors.surface.default.hex}}",
+    "accent": "{{colors.primary.default.hex}}"
+  }
+}
+```
 
-The active theme is synchronized across all windows (main editor, settings, help, etc.).
+3. Add this template entry to Matugen's `config.toml`.
 
-## Adaptive Themes
+```toml
+[templates.actone]
+input_path = "~/.config/matugen/templates/actone.actheme"
+output_path = "~/.config/actone/live.actheme"
+```
 
-Each theme family (Classic, Catppuccin, Pitch) has its own adaptive variant that follows the system's light/dark mode preference (`prefers-color-scheme`). The transition happens instantly — no refresh needed.
+4. Run `matugen image ~/Pictures/wallpaper.jpg`. ActOne refreshes after each successful write.
+
+On Windows, use Matugen's Windows configuration directory and absolute paths to the template and the expanded `%APPDATA%/actone/live.actheme` output. Use forward slashes in TOML paths or escape backslashes. See [Matugen configuration](https://github.com/InioX/matugen/wiki/Configuration).
+
+### Pywal and Pywal16
+
+Select Pywal / Pywal16 in Theme Manager and run `wal -i ~/Pictures/wallpaper.jpg`. ActOne reads `$XDG_CACHE_HOME/wal/colors.json`, falling back to `~/.cache/wal/colors.json`. Background maps to the interface and a subtly separated paper, while color4 maps to accent. For a custom cache location, enter an absolute palette path in Theme Manager. Foregrounds are derived by the palette compiler. No Pywal hook is necessary. See [Pywal JSON format](https://github.com/dylanaraps/pywal/blob/master/pywal/templates/colors.json).
+
+### Windows Accent
+
+Live Theme defaults to Windows Accent on Windows and External file (Matugen) on Linux. ActOne remembers your source selection. Open Windows Settings → Personalization → Colors and choose a manual or automatic accent. The native UISettings background and accent colours provide the palette seeds. ActOne subscribes to Windows colour changes and periodically checks the values as a fallback. The interface is subtly tinted by the accent and all open windows update.
+
+### Hot reload
+
+The native monitor watches the relevant directory with notify, debounces file events and handles atomic file replacement. Missing or malformed files retain the last valid palette. The most recent valid palette is persisted with native theme state and broadcast through `theme:state-changed`. Selecting another theme stops watching the source.
 
 ## Custom Themes
 
-Theme Manager opens at 1000 × 700, resizable and not maximized, with a 40/60 library/editor and preview split.
+Theme Manager opens at 1000 × 700, resizable and not maximized, with a 34/66 library/editor and preview split.
 
 ### Palette compiler
 
