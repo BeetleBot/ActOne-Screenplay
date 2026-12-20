@@ -8,6 +8,12 @@ The core editing experience is powered by **CodeMirror 6** with custom Fountain 
 
 Every line is classified in real-time into one of 25+ line types (Scene Heading, Character, Dialogue, Action, Transition, etc.) and color-coded according to the active theme.
 
+### Automatic Screenplay Capitalization
+
+`src/editor/autoUppercase.ts` normalizes typed, pasted, and explicitly formatted screenplay elements in the active CodeMirror transaction. Scene headings with a completed heading prefix, forced `@` character cues (including their extensions), and `!!` shots are stored in uppercase. Conventional transitions ending in `TO:` are recognized as they are completed. A forced `>` transition is finalized when it is unambiguous or the writer leaves that line, preserving mixed-case centered `>…<` text.
+
+The filter examines edited lines only, leaves scene-number identifiers and Fountain notes/boneyards intact, and maps the caret and selections across Unicode case expansions. It uses the existing Fountain classifier, runs after smart-quote processing, and defers IME composition edits until the input commits. Normal typing and automatic capitalization share the same history transaction. Opening a document, undo/redo, and programmatic document updates do not trigger a screenplay-wide rewrite.
+
 ### Smart Line Type Cycling
 
 Pressing **Tab** on any line cycles through Fountain prefixes:

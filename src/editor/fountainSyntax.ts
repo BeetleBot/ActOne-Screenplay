@@ -124,7 +124,7 @@ export const classifyLines = (doc: { line: (n: number) => { text: string }; line
   return types;
 };
 
-const classifyLineAt = (doc: { line: (n: number) => { text: string }; lines: number }, lineNum: number, prevType: number): number => {
+export const classifyLineAt = (doc: { line: (n: number) => { text: string }; lines: number }, lineNum: number, prevType: number): number => {
   const text = doc.line(lineNum).text;
   const trimmed = stripBreakdownNotes(text).trim();
   const clean = stripFormatting(trimmed) || trimmed;

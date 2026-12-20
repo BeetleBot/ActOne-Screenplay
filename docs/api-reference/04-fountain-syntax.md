@@ -17,6 +17,7 @@ INT./EXT. CAR - NIGHT     # Interior/Exterior hybrid
 - Followed by a period/dot and space
 - **Forced heading:** `.ANY TEXT HERE`
 - **Scene numbers:** `INT. SCENE #42#` (appended with `#...#`)
+- During editing, ActOne stores scene-heading text in uppercase while preserving appended scene identifiers and notes.
 
 ### Action
 
@@ -39,6 +40,7 @@ HELEN (CONT'D)
 - All-uppercase line before dialogue
 - Optional extension in parentheses: `(V.O.)`, `(O.S.)`, `(CONT'D)`
 - **Forced character:** `@CHARACTER NAME`
+- Typing a forced character cue automatically stores the name and cue extensions in uppercase.
 
 ### Dialogue
 
@@ -88,6 +90,7 @@ DISSOLVE TO:
 - Ends with `TO:` or `TO.`, or is a common transition
 - Must be all uppercase
 - **Forced transition:** `>TRANSITION TEXT`
+- The editor capitalizes conventional transition text on completion. The `>` prefix also starts centered text, so unfinished forced transitions are capitalized when the writer leaves the line.
 
 ### Lyrics
 
@@ -112,6 +115,8 @@ DISSOLVE TO:
 !!CLOSE UP ON THE DOOR
 ！！CLOSE UP ON THE DOOR   (full-width punctuation)
 ```
+
+- In the editor, the `!!` prefix automatically capitalizes the shot description as it is typed.
 
 - Prefix `!!` or `！！` (full-width)
 

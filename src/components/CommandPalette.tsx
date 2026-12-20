@@ -292,7 +292,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
         const sel = editorView.state.selection.main;
         editorView.dispatch({
           changes: { from: sel.from, to: sel.to, insert: text },
-          selection: { anchor: sel.from + text.length }
+          selection: { anchor: sel.from + text.length },
+          userEvent: "input.paste",
         });
       } catch {
         void 0;

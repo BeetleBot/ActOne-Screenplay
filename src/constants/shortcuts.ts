@@ -27,15 +27,15 @@ export const SYNTAX_REGISTRY: SyntaxItem[] = [
     forcedSyntax: ".",
     autoExample: "INT. COFFEE SHOP - DAY",
     forcedExample: ".ON THE HIGHWAY",
-    description: "Auto-detected when starting with INT., EXT., INT/EXT., or I/E.. Force any line as a scene heading by starting with a leading dot (.) followed by text."
+    description: "Auto-detected when starting with INT., EXT., INT/EXT., or I/E. Force any line as a scene heading by starting with a leading dot (.) followed by text. ActOne automatically capitalizes the actual heading text as you type, while preserving scene numbers and notes."
   },
   {
     name: "Character Name",
     autoSyntax: "ALL CAPS",
     forcedSyntax: "@",
     autoExample: "JOHN\nHello, world.",
-    forcedExample: "@McDONALD\nWhere is the briefcase?",
-    description: "Auto-detected when an ALL-CAPS line follows a blank line. Force character names containing lowercase letters (e.g. McDONALD or van HELSING) using a leading @. To change a character throughout the screenplay, right-click their character name line to select that character, or open Rename Character from Ctrl+K and choose the character yourself. Enter a new name and review the checked mentions in the right pane. ActOne preserves capitalization in action and dialogue, uses uppercase for character cues and scene headings, and updates the character profile when all cues are renamed. Undo the rename with Ctrl+Z."
+    forcedExample: "@MCDONALD\nWhere is the briefcase?",
+    description: "Auto-detected when an ALL-CAPS line follows a blank line. Start a line with @ to force a character cue and ActOne will capitalize your typed name and extensions automatically. To change a character throughout the screenplay, right-click their character name line to select that character, or open Rename Character from Ctrl+K and choose the character yourself. Enter a new name and review the checked mentions in the right pane. ActOne preserves capitalization in action and dialogue, uses uppercase for character cues and scene headings, and updates the character profile when all cues are renamed. Undo the rename with Ctrl+Z."
   },
   {
     name: "Transition",
@@ -43,7 +43,7 @@ export const SYNTAX_REGISTRY: SyntaxItem[] = [
     forcedSyntax: ">",
     autoExample: "CUT TO:",
     forcedExample: "> FADE OUT.",
-    description: "Auto-detected when an ALL-CAPS line ends in TO: after a blank line. Force any transition line using a leading greater-than symbol (>)."
+    description: "Auto-detected when an ALL-CAPS line ends in TO: after a blank line. Common transitions such as cut to: are capitalized automatically. Force any transition line using a leading greater-than symbol (>). ActOne capitalizes the transition when it is finished, preserving mixed case for centered text ending with <."
   },
   {
     name: "Action Paragraph",
@@ -59,7 +59,7 @@ export const SYNTAX_REGISTRY: SyntaxItem[] = [
     forcedSyntax: "!!",
     autoExample: "CLOSE UP ON THE MAP",
     forcedExample: "!!CAMERA PANNING LEFT",
-    description: "Auto-detected for recognized camera shot terms. Force any line as a shot description using a double exclamation prefix (!!)."
+    description: "Force a shot description using a double exclamation prefix (!!). ActOne capitalizes the actual shot text as you type."
   },
   {
     name: "Lyrics",

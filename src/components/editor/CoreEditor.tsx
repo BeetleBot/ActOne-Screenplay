@@ -313,6 +313,7 @@ export const CoreEditor = React.memo(({ containerRef, viewRef, extraContextMenuI
         v.dispatch({
           changes: { from: sel.from, to: sel.to, insert: text },
           selection: { anchor: sel.from + text.length },
+          userEvent: "input.paste",
         });
       } catch (e) {
         logger.error("editor", "clipboard read failed", e);

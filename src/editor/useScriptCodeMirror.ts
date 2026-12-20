@@ -24,6 +24,7 @@ import { autoContdField, updateAutoContdEffect } from "./autoContd";
 import { fountainFoldService, fountainFoldTogglePlugin, fountainFoldCodeExtension, foldKeymap } from "./fountainFold";
 import { getStructureLinesExtension, getStructureLinesInner, structureLinesCompartment } from "./structureLines";
 import { applyCharacterRenameMetadata, characterRenameHistory, type CharacterRenameMetadata } from "./characterRenameHistory";
+import { autoUppercaseExtension } from "./autoUppercase";
 
 const smartQuotesExtension = EditorState.transactionFilter.of((tr) => {
   if (localStorage.getItem("actone-smart-quotes-enabled") !== "true") return tr;
@@ -73,6 +74,7 @@ const fountainEnterHandler = (view: EditorView): boolean => {
       view.dispatch({
         changes: { from: pos, to: line.to, insert: ")\n" },
         selection: { anchor: pos + 2 },
+        userEvent: "input",
       });
       return true;
     }
@@ -87,6 +89,7 @@ const fountainEnterHandler = (view: EditorView): boolean => {
   view.dispatch({
     changes: { from: pos, insert: "\n\n" },
     selection: { anchor: pos + 2 },
+    userEvent: "input",
   });
   return true;
 };
@@ -180,7 +183,8 @@ function handleTab(view: EditorView): boolean {
 
   view.dispatch({
     changes: { from: line.from, to: line.to, insert: newText },
-    selection: { anchor: newCursor }
+    selection: { anchor: newCursor },
+    userEvent: "input.format",
   });
   
   return true;
@@ -240,6 +244,7 @@ export function useScriptCodeMirror(containerRef: React.RefObject<HTMLDivElement
     cachedLocationsField,
     fountainHighlightPlugin,
     autoContdField,
+    autoUppercaseExtension,
     smartQuotesExtension,
     fountainFoldService,
     fountainFoldCodeExtension,
