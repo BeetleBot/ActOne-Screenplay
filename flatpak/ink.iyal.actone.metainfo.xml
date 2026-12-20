@@ -34,20 +34,48 @@
   </keywords>
   <screenshots>
     <screenshot type="default">
+      <caption>ActOne Screenplay desktop writing workspace</caption>
+      <image type="source" width="3840" height="2160">https://flatpak.iyal.ink/screenshots/v0.8.2/01-cover.png</image>
+    </screenshot>
+    <screenshot>
       <caption>Write screenplays with Fountain formatting</caption>
-      <image type="source" width="1920" height="1032">https://flatpak.iyal.ink/screenshots/v0.5.7/editor.png</image>
+      <image type="source" width="3840" height="2160">https://flatpak.iyal.ink/screenshots/v0.8.2/02-editor.png</image>
     </screenshot>
     <screenshot>
       <caption>Navigate scenes, sections, and storylines</caption>
-      <image type="source" width="1920" height="1032">https://flatpak.iyal.ink/screenshots/v0.5.7/navigator.png</image>
+      <image type="source" width="3840" height="2160">https://flatpak.iyal.ink/screenshots/v0.8.2/03-navigator.png</image>
     </screenshot>
     <screenshot>
-      <caption>Keep scripts and notes together in one project</caption>
-      <image type="source" width="1920" height="1032">https://flatpak.iyal.ink/screenshots/v0.5.7/projects.png</image>
+      <caption>Keep multiple scripts and notes together in one project</caption>
+      <image type="source" width="3840" height="2160">https://flatpak.iyal.ink/screenshots/v0.8.2/04-multi-scripts.png</image>
     </screenshot>
     <screenshot>
-      <caption>Review and restore earlier drafts with snapshots</caption>
-      <image type="source" width="1920" height="1032">https://flatpak.iyal.ink/screenshots/v0.5.7/snapshots.png</image>
+      <caption>Write prose and treatments alongside your script</caption>
+      <image type="source" width="3840" height="2160">https://flatpak.iyal.ink/screenshots/v0.8.2/05-prose.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Plan stories visually on the Canvas</caption>
+      <image type="source" width="3840" height="2160">https://flatpak.iyal.ink/screenshots/v0.8.2/06-canvas.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Annotate scenes with markers and production breakdown tags</caption>
+      <image type="source" width="3840" height="2160">https://flatpak.iyal.ink/screenshots/v0.8.2/07-marker.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Optional UrAI writing assistant with local or cloud models</caption>
+      <image type="source" width="3840" height="2160">https://flatpak.iyal.ink/screenshots/v0.8.2/08-urai.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Review pacing and structure with X-Ray analytics</caption>
+      <image type="source" width="3840" height="2160">https://flatpak.iyal.ink/screenshots/v0.8.2/09-xray.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Export to PDF, Final Draft, Fade In, Scrite, or Fountain</caption>
+      <image type="source" width="3840" height="2160">https://flatpak.iyal.ink/screenshots/v0.8.2/10-export.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Customize the workspace with themes and Live Theme sync</caption>
+      <image type="source" width="3840" height="2160">https://flatpak.iyal.ink/screenshots/v0.8.2/11-themes.png</image>
     </screenshot>
   </screenshots>
   <provides>
@@ -56,7 +84,17 @@
     <mediatype>application/vnd.actone.theme</mediatype>
   </provides>
   <releases>
-    <release version="0.8.2" date="2026-12-18" />
+    <release version="0.8.2" date="2026-12-19">
+      <description>
+        <ul>
+          <li>Added Scrite (.scrite) import and export support across file pickers, Welcome screen, Scripts sidebar, Command Palette, and Export Script.</li>
+          <li>Rebuilt Theme Manager with a three-seed palette compiler, automatic contrast calculation, named presets, and Live Theme sync (Matugen, Pywal, and Windows Accent).</li>
+          <li>Integrated PDF export into the right-hand Preview Options pane with Grid Overview mode, Fit Width/Page sizing, clickable PDF-to-source navigation, and preview highlighters.</li>
+          <li>Introduced the ActOne Motion system across workspace panes, dialogs, menus, Theme Manager, and the Welcome screen.</li>
+          <li>Improved editor selection stability, per-script To-Dos, snapshots reliability, parser worker recovery, and crash reporting.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.1" date="2026-12-16" />
     <release version="0.8.0" date="2026-12-11" />
     <release version="0.7.1" date="2026-11-25" />

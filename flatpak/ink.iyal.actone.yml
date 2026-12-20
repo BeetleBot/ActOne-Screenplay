@@ -15,6 +15,7 @@ finish-args:
   - --filesystem=~/.fonts:ro
   - --filesystem=host-etc:ro
   - --filesystem=xdg-documents
+  - --filesystem=xdg-config/actone:ro
   - --talk-name=org.freedesktop.portal.FileChooser
   - --talk-name=org.freedesktop.portal.Desktop
   - --talk-name=org.freedesktop.secrets
