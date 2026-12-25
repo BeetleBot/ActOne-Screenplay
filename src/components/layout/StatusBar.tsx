@@ -1,3 +1,5 @@
+import { openRevisions } from "../../editor/revisions/management";
+import { PassDot } from "../editor/PassLabel";
 import { focusTransition } from "../../theme/motion";
 import { getLineFacts } from "../../document/lineFacts";
 import { EditorView } from "@codemirror/view";
@@ -6,11 +8,11 @@ import { useWorkspaceMetadata, useParsedScreenplay, useDocumentText, usePageBrea
 import { LineType, parseSceneHeading } from "../../parser";
 import { countWords } from "../../utils/text";
 import { getTextStatistics } from "../../document/textStatistics";
-import { Box, Typography, Menu, MenuItem, ListItemText, InputBase, Divider, Popover } from "@mui/material";
+import { Box, ButtonBase, Typography, Menu, MenuItem, ListItemText, InputBase, Divider, Popover } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 
 import { useEditor, useCursor } from "../../context";
-import { DownloadIcon, CheckIcon, ViewAgendaIcon, KeyboardArrowDownIcon } from "../Icons";
+import { DownloadIcon, PauseIcon, PlayArrowIcon, CheckIcon, ViewAgendaIcon, KeyboardArrowDownIcon } from "../Icons";
 import { useProsePagination } from "../../hooks/useDocumentPagination";
 import { useStoreUpdateCheck } from "../../hooks";
 import { useModalWindows } from "../../hooks/useModalWindows";
@@ -20,9 +22,14 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
   const parsedScreenplay = useParsedScreenplay();
   const pageBreaks = usePageBreaks();
   const parsedDoc = useMemo(() => ({ ...parsedScreenplay, pageBreaks }), [parsedScreenplay, pageBreaks]);
-  const { isBundle, scripts, activeScriptIndex, filePath, activeScriptName, activeFileId, hasNoScripts, isProse: isMarkdown, isDocumentLoading } = useWorkspaceMetadata();
+  const { isBundle, scripts, activeScriptIndex, activeScriptId: documentId, activeRevisions, filePath, activeScriptName, activeFileId, hasNoScripts, isProse: isMarkdown, isDocumentLoading } = useWorkspaceMetadata();
   const { setActiveScript } = useFileActions();
   const saveStatus = useFileSaveStatus();
+  const [statsAnchor, setStatsAnchor] = useState<HTMLElement | null>(null);
+  const tracking = activeRevisions?.tracking;
+  const showTracking = !hasNoScripts && !isMarkdown && !isDocumentLoading && !!documentId &&
+    (tracking || !!activeRevisions?.firstActivatedAt);
+  useEffect(() => { setStatsAnchor(null); }, [activeFileId, documentId]);
   const {
     activeTab, paperSize, isZenMode, aiStatus, translationState, setTranslationState, cancelTranslation,
     spellcheckEnabled, setSpellcheckEnabled, spellcheckLanguage, setSpellcheckLanguage,
@@ -100,7 +107,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
     return parsedTokens.locations.filter(loc => loc.includes(query));
   }, [parsedTokens.locations, locSearchQuery]);
 
-  const handleTimelineMenuOpen = (event: React.MouseEvent<HTMLDivElement>) => {
+  const handleTimelineMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setTimelineMenuAnchor(event.currentTarget);
     setMenuView('main');
   };
@@ -294,11 +301,15 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
     return { timeStr, total: currentSprint.durationMinutes, wpm };
   }, [currentSprint, textStats, tick]);
 
-  const handleScriptClick = (event: React.MouseEvent<HTMLDivElement>) => {
+  const handleScriptClick = (event: React.MouseEvent<HTMLElement>) => {
     if (isBundle && scripts.length > 0) {
       setAnchorEl(event.currentTarget);
     }
   };
+  const revisionAction = tracking ? "Pause tracking" : "Resume tracking";
+  const language = installedLangs.find(lang => lang.code === spellcheckLanguage)?.name || spellcheckLanguage.toUpperCase();
+  const wordCount = selectionStats ? selectionStats.words.toLocaleString() : stats.words;
+  const filterLabel = getFilterLabel();
 
   const handleScriptSelect = (index: number) => {
     setActiveScript(index);
@@ -307,6 +318,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
 
   if (scripts[activeScriptIndex]?.type === "canvas") return <Box id="status-bar" inert={isZenMode} sx={{ transition: focusTransition, opacity: isZenMode ? 0 : 1, overflow: "hidden", height: isZenMode ? 0 : 30, px: 2, display: "flex", alignItems: "center", gap: 2, fontSize: 11, color: "text.secondary" }}><span>{activeScriptName} / Canvas</span><span>{saveStatus === "saving" ? "Saving..." : saveStatus === "saved" ? "Saved" : ""}</span></Box>;
   const fileName = filePath ? filePath.split(/[/\\]/).pop() || "Untitled" : "Untitled";
+  const scriptLabel = isBundle && !hasNoScripts ? activeScriptName : fileName;
 
   return (
     <Box 
@@ -319,7 +331,19 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
         borderTop: 'none',
         display: "flex", 
         alignItems: "center", 
-        justifyContent: "space-between", 
+        justifyContent: "space-between",
+        containerType: "inline-size",
+        gap: 1,
+        whiteSpace: "nowrap",
+        fontVariantNumeric: "tabular-nums",
+        "& .status-detail": { display: "none" },
+        "@container (min-width: 850px)": {
+          "& .status-detail": { display: "inline" },
+        },
+        "@container (max-width: 700px)": {
+          "& .status-label": { display: "none" },
+          "& .status-group": { gap: 0.5 },
+        },
         pl: 1.5, 
         pr: 0.5, 
         userSelect: "none", 
@@ -332,52 +356,40 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
 
 
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
-        <Box
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, flex: 1 }}>
+        <ButtonBase
           id="status-file-name"
+          disabled={!isBundle || hasNoScripts || !scripts.length}
+          title={isBundle && !hasNoScripts ? scriptLabel + " (" + fileName + ")" : fileName}
           onClick={handleScriptClick}
-          sx={{ 
-            fontSize: 11, 
-            color: "var(--status-ink)",
-            cursor: !hasNoScripts && isBundle && scripts.length > 0 ? "pointer" : "default",
-            display: "inline-flex",
-            alignItems: "center",
+          sx={{
+            fontSize: 11, fontWeight: 600, minWidth: 0, maxWidth: "28cqw",
+            gap: 0.5, px: 1, height: 22, borderRadius: "6px",
             bgcolor: (t) => alpha(t.palette.text.primary, 0.06),
-            border: "none",
-            px: 1.25,
-            py: 0.25,
-            borderRadius: "20px",
-            '&:hover': !hasNoScripts && isBundle && scripts.length > 0 ? { 
-              bgcolor: (t) => alpha(t.palette.primary.main, 0.12),
-              color: "var(--status-accent)"
-            } : {},
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            maxWidth: { xs: 150, sm: 250, md: 350 },
-            flexShrink: 0,
-            transition: "var(--motion-interactive)",
+            "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" },
+            "&.Mui-disabled": { pointerEvents: "auto" },
           }}
         >
-          <Typography variant="caption" sx={{ fontSize: 11, color: "inherit", fontWeight: 500 }}>
-            {hasNoScripts ? "Project: " : "File: "}
-          </Typography>
-          <strong style={{ color: "var(--status-ink)", marginLeft: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontWeight: 600 }}>
-            {hasNoScripts ? fileName : (isBundle ? `${activeScriptName} (${fileName})` : fileName)}
-          </strong>
-          {hasNoScripts ? (
-            <span style={{ marginLeft: 6, color: "var(--status-ink)", fontStyle: "italic", fontSize: 10 }}>
-              (No script)
-            </span>
-          ) : (
-            isBundle && scripts.length > 0 && <span style={{ marginLeft: 4, fontSize: 8, flexShrink: 0 }}>▼</span>
-          )}
-        </Box>
+          <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>{scriptLabel}</Box>
+          {isBundle && !hasNoScripts && <KeyboardArrowDownIcon sx={{ fontSize: 12, flexShrink: 0 }} />}
+        </ButtonBase>
 
-
+        {showTracking && activeRevisions && (
+          <ButtonBase
+            aria-label={revisionAction}
+            title={tracking ? "Tracking revisions — Pause tracking" : "Revision tracking paused — Resume tracking"}
+            onClick={() => openRevisions(activeFileId, documentId, tracking ? "pause" : "resume")}
+            sx={{ gap: 0.5, flexShrink: 0, px: 0.75, height: 24, borderRadius: "6px",
+              color: "var(--status-ink)", "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" } }}
+          >
+            <PassDot id={activeRevisions.activeGeneration} size={9} />
+            {tracking ? <PauseIcon sx={{ fontSize: 15 }} /> : <PlayArrowIcon sx={{ fontSize: 15 }} />}
+          </ButtonBase>
+        )}
         {saveStatus !== "idle" && (
           <Box
             id="status-save-status"
+            title={saveStatus === "saving" ? "Saving..." : "Saved"}
             sx={{ 
               display: "flex", 
               alignItems: "center", 
@@ -405,7 +417,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                 <path d="M2 5L4.5 7.5L8.5 2.5" stroke="var(--status-success)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             )}
-            <Typography variant="caption" sx={{ fontSize: 10, color: saveStatus === "saved" ? "var(--status-success)" : "var(--status-ink)", fontWeight: 500 }}>
+            <Typography className="status-detail" variant="caption" sx={{ fontSize: 10, color: saveStatus === "saved" ? "var(--status-success)" : "var(--status-ink)", fontWeight: 500 }}>
               {saveStatus === "saving" ? "Saving..." : "Saved"}
             </Typography>
           </Box>
@@ -415,11 +427,12 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
           return (
             <Box
               id="status-ai-status"
+              title={aiStatus}
               sx={{
                 display: "flex",
                 alignItems: "center",
                 gap: 0.75,
-                flexShrink: 0,
+                minWidth: 0, maxWidth: "40cqw",
                 px: 1,
                 py: 0.2,
                 borderRadius: "4px",
@@ -443,7 +456,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
               <Typography
                 variant="caption"
                 sx={{
-                  fontSize: 10,
+                  overflow: "hidden", textOverflow: "ellipsis", fontSize: 10,
                   fontWeight: 600,
                   color: /error|fail|credits/i.test(aiStatus) ? "var(--status-error)" : "var(--status-accent)",
                 }}
@@ -452,7 +465,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
               </Typography>
 
               {isAiActive && (
-                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, ml: 1 }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
                   {/* Pause/Resume buttons only for Translation */}
                   {/Translating|Preparing|Paused/i.test(aiStatus) && (
                     <>
@@ -579,11 +592,11 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
         )}
       </Box>
 
-        <Box sx={{ display: "flex", alignItems: "center", height: "100%", flexShrink: 0 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 1.5, sm: 2 }, flexShrink: 0, mr: 2 }}>
+        <Box className="status-group" sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
             {sprintDetails && (
               <Typography
                 id="status-sprint"
+                title={`Sprint: ${sprintDetails.timeStr} / ${sprintDetails.total}m (${sprintDetails.wpm} WPM)`}
                 variant="caption" 
                 sx={{ 
                   fontSize: 11, 
@@ -605,11 +618,10 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                   marginRight: 6,
                   flexShrink: 0
                 }}></span>
-                Sprint: <strong style={{ color: "var(--status-ink)", marginLeft: 3 }}>{sprintDetails.timeStr} / {sprintDetails.total}m</strong>&nbsp;({sprintDetails.wpm} WPM)
+                <strong>{sprintDetails.timeStr}</strong><span className="status-detail">&nbsp;/ {sprintDetails.total}m ({sprintDetails.wpm} WPM)</span>
               </Typography>
             )}
 
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexShrink: 0 }}>
               {updateAvailable && (
                 <Box
                   onClick={() => installUpdate()}
@@ -634,39 +646,23 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                   }}
                 >
                   <DownloadIcon sx={{ fontSize: 14 }} />
-                  Update
+                  <span className="status-label">Update</span>
                 </Box>
-              )}
-              {selectionStats && (
-                <Typography id="status-selection" variant="caption" sx={{ fontSize: 11, color: "var(--status-accent)", fontWeight: 600, whiteSpace: "nowrap" }}>
-                  Selection: <strong style={{ color: "var(--status-ink)" }}>{selectionStats.words.toLocaleString()} words ({selectionStats.chars.toLocaleString()} chars)</strong>
-                </Typography>
               )}
               {!isPreview && (
                 <>
-                  <Typography
-                    id="status-spellcheck"
-                variant="caption"
+              <ButtonBase
+                id="status-spellcheck"
+                aria-haspopup="menu"
+                aria-expanded={!!spellMenuAnchorEl}
                 onClick={(e) => setSpellMenuAnchorEl(e.currentTarget)}
-                sx={{
-                  fontSize: 11,
-                  color: spellcheckEnabled ? "var(--status-ink)" : "var(--status-ink)",
-                  opacity: 1,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 0.4,
-                  whiteSpace: "nowrap",
-                  transition: "opacity var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide)",
-                  "&:hover": { color: "var(--status-accent)", opacity: 1 },
-                }}
-                title={spellcheckEnabled ? `Spellcheck: ${installedLangs.find(l => l.code === spellcheckLanguage)?.name || spellcheckLanguage.toUpperCase()} (On)` : `Spellcheck: ${installedLangs.find(l => l.code === spellcheckLanguage)?.name || spellcheckLanguage.toUpperCase()} (Off)`}
+                sx={{ fontSize: 11, color: "var(--status-ink)", opacity: 1, height: 24, px: 0.5,
+                  borderRadius: "6px", "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" } }}
+                title={`Spellcheck: ${language} (${spellcheckEnabled ? "On" : "Off"})`}
               >
-                <strong style={{ color: spellcheckEnabled ? "var(--status-ink)" : "inherit" }}>
-                  {installedLangs.find(l => l.code === spellcheckLanguage)?.name || spellcheckLanguage.toUpperCase()}
-                </strong>
-                <span style={{ fontSize: 7, opacity: 1 }}>▲</span>
-              </Typography>
+                {spellcheckLanguage.toUpperCase()}
+                <KeyboardArrowDownIcon sx={{ fontSize: 12 }} />
+              </ButtonBase>
               <Menu
                 anchorEl={spellMenuAnchorEl}
                 open={Boolean(spellMenuAnchorEl)}
@@ -735,8 +731,9 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                 </>
               )}
               {isTimelineActive && (
-                <Box
+                <ButtonBase
                   id="status-timeline-options"
+                  aria-haspopup="menu" aria-expanded={!!timelineMenuAnchor} aria-label={filterLabel}
                   onClick={handleTimelineMenuOpen}
                   sx={(t) => {
                     const isFiltered = timelineFilter.type !== "default";
@@ -770,14 +767,14 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                       },
                     };
                   }}
-                  title="Timeline Filter Options"
+                  title={filterLabel}
                 >
                   <ViewAgendaIcon sx={{ fontSize: 13, opacity: 1 }} />
-                  <Typography variant="caption" sx={{ fontSize: 11, fontWeight: 600, color: "inherit", lineHeight: 1 }}>
-                    {getFilterLabel()}
+                  <Typography className="status-label" noWrap variant="caption" sx={{ maxWidth: "14cqw", fontSize: 11, fontWeight: 600, color: "inherit", lineHeight: 1.3 }}>
+                    {filterLabel}
                   </Typography>
                   <KeyboardArrowDownIcon sx={{ fontSize: 12, opacity: 1, ml: -0.2 }} />
-                </Box>
+                </ButtonBase>
               )}
               {isTimelineActive && (
                 <Menu
@@ -969,17 +966,40 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                 </Typography>
               ) : (
                 <>
-                  <Typography id="status-mode" variant="caption" sx={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: "var(--status-accent)", bgcolor: 'action.hover', px: 0.8, py: 0.2, borderRadius: 0.5, whiteSpace: "nowrap" }}>
-                    {isMarkdown ? "Prose" : "Script"}
-                  </Typography>
-                  {!isMarkdown && (
-                    <Typography id="status-scenes" variant="caption" sx={{ fontSize: 11, color: "var(--status-ink)", whiteSpace: "nowrap", display: { xs: "none", md: "inline" } }}>
-                      Scenes: <strong style={{ color: "var(--status-ink)" }}>{stats.sceneCount}</strong>
-                    </Typography>
-                  )}
-                  <Typography id="status-words" variant="caption" sx={{ fontSize: 11, color: "var(--status-ink)", whiteSpace: "nowrap", display: { xs: "none", sm: "inline" } }}>
-                    Words: <strong style={{ color: "var(--status-ink)" }}>{stats.words}</strong>
-                  </Typography>
+                  <ButtonBase
+                    id="status-words"
+                    aria-label={`Document statistics, ${wordCount} ${selectionStats ? "selected " : ""}words`}
+                    aria-haspopup="dialog"
+                    aria-expanded={!!statsAnchor}
+                    onClick={event => setStatsAnchor(event.currentTarget)}
+                    sx={{ fontSize: 11, height: 24, px: 0.75, gap: 0.5, borderRadius: "6px",
+                      color: selectionStats ? "var(--status-accent)" : "var(--status-ink)",
+                      "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" } }}
+                  >
+                    <strong>{wordCount}</strong>
+                    {selectionStats ? "selected" : wordCount === "1" ? "word" : "words"}
+                    <KeyboardArrowDownIcon sx={{ fontSize: 12 }} />
+                  </ButtonBase>
+                  <Popover open={!!statsAnchor} anchorEl={statsAnchor} onClose={() => setStatsAnchor(null)}
+                    anchorOrigin={{ vertical: "top", horizontal: "right" }}
+                    transformOrigin={{ vertical: "bottom", horizontal: "right" }}>
+                    <Box role="dialog" aria-label="Document statistics" sx={{ p: 1.5, minWidth: 210, fontSize: 12 }}>
+                      <Typography id="status-mode" sx={{ fontSize: 12, color: "var(--status-accent)", fontWeight: 600 }}>
+                        {isMarkdown ? "Prose" : "Script"}
+                      </Typography>
+                      <Box component="dl" sx={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 0.75, mb: 0,
+                        "& dd": { m: 0, textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" } }}>
+                        <dt>Words</dt><dd>{stats.words}</dd>
+                        <dt>Characters</dt><dd>{stats.chars}</dd>
+                        {!isMarkdown && <><dt>Scenes</dt><dd>{stats.sceneCount}</dd></>}
+                        <dt>Pages</dt><dd>{stats.pages}</dd>
+                        {selectionStats && <>
+                          <dt>Selected words</dt><dd>{selectionStats.words.toLocaleString()}</dd>
+                          <dt>Selected characters</dt><dd>{selectionStats.chars.toLocaleString()}</dd>
+                        </>}
+                      </Box>
+                    </Box>
+                  </Popover>
                   {!isPreview && (
                     <>
                       <Typography
@@ -990,7 +1010,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                     sx={{ fontSize: 11, color: "var(--status-ink)", whiteSpace: "nowrap", background: "none", border: 0, p: 0,
                       cursor: "pointer", "&:hover": { color: "text.primary" }, "&:focus-visible": { outline: "2px solid", outlineColor: "var(--status-accent)" } }}
                   >
-                    Page: <strong style={{ color: "var(--status-ink)" }}>{stats.currentPage} of {stats.pages}</strong>
+                    <span className="status-label">Page </span><strong>{stats.currentPage} / {stats.pages}</strong>
                   </Typography>
                   <Popover open={Boolean(pageAnchor)} anchorEl={pageAnchor} onClose={() => setPageAnchor(null)}
                     disableRestoreFocus anchorOrigin={{ vertical: "top", horizontal: "right" }}
@@ -1023,8 +1043,6 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                   )}
                 </>
               )}
-            </Box>
-          </Box>
         </Box>
       </Box>
   );

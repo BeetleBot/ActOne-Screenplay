@@ -16,6 +16,7 @@ let mockShowTimeline = true;
 let mockTimelineFilter = { type: "default" as const, values: [] as string[] };
 let mockIsMarkdown = false;
 let mockHasNoScripts = false;
+let mockRevisions: { tracking: boolean; activeGeneration: number; firstActivatedAt?: string } | undefined;
 
 vi.mock("../../context", () => ({
   useFile: () => ({
@@ -57,7 +58,7 @@ vi.mock("../../context", () => ({
   useWorkspaceMetadata: () => ({
     isBundle: false, scripts: [{ name: "Script 1", fileName: "script.fountain" }], activeScriptIndex: 0,
     filePath: "script.fountain", activeScriptName: "Script 1", activeFileId: "f1",
-    hasNoScripts: mockHasNoScripts, isProse: mockIsMarkdown,
+    activeScriptId: "pilot", activeRevisions: mockRevisions, hasNoScripts: mockHasNoScripts, isProse: mockIsMarkdown,
   }),
   useUI: () => ({
     isZenMode: false,
@@ -114,6 +115,40 @@ describe("StatusBar Timeline Filter Integration", () => {
     mockTimelineFilter = { type: "default", values: [] };
     mockIsMarkdown = false;
     mockHasNoScripts = false;
+    mockRevisions = undefined;
+  });
+
+  it("shows the active pass and offers pause or resume for an activated screenplay", () => {
+    const { rerender } = render(<StatusBar />);
+    expect(screen.queryByRole("button", { name: "Pause tracking" })).toBeNull();
+    const receive = vi.fn();
+    window.addEventListener("actone-revisions", receive);
+    // Change a prop to simulate a workspace context update through React.memo.
+    for (const activeGeneration of [1, 2]) {
+      mockRevisions = { tracking: true, activeGeneration };
+      rerender(<StatusBar previewOpen={activeGeneration === 1} />);
+      const status = screen.getByRole("button", { name: "Pause tracking" });
+      expect(status).toHaveTextContent(/^$/);
+      expect(status).toHaveAttribute("title", "Tracking revisions — Pause tracking");
+      expect(status.querySelector("[data-pass-dot]")).toHaveAttribute("data-pass-dot", String(activeGeneration));
+
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Pause tracking" }));
+    expect(receive.mock.calls[0][0].detail).toEqual({ project: "f1", document: "pilot", panel: "pause" });
+    mockIsMarkdown = true;
+    rerender(<StatusBar previewOpen />);
+    expect(screen.queryByRole("button", { name: "Pause tracking" })).toBeNull();
+    mockIsMarkdown = false;
+    mockRevisions = { tracking: false, activeGeneration: 2, firstActivatedAt: "2026-01-01T00:00:00Z" };
+    rerender(<StatusBar />);
+    const resume = screen.getByRole("button", { name: "Resume tracking" });
+    expect(resume).toHaveTextContent(/^$/);
+    fireEvent.click(resume);
+    expect(receive.mock.calls[1][0].detail.panel).toBe("resume");
+    window.removeEventListener("actone-revisions", receive);
+    mockRevisions = { tracking: false, activeGeneration: 2 };
+    rerender(<StatusBar previewOpen />);
+    expect(screen.queryByRole("button", { name: /^(Pause|Resume) tracking$/ })).toBeNull();
   });
 
   it("renders timeline filter trigger when showTimeline is enabled on a screenplay", () => {
@@ -279,5 +314,10 @@ it("keeps footer language and mode indicators readable without dimming their par
   render(<StatusBar />);
   const language = document.querySelector("#status-spellcheck");
   expect(language).toHaveStyle({ opacity: "1", color: "var(--status-ink)" });
+  expect(document.querySelector("#status-mode")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /Document statistics/ }));
+  expect(screen.getByRole("dialog", { name: "Document statistics" })).toBeVisible();
   expect(document.querySelector("#status-mode")).toHaveStyle({ color: "var(--status-accent)" });
+  expect(screen.getByText("Characters")).toBeVisible();
+  expect(screen.getByText("Scenes")).toBeVisible();
 });
