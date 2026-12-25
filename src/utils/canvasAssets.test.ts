@@ -27,7 +27,7 @@ describe("Canvas project assets", () => {
     const opened = unpackActoneBundle(legacy);
     expect(opened.isLegacy).toBe(true);
     const saved = packActoneBundle(opened.scripts, opened.settings);
-    expect(JSON.parse(strFromU8(unzipSync(saved.slice(4))["format.json"]))).toEqual({ version: 4 });
+    expect(JSON.parse(strFromU8(unzipSync(saved.slice(4))["format.json"]))).toEqual({ version: 4, appVersion: expect.any(String), revisionSchema: 1 });
     expect(unpackActoneBundle(saved).scripts[0].content).toBe(opened.scripts[0].content);
     expect(unpackActoneBundle(saved).isLegacy).toBe(false);
   });

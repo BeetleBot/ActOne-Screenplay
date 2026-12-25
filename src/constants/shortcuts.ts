@@ -176,7 +176,7 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionItem[] = [
   {
     prefix: "rf.",
     label: "Search Recent Projects",
-    description: "Quickly browse and open previously saved screenplay and prose projects.",
+    description: "Browse previously saved projects. Earlier projects update when you save. If a newer version notice appears, we recommend updating ActOne for the best experience. Use Save As to keep the earlier copy.",
     example: "rf. interstellar",
   },
   {

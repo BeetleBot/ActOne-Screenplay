@@ -4,7 +4,9 @@ import { useFileActions, useParsedScreenplay } from "./FileSubscriptions";
 import { ParsedLine, LineType, parseScreenplay } from "../parser";
 import { logger } from "../utils/logger";
 import { EditorSelection, EditorState, Text, Transaction } from "@codemirror/state";
-import { moveOutlineBlock, type OutlineDropTarget } from "../editor/moveOutlineBlock";
+import { moveOutlineBlock, outlineMoveMapping, type OutlineDropTarget } from "../editor/moveOutlineBlock";
+import { revisionField } from "../editor/revisions/state";
+import { flushPendingEditorEdits } from "../editor/pendingEdits";
 
 export interface ScriptEditorContextProps {
   scrollToScene: (direction: "next" | "prev") => void;
@@ -28,14 +30,19 @@ export const ScriptEditorProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const parsedDoc = useParsedScreenplay();
   const { setRawText } = useFileActions();
 
-  const updateDocumentText = (newFullText: string, selection?: EditorSelection) => {
+  const publish = (text: string) => {
+    const live = editorView?.state.field(revisionField, false);
+    if (live) flushPendingEditorEdits(live.target.projectId);
+    else setRawText(text);
+  };
+  const updateDocumentText = (newFullText: string, selection?: EditorSelection, lines?: Map<number, number>) => {
     if (editorView) {
       editorView.dispatch({
         changes: { from: 0, to: editorView.state.doc.length, insert: newFullText },
-        ...(selection ? { selection, annotations: Transaction.userEvent.of("move.scene") } : {}),
+        ...(selection && lines ? { selection, annotations: [Transaction.userEvent.of("move.scene"), outlineMoveMapping.of(lines)] } : {}),
       });
     }
-    setRawText(newFullText);
+    publish(newFullText);
   };
 
   const scrollToScene = (direction: "next" | "prev") => {
@@ -176,7 +183,12 @@ export const ScriptEditorProvider: React.FC<{ children: React.ReactNode }> = ({ 
         editorView.state.selection.mainIndex,
       );
     }
-    updateDocumentText(serialized, selection);
+    const linesBySource = new Map<number, number>();
+    beforeFirstScene.forEach((_, i) => linesBySource.set(i, i));
+    for (const scene of scenes) {
+      scene.lines.forEach((_, i) => linesBySource.set(scene.lineIndex + i, starts.get(scene)! + i));
+    }
+    updateDocumentText(serialized, selection, linesBySource);
   };
 
   const autoAddSceneNumbers = () => {
@@ -210,7 +222,7 @@ export const ScriptEditorProvider: React.FC<{ children: React.ReactNode }> = ({ 
     if (!spec) return;
     const transaction = state.update(spec);
     editorView?.dispatch(transaction);
-    setRawText(transaction.newDoc.toString());
+    publish(transaction.newDoc.toString());
   };
   const actionsRef = useRef({ scrollToScene, reorderScenes, moveOutline, autoAddSceneNumbers, clearSceneNumbers, replaceSceneText });
   actionsRef.current = { scrollToScene, reorderScenes, moveOutline, autoAddSceneNumbers, clearSceneNumbers, replaceSceneText };

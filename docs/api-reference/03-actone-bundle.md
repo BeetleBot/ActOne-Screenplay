@@ -45,7 +45,7 @@ sprint_data.json
 urai.json
 ```
 
-`project.json` is an ordered array of `{ name, file, type }`. An empty array represents a project with zero documents. Unknown settings, character profiles and productionTags remain in `settings.json`. The current writer does not emit separate production_tags.json or marker.json entries.
+`project.json` is an ordered array of `{ id, name, file, type }`. An empty array represents a project with zero documents. Unknown settings, character profiles and productionTags remain in `settings.json`. The current writer does not emit separate production_tags.json or marker.json entries.
 
 Canvas images are binary asset entries. Stored Canvas JSON references `actoneAsset`; opening restores data URLs, preserving binary bytes and MIME information. A missing referenced image is an error. JSON field order is preserved; floating-point parsing uses round-trip precision. Tests compare Canvas JSON values where JSON numeric spelling differs between serializers.
 
@@ -53,11 +53,21 @@ Single-document and multiple-document metadata shapes preserve existing compatib
 
 Duplicate or reserved document archive paths are rejected before the destination is written. Entries are decoded in memory and never extracted to filesystem paths. Arbitrary unknown ZIP entries were not round-tripped by the previous codec and are not newly promised by this migration.
 
+## Document identities and compatibility
+
+The additive v4 extension uses `format.json` fields `appVersion` (last writer, updated each save) and `revisionSchema` (1). The native writer uses the crate version and the reference writer uses the app version. Keep both synchronized with package.json. Missing version tags open quietly. FileContext compares numeric releases and prerelease identifiers on open. A newer writer triggers a one-button advisory. Existing builds predating this reader require a backport to display the advisory and may discard unfamiliar fields on save.
+
+Each project.json entry owns an ASCII `id` of 1–128 letters, digits, underscores or hyphens. Old entries receive a project-scoped legacy ID on read. New documents use fresh UUIDs. Preserve IDs across moves, renames and Save As. A duplicate has an independent copy with tracking disabled. Records follow the current manifest on every write, so deleting a document drops its optional entry.
+
+An optional `revisions/<id>.json` pairs `sourceCrc32` (eight lowercase hex digits over LF-normalized UTF-8, for stale text detection) with `data`. Schema 1 stores tracking, activeGeneration (1–8), ranges and removals (half-open UTF-16 from/to, generation), anchors (from, generation), optional firstActivatedAt, dates, visibleGenerations, pdfGenerations and pdfOptions. Only Fountain scripts can own records. Global display preferences live outside this record.
+
+Unsupported formats, mismatched text, orphan records and ambiguous IDs open a recovery copy with revision data detached. Save the copy at a new path. Keep the source for recovery in a compatible release. FileContext.persistScriptRevisions targets the open project ID, document ID and expected text. Treat revision state as immutable. Save acknowledgement uses the captured record reference to preserve concurrent edits. The standalone Save As guard runs before applying metadata.
+
 ## Legacy Input
 
 The reader accepts prefixed ACT1, historical trailing ACT1, and ordinary ZIP bytes. It supports flat `project.json` paths, older `fountain.json` manifests, manifest-less Fountain/Markdown files and missing optional metadata. Flat document paths normalize to `files/`, along with supported keyed metadata.
 
-Conversation precedence is `urai.json`, then historical `muse.json`, then `prompt.json`. Malformed optional metadata uses its existing defaults; corrupt archives and invalid required manifests fail. Native project opening retains the existing immediate legacy-upgrade behavior, so tests must use disposable copies.
+Conversation precedence is `urai.json`, then historical `muse.json`, then `prompt.json`. Malformed optional metadata uses its existing defaults; corrupt archives and invalid required manifests fail. Opening a legacy bundle migrates entries in memory. The next project save writes the current layout.
 
 ## Save Semantics
 
@@ -107,3 +117,35 @@ Prose optimized imports register only the accepted optimized bytes before creati
 ### Packaged image loading policy
 
 The shared Tauri CSP permits `img-src 'self' data: blob:` for all app windows on Windows and Linux. Canvas raster import and its cursor preview use `image-blob-reduce`, which decodes a temporary `URL.createObjectURL(blob)` through an image element before the ActOne optimization dialog appears. Both blob and data image sources must remain permitted. Prose widgets/import/optimization previews and X-Ray use data URLs; PDF preview renders bytes to canvas and uses the existing self/blob worker policy. No remote image sources or additional script sources are required. The Linux packaging overlay inherits this policy. `src/imageSecurity.test.ts` checks these cross-feature requirements. CSP changes require rebuilding/restarting the packaged app; frontend hot reload does not update the running webview policy.
+
+## Revision engine contracts
+
+MainLayout hosts RevisionControls outside the status bar. Command Palette actions call openRevisions with project and script IDs. The fixed Revision Options window uses an owned Tauri webview and a ready handshake. Only display options and pass metadata cross the window boundary. Each action is scoped to the active project and document. CodeMirror display effects and catalog loading refresh the panel independently of source edits. Browser previews use a non-modal panel. Pinning unmounts the webview bridge and renders the controls in the editor container. The same controller owns both views and restores the review step for commit. Status bar pause and resume commands use explicit target states so repeated requests are idempotent. Every confirmation captures the editor version and selection. Plan validation happens before optional duplication. The inactive copy holds a deep copy of the marks with tracking paused. An invalid target, a cancelled save or a failed duplicate stops application. Commit uses a full history inverse to restore the pass filters, dates and PDF choices alongside the writing. The text and revision record travel through the same pending editor flush.
+
+Management summaries count distinct logical lines touched across the passes in the live editor. Approval sends the captured text, marks and requested operation to the native planner. The comparison entry currently opens a read-only project preview. The Phase 5 viewer will supply the unified comparison.
+
+CodeMirror history uses inverted effects to restore the prior ranges, removal suggestions, anchors and dates with each edit. Grouped typing restores the oldest inverse. Metadata commands isolate history events. Tracking and visibility preferences survive replay. Dispatch configureRevisions for settings and revisionTransaction for planned edits. Annotate external hydration with hydrateText and disable history for that transaction.
+
+For outline moves and scene reordering, attach the original-to-destination line map using the outline move annotation. Ordinary programmatic rewrites use local changed spans. FileContext routes open screenplay replacements to the registered editor. Background updates to inactive scripts use rewriteRecord. Keep text and ranges together when publishing edits.
+
+The display plugin binary-searches sorted spans in CodeMirror visible ranges. Inline decorations only change paint. A separate CodeMirror layer measures wrapped rows in the view measurement cycle and draws the highest visible pass in the margin. The native generation catalog loads once per WebView. The cursor exposes the pass through aria-description. Store visibleGenerations with the script and global appearance preferences in local storage. Pagination consumes the original Fountain text.
+
+The screenplay editor maps CodeMirror changes from right to left using the original transaction offsets. Tracking controls attribution of new edits. Existing ranges, suggestions and deletion anchors move even while paused. Hydration carries the hydrateText annotation. A deletion anchor uses doc.lineAt(anchor.from) in the resulting document, including the empty first line. Pending edits publish the original text, final text and marks together through DocumentTarget.revisionEdit. Manual selection commands check the open view, selection and document version after native planning. Removal decorations cover visible text and leave the Fountain source intact.
+
+CodeMirror initializes revisionField from the selected screenplay when creating an editor state. Each fresh state receives a unique edit version, including when reopening the same document. Use revisionTransaction from src/editor/revisions/state.ts for manual and bulk plans. Dispatch its result immediately if defined. It checks the live target and resulting text before applying the native edits and marks together.
+
+Use src/utils/revisionCore.ts to request the generation catalog and native plans. The Rust table in src-tauri/src/revisions.rs owns the ordering, names and symbols. Generation zero denotes the unmarked original. Valid marks use passes 1 through 8. Tracking activation records the local system time with its UTC offset. First use assigns the local calendar date to a pass. The writer can edit the production date (YYYY-MM-DD). Saved dates keep their original values when the project travels across time zones.
+
+A plan reads a captured screenplay and returns its project ID, document ID, edit version, resulting text, state, edits, counts and navigation stops. The caller must supply a live identity callback and increment the edit version on text or revision changes. Discard the entire result on a mismatch, closed tab or stale selection. Recheck the target synchronously at application time. Apply the edits and metadata as a single transaction. The service returns errors to the caller for retry. Native commands perform no file writes.
+
+### Mapping and validation
+
+- Normalize CRLF to LF before measuring positions. Ranges use half-open UTF-16 coordinates in the original text. Validate disjoint edits from left to right and map marks from right to left. A batch uses original positions throughout. Reject reversed, out-of-bounds and surrogate-interior offsets. Identical replacements preserve ownership.
+- Project visible Fountain runs independently using checked source boundaries and the rendered origin of each run. Round a highlight outward to grapheme boundaries within its retained run. The editor keeps precise source positions even when one grapheme occupies multiple code units.
+- Resolve overlaps by preferring removal suggestions, then the highest generation within that style. Split at every boundary and merge adjacent spans of the same style and pass. A manual mark first clears the selected portion across styles. Clear and remove keep the words. Conversion can target a selection or a full pass.
+- Insertions split pre-existing spans at the insertion point. Replacements mark the new text in the selected pass while tracking is enabled. While paused, the same edits move surviving spans and leave the inserted text plain.
+- A deletion anchor stores its UTF-16 position, generation and affinity. Before stays left of an insertion and after moves right. Legacy anchors default to after. Deduplicate by all three fields. Deleting only a current-pass addition cancels that mark. Deleting existing content creates an anchor. An empty script accepts an anchor at zero.
+- Navigation stops are ordered by source position. Anchors are zero-length stops. Count each touched source line once per generation, including suggestions and anchors. Next and previous wrap and optionally filter by pass.
+- Downgrading from pass N removes lower pass marks and subtracts N minus one from the remaining IDs. Remap active pass, dates, display and PDF generation filters and the header pass. Commit deletes suggested passages using original coordinates, retains additions and resets tracking and pass metadata. Preserve unrelated preferences.
+
+The editor mapper in src/editor/revisions/mapping.ts is a pure function for live transactions. Hydrate with normalizeMarks once, then use mapRevisionEdits for each ordered change set. Keep interactive mapping local. Use native plans for validation, inspection and management. Add a shared case to tests/fixtures/revisions/mapping.json for each change in mapping behavior and run both Rust and Vitest.

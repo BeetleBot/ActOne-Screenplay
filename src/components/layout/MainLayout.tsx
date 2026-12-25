@@ -1,8 +1,9 @@
+import { RevisionControls } from "../editor/RevisionControls";
 import Collapse from "@mui/material/Collapse";
 import { focusTransition, motion } from "../../theme/motion";
 import React from "react";
 import Box from "@mui/material/Box";
-import { useUI, useWorkspaceMetadata } from "../../context";
+import { useEditor, useUI, useWorkspaceMetadata } from "../../context";
 import { HeaderBar } from "./HeaderBar";
 import { ActivityBar } from "./ActivityBar";
 import { Workspace } from "./Workspace";
@@ -29,7 +30,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
   previewExportOptionsOpen, onCloseExportOptions,
 }) => {
   const { activeTab, setActiveTab, isZenMode, showTimeline } = useUI();
-  const { hasNoScripts, isProse, scripts, activeScriptIndex } = useWorkspaceMetadata();
+  const { editorView } = useEditor();
+  const { activeScriptId, hasNoScripts, isProse, scripts, activeScriptIndex } = useWorkspaceMetadata();
   const showPreview = previewOpen && !hasNoScripts && scripts[activeScriptIndex]?.type !== "canvas";
   const previewExitRef = React.useRef<(() => void) | null>(null);
   const registerPreviewExit = React.useCallback((handler: () => void) => {
@@ -69,6 +71,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
         />
       </ErrorBoundary>
       <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+        {activeScriptId && !isProse && !hasNoScripts && <ErrorBoundary name="revisions"><RevisionControls view={editorView} /></ErrorBoundary>}
         <ErrorBoundary name="header"><HeaderBar /></ErrorBoundary>
         <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
           <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden' }}>

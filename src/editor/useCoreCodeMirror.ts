@@ -1,7 +1,7 @@
 import { edgeLineNumbers } from "./edgeLineNumbers";
 import { searchHighlightPlugin } from "./searchHighlights";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { EditorState, RangeSetBuilder, Extension, Compartment, type Text } from "@codemirror/state";
+import { EditorState, RangeSetBuilder, Extension, Compartment, Transaction, type Text } from "@codemirror/state";
 import { EditorView, lineNumbers, highlightActiveLineGutter, ViewPlugin, ViewUpdate, keymap, placeholder, layer, RectangleMarker, Decoration, DecorationSet } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, redo } from "@codemirror/commands";
 import { search } from "@codemirror/search";
@@ -10,6 +10,8 @@ import { STORAGE_KEYS } from "../constants";
 import { emptyLineSelectionPlugin } from "./emptyLineSelection";
 import { selectionGuard } from "./selectionGuard";
 import { rephraseHighlightField } from "./rephraseState";
+import { hydrateText, revisionExtension, revisionField } from "./revisions/state";
+import { revisionDisplay } from "./revisions/display";
 import { contextMenuHighlightField } from "./contextMenuState";
 import { pendingScrollTargetY } from "./cursorScroll";
 import { typewriterCompartment, typewriterScrollPlugin } from "./typewriter";
@@ -191,7 +193,8 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
   const viewRef = useRef<EditorView | null>(null);
   const rawText = useDocumentText();
   const { setRawText } = useFileActions();
-  const { activeScriptIndex, activeFileId, scriptFileName, filePath } = useWorkspaceMetadata();
+  const { activeScriptIndex, activeFileId, scriptFileName, filePath, activeScriptId, activeRevisions, isProse } = useWorkspaceMetadata();
+  const documentId = isProse ? undefined : activeScriptId;
   const parsedDoc = useParsedScreenplay();
   const { typewriterMode, lineNumbersEnabled, lineFocusEnabled, isZenMode, spellcheckEnabled, translationState, translatingTarget } = useUI();
   useEffect(() => { viewRef.current?.dispatch({ effects: lineNumbersCompartment.reconfigure(lineNumbersEnabled ? [lineNumbers(), highlightActiveLineGutter()] : []) }); }, [lineNumbersEnabled]);
@@ -202,9 +205,9 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
   const isScriptTranslating = (translationState === "running" || translationState === "paused") && translatingTarget?.fileId === activeFileId && translatingTarget?.scriptIndex === activeScriptIndex;
   
   const lastScriptKeyRef = useRef("");
-  const currentScriptKey = `${activeFileId}::${scriptFileName || activeScriptIndex}`;
+  const currentScriptKey = `${activeFileId}::${documentId || scriptFileName || activeScriptIndex}`;
   const positionSessionRef = useRef<EditorPositionSession | null>(null);
-  const extensionsRef = useRef<any[]>([]);
+  const extensionsRef = useRef<Extension[]>([]);
 
   const setRawTextRef = useRef(setRawText);
   useEffect(() => {
@@ -212,7 +215,7 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
   }, [setRawText]);
 
   const rawTextDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingRawTextRef = useRef<{ doc: Text; target: DocumentTarget } | null>(null);
+  const pendingRawTextRef = useRef<{ doc: Text; original: Text; target: DocumentTarget } | null>(null);
   const documentTargetRef = useRef<DocumentTarget>({ fileId: activeFileId, scriptIndex: activeScriptIndex, scriptFileName });
   const flushPendingRef = useRef(() => {});
   flushPendingRef.current = () => {
@@ -225,6 +228,7 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
     if (!pending) return;
     pendingRawTextRef.current = null;
     const text = pending.doc.toString();
+    if (pending.target.revisionEdit) pending.target.revisionEdit.previousContent = pending.original.toString();
     lastDispatchedTextRef.current = text;
     setRawTextRef.current(text, pending.target);
   };
@@ -233,6 +237,15 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
     if (target.fileId === activeFileId && target.scriptFileName === script) {
       return viewRef.current?.state.doc.toString();
     }
+  }, (scriptId, text) => {
+    const view = viewRef.current;
+    const live = view?.state.field(revisionField, false);
+    if (!view || live?.target.documentId !== scriptId || live.target.projectId !== activeFileId) return false;
+    if (view.state.doc.toString() !== text) {
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, userEvent: "rewrite" });
+    }
+    flushPendingRef.current();
+    return true;
   }), [activeFileId]);
   const cursorDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -338,12 +351,25 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
       searchHighlightPlugin,
       rephraseHighlightField,
       contextMenuHighlightField,
+      revisionDisplay,
       readOnlyCompartment.of(isScriptTranslating ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
       spellcheckCompartment.of(spellcheckEnabled ? spellcheckExtension : []),
       typewriterCompartment.of(typewriterMode ? typewriterScrollPlugin : []),
       EditorView.updateListener.of((update) => {
-        if (update.docChanged) {
-          pendingRawTextRef.current = { doc: update.state.doc, target: { ...documentTargetRef.current } };
+        const live = update.state.field(revisionField, false);
+        if (live && (update.selectionSet || update.docChanged || live !== update.startState.field(revisionField, false))) {
+          window.dispatchEvent(new Event("actone-revision-update"));
+        }
+        const previous = update.startState.field(revisionField, false);
+        if (update.docChanged || live?.revisions !== previous?.revisions) {
+          const target = { ...documentTargetRef.current };
+          const hydrating = update.transactions.some(tr => tr.annotation(hydrateText));
+          const original = pendingRawTextRef.current?.original ?? (hydrating ? update.state.doc : update.startState.doc);
+          if (live && (live.revisions || previous?.revisions)) {
+            target.scriptId = live.target.documentId;
+            target.revisionEdit = { previousContent: "", revisions: live.revisions };
+          }
+          pendingRawTextRef.current = { doc: update.state.doc, original, target };
           if (rawTextDebounceTimerRef.current !== null) {
             clearTimeout(rawTextDebounceTimerRef.current);
           }
@@ -376,7 +402,7 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
         anchor: Math.min(savedPosition.anchor, rawText.length),
         head: Math.min(savedPosition.head, rawText.length),
       } : undefined,
-      extensions,
+      extensions: [extensions, revisionExtension(activeFileId, documentId, activeRevisions)],
     });
 
     const view = new EditorView({
@@ -457,14 +483,14 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
               anchor: Math.min(savedPosition.anchor, rawText.length),
               head: Math.min(savedPosition.head, rawText.length),
             } : undefined,
-            extensions: extensionsRef.current
+            extensions: [extensionsRef.current, revisionExtension(activeFileId, documentId, activeRevisions)]
           });
           view.setState(newState);
         }
 
         setActiveLineNumberRef.current(view.state.doc.lineAt(view.state.selection.main.head).number - 1);
 
-        const effects: any[] = [
+        const effects = [
           lineNumbersCompartment.reconfigure(lineNumbersEnabled ? [lineNumbers(), highlightActiveLineGutter()] : []),
           readOnlyCompartment.reconfigure(isScriptTranslating ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
           spellcheckCompartment.reconfigure(
@@ -532,6 +558,7 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
             if (changes.length > 0) {
               view.dispatch({
                 changes,
+                annotations: [hydrateText.of(true), Transaction.addToHistory.of(false)],
                 selection: { anchor: newAnchor, head: newHead },
                 scrollIntoView: false
               });
@@ -539,6 +566,7 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
           } catch {
             view.dispatch({
               changes: { from: 0, to: view.state.doc.length, insert: rawText },
+              annotations: [hydrateText.of(true), Transaction.addToHistory.of(false)],
               selection: { anchor: newAnchor, head: newHead },
               scrollIntoView: false
             });

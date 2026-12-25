@@ -93,3 +93,25 @@ describe("review regression compatibility with retained TypeScript", () => {
     expect(contents(unpackActoneBundle(new Uint8Array(Buffer.from(packed as string, "base64"))))).toEqual(contents(unpackActoneBundle(packActoneBundle(scripts, {}))));
   });
 });
+
+describe("script identity and revision compatibility", () => {
+  it("exchanges marks and version fields in both directions on multilingual text", () => {
+    const content = "தமிழ் 🎭\nAction";
+    const scripts: ScriptInfo[] = [{
+      id: "pilot", name: "Pilot", fileName: "files/Pilot.fountain", content, savedContent: content, type: "fountain",
+      revisions: { version: 1, activeGeneration: 2, tracking: true, firstActivatedAt: "2026-06-12",
+        ranges: [{ from: 0, to: 5, generation: 1 }], removals: [{ from: 6, to: 8, generation: 2 }],
+        anchors: [{ from: content.length, generation: 2 }], pdfOptions: { header: true } },
+    }];
+    const bytes = packActoneBundle(scripts, {});
+    const expected = unpackActoneBundle(bytes);
+    expect(expected.compatibilityIssue).toBeUndefined();
+    expect(expected.scripts).toEqual(scripts);
+    const [opened, packed] = native([
+      { op: "unpack", bytes: Buffer.from(bytes).toString("base64") },
+      { op: "pack", scripts, settings: {} },
+    ]);
+    expect(opened).toEqual(expected);
+    expect(unpackActoneBundle(new Uint8Array(Buffer.from(packed as string, "base64")))).toEqual(expected);
+  });
+});

@@ -22,4 +22,4 @@ CanvasEditor buffers snapshots in refs, ignores selection-only changes, and publ
 
 Bundle format 4 adds format.json and Canvas documents; project.json remains an array. Image binaries live at assets/<encoded-document-path>/<encoded-file-id>. The stored Canvas JSON replaces dataURL with actoneAsset; unpack restores data URLs before opening the editor. Export uses portable JSON with embedded images. Missing referenced assets fail opening rather than silently dropping pictures.
 
-Older bundles are loaded using existing legacy readers and written in the current format. Existing automatic legacy upgrade also recognizes bundles without format.json. Older applications should not edit projects containing Canvas documents because they do not understand the new document type.
+Older bundles are loaded using existing legacy readers and written in the current format. Opening a legacy project upgrades it in memory. Saving writes the current format. Older applications should not edit projects containing Canvas documents because they do not understand the new document type.

@@ -91,7 +91,6 @@ export const CoreEditor = React.memo(({ containerRef, viewRef, extraContextMenuI
 
     const snap = menuSelectionRef.current;
     const hasSel = snap !== null && snap.from !== snap.to;
-
     let spellItems: ContextMenuItem[] = [];
 
     if (spellcheckEnabled && v) {

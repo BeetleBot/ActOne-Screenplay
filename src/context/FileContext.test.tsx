@@ -23,6 +23,144 @@ function wrapper({ children }: { children: React.ReactNode }) {
 }
 
 describe("FileContext", () => {
+  it("keeps cancellation safe for a standalone draft and binds metadata edits to its project and script", async () => {
+    const { result } = renderHook(() => useFile(), { wrapper });
+    await act(async () => { result.current.newFile("Draft"); });
+    const fileId = result.current.activeFileId;
+    const scriptId = result.current.scripts[0].id!;
+    const marks = { version: 1 as const, tracking: true, activeGeneration: 1, ranges: [], removals: [], anchors: [] };
+    let pending!: Promise<boolean>;
+    await act(async () => { pending = result.current.persistScriptRevisions(fileId, scriptId, "Draft", marks); });
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await act(async () => { expect(await pending).toBe(false); });
+    expect(result.current.scripts[0].revisions).toBeUndefined();
+    expect(invoke).not.toHaveBeenCalledWith("save_file_dialog", expect.anything());
+    vi.mocked(invoke).mockImplementation(async cmd => cmd === "save_file_dialog" ? "C:/draft.actone" : null);
+    await act(async () => { pending = result.current.persistScriptRevisions(fileId, scriptId, "Draft", marks); });
+    fireEvent.click(await screen.findByRole("button", { name: "Save As" }));
+    await act(async () => { expect(await pending).toBe(true); });
+    expect(result.current.files.find(f => f.id === fileId)?.isDirty).toBe(true);
+    await act(async () => { await result.current.saveFile(); });
+    expect(result.current.files.find(f => f.id === fileId)?.isDirty).toBe(false);
+    await act(async () => { expect(await result.current.persistScriptRevisions(fileId, scriptId, "stale", undefined)).toBe(false); });
+    expect(result.current.scripts[0].revisions).toMatchObject(marks);
+  });
+
+  it("warns once on opening a newer project and keeps legacy upgrades in memory", async () => {
+    const draft = { id: "pilot", name: "Pilot", fileName: "files/Pilot.fountain", content: "Hello", savedContent: "Hello",
+      revisions: { version: 1, tracking: true, activeGeneration: 2, ranges: [], removals: [], anchors: [] } };
+    vi.mocked(invoke).mockImplementation(async cmd => cmd === "read_actone_bundle"
+      ? { scripts: [draft], settings: {}, isLegacy: true, appVersion: "99.10.0" } : null);
+    const { result } = renderHook(() => useFile(), { wrapper });
+    let opening!: Promise<void>;
+    await act(async () => { opening = result.current.openFilePath("C:/scripts/future.actone"); });
+    expect(await screen.findByText(/last saved in a newer version of ActOne/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "OK" }));
+    await act(async () => { await opening; });
+    expect(invoke).not.toHaveBeenCalledWith("save_actone_bundle", expect.anything());
+    await act(async () => { await result.current.duplicateScript(0, "Copy", false); });
+    expect(result.current.scripts[1].id).not.toBe("pilot");
+    expect(result.current.scripts[1].revisions?.tracking).toBe(false);
+    expect(result.current.scripts[0].revisions?.tracking).toBe(true);
+    await act(async () => { await result.current.renameScript(0, "Renamed"); });
+    await act(async () => { await result.current.moveScript(0, 1); });
+    expect(result.current.scripts[1]).toMatchObject({ name: "Renamed", id: "pilot", revisions: draft.revisions });
+    await act(async () => { await result.current.saveFile(); });
+    expect(invoke).toHaveBeenCalledWith("save_actone_bundle", expect.objectContaining({
+      scripts: expect.arrayContaining([expect.objectContaining({ id: "pilot", revisions: draft.revisions })]),
+    }));
+  });
+
+  it("opens damaged records as a copy and protects the original through Save As", async () => {
+    const path = "C:/scripts/keep.actone";
+    vi.mocked(invoke).mockImplementation(async cmd => {
+      if (cmd === "read_actone_bundle") return { scripts: [{ id: "recovered-1", name: "Draft", fileName: "files/Draft.fountain",
+        content: "Readable", savedContent: "Readable" }], settings: {}, compatibilityIssue: "Invalid revision record" };
+      if (cmd === "save_file_dialog") return path;
+      return null;
+    });
+    const { result } = renderHook(() => useFile(), { wrapper });
+    let opening!: Promise<void>;
+    await act(async () => { opening = result.current.openFilePath(path); });
+    expect(await screen.findByText(/Invalid revision record/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "OK" }));
+    await act(async () => { await opening; });
+    expect(result.current.rawText).toBe("Readable");
+    expect(result.current.filePath).toBeNull();
+    let writing!: Promise<string | null>;
+    await act(async () => { writing = result.current.saveFileAs(); });
+    fireEvent.click(await screen.findByRole("button", { name: "OK" }));
+    await act(async () => { expect(await writing).toBeNull(); });
+    expect(invoke).not.toHaveBeenCalledWith("save_actone_bundle", expect.anything());
+  });
+
+  it("keeps unsaved text and marks together across script switches, deletion and Save As", async () => {
+    const draft = { id: "a", name: "A", fileName: "files/A.fountain", content: "Hello", savedContent: "Hello" };
+    const other = { ...draft, id: "b", name: "B", fileName: "files/B.fountain" };
+    const marks = { version: 1 as const, tracking: true, activeGeneration: 1, ranges: [], removals: [], anchors: [] };
+    let saved!: Uint8Array;
+    vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+      if (cmd === "read_actone_bundle") return { scripts: [draft, other], isLegacy: true, settings: {} };
+      if (cmd === "save_file_dialog") return "C:/scripts/second.actone";
+      if (cmd === "save_actone_bundle") {
+        const payload = args as { scripts: typeof draft[] };
+        saved = packActoneBundle(payload.scripts, {});
+      }
+      return null;
+    });
+    const { result } = renderHook(() => useFile(), { wrapper });
+    await act(async () => { await result.current.openFilePath("C:/scripts/old.actone"); });
+    expect(invoke).not.toHaveBeenCalledWith("save_actone_bundle", expect.anything());
+    const fileId = result.current.activeFileId;
+    await act(async () => { result.current.setRawText("Fresh"); });
+    await act(async () => { expect(await result.current.persistScriptRevisions(fileId, "a", "Fresh", marks)).toBe(true); });
+    await act(async () => { result.current.setActiveScript(1); });
+    expect(result.current.scripts[1].revisions).toBeUndefined();
+    await act(async () => { await result.current.duplicateScript(0, "Backup", false); });
+    expect(result.current.activeScriptIndex).toBe(2);
+    expect(result.current.scripts[1].content).toBe("Fresh");
+    let deleting!: Promise<unknown>;
+    await act(async () => { deleting = result.current.deleteScript(1); });
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await act(async () => { await deleting; });
+    await act(async () => { await result.current.saveFileAs(); });
+    const loaded = unpackActoneBundle(saved);
+    expect(loaded.scripts.map(s => s.id)).toEqual(["a", "b"]);
+    expect(loaded.scripts[0]).toMatchObject({ content: "Fresh", revisions: marks });
+    expect(loaded.scripts[1].revisions).toBeUndefined();
+  });
+
+  it("publishes text with marks by script ID and rejects late edits after switching", async () => {
+    const base = { id: "a", name: "A", fileName: "files/A.fountain", content: "First", savedContent: "First" };
+    const second = { ...base, id: "b", name: "B", fileName: "files/B.fountain" };
+    vi.mocked(invoke).mockImplementation(async cmd => cmd === "read_actone_bundle"
+      ? { scripts: [base, second], settings: {}, isLegacy: false } : null);
+    const { result } = renderHook(() => useFile(), { wrapper });
+    await act(async () => { await result.current.openFilePath("C:/scripts/edit.actone"); });
+    const marks = { version: 1 as const, tracking: true, activeGeneration: 1, ranges: [{ generation: 1, from: 0, to: 4 }], removals: [], anchors: [] };
+    const target = { fileId: result.current.activeFileId, scriptIndex: 0, scriptId: "a",
+      revisionEdit: { previousContent: "First", revisions: marks } };
+    await act(async () => { result.current.setRawText("Next", target); });
+    await act(async () => { result.current.setActiveScript(1); });
+    await act(async () => { result.current.setRawText("Stale", target); });
+    expect(result.current.rawText).toBe("First");
+    expect(result.current.scripts[0]).toMatchObject({ content: "Next", revisions: marks });
+    expect(result.current.scripts[1].revisions).toBeUndefined();
+    expect(await result.current.persistScriptRevisions("different", "a", "Next", marks)).toBe(false);
+  });
+
+  it.each([undefined, "0.0.1"])("opens version %s quietly and gives legacy entries stable IDs", async appVersion => {
+    const old = { name: "Old", fileName: "files/Old.fountain", content: "Original", savedContent: "Original" };
+    const bundle = unpackActoneBundle(packActoneBundle([old], {}));
+    vi.mocked(invoke).mockImplementation(async cmd => cmd === "read_actone_bundle"
+      ? { ...bundle, isLegacy: true, appVersion } : null);
+    const { result } = renderHook(() => useFile(), { wrapper });
+    await act(async () => { await result.current.openFilePath("C:/scripts/old.actone"); });
+    expect(screen.queryByText(/newer version of ActOne/)).toBeNull();
+    expect(result.current.scripts[0].id).toBeTruthy();
+    expect(invoke).not.toHaveBeenCalledWith("save_actone_bundle", expect.anything());
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};

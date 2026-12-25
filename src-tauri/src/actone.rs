@@ -1,4 +1,5 @@
 //! Version-4 project codec. Keep legacy shapes compatible with the browser codec.
+mod revisions;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -9,6 +10,10 @@ use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ScriptInfo {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revisions: Option<Value>,
     #[serde(
         default = "fountain",
         deserialize_with = "nullable_kind",
@@ -33,6 +38,10 @@ fn fountain() -> String {
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Bundle {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app_version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub compatibility_issue: Option<String>,
     pub scripts: Vec<ScriptInfo>,
     pub settings: Map<String, Value>,
     pub prompt_chats: Value,
@@ -40,6 +49,8 @@ pub struct Bundle {
 }
 #[derive(Deserialize)]
 struct ManifestEntry {
+    #[serde(default)]
+    id: Option<String>,
     name: String,
     file: String,
     #[serde(
@@ -91,6 +102,7 @@ pub fn unpack(bytes: &[u8], bundle_name: Option<&str>) -> Result<Bundle, String>
         ZipArchive::new(Cursor::new(bytes)).map_err(|e| format!("Invalid ActOne archive: {e}"))?;
     let mut entries = Entries::new();
     let mut order = Vec::new();
+    let mut duplicate_record = false;
     for i in 0..zip.len() {
         let mut file = zip.by_index(i).map_err(|e| e.to_string())?;
         let name = file.name().to_owned();
@@ -98,6 +110,8 @@ pub fn unpack(bytes: &[u8], bundle_name: Option<&str>) -> Result<Bundle, String>
         file.read_to_end(&mut data).map_err(|e| e.to_string())?;
         if !entries.contains_key(&name) {
             order.push(name.clone());
+        } else if name.starts_with("revisions/") {
+            duplicate_record = true;
         }
         entries.insert(name, data);
     }
@@ -162,6 +176,8 @@ pub fn unpack(bytes: &[u8], bundle_name: Option<&str>) -> Result<Bundle, String>
                 text(&entries, &entry.file)
             };
             scripts.push(ScriptInfo {
+                id: entry.id,
+                revisions: None,
                 name: entry.name,
                 file_name: path,
                 kind: if manifest_key == "fountain.json" || entry.kind.is_empty() {
@@ -204,6 +220,8 @@ pub fn unpack(bytes: &[u8], bundle_name: Option<&str>) -> Result<Bundle, String>
         migrations.insert(key.to_owned(), path.clone());
         let content = text(&entries, key);
         scripts.push(ScriptInfo {
+            id: None,
+            revisions: None,
             name: name.into(),
             file_name: path,
             kind: if prose { "markdown".into() } else { fountain() },
@@ -249,7 +267,26 @@ pub fn unpack(bytes: &[u8], bundle_name: Option<&str>) -> Result<Bundle, String>
         };
         settings.insert(key.into(), value);
     }
+    let format = optional(&entries, "format.json", json!({}));
+    let app_version = format["appVersion"].as_str().map(str::to_owned);
+    let compatibility_issue = if duplicate_record {
+        Some("Duplicate revision record".to_string())
+    } else if format["version"].as_u64().is_some_and(|v| v > 4)
+        || format.get("revisionSchema").is_some_and(|v| v != 1)
+    {
+        Some("This project uses a newer bundle format".to_owned())
+    } else {
+        revisions::read(&mut scripts, &entries).err()
+    };
+    if compatibility_issue.is_some() {
+        for (index, script) in scripts.iter_mut().enumerate() {
+            script.id = Some(format!("recovered-{}", index + 1));
+            script.revisions = None;
+        }
+    }
     Ok(Bundle {
+        app_version,
+        compatibility_issue,
         scripts,
         settings,
         prompt_chats: chats,
@@ -394,7 +431,7 @@ pub fn pack(scripts: &[ScriptInfo], settings: &Map<String, Value>) -> Result<Vec
             *value = json!(format!("actone-image:{path}"));
         }
     }
-    let manifest: Vec<Value> = scripts.iter().map(|s| json!({"name":s.name,"file":s.file_name,"type":if s.kind.is_empty() {"fountain"} else {&s.kind}})).collect();
+    let manifest = revisions::write(scripts, &mut entries)?;
     let mut put = |key: &str, value: Value| -> Result<(), String> {
         entries.insert(
             key.into(),
@@ -402,7 +439,7 @@ pub fn pack(scripts: &[ScriptInfo], settings: &Map<String, Value>) -> Result<Vec
         );
         Ok(())
     };
-    put("format.json", json!({"version":4}))?;
+    put("format.json", json!({"version":4,"revisionSchema":1,"appVersion":env!("CARGO_PKG_VERSION")}))?;
     put("project.json", json!(manifest))?;
     put("settings.json", json!(rest))?;
     for (key, entry, default) in [

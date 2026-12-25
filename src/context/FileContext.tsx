@@ -1,3 +1,4 @@
+import { activationTimestamp, newerProject, newerProjectMessage } from "../utils/bundleMetadata";
 import { BROWSER_SCREENPLAY_ACCEPT, getImportFileAccept, type ScriptImportFormat } from "../utils/importFormats";
 import { getImportNotice } from "../utils/importNotice";
 import { readProjectDetails, readProjectThumbnail, type ProjectDetails } from "../utils/projectThumbnail";
@@ -23,7 +24,8 @@ import { useDocumentPagination } from "../hooks/useDocumentPagination";
 import { acknowledgeSavedFile } from "../utils/savedFile";
 import { rememberActiveDocument, rememberedDocumentIndex } from "../utils/editorPosition";
 import { sameFilePath } from "../utils/filePath";
-import { flushPendingEditorEdits } from "../editor/pendingEdits";
+import { flushPendingEditorEdits, rewriteOpenScreenplay } from "../editor/pendingEdits";
+import { rewriteRecord } from "../editor/revisions/rewrites";
 
 
 export type SettingsUpdater = (prev: Record<string, unknown>) => Record<string, unknown>;
@@ -38,9 +40,13 @@ export interface DocumentTarget {
   fileId: string;
   scriptIndex: number;
   scriptFileName?: string;
+  scriptId?: string;
+  /** CodeMirror can publish mapped marks and text together in a single update. */
+  revisionEdit?: { previousContent: string; revisions: ScriptInfo["revisions"] };
 }
 
 export interface ScreenplayFile {
+  protectedSourcePath?: string;
   id: string;
   filePath: string | null;
   rawText: string;
@@ -56,7 +62,7 @@ export interface ScreenplayFile {
 function projectScriptsForSave(file: ScreenplayFile): ScriptInfo[] {
   return (file.scripts ?? []).map((script, index) => {
     const content = index === (file.activeScriptIndex ?? 0) ? file.rawText : script.content;
-    return { ...script, content, savedContent: content };
+    return { ...script, content, savedContent: content, savedRevisions: script.revisions };
   });
 }
 
@@ -83,6 +89,7 @@ export interface FileContextProps {
   setRawText: (text: string, target?: DocumentTarget) => void;
   openFile: () => Promise<void>;
   saveFile: () => Promise<void>;
+  persistScriptRevisions: (fileId: string, scriptId: string, expectedContent: string, revisions: ScriptInfo["revisions"]) => Promise<boolean>;
   saveFileAs: (targetFileId?: string, suggestedName?: string) => Promise<string | null>;
   selectFile: (id: string) => void;
   newFile: (initialContent?: string) => void;
@@ -225,7 +232,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [activeFileId]);
 
   const isBundleDirty = useCallback((scripts: ScriptInfo[]): boolean => {
-    return scripts.some(s => s.content !== s.savedContent);
+    return scripts.some(s => s.content !== s.savedContent || s.revisions !== s.savedRevisions);
   }, []);
 
   const activeFile = files.find(f => f.id === activeFileId);
@@ -333,6 +340,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const newId = generateUUID();
     const scriptName = "Untitled";
     const scripts: ScriptInfo[] = initialContent ? [{
+      id: crypto.randomUUID(),
       name: scriptName,
       fileName: `files/${sanitizeFileName(scriptName)}.fountain`,
       content: initialContent,
@@ -476,10 +484,19 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const targetFileId = target?.fileId ?? activeFileIdRef.current;
     const activeF = filesRef.current.find(f => f.id === targetFileId);
     if (!activeF) return;
-    const targetScriptIndex = target?.scriptFileName
-      ? (activeF.scripts?.findIndex(script => script.fileName === target.scriptFileName) ?? -1)
-      : target?.scriptIndex ?? activeScriptIndexRef.current;
+    const targetScriptIndex = target?.scriptId
+      ? (activeF.scripts?.findIndex(script => script.id === target.scriptId) ?? -1)
+      : target?.scriptFileName
+        ? (activeF.scripts?.findIndex(script => script.fileName === target.scriptFileName) ?? -1)
+        : target?.scriptIndex ?? activeScriptIndexRef.current;
     if (targetScriptIndex < 0 || (activeF.scripts?.length && !activeF.scripts[targetScriptIndex])) return;
+    const revisionEdit = target?.revisionEdit;
+    const script = activeF.scripts?.[targetScriptIndex];
+    if (!target && script?.id && rewriteOpenScreenplay(targetFileId, script.id, normalized)) return;
+    if (revisionEdit && (!target?.scriptId || activeF.scripts?.[targetScriptIndex]?.content !== revisionEdit.previousContent)) return;
+    const change = revisionEdit ? { content: normalized, revisions: structuredClone(revisionEdit.revisions) } :
+      script?.revisions ? { content: normalized, revisions: rewriteRecord(script.revisions, script.content, normalized) } :
+        { content: normalized };
     const isActive = targetFileId === activeFileIdRef.current && targetScriptIndex === activeScriptIndexRef.current;
     if (isActive) setRawTextState(normalized);
     const activeScr = activeF.scripts?.[targetScriptIndex];
@@ -494,7 +511,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         let updatedScripts = f.scripts;
         if (updatedScripts && updatedScripts.length > 0) {
           updatedScripts = updatedScripts.map((s, i) =>
-            i === targetScriptIndex ? { ...s, content: normalized } : s
+            i === targetScriptIndex ? { ...s, ...change } : s
           );
         }
         const isDirty = updatedScripts && updatedScripts.length > 0
@@ -515,7 +532,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         let updatedScripts = f.scripts;
         if (updatedScripts && updatedScripts.length > 0) {
           updatedScripts = updatedScripts.map((s, i) =>
-            i === targetScriptIndex ? { ...s, content: normalized } : s
+            i === targetScriptIndex ? { ...s, ...change } : s
           );
         }
         const isDirty = updatedScripts && updatedScripts.length > 0
@@ -580,6 +597,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let targetIdx = expectedScriptName ? (targetFile?.scripts?.findIndex(s => s.name === expectedScriptName) ?? -1) : (scriptIndex ?? targetFile?.activeScriptIndex ?? 0);
     if (targetIdx < 0) return;
     const targetScr = targetFile?.scripts && targetFile.scripts[targetIdx];
+    if (targetScr?.id && rewriteOpenScreenplay(fileId, targetScr.id, normalized)) return;
     const isProse = isNonScreenplay(targetScr, targetFile?.filePath);
 
     const seqKey = `${fileId}:${targetIdx}`;
@@ -603,7 +621,10 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         let updatedScripts = f.scripts;
         if (updatedScripts && updatedScripts.length > 0) {
           updatedScripts = updatedScripts.map((s, i) =>
-            i === targetIdx ? { ...s, content: normalized } : s
+            i === targetIdx ? {
+              ...s, content: normalized,
+              revisions: s.revisions && rewriteRecord(s.revisions, s.content, normalized),
+            } : s
           );
         }
 
@@ -702,6 +723,21 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   }, []); // run once on mount
 
+  const inspectProject = async (bundle: import("../utils/actone").ActoneBundle) => {
+    const newer = newerProject(bundle.appVersion);
+    if (newer || bundle.compatibilityIssue) {
+      await confirm({
+        title: newer ? "Newer version of ActOne" : "Project compatibility",
+        message: [
+          newer ? newerProjectMessage : "",
+          bundle.compatibilityIssue ? bundle.compatibilityIssue + ". Opened as a copy. Please use Save As to keep the original project intact." : "",
+        ].filter(Boolean).join("\n\n"),
+        buttons: [{ value: "ok", label: "OK", variant: "contained" }],
+      });
+    }
+    return bundle.scripts.map(script => script.revisions ? { ...script, savedRevisions: script.revisions } : script);
+  };
+
   const openFilePath = async (path: string) => {
     flushPendingEditorEdits();
     if (isTauri && isActonePath(path)) {
@@ -747,6 +783,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const newId = generateUUID();
           const cleanName = scriptName.trim() || "Untitled";
           const scripts: ScriptInfo[] = [{
+            id: crypto.randomUUID(),
             name: cleanName,
             fileName: `files/${sanitizeFileName(cleanName)}.${isCanvas ? "excalidraw" : "md"}`,
             content,
@@ -800,6 +837,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
+    let compatibilityIssue: string | undefined;
     let settings: Record<string, unknown>;
     let scripts: ScriptInfo[];
     const bundleName = path.split(/[/\\]/).pop()?.replace(/\.(actone|zip|actone\.zip)$/i, "") || "Untitled";
@@ -807,12 +845,9 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       if (!isTauri) throw new Error("Cannot open direct path in web mode");
       const bundle = await readProject(path, bundleName);
-      scripts = bundle.scripts;
+      scripts = await inspectProject(bundle);
       settings = bundle.settings;
-      if (bundle.isLegacy) {
-        await saveActoneFile(path, scripts, settings);
-        logger.info("file", "Automatically upgraded legacy bundle");
-      }
+      compatibilityIssue = bundle.compatibilityIssue;
     } catch (e) {
       logger.error("file", "Failed to open file path", e);
       removeFromRecent(path);
@@ -843,17 +878,18 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (isDefault && currentActive) {
       const updatedFile: ScreenplayFile = {
         ...currentActive,
-        filePath: normalizedPath,
+        filePath: compatibilityIssue ? null : normalizedPath,
         rawText: cleanText,
         savedText: cleanText,
-        isDirty: false,
+        isDirty: !!compatibilityIssue,
+        protectedSourcePath: compatibilityIssue ? normalizedPath : undefined,
         parsedDoc: parsed,
         scripts,
         activeScriptIndex: restoredScriptIndex,
       };
       setFiles(prev => prev.map(f => f.id === activeFileId ? updatedFile : f));
       filesRef.current = filesRef.current.map(f => f.id === activeFileId ? updatedFile : f);
-      setFilePath(normalizedPath);
+      setFilePath(compatibilityIssue ? null : normalizedPath);
       setRawTextState(cleanText);
       setParsedDoc(parsed);
       setScriptsState(scripts);
@@ -864,10 +900,11 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const newId = generateUUID();
       const newFileObj: ScreenplayFile = {
         id: newId,
-        filePath: normalizedPath,
+        filePath: compatibilityIssue ? null : normalizedPath,
         rawText: cleanText,
         savedText: cleanText,
-        isDirty: false,
+        isDirty: !!compatibilityIssue,
+        protectedSourcePath: compatibilityIssue ? normalizedPath : undefined,
         parsedDoc: parsed,
         isSaving: false,
         scripts: isActone ? scripts : undefined,
@@ -877,7 +914,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       filesRef.current = [...filesRef.current, newFileObj];
       setActiveFileIdState(newId);
       activeFileIdRef.current = newId;
-      setFilePath(normalizedPath);
+      setFilePath(compatibilityIssue ? null : normalizedPath);
       setRawTextState(cleanText);
       setParsedDoc(parsed);
       setScriptsState(isActone ? scripts : []);
@@ -888,7 +925,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const openFile = async () => {
-    let res: { path: string; content: string; settings?: Record<string, unknown>; scripts?: ScriptInfo[] } | null = null;
+    let res: { path: string; content: string; settings?: Record<string, unknown>; compatibilityIssue?: string; scripts?: ScriptInfo[] } | null = null;
     if (isTauri) {
       try {
         res = await invoke<{ path: string; content: string } | null>("open_file_dialog");
@@ -896,7 +933,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logger.error("file", "Open file dialog failed", e);
       }
     } else {
-      res = await new Promise<{ path: string; content: string; settings?: Record<string, unknown>; scripts?: ScriptInfo[] } | null>((resolve) => {
+      res = await new Promise<{ path: string; content: string; settings?: Record<string, unknown>; compatibilityIssue?: string; scripts?: ScriptInfo[] } | null>((resolve) => {
         const input = document.createElement("input");
         input.type = "file";
         input.accept = ".actone,.zip";
@@ -910,8 +947,8 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const arrayBuffer = await file.arrayBuffer();
             const bundleName = file.name.replace(/\.(actone|zip|actone\.zip)$/i, "");
             const bundle = unpackActoneBundle(new Uint8Array(arrayBuffer), bundleName);
-            const scripts = bundle.scripts;
-            resolve({ path: file.name, content: scripts[0]?.content || "", settings: bundle.settings, scripts });
+            const scripts = await inspectProject(bundle);
+            resolve({ path: file.name, content: scripts[0]?.content || "", settings: bundle.settings, scripts, compatibilityIssue: bundle.compatibilityIssue });
           } else {
             const content = await file.text();
             resolve({ path: file.name, content });
@@ -944,6 +981,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       let scripts: ScriptInfo[] = [];
       let settings = res.settings || {};
+      let compatibilityIssue = res.compatibilityIssue;
       let content = res.content;
       const bundleName = res.path.split(/[/\\]/).pop()?.replace(/\.(actone|zip|actone\.zip)$/i, "") || "Untitled";
 
@@ -951,13 +989,10 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (isTauri) {
           try {
             const bundle = await readProject(res.path, bundleName);
-            scripts = bundle.scripts;
+            scripts = await inspectProject(bundle);
             content = bundle.scripts[0]?.content || "";
             settings = bundle.settings;
-            if (bundle.isLegacy) {
-              await saveActoneFile(res.path, scripts, settings);
-              logger.info("file", "Automatically upgraded legacy bundle to Gen 3");
-            }
+            compatibilityIssue = bundle.compatibilityIssue;
           } catch (e) {
             logger.error("file", "Failed to read actone bundle", e);
             await confirm({
@@ -972,6 +1007,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } else {
         scripts = [{
+          id: crypto.randomUUID(),
           name: bundleName,
           fileName: `files/${sanitizeFileName(bundleName)}.fountain`,
           content,
@@ -995,17 +1031,18 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (isDefault && currentActive) {
         const updatedFiles = files.map(f => f.id === activeFileId ? {
           ...f,
-          filePath: normalizedPath,
+          filePath: compatibilityIssue ? null : normalizedPath,
           rawText: cleanText,
           savedText: cleanText,
-          isDirty: false,
+          isDirty: !!compatibilityIssue,
+          protectedSourcePath: compatibilityIssue ? normalizedPath : undefined,
           parsedDoc: parsed,
           scripts: isActone ? scripts : undefined,
           activeScriptIndex: restoredScriptIndex,
         } : f);
         setFiles(updatedFiles);
         filesRef.current = updatedFiles;
-        setFilePath(normalizedPath);
+        setFilePath(compatibilityIssue ? null : normalizedPath);
         setRawTextState(cleanText);
         setParsedDoc(parsed);
         setScriptsState(isActone ? scripts : []);
@@ -1015,10 +1052,11 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const newId = generateUUID();
         const newFileObj: ScreenplayFile = {
           id: newId,
-          filePath: normalizedPath,
+          filePath: compatibilityIssue ? null : normalizedPath,
           rawText: cleanText,
           savedText: cleanText,
-          isDirty: false,
+          isDirty: !!compatibilityIssue,
+          protectedSourcePath: compatibilityIssue ? normalizedPath : undefined,
           parsedDoc: parsed,
           isSaving: false,
           scripts: isActone ? scripts : undefined,
@@ -1028,7 +1066,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         filesRef.current = [...filesRef.current, newFileObj];
         setActiveFileIdState(newId);
         activeFileIdRef.current = newId;
-        setFilePath(normalizedPath);
+        setFilePath(compatibilityIssue ? null : normalizedPath);
         setRawTextState(cleanText);
         setParsedDoc(parsed);
         setScriptsState(isActone ? scripts : []);
@@ -1194,7 +1232,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const saveFileAs = useCallback(async (targetFileId?: string, suggestedName?: string): Promise<string | null> => {
+  const saveFileAs = useCallback(async (targetFileId?: string, suggestedName?: string, projectOnly = false): Promise<string | null> => {
     flushPendingEditorEdits();
     const currentId = targetFileId || activeFileIdRef.current || activeFileId;
     const currentActive = filesRef.current.find(f => f.id === currentId) || files.find(f => f.id === currentId);
@@ -1211,11 +1249,21 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const path = await invoke<string | null>("save_file_dialog", {
           content: cleanTextToSave,
           defaultName: defaultName,
+          projectOnly: projectOnly || !!currentActive.protectedSourcePath,
         });
         if (path) {
           const isActone = path.toLowerCase().endsWith(".actone");
           const normalizedPath = await invoke<string | null>("prepare_project_path", { path }) ?? path;
           const finalScripts = isActone ? projectScriptsForSave(currentActive) : undefined;
+          if (currentActive.protectedSourcePath && sameFilePath(normalizedPath, currentActive.protectedSourcePath)) {
+            setSaveStatus("idle");
+            await confirm({
+              title: "Save a Copy",
+              message: "Choose a different filename to preserve the original project.",
+              buttons: [{ value: "ok", label: "OK", variant: "contained" }],
+            });
+            return null;
+          }
           if (finalScripts) await saveActoneFile(normalizedPath, finalScripts, currentActive.parsedDoc.settings);
           filesRef.current = filesRef.current.map(f => f.id === currentId ? {
             ...acknowledgeSavedFile(f, currentActive, isActone ? finalScripts : undefined),
@@ -1257,7 +1305,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (filename) {
         let isActone = filename.toLowerCase().endsWith(".actone");
         let finalName = filename;
-        if (!filename.includes(".")) {
+        if ((projectOnly && !isActone) || !filename.includes(".")) {
           finalName = filename + ".actone";
           isActone = true;
         } else {
@@ -1323,6 +1371,45 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return null;
   }, [confirm, prompt, isTauri, files, activeFileId]);
 
+  // Target by identity across renames and moves. A save dialog can outlive the
+  // document that requested it, so recheck the source before attaching marks.
+  const persistScriptRevisions = useCallback(async (
+    fileId: string, scriptId: string, expectedContent: string, revisions: ScriptInfo["revisions"],
+  ) => {
+    const getTarget = () => {
+      flushPendingEditorEdits();
+      const file = filesRef.current.find(f => f.id === fileId);
+      const script = file?.scripts?.find(s => s.id === scriptId);
+      if (!file || !script || isNonScreenplay(script, file.filePath) || script.content !== expectedContent) return;
+      return { file, script };
+    };
+    const initial = getTarget();
+    if (!initial) return false;
+    if (!initial.file.filePath || !isActonePath(initial.file.filePath)) {
+      const answer = await confirm({
+        title: "Save as an ActOne Project",
+        message: "Save this screenplay as an ActOne project to keep revision marks with your writing.",
+        buttons: [{ value: "cancel", label: "Cancel" }, { value: "save", label: "Save As", variant: "contained" }],
+      });
+      if (answer !== "save") return false;
+      const path = await saveFileAs(fileId, initial.script.name + ".actone", true);
+      if (!path || !isActonePath(path)) return false;
+    }
+    const target = getTarget();
+    if (!target || target.script.revisions !== initial.script.revisions) return false;
+    const next = revisions && structuredClone(revisions);
+    if (next) {
+      const first = initial.script.revisions?.firstActivatedAt;
+      if (first || next.tracking) next.firstActivatedAt = first ?? next.firstActivatedAt ?? activationTimestamp();
+    }
+    const scripts = target.file.scripts!.map(s => s.id === scriptId ? { ...s, revisions: next } : s);
+    const updated = { ...target.file, scripts, isDirty: true };
+    filesRef.current = filesRef.current.map(f => f.id === fileId ? updated : f);
+    setFiles(filesRef.current);
+    if (activeFileIdRef.current === fileId) setScriptsState(scripts);
+    return true;
+  }, [confirm, saveFileAs]);
+
   const importAsActoneProject = useCallback(async (
     initialContent: string,
     scriptName: string = "Untitled",
@@ -1331,6 +1418,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const newId = generateUUID();
     const cleanName = scriptName.trim() || "Untitled";
     const scripts: ScriptInfo[] = [{
+      id: crypto.randomUUID(),
       name: cleanName,
       fileName: `files/${sanitizeFileName(cleanName)}.fountain`,
       content: initialContent,
@@ -1477,6 +1565,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       : parseScreenplay(initialContent, paperSize);
 
     const newScript: ScriptInfo = {
+      id: crypto.randomUUID(),
       name: uniqueName,
       fileName,
       type: isCanvas ? "canvas" : isMarkdown ? "markdown" : "fountain",
@@ -1561,9 +1650,11 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const isMarkdown = isProseScript(source);
     const newFileName = isCanvas ? `files/${sanitizeFileName(newName)}.excalidraw` : isMarkdown ? `files/${sanitizeFileName(newName)}.md` : `files/${sanitizeFileName(newName)}.fountain`;
     const newScript: ScriptInfo = {
+      id: crypto.randomUUID(),
       name: newName,
       fileName: newFileName,
       type: source.type,
+      revisions: source.revisions ? { ...structuredClone(source.revisions), tracking: false } : undefined,
       content: source.content,
       savedContent: source.savedContent,
     };
@@ -1648,7 +1739,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     flushPendingEditorEdits();
     const file = filesRef.current.find(f => f.id === original.id);
     if (!file?.scripts) return false;
-    index = file.scripts.findIndex(script => script.fileName === requested.fileName);
+    index = file.scripts.findIndex(script => requested.id ? script.id === requested.id : script.fileName === requested.fileName);
     if (index < 0) return false;
 
     const settings = removeSettingsKey(file.parsedDoc.settings, requested.fileName);
@@ -1723,6 +1814,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const ext = isCanvas ? "excalidraw" : isMarkdown ? "md" : "fountain";
       const safeFileName = `files/${sanitizeFileName(uniqueName)}.${ext}`;
       const newScript: ScriptInfo = {
+        id: crypto.randomUUID(),
         name: uniqueName,
         fileName: safeFileName,
         content,
@@ -1833,6 +1925,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const safeFileName = `files/${sanitizeFileName(uniqueName)}.${ext}`;
       const isMarkdown = documentType === "markdown";
       const newScript: ScriptInfo = {
+        id: crypto.randomUUID(),
         name: uniqueName,
         fileName: safeFileName,
         content: content || "",
@@ -1934,12 +2027,13 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (isActone) {
         const bundle = await readProject(snapshotPath, cleanBundleName);
-        scripts = bundle.scripts;
+        scripts = await inspectProject(bundle);
         rawTextContent = bundle.scripts[0]?.content || "";
         settings = bundle.settings;
       } else {
         rawTextContent = await invoke<string>("read_file_content", { path: snapshotPath });
         scripts = [{
+          id: crypto.randomUUID(),
           name: cleanBundleName,
           fileName: `${cleanBundleName}.fountain`,
           content: rawTextContent,
@@ -2140,6 +2234,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         openFile,
         saveFile,
         saveFileAs,
+        persistScriptRevisions,
         selectFile,
         newFile,
         importAsActoneProject,

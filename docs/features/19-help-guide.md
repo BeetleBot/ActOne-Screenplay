@@ -1,5 +1,25 @@
 # Quick Guide and Wiki
 
+In a screenplay, open the **Command Palette** and choose **Revision Options**. Switching scripts closes the window. Open Revision Options again to work on the new screenplay. Choose **Active Pass** to pick a color, then **Track revisions**. The status bar shows **Tracking Revision** with the active pass color. Turning off tracking stops adding new marks while keeping the existing marks with their words. You can still mark selected words by hand while paused.
+
+**Show Marks** controls the entire display. Use the checkboxes beside each pass to hide or reveal individual passes. The right margin shows the highest visible pass on each wrapped line. Underlines and margin symbols start on. Colored text starts off. Undo and redo restore the edited words and their marks together. Display choices preserve line wrapping and printed page breaks.
+
+Select text in the screenplay and open the **Command Palette**. **Mark as Revised** identifies the passage as part of the current pass. **Mark for Removal** shows a red strikethrough so you can review the proposed cut while reading the original words. **Clear Selected Revisions** clears marks within the selection and keeps the writing. These commands work with tracking paused. ActOne prompts you to save a standalone script as a project before keeping marks.
+
+Choose **Minify and pin** to close Revision Options and keep a small toolbar in the upper right of the editor. It shows the pass color, tracking state and change count. The arrows follow visible changes or the active pass filter. **Commit** opens a review of all passes, including hidden marks. Cancel to return to the toolbar. Use the expand icon to reopen Revision Options or the × to dismiss the toolbar.
+
+Click **Tracking Revision** in the status bar and choose **Pause tracking** to keep writing without adding marks. Click **Revision tracking paused** and choose **Resume tracking** to continue the same pass.
+
+### Manage revisions
+
+Open **Revision Options** and use **Pass actions** (…). Pick a pass and start tracking. The first time, ActOne offers to keep a duplicate in the same project. Give the copy a name or turn off **Keep a duplicate**. If you open a standalone screenplay, save it as a project first.
+
+To switch from Blue to Pink, change **Active Pass**. Use **Start Another Pass** when you want a copy before changing colors. Pausing keeps the current pass and every mark. Check individual colors to show or hide passes. The up and down arrows move between visible changes and wrap at either end. Under **Display settings**, **Active pass only** limits navigation to the chosen pass.
+
+In **Revision Options**, check the screenplay name before confirming. The line count counts a line once per pass even when it contains several marks. Edit the date beside a pass to assign its production date. Convert moves marks to another pass. Remove Marks clears the selected marks and keeps the writing.
+
+**Commit Revisions** applies the suggested cuts, keeps additions, clears marks and pauses tracking. Keep the suggested duplicate to preserve a marked version in Scripts. Undo and redo apply to the working screenplay. Open Diff Viewer to read two screenplay drafts side by side.
+
 The Quick Guide opens from the main window with **F1**. It renders the shortcut, quick action, and Fountain syntax registries from `src/constants/shortcuts.ts`. Update the registries when changing a command and update the corresponding Wiki reference when changing a writer-facing workflow.
 
 The Quick Guide footer, Welcome screen, and Command Palette use `openWiki` from `src/utils/openWiki.ts`. The desktop app uses the Tauri opener plugin to open GitHub in the default browser. The Vite preview opens a browser tab.

@@ -1,6 +1,6 @@
 {
   "productName": "ActOne Screenplay",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "identifier": "ink.iyal.actone",
   "build": {
     "beforeDevCommand": "npm run dev",

@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 const App = lazy(() => import("./App"));
 const NativeExportScriptWindow = lazy(() => import("./components/NativeExportScriptWindow").then(module => ({ default: module.NativeExportScriptWindow })));
+const RevisionWindow = lazy(() => import("./components/editor/RevisionWindow").then(module => ({ default: module.RevisionWindow })));
 const AboutWindow = lazy(() => import("./components/AboutWindow").then(module => ({ default: module.AboutWindow })));
 const SettingsWindow = lazy(() => import("./components/SettingsWindow").then(module => ({ default: module.SettingsWindow })));
 const ProjectSettingsWindow = lazy(() => import("./components/ProjectSettingsDialog").then(module => ({ default: module.ProjectSettingsWindow })));
@@ -74,7 +75,7 @@ const diagnosticsReady = (async () => {
 
 const modalWrapper = (children: React.ReactNode) => (
   <UIProvider>
-    <ThemeProvider followTheme={modalParam === "about" || modalParam === "breakdowns"}>
+    <ThemeProvider followTheme={modalParam === "about" || modalParam === "revision-options" || modalParam === "breakdowns"}>
       {children}
     </ThemeProvider>
   </UIProvider>
@@ -88,6 +89,8 @@ if (modalParam === "crash") {
     : modalWrapper(<div style={{ fontFamily: "sans-serif", padding: 24 }}>No crash report found.</div>);
 } else if (modalParam === "export-script") {
   rootElement = <NativeExportScriptWindow />;
+} else if (modalParam === "revision-options") {
+  rootElement = modalWrapper(<ErrorBoundary fullScreen name="revision-options"><RevisionWindow /></ErrorBoundary>);
 } else if (modalParam === "about") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="about-window"><AboutWindow diagnosticsReady={diagnosticsReady} /></ErrorBoundary>);
 } else if (modalParam === "settings") {

@@ -40,8 +40,18 @@ fn run_oracle(file: &str, indices: &[usize]) {
             "packActoneBundle" | "packActoneBundleAsync" => {
                 let scripts: Vec<ScriptInfo> = serde_json::from_value(args[0].clone()).unwrap();
                 let packed = pack(&scripts, args[1].as_object().unwrap()).unwrap();
+                let mut actual = zip_entries(&packed);
+                let old = zip_entries(&bytes(expected));
+                if old["format.json"].get("appVersion").is_none() {
+                    for key in ["appVersion", "revisionSchema"] {
+                        actual.get_mut("format.json").unwrap().as_object_mut().unwrap().remove(key);
+                    }
+                    for entry in actual.get_mut("project.json").unwrap().as_array_mut().unwrap() {
+                        entry.as_object_mut().unwrap().remove("id");
+                    }
+                }
                 assert_eq!(
-                    zip_entries(&packed),
+                    actual,
                     zip_entries(&bytes(expected)),
                     "{label}: archive entries"
                 );
@@ -80,6 +90,14 @@ fn run_oracle(file: &str, indices: &[usize]) {
             }
             _ => crate::project_state::run_oracle(name, args),
         };
+        let mut actual = actual;
+        if name == "unpackActoneBundle" {
+            for (index, script) in actual["scripts"].as_array_mut().unwrap().iter_mut().enumerate() {
+                if expected["scripts"][index].get("id").is_none() {
+                    assert!(script.as_object_mut().unwrap().remove("id").is_some());
+                }
+            }
+        }
         assert_eq!(&actual, expected, "{label}: {name}, call {i}");
     }
 }
@@ -150,6 +168,8 @@ fn corrupt_archive_and_manifest_fail_without_panic() {
 #[test]
 fn duplicate_and_reserved_document_paths_fail_before_writing() {
     let script = ScriptInfo {
+        id: None,
+        revisions: None,
         kind: fountain(),
         name: "Main".into(),
         file_name: "settings.json".into(),
@@ -279,4 +299,78 @@ fn save_omits_unused_prose_images_but_keeps_other_document_references() {
     let no_images = unpack(&pack(&[script], &settings).unwrap(), None).unwrap();
     assert_eq!(no_images.settings["proseImages"], json!({}));
     assert_eq!(settings["proseImages"].as_object().unwrap().len(), 2);
+}
+
+#[test]
+fn version_and_revision_ownership_round_trip() {
+    let mut scripts: Vec<ScriptInfo> = serde_json::from_value(json!([
+        {"name":"Pilot","id":"abc","fileName":"files/A.fountain","content":"தமிழ் 🎭","revisions":{
+            "version":1,"tracking":true,"activeGeneration":2,"ranges":[{"generation":1,"from":0,"to":5}],
+            "removals":[],"anchors":[{"from":8,"generation":2}],"dates":{"1":"2026-06-12"},
+            "visibleGenerations":[2],"pdfGenerations":[1],"pdfOptions":{"header":true}
+        }},
+        {"name":"Pilot","id":"xyz","fileName":"files/B.fountain","content":"Other"},
+        {"name":"Notes","type":"markdown","fileName":"files/Notes.md","content":"prose"}
+    ])).unwrap();
+    let packed = pack(&scripts, &Map::new()).unwrap();
+    let archive = zip_entries(&packed);
+    assert_eq!(archive["format.json"]["appVersion"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(archive["format.json"]["version"], 4);
+    assert_eq!(archive["project.json"][0]["id"], "abc");
+    assert_eq!(archive["revisions/abc.json"]["data"], scripts[0].revisions.clone().unwrap());
+    assert!(!archive.contains_key("revisions/xyz.json"));
+    let mut project = unpack(&packed, None).unwrap();
+    assert!(project.compatibility_issue.is_none());
+    assert_eq!(project.app_version.as_deref(), Some(env!("CARGO_PKG_VERSION")));
+    project.scripts[0].file_name = "files/new.fountain".into();
+    project.scripts.reverse();
+    let reopened = unpack(&pack(&project.scripts, &Map::new()).unwrap(), None).unwrap();
+    assert_eq!(reopened.scripts[2].revisions, scripts[0].revisions);
+    assert!(reopened.scripts[1].revisions.is_none());
+    scripts.remove(0);
+    assert!(!zip_entries(&pack(&scripts, &Map::new()).unwrap()).contains_key("revisions/abc.json"));
+}
+
+#[test]
+fn protect_unknown_or_stale_records_and_reject_invalid_writes() {
+    let mut script: ScriptInfo = serde_json::from_value(json!({
+        "name":"Main","fileName":"files/Main.fountain","id":"main","content":"Hello",
+        "revisions":{"version":1,"tracking":true,"activeGeneration":1,"ranges":[],"removals":[],"anchors":[]}
+    })).unwrap();
+    for record in [json!({"sourceCrc32":"bad","data":script.revisions}),json!({"sourceCrc32":"f7d18982","data":{"version":2}})] {
+        let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+        for (key, value) in [
+            ("format.json",r#"{"version":4,"appVersion":"99.0.0"}"#),
+            ("project.json",r#"[{"name":"Main","file":"files/Main.fountain","id":"main"}]"#),
+            ("files/Main.fountain","Hello"),
+            ("revisions/main.json",&record.to_string())
+        ] {
+            zip.start_file(key, SimpleFileOptions::default()).unwrap();
+            zip.write_all(value.as_bytes()).unwrap();
+        }
+        let loaded = unpack(&zip.finish().unwrap().into_inner(),None).unwrap();
+        assert!(loaded.compatibility_issue.is_some());
+        assert_eq!(loaded.scripts[0].content,"Hello");
+        assert!(loaded.scripts[0].revisions.is_none());
+    }
+    let mut duplicate = script.clone();
+    duplicate.file_name = "files/new.fountain".into();
+    assert!(pack(&[script.clone(),duplicate], &Map::new()).is_err());
+    script.revisions.as_mut().unwrap()["anchors"] = json!([{"generation":1,"from":6}]);
+    assert!(pack(&[script], &Map::new()).is_err());
+}
+
+#[test]
+fn failed_metadata_write_preserves_last_saved_archive() {
+    let path = std::env::temp_dir().join(format!("actone-record-{}.actone", std::process::id()));
+    let mut script: ScriptInfo = serde_json::from_value(json!({
+        "name":"Main","fileName":"files/Main.fountain","id":"one","content":"Hello",
+        "revisions":{"version":1,"tracking":true,"activeGeneration":1,"ranges":[],"removals":[],"anchors":[]}
+    })).unwrap();
+    save(&path, &[script.clone()], &Map::new()).unwrap();
+    let original = std::fs::read(&path).unwrap();
+    script.revisions.as_mut().unwrap()["activeGeneration"] = json!(9);
+    assert!(save(&path, &[script], &Map::new()).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), original);
+    std::fs::remove_file(path).unwrap();
 }

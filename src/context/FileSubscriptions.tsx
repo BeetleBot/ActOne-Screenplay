@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useMemo, useRef } from "react";
 import type { FileContextProps } from "./FileContext";
+import type { ScriptRevisions } from "../utils/bundleMetadata";
 import type { FountainDocument } from "../parser";
 import { isProseScript } from "../utils/scriptMode";
 
 export type FileActions = Pick<FileContextProps,
-"prepareDocument" | "setRawText" | "updateFileScriptContent" | "openFile" | "saveFile" | "saveFileAs" | "selectFile" | "newFile" | "importAsActoneProject" | "closeFile" | "closeOthers" | "closeAll" | "openFilePath" | "removeFromRecent" | "updateSettings" | "setActiveScript" | "addScript" | "importScript" | "importScriptFromPath" | "renameScript" | "duplicateScript" | "deleteScript" | "moveScript" | "openSnapshotAsNewProject">;
+"persistScriptRevisions" | "prepareDocument" | "setRawText" | "updateFileScriptContent" | "openFile" | "saveFile" | "saveFileAs" | "selectFile" | "newFile" | "importAsActoneProject" | "closeFile" | "closeOthers" | "closeAll" | "openFilePath" | "removeFromRecent" | "updateSettings" | "setActiveScript" | "addScript" | "importScript" | "importScriptFromPath" | "renameScript" | "duplicateScript" | "deleteScript" | "moveScript" | "openSnapshotAsNewProject">;
 
 export interface FileTab {
   id: string;
@@ -15,6 +16,8 @@ export interface FileTab {
 }
 
 export interface WorkspaceMetadata {
+  activeScriptId?: string;
+  activeRevisions?: ScriptRevisions;
   files: FileTab[];
   activeFileId: string;
   filePath: string | null;
@@ -70,6 +73,7 @@ export function FileSubscriptions({ value, children }: { value: FileContextProps
   // Stable action delegates always use the latest committed file operations.
   const actions = useMemo<FileActions>(() => ({
     prepareDocument: () => latest.current.prepareDocument(),
+    persistScriptRevisions: (...args) => latest.current.persistScriptRevisions(...args),
     setRawText: (...args) => latest.current.setRawText(...args),
     updateFileScriptContent: (...args) => latest.current.updateFileScriptContent(...args),
     openFile: (...args) => latest.current.openFile(...args),
@@ -102,11 +106,15 @@ export function FileSubscriptions({ value, children }: { value: FileContextProps
   const activeFile = value.files.find(file => file.id === value.activeFileId);
   const hasNoScripts = activeFile?.scripts !== undefined && activeFile.scripts.length === 0;
   const scripts = tabs.find(file => file.id === value.activeFileId)?.scripts ?? [];
-  const isProse = isProseScript(activeFile?.scripts?.[value.activeScriptIndex], value.filePath);
+  const selected = activeFile?.scripts?.[value.activeScriptIndex];
+  const isProse = isProseScript(selected, value.filePath);
+  const activeScriptId = selected?.id;
+  const activeRevisions = selected?.revisions;
   const { activeFileId, filePath, activeScriptIndex, activeScriptName, scriptFileName, isBundle, isDocumentLoading, documentLoadError } = value;
   const workspace = useMemo<WorkspaceMetadata>(() => ({
+    activeScriptId, activeRevisions,
     files: tabs, activeFileId, filePath, activeScriptIndex, activeScriptName, scriptFileName, isBundle, hasNoScripts, isProse, scripts, isDocumentLoading, documentLoadError,
-  }), [tabs, activeFileId, filePath, activeScriptIndex, activeScriptName, scriptFileName, isBundle, hasNoScripts, isProse, isDocumentLoading, documentLoadError]);
+  }), [tabs, activeFileId, filePath, activeScriptIndex, activeScriptName, scriptFileName, isBundle, hasNoScripts, isProse, isDocumentLoading, documentLoadError, activeScriptId, activeRevisions]);
   const { lines, settings, screenplayText, lineToSceneMap } = value.parsedDoc;
   const parsed = useMemo<ParsedScreenplay>(() => ({ lines, settings, screenplayText, lineToSceneMap }), [lines, settings, screenplayText, lineToSceneMap]);
   return (

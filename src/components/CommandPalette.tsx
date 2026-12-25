@@ -1,3 +1,4 @@
+import { openRevisions, type RevisionPanel } from "../editor/revisions/management";
 import { BROWSER_SCREENPLAY_ACCEPT } from "../utils/importFormats";
 import { getImportNotice } from "../utils/importNotice";
 import { STORAGE_KEYS } from "../constants";
@@ -326,7 +327,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     onClose();
   };
 
+  const revisionCommands: [RevisionPanel, string][] = [
+    ["quick", "Revision Options"], ["tracking", "Toggle Revision Tracking"],
+    ["start", "Start Revision Pass"], ["previous", "Previous Revision"], ["next", "Next Revision"],
+    ["commit", "Commit Revisions"],
+    ...(editorView?.state.selection?.main && !editorView.state.selection.main.empty ? [
+      ["revise", "Mark as Revised"], ["remove", "Mark for Removal"], ["clear", "Clear Selected Revisions"],
+    ] as [RevisionPanel, string][] : []),
+  ];
   const commands: CommandItem[] = [
+    ...(!isProse && !isCanvas && activeScript?.id && editorView && !editorView.state.readOnly
+      ? revisionCommands.map(([panel, name]) => ({
+        id: "revision-" + panel, name, category: "Revisions", icon: <HistoryIcon sx={{ fontSize: 16 }} />,
+        action: () => { onClose(); openRevisions(activeFileId, activeScript.id!, panel); },
+      })) : []),
     // File
     { id: "file-new", name: "New Project", category: "File", icon: <NoteAddIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+N", action: () => { newFile(); onClose(); } },
     { id: "file-open", name: "Open Project...", category: "File", icon: <FolderOpenIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+O", action: () => { openFile(); onClose(); } },

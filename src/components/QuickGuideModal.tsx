@@ -250,6 +250,34 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
           {/* Tab 2: Quick Actions */}
           {tab === "quick-actions" && (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <Typography variant="body2">
+                In the <strong>Command Palette</strong>, choose <strong>Revision Options</strong> to open a small
+                window beside your screenplay. Choose an <strong>Active Pass</strong> and turn on <strong>Track revisions</strong>.
+                While tracking, the status bar shows <strong>Tracking Revision</strong> with the active pass color. Switching scripts closes Revision Options. Open it again from the Command Palette for the new script.
+                Pausing tracking keeps existing marks attached to your words.
+              </Typography>
+              <Typography variant="body2">
+                With text selected, open the Command Palette and use <strong>Mark as Revised</strong> or <strong>Mark for Removal</strong>,
+                even with tracking paused. A red strike through the words suggests cutting them.
+                <strong>Clear Selected Revisions</strong> keeps the words and clears their marks.
+                Undo and redo restore the words and their marks together.
+              </Typography>
+              <Typography variant="body2">
+                Use <strong>Minify and pin</strong> to keep a small toolbar above the editor. The toolbar fades while you type and returns when you pause. The arrows jump between
+                matching changes. <strong>Commit</strong> opens a review of all passes. Use the expand icon to reopen Revision Options.
+                Click the colored pass dot in the status bar to pause or resume tracking.
+              </Typography>
+              <Typography variant="body2">
+                Under <strong>Pass actions</strong> (…), choose <strong>Start Another Pass</strong> to keep an optional
+                copy before switching colors. <strong>Convert Revisions</strong> moves marks to another pass.
+                <strong>Remove Marks</strong> keeps the writing. <strong>Commit Revisions</strong> applies the suggested cuts and
+                clears the marks. Keep a duplicate to preserve both the text and the marks for review.
+              </Typography>
+              <Typography variant="body2">
+                Turn off <strong>Show Marks</strong> for a clean read, or check individual passes
+                to focus on one round of changes. The margin shows the latest visible pass on each line.
+                You can switch underlines, colored text and margin symbols on or off independently.
+              </Typography>
               <Box
                 sx={{
                   p: 2,

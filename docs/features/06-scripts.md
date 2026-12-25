@@ -70,3 +70,13 @@ The Scripts sidebar has an **Export All** button that exports every script in th
 When opening a standalone `.fountain` file or pre-multi-script `.actone` file:
 - A single script is created named after the file
 - On save as `.actone`, the project is stored in the standard multi-script format
+
+## Opening older and newer projects
+
+You can open earlier ActOne projects and save them in the current format when ready. Use **Save As** to keep an earlier copy. If a newer version of ActOne saved your project, a message recommends updating for the best experience. Earlier releases can lose unfamiliar features on save.
+
+If ActOne opens a recovery copy, use **Save As** with a different name. Keep the original so you can reopen it with a compatible version.
+
+## Keeping drafts separate
+
+Revision data belongs to each screenplay. When you duplicate a screenplay, the copy keeps its existing marks with automatic tracking paused. You can rename and reorder drafts without changing which screenplay owns those marks.

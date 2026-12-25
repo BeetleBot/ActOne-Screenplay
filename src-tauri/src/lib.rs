@@ -153,6 +153,7 @@ fn install_panic_hook(path: PathBuf) {
 mod live_theme;
 mod character_rename;
 pub mod actone;
+mod revisions;
 pub mod file_formats;
 // Reference implementations for parity tests; React owns live UI state.
 #[cfg(test)]
@@ -459,10 +460,11 @@ fn resolve_save_destination(
 }
 
 #[tauri::command]
-fn save_file_dialog(content: String, default_name: Option<String>) -> Result<Option<String>, String> {
-    let mut dialog = rfd::FileDialog::new()
-        .add_filter("ActOne Project", &["actone"])
-        .add_filter("Fountain Screenplays", &["fountain"]);
+fn save_file_dialog(content: String, default_name: Option<String>, project_only: Option<bool>) -> Result<Option<String>, String> {
+    let mut dialog = rfd::FileDialog::new().add_filter("ActOne Project", &["actone"]);
+    if !project_only.unwrap_or(false) {
+        dialog = dialog.add_filter("Fountain Screenplays", &["fountain"]);
+    }
 
     if let Some(ref name) = default_name {
         let clean = name.trim();
@@ -489,6 +491,9 @@ fn save_file_dialog(content: String, default_name: Option<String>) -> Result<Opt
         return Ok(Some(path));
     }
 
+    if project_only.unwrap_or(false) {
+        return Err("Choose an .actone filename to save the project.".into());
+    }
     write_export_file(&file_path, content)?;
     Ok(Some(path))
 }
@@ -1431,6 +1436,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             character_rename::find_character_rename_matches,
+            revisions::revision_generations,
+            revisions::plan_revisions,
             actone::read_actone_bundle,
             actone::unpack_actone_bundle,
             actone::pack_actone_bundle,

@@ -45,6 +45,7 @@ describe("actone bundle - Core Packing & Unpacking", () => {
 
     expect(unpacked.scripts).toHaveLength(3);
     expect(unpacked.scripts[0]).toEqual({
+      id: "legacy-1",
       name: "Episode 1",
       fileName: "files/Episode 1.fountain",
       type: "fountain",
@@ -52,6 +53,7 @@ describe("actone bundle - Core Packing & Unpacking", () => {
       savedContent: "INT. LAB - DAY\n\nALICE\nIt works.",
     });
     expect(unpacked.scripts[1]).toEqual({
+      id: "legacy-2",
       name: "Episode 2",
       fileName: "files/Episode 2.fountain",
       type: "fountain",
@@ -59,6 +61,7 @@ describe("actone bundle - Core Packing & Unpacking", () => {
       savedContent: "EXT. PARK - NIGHT\n\nSilence.",
     });
     expect(unpacked.scripts[2]).toEqual({
+      id: "legacy-3",
       name: "Treatment",
       fileName: "files/Treatment.md",
       type: "markdown",

@@ -3,14 +3,22 @@ interface PendingEditor {
   fileId: string;
   flush: () => void;
   readText?: (scriptFileName: string) => string | undefined;
+  replace?: (scriptId: string, text: string) => boolean;
 }
 
 const editors = new Set<PendingEditor>();
 
-export function registerPendingEditor(fileId: string, flush: () => void, readText?: PendingEditor["readText"]): () => void {
-  const editor = { fileId, flush, readText };
+export function registerPendingEditor(fileId: string, flush: () => void, readText?: PendingEditor["readText"], replace?: PendingEditor["replace"]): () => void {
+  const editor = { fileId, flush, readText, replace };
   editors.add(editor);
   return () => { editors.delete(editor); };
+}
+
+export function rewriteOpenScreenplay(fileId: string, scriptId: string, text: string) {
+  for (const editor of editors) {
+    if (editor.fileId === fileId && editor.replace?.(scriptId, text)) return true;
+  }
+  return false;
 }
 
 export function readLiveEditorText(fileId: string, scriptFileName: string): string | undefined {

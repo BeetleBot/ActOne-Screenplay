@@ -11,6 +11,17 @@ function file(rawText: string, scripts?: ScreenplayFile["scripts"]): ScreenplayF
 }
 
 describe("acknowledgeSavedFile", () => {
+  it("keeps metadata edits made while a write is in progress dirty", () => {
+    const script = { id: "one", name: "Scene", fileName: "scene.fountain", content: "A", savedContent: "A",
+      revisions: { version: 1 as const, tracking: true, activeGeneration: 1, ranges: [], anchors: [], removals: [] } };
+    const captured = file("A", [script]);
+    const current = file("A", [{ ...script, revisions: { ...script.revisions, tracking: false } }]);
+    const saved = acknowledgeSavedFile(current, captured, captured.scripts);
+    expect(saved.isDirty).toBe(true);
+    expect(saved.scripts?.[0].savedRevisions?.tracking).toBe(true);
+    expect(saved.scripts?.[0].revisions?.tracking).toBe(false);
+  });
+
   it("keeps newer plain-text edits dirty when an older save finishes", () => {
     const snapshot = file("saved revision");
     const current = { ...file("newer revision"), isSaving: true };

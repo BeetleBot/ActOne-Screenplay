@@ -150,6 +150,16 @@ export const UrAIIcon: React.FC<IconProps> = (props) => {
   );
 };
 
+export function PinRevisionWindowIcon(props: IconProps) {
+  return (
+    <SvgIcon viewBox="0 0 24 24" {...props}>
+      <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"
+        fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="m17.1 2.6 4.3 4.3-1.3 1.3-1.2-.4-3 3 .2 2.1-1.1 1.2-2-2-3.8 3.2-.6-.6 3.2-3.8-2-2 1.2-1.1 2.1.2 3-3-.4-1.2Z" />
+    </SvgIcon>
+  );
+}
+
 /* ── Timeline Marker Pin Icon ── */
 export const PushPinIcon: React.FC<IconProps> = (props) => {
   return (

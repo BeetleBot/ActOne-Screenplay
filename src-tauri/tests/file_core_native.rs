@@ -2,6 +2,9 @@ use actone_lib::actone::*;
 pub use actone_lib::file_formats;
 use serde_json::{Value, json};
 
+#[path = "../src/revisions.rs"]
+mod revisions;
+
 #[path = "../src/actone/ipc_tests.rs"]
 mod ipc_tests;
 

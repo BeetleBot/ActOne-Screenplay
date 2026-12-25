@@ -5,15 +5,22 @@ import { useCoreCodeMirror } from "./useCoreCodeMirror";
 import { readEditorPosition } from "../utils/editorPosition";
 import { flushPendingEditorEdits } from "./pendingEdits";
 import { undo } from "@codemirror/commands";
+import { revisionField } from "./revisions/state";
+import type { ScriptRevisions } from "../utils/bundleMetadata";
 
 const app = vi.hoisted(() => ({
+  activeScriptId: undefined as string | undefined,
+  activeRevisions: undefined as ScriptRevisions | undefined,
   text: "", fileId: "first-session", path: "C:/file1.actone", script: "files/test.md", index: 0,
   setRawText: vi.fn(), setEditorView: vi.fn(), setActiveLineNumber: vi.fn(),
 }));
 vi.mock("../context", () => ({
   useDocumentText: () => app.text,
   useFileActions: () => ({ setRawText: app.setRawText }),
-  useWorkspaceMetadata: () => ({ activeScriptIndex: app.index, activeFileId: app.fileId, scriptFileName: app.script, filePath: app.path }),
+  useWorkspaceMetadata: () => ({
+    activeScriptIndex: app.index, activeFileId: app.fileId, scriptFileName: app.script, filePath: app.path,
+    activeScriptId: app.activeScriptId, activeRevisions: app.activeRevisions, isProse: app.script.endsWith(".md"),
+  }),
   useParsedScreenplay: () => ({ screenplayText: app.text }),
   useUI: () => ({ typewriterMode: false, lineFocusEnabled: false, isZenMode: false, spellcheckEnabled: false }),
   useEditor: () => ({ setEditorView: app.setEditorView }),
@@ -42,9 +49,59 @@ beforeEach(() => {
   app.fileId = "first-session";
   app.path = "C:/file1.actone";
   app.index = 0;
+  app.activeScriptId = undefined;
+  app.activeRevisions = undefined;
   vi.clearAllMocks();
 });
 afterEach(() => { for (const area of areas.splice(0)) area.remove(); });
+
+it("flushes a burst of tracked changes with its original text and stable script identity", () => {
+  app.script = "files/pilot.fountain";
+  app.text = "abc";
+  app.activeScriptId = "pilot";
+  app.activeRevisions = {
+    version: 1, tracking: true, activeGeneration: 2, removals: [], anchors: [], ranges: [],
+  };
+  const editor = mount();
+  const view = editor.result.current.current!;
+  act(() => {
+    view.dispatch({ changes: { from: 1, insert: "x" } });
+    view.dispatch({ changes: { from: 2, insert: "y" } });
+    flushPendingEditorEdits();
+  });
+  expect(app.setRawText).toHaveBeenCalledWith("axybc", expect.objectContaining({
+    scriptId: "pilot", revisionEdit: {
+      previousContent: "abc", revisions: view.state.field(revisionField)?.revisions,
+    },
+  }));
+  editor.unmount();
+});
+
+it("hydrates only the selected screenplay, including switches with identical text", () => {
+  app.script = "files/a.fountain";
+  app.text = "Action";
+  app.activeScriptId = "a";
+  app.activeRevisions = {
+    version: 1, tracking: true, activeGeneration: 2, removals: [], anchors: [],
+    ranges: [{ from: 0, to: 3, generation: 1 }],
+  };
+  const editor = mount();
+  const live = () => editor.result.current.current!.state.field(revisionField, false);
+  const first = live()!;
+  expect(first.revisions).toEqual(app.activeRevisions);
+  expect(first.revisions?.ranges).not.toBe(app.activeRevisions.ranges);
+  app.activeScriptId = "b";
+  app.script = "files/b.fountain";
+  app.activeRevisions = undefined;
+  editor.rerender();
+  expect(live()?.target.documentId).toBe("b");
+  expect(live()?.revisions).toBeUndefined();
+  app.script = "files/notes.md";
+  app.activeScriptId = "notes";
+  editor.rerender();
+  expect(live()).toBeUndefined();
+  editor.unmount();
+});
 
 it("creates a fresh editor after switching types without retaining old undo history", () => {
   app.script = "files/prose.md";

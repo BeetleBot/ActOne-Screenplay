@@ -1,3 +1,4 @@
+import { loadMetadata, projectEntries, type ScriptRevisions } from "./bundleMetadata";
 import { zip, zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
 import { logger } from "./logger";
 import { packCanvasAssets, restoreCanvasAssets } from "./canvasAssets";
@@ -8,6 +9,9 @@ const ACTONE_MAGIC = new Uint8Array([0x41, 0x43, 0x54, 0x31]); // "ACT1"
 const MAGIC_LENGTH = 4;
 
 export interface ScriptInfo {
+  id?: string;
+  revisions?: ScriptRevisions;
+  savedRevisions?: ScriptRevisions;
   type?: "fountain" | "markdown" | "canvas";
   name: string;
   fileName: string;
@@ -16,6 +20,8 @@ export interface ScriptInfo {
 }
 
 export interface ActoneBundle {
+  appVersion?: string;
+  compatibilityIssue?: string;
   scripts: ScriptInfo[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   settings: Record<string, any>;
@@ -75,12 +81,12 @@ export function unpackActoneBundle(bytes: Uint8Array, bundleName?: string): Acto
   const oldToNewPath: Record<string, string> = {};
 
   if (unzipped["project.json"]) {
-    const manifest: { name: string; file: string; type?: "fountain" | "markdown" | "canvas" }[] = JSON.parse(strFromU8(unzipped["project.json"]));
+    const manifest: { id?: string; name: string; file: string; type?: "fountain" | "markdown" | "canvas" }[] = JSON.parse(strFromU8(unzipped["project.json"]));
     scripts = manifest.map((entry) => {
       const newFile = entry.file.startsWith("files/") ? entry.file : `files/${entry.file}`;
       if (entry.file !== newFile) oldToNewPath[entry.file] = newFile;
       const content = restoreProseAssets(restoreCanvasAssets(unzipped[entry.file] ? strFromU8(unzipped[entry.file]) : (unzipped[newFile] ? strFromU8(unzipped[newFile]) : ""), unzipped), unzipped);
-      return { name: entry.name, fileName: newFile, type: entry.type || "fountain", content, savedContent: content };
+      return { id: entry.id, name: entry.name, fileName: newFile, type: entry.type || "fountain", content, savedContent: content };
     });
   } else if (unzipped["fountain.json"]) {
     const manifest: { name: string; file: string }[] = JSON.parse(strFromU8(unzipped["fountain.json"]));
@@ -168,7 +174,7 @@ export function unpackActoneBundle(bytes: Uint8Array, bundleName?: string): Acto
 
   const isLegacy = Object.keys(oldToNewPath).length > 0 || !unzipped["format.json"];
 
-  return { scripts, settings: restoreProseImageRegistry(settings, unzipped), promptChats: promptChatsData as ActoneBundle["promptChats"], isLegacy };
+  return { ...loadMetadata(scripts, unzipped), scripts, settings: restoreProseImageRegistry(settings, unzipped), promptChats: promptChatsData as ActoneBundle["promptChats"], isLegacy };
 
 }
 
@@ -200,11 +206,9 @@ export function packActoneBundle(scripts: ScriptInfo[], settings: Record<string,
     return result;
   };
 
-  const manifest = scripts.map((s) => ({ name: s.name, file: s.fileName, type: s.type || "fountain" }));
 
   const entries: Record<string, Uint8Array> = {
-    "format.json": strToU8(JSON.stringify({ version: 4 })),
-    "project.json": strToU8(JSON.stringify(manifest, null, 2)),
+    ...projectEntries(scripts),
     "settings.json": strToU8("{}"),
     "sprint_data.json": strToU8(JSON.stringify(sprintData || [], null, 2)),
     "urai.json": strToU8(JSON.stringify(promptChats || { conversations: [], activeConversationId: null }, null, 2)),
@@ -267,11 +271,9 @@ export function packActoneBundleAsync(scripts: ScriptInfo[], settings: Record<st
       return result;
     };
 
-    const manifest = scripts.map((s) => ({ name: s.name, file: s.fileName, type: s.type || "fountain" }));
 
     const entries: Record<string, Uint8Array> = {
-      "format.json": strToU8(JSON.stringify({ version: 4 })),
-      "project.json": strToU8(JSON.stringify(manifest, null, 2)),
+      ...projectEntries(scripts),
       "settings.json": strToU8("{}"),
       "sprint_data.json": strToU8(JSON.stringify(sprintData || [], null, 2)),
       "urai.json": strToU8(JSON.stringify(promptChats || { conversations: [], activeConversationId: null }, null, 2)),

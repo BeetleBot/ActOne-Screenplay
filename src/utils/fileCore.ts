@@ -6,7 +6,7 @@ export function hasNativeFileCore(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
-function requireNativeFileCore(): void {
+export function requireNativeFileCore(): void {
   if (!hasNativeFileCore()) throw new Error("ActOne's desktop file service is unavailable. Please restart the app and try again.");
 }
 

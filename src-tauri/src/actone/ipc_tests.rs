@@ -4,6 +4,8 @@ use tauri::test::{mock_builder, mock_context, noop_assets};
 fn invoke(command: &str, body: Value) -> Result<Value, Value> {
     let app = mock_builder()
         .invoke_handler(tauri::generate_handler![
+            crate::revisions::revision_generations,
+            crate::revisions::plan_revisions,
             read_actone_bundle,
             unpack_actone_bundle,
             pack_actone_bundle,
@@ -116,4 +118,23 @@ fn native_save_read_preserves_selected_path_and_content() {
     );
     assert_eq!(std::fs::read(&path).unwrap(), original);
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn revision_commands_keep_the_requested_project_script_and_version(){
+    let table=invoke("revision_generations",json!({})).unwrap();
+    assert_eq!(table[8]["symbol"],"##");
+    let target=json!({"projectId":"p","documentId":"d","editVersion":7});
+    let mut body=json!({"request":{"target":target,"text":"🎭","action":{"type":"inspect"},
+        "revisions":{"tracking":true,"version":1,"activeGeneration":2,"ranges":[],"removals":[],"anchors":[]}}});
+    let plan=invoke("plan_revisions",body.clone()).unwrap();
+    assert_eq!(plan["target"],target);
+    assert_eq!(plan["lineCounts"],json!([0,0,0,0,0,0,0,0]));
+    body["request"]["action"]=json!({"type":"mark","generation":3,"selection":{"from":0,"to":2},"removal":false});
+    let marked=invoke("plan_revisions",body.clone()).unwrap();
+    assert_eq!(marked["revisions"]["ranges"][0],json!({"generation":3,"from":0,"to":2}));
+    assert_eq!(marked["revisions"]["activeGeneration"],2);
+    assert!(marked["revisions"]["dates"]["3"].is_string());
+    body["request"]["action"]=json!({"type":"clear","selection":{"from":1,"to":2}});
+    assert!(invoke("plan_revisions",body).is_err());
 }
