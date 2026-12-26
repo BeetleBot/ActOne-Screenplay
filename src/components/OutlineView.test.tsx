@@ -225,6 +225,7 @@ describe("Navigator drag indices", () => {
     mockLines = [0, 1, 2].map((index) => ({
       id: `scene-${index}`,
       text: `INT. ROOM ${index} - DAY`,
+      sceneNumber: index === 1 ? "12A" : undefined,
       type: LineType.heading,
       isOutlineElement: true,
     }));
@@ -247,7 +248,11 @@ describe("Navigator drag indices", () => {
     });
     try {
       const second = container.querySelector('[data-scene-index="1"]')!;
-      const handle = second.querySelector("svg")!.parentElement!;
+      const handle = screen.getByLabelText("Drag INT. ROOM 1 - DAY");
+      expect(second.contains(handle)).toBe(true);
+      expect(getComputedStyle(second).paddingTop).toBe("6px");
+      expect(getComputedStyle(second).paddingBottom).toBe("6px");
+      expect(second.contains(screen.getByText("12A"))).toBe(true);
       fireEvent.mouseDown(handle, { clientX: 10, clientY: 50 });
       fireEvent.mouseMove(document, { clientX: 10, clientY: 4 });
       fireEvent.mouseUp(document);
@@ -360,6 +365,7 @@ describe("Navigator cursor following", () => {
     mockActiveLineNumber = 2;
     render(<OutlineView />);
     const initialReveals = mockRevealVirtualRow.mock.calls.length;
+    expect(screen.getByText("A long summary")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button")[0]);
     const sectionsItem = screen.getByText("Sections");
     expect(getComputedStyle(sectionsItem.querySelector("span")!).color).toBe(getComputedStyle(sectionsItem).color);
@@ -369,7 +375,7 @@ describe("Navigator cursor following", () => {
     fireEvent.change(input, { target: { value: "FIRST absent" } });
     fireEvent.change(input, { target: { value: "" } });
     expect(mockRevealVirtualRow).toHaveBeenCalledTimes(initialReveals);
-    expect(screen.getByText("A long summary")).toBeInTheDocument();
+    expect(screen.queryByText("A long summary")).toBeNull();
   });
 
   it("still reveals an offscreen scene when the editor cursor moves", () => {

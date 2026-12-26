@@ -13,14 +13,14 @@ The **Header Bar** (46px, transparent background) hosts **floating pill tabs** (
 
 ## Outline (Tab 1 — Content Group)
 
-Shows the screenplay structure as **rounded scene cards** (`6px` radius, soft shadow when active, no left-side accent bars):
+Scene Navigator displays the screenplay as a continuous, borderless list.
 
 - **Sections** (`#`, `##`) as collapsible groups with `6px` rounded headers
-- **Scene cards**: header row (monospace scene-number badge + heading), truncated italic synopsis, and tag pills (character/time-of-day/storyline as `4px` rounded chips with soft shadow in a sub-card)
+- Scene numbers, headings and drag grips share a row. Synopses and storyline tags appear underneath by default. Hide either in the outline menu.
 - **Pill search filter** (`20px` radius) at the top — instant filtering by text, location, or character
 - **Filter popover** (tune icon with active-count badge): filter by scene color or storyline with count badges
-- **Drag-and-drop** reordering via the grab handle (six-dot, `14px`) with blue ghost + insertion line
-- Click any card to jump to that line in the editor
+- Drag the grip beside a heading to move the complete scene before or after another scene. Drop on a section to nest it or use the root target to move it outside sections. Section grips move entire groups.
+- Click a scene heading to jump to it in the editor.
 - Header menu (`⋯`) controls **Outline font size**: Small / Normal / Large
 
 Writers can also jump instantly to any scene without opening the sidebar by pressing `Ctrl+J` to open the **Instant Scene Jump Palette**.

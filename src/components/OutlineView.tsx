@@ -276,7 +276,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
   const outlineQuery = useDeferredValue(searchQuery);
   const [showSections, setShowSections] = useState(true);
   const [showScenes, setShowScenes] = useState(true);
-  const [showSynopses, setShowSynopses] = useState(false);
+  const [showSynopses, setShowSynopses] = useState(true);
   const [showStorylines, setShowStorylines] = useState(true);
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);

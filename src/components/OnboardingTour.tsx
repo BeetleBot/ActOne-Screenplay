@@ -304,7 +304,7 @@ export const ADVANCED_STEPS: TourStep[] = [
   {
     targetId: "editor-workspace",
     title: "Synopses",
-    description: "A synopsis is a one-line summary that goes right before a scene heading. Start the line with = and write a brief note (e.g., = The hero wakes to a new day). Synopses appear in italics in the Outline panel.",
+    description: "Start a line below a scene heading with = to add a summary. The Outline panel shows it by default. Use the Synopses option in the panel menu to hide or show summaries.",
     taskInstructions: "Type = A hero wakes to a new day. on a new line and press Enter.",
     validate: (text) => /^=.+/m.test(text),
   },
@@ -348,7 +348,7 @@ export const ADVANCED_STEPS: TourStep[] = [
   {
     targetId: "activity-tab-outline",
     title: "Open Scene Navigator",
-    description: "The Outline panel reveals the full structure of your screenplay.",
+    description: "Click a scene heading to jump to it. Drag the grip beside the heading and release at the insertion line to move the whole scene.",
     taskInstructions: "Click the Outline tab in the Activity Bar (the list icon).",
     noAutoClick: true,
     detect: () => {

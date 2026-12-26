@@ -89,7 +89,7 @@ export const OutlineRow = React.memo(function OutlineRow({
           alignItems: "flex-start",
           borderRadius: "6px",
           px: 0.8,
-          py: isSection ? 0.8 : 1,
+          py: isSection ? 0.8 : isSynopsis ? 1 : 0.75,
           mt: isSection && node.depth === 0 ? 1 : 0,
           borderTop: "none",
           bgcolor: dropPlacement === "inside" ? "action.selected" : "transparent",

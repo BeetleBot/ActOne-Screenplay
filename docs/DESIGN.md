@@ -106,7 +106,7 @@ Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and
 
 ### Scene Navigator
 
-- Continuous, borderless outline rows on the sidebar surface; no coloured header banners, attached sub-cards, vertical accent bars, or divider lines above sections.
+- Continuous, borderless scene rows use 6px vertical padding and 2px outer margins above and below. Avoid coloured header banners, attached sub-cards, vertical accent bars and divider lines above sections.
 - Scene colours are confined to number badges. Headings use semibold UI text; synopses use regular secondary text. Storylines appear as compact rectangular tags with a 4px radius, subtle theme border/fill and text at 11px or above.
 - Sections and nested subsections use indentation and disclosure controls. Closing a parent hides its complete subtree and retains each child's disclosure state.
 - Search and filter controls use the standard 6px input/button radius. Selection uses the theme's full-row selection surface.
