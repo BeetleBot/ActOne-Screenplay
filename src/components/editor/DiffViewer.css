@@ -1,0 +1,233 @@
+/* The controls follow the interface palette. The screenplay follows the writing paper. */
+.diff-viewer {
+  --diff-green: color-mix(in srgb, #16b574 80%, var(--text-editor-action));
+  --diff-red: color-mix(in srgb, #df4659 73%, var(--text-editor-action));
+  font-family: var(--font-ui);
+  --diff-tint: color-mix(in srgb, var(--text-main) 6%, transparent);
+  --diff-control: color-mix(in srgb, var(--text-main) 3%, var(--bg-app));
+  height: 100%;
+  min-height: 385px;
+  box-sizing: border-box;
+  container-type: inline-size;
+}
+
+.diff-header, .diff-sources, .diff-toolbar, .diff-actions {
+  padding-inline: 20px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.diff-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  padding-block: 10px 14px;
+  gap: 12px;
+}
+
+.diff-header .MuiFormControlLabel-label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.diff-modes {
+  display: flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--diff-tint);
+}
+
+.diff-modes .MuiButtonBase-root {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 550;
+  height: 29px;
+  min-width: 83px;
+  padding: 0 12px;
+  border-radius: 6px;
+}
+
+.diff-modes .MuiButtonBase-root[aria-pressed=true] {
+  color: var(--text-main);
+  background: var(--bg-app);
+  box-shadow: 0 1px 3px rgba(0,0,0,.14), 0 0 0 1px rgba(0,0,0,.035);
+}
+
+.diff-modes .MuiButtonBase-root:hover { color: var(--text-main); }
+
+.diff-sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 14px;
+}
+
+.diff-picker {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 54px;
+  padding-right: 9px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--text-main) 13%, transparent);
+  background: var(--diff-control);
+}
+
+.diff-picker .diff-picker-trigger {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  align-self: stretch;
+  padding: 7px 12px;
+  gap: 11px;
+  border-radius: 9px;
+}
+.diff-viewer .MuiIconButton-root { color: var(--text-muted); }
+.diff-viewer .MuiIconButton-root:hover { color: var(--text-main); }
+.diff-picker-trigger:hover { background: var(--diff-tint); }
+.diff-picker > span {
+  margin-left: 3px;
+  padding-left: 6px;
+  border-left: 1px solid var(--border-color);
+}
+.diff-side {
+  display: block;
+  font: 500 12px/16px var(--font-ui);
+  color: var(--text-muted);
+}
+.diff-active {
+  padding: 2px 7px;
+  border-radius: 5px;
+  font: 550 11px/16px var(--font-ui);
+  background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+  color: var(--text-main);
+}
+
+.diff-toolbar, .diff-totals, .diff-navigation, .diff-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.diff-toolbar {
+  padding-block: 6px;
+  padding-left: 16px;
+  border-block: 1px solid var(--border-color);
+  background: var(--diff-control);
+  flex-wrap: wrap;
+}
+.diff-navigation { gap: 4px; }
+.diff-totals {
+  padding-left: 16px;
+  border-left: 1px solid var(--border-color);
+  font-size: 12px;
+  font-weight: 600;
+  gap: 14px;
+}
+.diff-added { color: color-mix(in srgb, #10b373 58%, var(--text-main)); }
+.diff-removed { color: color-mix(in srgb, #ec4054 63%, var(--text-main)); }
+.diff-actions { padding-block: 12px; border-top: 1px solid var(--border-color); flex-wrap: wrap; }
+.diff-viewer .MuiButton-root { font-size: 13px; min-height: 32px; }
+.diff-viewer .MuiButton-contained { padding: 8px 17px; border-radius: 8px; }
+
+.diff-reader, .diff-empty {
+  flex: 1;
+  min-height: 140px;
+  display: flex;
+  overflow: hidden;
+  background: var(--bg-editor-wrapper);
+  color: var(--text-editor-action);
+}
+
+.diff-empty {
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diff-reader .editor-scroll-area { min-width: 0; flex: 1; }
+.diff-reader .editor-paper { box-sizing: border-box; padding-block: 46px 80px; }
+.diff-reader .cm-content { user-select: text; }
+.diff-reader .cm-line { position: relative; }
+.diff-reader .cm-content:focus-visible { outline: none; }
+.diff-reader:focus-within { box-shadow: inset 0 0 0 1px var(--accent-color); }
+
+.diff-inserted, .diff-deleted {
+  background: color-mix(in srgb, var(--ink) 25%, transparent);
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.diff-inserted { --ink: var(--diff-green); }
+.diff-deleted {
+  --ink: var(--diff-red);
+  text-decoration: line-through solid var(--diff-red) 1.5px;
+}
+.diff-replacement { margin-inline-start: .7ch; }
+.diff-current .diff-inserted, .diff-current .diff-deleted {
+  background: color-mix(in srgb, var(--ink) 34%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 65%, transparent);
+}
+.diff-line-insert { --change-ink: var(--diff-green); --change-symbol: "+"; }
+.diff-line-delete { --change-ink: var(--diff-red); --change-symbol: "−"; }
+.diff-line-replace { --change-ink: var(--text-editor-meta); --change-symbol: "±"; }
+.diff-reader .cm-line.diff-line::after {
+  content: var(--change-symbol);
+  position: absolute;
+  right: calc(100% + 24px);
+  top: 0;
+  font: 650 14px/17px var(--font-ui);
+  color: var(--change-ink);
+  background: color-mix(in srgb, var(--change-ink) 12%, transparent);
+  border-radius: 4px;
+  width: 17px;
+  text-align: center;
+  pointer-events: none;
+}
+.diff-reader .cm-line.diff-line[data-scene-number]::after {
+  content: attr(data-scene-number);
+  right: auto;
+  left: calc(100% + 2ch);
+  color: var(--text-editor-meta);
+  background: transparent;
+  font: inherit;
+}
+.diff-reader .cm-line.diff-current::before {
+  position: absolute;
+  content: "";
+  left: -8px;
+  right: -8px;
+  inset-block: -2px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--change-ink, var(--text-editor-action)) 6%, transparent);
+  pointer-events: none;
+}
+.diff-reader .cm-line.diff-current[data-scene-number]::before {
+  content: attr(data-scene-number);
+  left: auto;
+  background: transparent;
+}
+
+@container (max-width: 800px) {
+  .diff-reader .editor-paper {
+    --zoom: min(1.08, var(--editor-zoom));
+    padding-inline: 11% 7%;
+  }
+  .diff-modes .MuiButtonBase-root { min-width: 0; padding-inline: 9px; }
+  .diff-header, .diff-sources, .diff-toolbar, .diff-actions { padding-inline: 12px; }
+  .diff-picker .diff-picker-trigger { gap: 6px; }
+  .diff-picker .diff-active { display: none; }
+}
+@container (max-width: 640px) {
+  .diff-header { grid-template-columns: 1fr auto; padding-block: 6px 10px; gap: 8px; }
+  .diff-modes { grid-row: 2; grid-column: 1/-1; }
+  .diff-modes .MuiButtonBase-root { flex: 1; }
+  .diff-sources { gap: 3px; padding-bottom: 10px; }
+  .diff-picker .diff-picker-trigger > svg:first-child { display: none; }
+  .diff-picker { padding-right: 3px; }
+  .diff-picker .diff-picker-trigger { padding-inline: 6px; }
+  .diff-totals { display: none; }
+  .diff-reader .editor-paper { --zoom: min(1, var(--editor-zoom)); padding-top: 30px; }
+  .diff-reader .cm-line.diff-line::after { right: calc(100% + 12px); }
+  .diff-actions { gap: 4px; padding-block: 6px; }
+}

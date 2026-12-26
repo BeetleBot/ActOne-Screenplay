@@ -1,3 +1,5 @@
+import { openRevisions } from "../editor/revisions/management";
+import { isNonScreenplay } from "../utils/scriptMode";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useFile, useUI } from "../context";
 import { alpha } from "@mui/material/styles";
@@ -842,6 +844,13 @@ export const ScriptsView = React.memo(() => {
         <Divider />
         <MenuItem onClick={handleMoveUp} dense disabled={!menuState || menuState.index <= 0}>Move Up</MenuItem>
         <MenuItem onClick={handleMoveDown} dense disabled={!menuState || menuState.index >= scripts.length - 1}>Move Down</MenuItem>
+        {menuState && activeFileId && scripts[activeScriptIndex]?.id && scripts[menuState.index]?.id &&
+          menuState.index !== activeScriptIndex &&
+          !isNonScreenplay(scripts[activeScriptIndex]) && !isNonScreenplay(scripts[menuState.index]) &&
+          <MenuItem dense onClick={() => {
+            openRevisions(activeFileId, scripts[activeScriptIndex].id!, "compare", scripts[menuState.index].id);
+            setMenuState(null);
+          }}>Compare With Active Script</MenuItem>}
         <MenuItem onClick={handleDuplicate} dense>Duplicate</MenuItem>
         {menuState && !isCanvasScript(scripts[menuState.index]) && !isProseScript(scripts[menuState.index]) && (
           <>

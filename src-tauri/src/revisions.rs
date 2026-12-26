@@ -14,6 +14,9 @@ pub(crate) struct Generation {
     symbol: &'static str,
 }
 
+#[path = "revisions/comparison.rs"]
+mod comparison;
+pub(crate) use comparison::*;
 #[tauri::command]
 pub(crate) fn revision_generations() -> Vec<Generation> {
     [
@@ -145,6 +148,13 @@ enum Action {
     Remove {
         generation: u8,
         selection: Option<Selection>,
+    },
+    Generate {
+        generation: u8,
+        ranges: Vec<Selection>,
+        anchors: Vec<usize>,
+        #[serde(rename = "replaceConflicts")]
+        replace_conflicts: bool,
     },
     Commit,
     Edit {
@@ -343,6 +353,44 @@ fn plan_at(req: Request, now: DateTime<FixedOffset>) -> Result<Plan, String> {
             marks.transform(selection.map(check).transpose()?, |g| {
                 (g != generation).then_some(g)
             });
+        }
+        Action::Generate { generation, ranges, anchors, replace_conflicts } => {
+            check_generation(generation)?;
+            let mut ranges = ranges;
+            let mut anchors = anchors;
+            anchors.sort_unstable();
+            anchors.dedup();
+            for range in &ranges {
+                index.check(range.from, range.to)?;
+                if range.from == range.to { return Err("Generated revision ranges must contain screenplay text".into()); }
+            }
+            for &offset in &anchors { index.check(offset, offset)?; }
+            // Reapplying a pass is a no-op, including ranges that were merged with adjacent marks.
+            ranges.retain(|r| !marks.ranges.iter().any(|m|
+                m.generation == generation && m.from <= r.from && r.to <= m.to)
+                || marks.removals.iter().any(|m| m.from < r.to && r.from < m.to)
+                || marks.anchors.iter().any(|m| r.from <= m.from && m.from < r.to));
+            anchors.retain(|at| !marks.anchors.iter().any(|a| a.from == *at && a.generation == generation));
+            let conflict = ranges.iter().any(|r| {
+                marks.ranges.iter().any(|m| m.generation != generation && m.from < r.to && r.from < m.to)
+                    || marks.removals.iter().any(|m| m.from < r.to && r.from < m.to)
+                    || marks.anchors.iter().any(|m| r.from <= m.from && m.from < r.to)
+            }) || anchors.iter().any(|at| marks.anchors.iter().any(|a| a.from == *at));
+            if conflict && !replace_conflicts {
+                return Err("Generated revisions overlap existing marks. Confirm replacing those marks.".into());
+            }
+            if replace_conflicts {
+                for range in &ranges {
+                    marks.transform(Some((range.from, range.to)), |_| None);
+                }
+                marks.anchors.retain(|mark| anchors.binary_search(&mark.from).is_err());
+            }
+            let changed = !ranges.is_empty() || !anchors.is_empty();
+            marks.ranges.extend(ranges.into_iter().map(|range| Span { from: range.from, to: range.to, generation }));
+            marks.anchors.extend(anchors.into_iter().map(|from| Anchor { from, generation, affinity: Affinity::After }));
+            if changed {
+                used = Some(generation);
+            }
         }
         Action::Commit => {
             edits = marks

@@ -109,7 +109,7 @@ export interface FileContextProps {
   scriptFileName: string;
   isBundle: boolean;
   setActiveScript: (index: number) => void;
-  addScript: (name?: string, forceType?: "fountain" | "markdown" | "canvas", initialContent?: string) => Promise<string | null>;
+  addScript: (name?: string, forceType?: "fountain" | "markdown" | "canvas", initialContent?: string, revisions?: ScriptInfo["revisions"]) => Promise<string | null>;
   importScript: (type?: ScriptImportFormat) => Promise<string | null>;
   importScriptFromPath: (path: string) => Promise<string | null>;
   renameScript: (index: number, newName: string) => Promise<boolean>;
@@ -129,6 +129,11 @@ export const useFile = () => {
   if (!context) throw new Error("useFile must be used within a FileProvider");
   return context;
 };
+
+function saveFailure(reason: unknown) {
+  const detail = reason instanceof Error ? reason.message : typeof reason === "string" ? reason : "";
+  return detail.trim() || "ActOne could not finish the save. Your edits are still open.";
+}
 
 const sanitizeFileName = (name: string): string => {
   const ctrl = new RegExp("[" + String.fromCharCode(0) + "-" + String.fromCharCode(31) + "]", "g");
@@ -1149,7 +1154,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setSaveStatus("idle");
           await confirm({
             title: "Save Failed",
-            message: `Could not save ActOne bundle to: ${normalizedPath}. Please verify permission and storage space.`,
+            message: "Could not save " + normalizedPath + ". " + saveFailure(e),
             buttons: [{ value: "ok", label: "OK", variant: "contained", color: "error" }]
           });
         } finally {
@@ -1292,7 +1297,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSaveStatus("idle");
         await confirm({
           title: "Save Failed",
-          message: "Could not save file as requested. Please verify file path permissions.",
+          message: saveFailure(e),
           buttons: [{ value: "ok", label: "OK", variant: "contained", color: "error" }]
         });
       }
@@ -1535,7 +1540,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [activeFileId, paperSize, isTauri, documentLoadError, prepareDocument]);
 
-  const addScript = useCallback(async (name?: string, forceType?: "fountain" | "markdown" | "canvas", initialContent: string = ""): Promise<string | null> => {
+  const addScript = useCallback(async (name?: string, forceType?: "fountain" | "markdown" | "canvas", initialContent: string = "", revisions?: ScriptInfo["revisions"]): Promise<string | null> => {
     flushPendingEditorEdits();
     const file = filesRef.current.find(f => f.id === activeFileIdRef.current);
     if (!file || !file.scripts) return null;
@@ -1570,6 +1575,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       fileName,
       type: isCanvas ? "canvas" : isMarkdown ? "markdown" : "fountain",
       content: initialContent,
+      revisions: revisions && !isCanvas && !isMarkdown ? { ...structuredClone(revisions), tracking: false } : undefined,
       savedContent: "",
     };
 
@@ -1667,6 +1673,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const parsed = (isMarkdown || isCanvas)
         ? createProseDocument(newScript.content, file.parsedDoc.settings)
         : parseScreenplay(newScript.content, paperSize);
+      parsed.settings = file.parsedDoc.settings;
 
       setFiles(prev => prev.map(f => f.id === activeFileId ? {
         ...f,
@@ -1826,6 +1833,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const parsed = (isMarkdown || isCanvas)
         ? createProseDocument(content, file.parsedDoc.settings)
         : parseScreenplay(content, paperSize);
+      parsed.settings = file.parsedDoc.settings;
 
       setFiles(prev => prev.map(f => f.id === activeFileId ? {
         ...f,
@@ -1937,6 +1945,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const parsed = (isMarkdown || isCanvas)
         ? createProseDocument(content, file.parsedDoc.settings)
         : parseScreenplay(content, paperSize);
+      parsed.settings = file.parsedDoc.settings;
 
       setFiles(prev => prev.map(f => f.id === activeFileId ? {
         ...f,

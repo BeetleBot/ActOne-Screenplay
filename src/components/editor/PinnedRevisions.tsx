@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, IconButton, Paper, Portal, Stack, Tooltip, Typography } from "@mui/material";
-import { ArrowDownwardIcon, ArrowUpwardIcon, CloseIcon, OpenInNewIcon, PauseIcon, PlayArrowIcon } from "../Icons";
+import { ArrowDownwardIcon, ArrowUpwardIcon, CloseIcon, OpenInNewIcon, MoreHorizIcon, PauseIcon, PlayArrowIcon } from "../Icons";
 import { PassDot } from "./PassLabel";
 import type { OptionsAction, OptionsState } from "./RevisionWindow";
 
@@ -61,6 +61,7 @@ export function PinnedRevisions({ editor, data, send }: Props) {
           </Typography>
         </Stack>
         {button(toggle, "track", data.tracking ? <PauseIcon /> : <PlayArrowIcon />, !pass)}
+        {button("Open Diff Viewer", "compare", <MoreHorizIcon />)}
         {button("Open Revision Options", "expand", <OpenInNewIcon />)}
         {button("Close pinned revisions", "close", <CloseIcon />)}
       </Stack>

@@ -6,6 +6,7 @@ fn invoke(command: &str, body: Value) -> Result<Value, Value> {
         .invoke_handler(tauri::generate_handler![
             crate::revisions::revision_generations,
             crate::revisions::plan_revisions,
+            crate::revisions::compare_screenplays,
             read_actone_bundle,
             unpack_actone_bundle,
             pack_actone_bundle,
@@ -137,4 +138,18 @@ fn revision_commands_keep_the_requested_project_script_and_version(){
     assert!(marked["revisions"]["dates"]["3"].is_string());
     body["request"]["action"]=json!({"type":"clear","selection":{"from":1,"to":2}});
     assert!(invoke("plan_revisions",body).is_err());
+}
+
+#[test]
+fn native_comparison_returns_utf16_ranges_without_mutating_sources() {
+    let response = invoke("compare_screenplays", json!({
+        "request":{"original":"INT. ROOM\nAlice waves.\n","modified":"INT. ROOM\nAlice smiles.\n"}
+    })).unwrap();
+    let parts = response.as_array().unwrap();
+    let deleted = parts.iter().find(|part| part["kind"] == "delete").unwrap();
+    assert_eq!(deleted["originalFrom"], 16);
+    let unicode = invoke("compare_screenplays", json!({
+        "request":{"original":"🎭\nOld\n","modified":"🎭\nNew\n"}
+    })).unwrap();
+    assert_eq!(unicode[1]["originalFrom"], 3);
 }

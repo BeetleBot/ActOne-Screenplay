@@ -80,3 +80,11 @@ If ActOne opens a recovery copy, use **Save As** with a different name. Keep the
 ## Keeping drafts separate
 
 Revision data belongs to each screenplay. When you duplicate a screenplay, the copy keeps its existing marks with automatic tracking paused. You can rename and reorder drafts without changing which screenplay owns those marks.
+
+## Diff Viewer and recovery
+
+The Scripts menu dispatches a comparison request with the selected script ID and the active editor ID. The editor owns both project mutations and history. RevisionControls reads the live CodeMirror document for the active draft and the in-memory project for other screenplays. The child revision window receives read-only snapshots. An editor switch closes the session. Each apply checks both drafts and the active target against the owner, including edit versions, text and native marks. External inputs use the project reader or the native screenplay importer. The owner reads the files again before applying.
+
+The comparison command runs in a blocking Rust worker. Scene and line anchors partition the word alignment. The worker bounds the alignment table, checks for newer requests and returns UTF-16 spans, change groups, word counts and overview positions. Hidden notes split source ranges, so a revision cannot silently absorb a production tag. Compare Formatting includes Fountain syntax. The read-only CodeMirror document virtualizes the combined view and either full draft. Only explicit navigation can move an editor selection.
+
+Generation reruns comparison against the captured pair in the owner. Each insertion contributes its Modified ranges. A group with only deletions contributes one anchor. Rust checks overlaps, protects removal suggestions and coalesces repeated marks. One isolated CodeMirror transaction applies metadata to the active target. Replacement uses a full-document edit with reset history effects so undo recovers the previous text and marks. Restore as New Script creates a new UUID, clones available revision metadata and disables tracking.

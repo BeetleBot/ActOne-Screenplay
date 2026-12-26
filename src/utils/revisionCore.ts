@@ -23,6 +23,7 @@ export type RevisionAction =
   | { type: "mark"; selection: Selection; generation: number; removal: boolean }
   | { type: "clear"; selection: Selection }
   | { type: "convert"; generation: number; target: number; selection?: Selection }
+  | { type: "generate"; generation: number; ranges: Selection[]; anchors: number[]; replaceConflicts: boolean }
   | { type: "remove"; generation: number; selection?: Selection }
   | { type: "edit"; edits: RevisionEdit[] }
   | { type: "project"; from: number; to: number; origin: number };
@@ -67,4 +68,19 @@ export async function planRevisions(request: RevisionRequest, current: () => Rev
     throw new Error("Could not prepare screenplay revisions. " + String(error), { cause: error });
   }
   if (sameTarget(current(), target) && sameTarget(response?.target, target)) return response;
+}
+export interface CompareChunk {
+  kind: "equal" | "insert" | "delete";
+  change?: number;
+  words?: number;
+  position?: number;
+  originalFrom: number;
+  originalTo: number;
+  modifiedFrom: number;
+  modifiedTo: number;
+}
+
+export async function compareScreenplays(original: string, modified: string, formatting = false): Promise<CompareChunk[]> {
+  requireNativeFileCore();
+  return invoke<CompareChunk[]>("compare_screenplays", { request: { original, modified, formatting } });
 }

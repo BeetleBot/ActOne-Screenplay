@@ -1,3 +1,5 @@
+import { open as selectFile } from "@tauri-apps/plugin-dialog";
+import { invoke } from "@tauri-apps/api/core";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { EditorView } from "@codemirror/view";
 import { history, undo, redo } from "@codemirror/commands";
@@ -6,20 +8,22 @@ import { revisionExtension, revisionField } from "../../editor/revisions/state";
 import * as displayPlugin from "../../editor/revisions/display";
 import { revisionDisplay, setCatalog, displayField } from "../../editor/revisions/display";
 import { openRevisions, originalPass, type RevisionPanel } from "../../editor/revisions/management";
-import { planRevisions } from "../../utils/revisionCore";
+import { compareScreenplays, planRevisions } from "../../utils/revisionCore";
 import { RevisionControls } from "./RevisionControls";
 
 const mock = vi.hoisted(() => ({
-  duplicateScript: vi.fn(), persistScriptRevisions: vi.fn(), path: "pilot.actone", index: 0,
+  addScript: vi.fn(), duplicateScript: vi.fn(), persistScriptRevisions: vi.fn(), path: "pilot.actone", index: 0,
   scripts: [
     { id: "pilot", name: "Pilot", content: "Keep cut" },
     { id: "episode", name: "Episode", content: "Other" },
   ],
 }));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("../../context", () => ({ useFile: () => ({
   ...mock, activeFileId: "series", files: [{ id: "series", filePath: mock.path, activeScriptIndex: mock.index, scripts: mock.scripts }],
 }) }));
-vi.mock("../../utils/revisionCore", () => ({ planRevisions: vi.fn(), revisionGenerations: vi.fn() }));
+vi.mock("../../utils/revisionCore", () => ({ compareScreenplays: vi.fn(), planRevisions: vi.fn(), revisionGenerations: vi.fn() }));
 const passes = ["White", "Blue", "Pink", "Yellow", "Green", "Goldenrod", "Buff", "Rose", "Cherry"]
   .map((name, id) => ({ id, name, symbol: "*".repeat(id) }));
 const marked = {
@@ -321,9 +325,13 @@ it("verifies the quick controls, editable dates, pass picker, screen filters and
   fireEvent.change(date, { target: { value: "2026-04-19" } });
   expect(record(view).dates?.[1]).toBe("2026-04-19");
   expect(screen.getAllByRole("checkbox").length).toBeGreaterThanOrEqual(8);
+  vi.mocked(compareScreenplays).mockResolvedValue([
+    { kind: "delete", originalFrom: 0, originalTo: 5, modifiedFrom: 0, modifiedTo: 0 },
+    { kind: "insert", originalFrom: 5, originalTo: 5, modifiedFrom: 0, modifiedTo: 8 },
+  ]);
   await click("Open Diff Viewer");
   expect(await screen.findByRole("heading", { name: "Diff Viewer" })).toBeVisible();
-  expect(screen.getByText("Other")).toBeVisible();
+  expect(await screen.findByText("Other", { selector: "[data-change-index]" })).toBeVisible();
   expect(screen.getByText(/Keep cut/)).toBeVisible();
 });
 
@@ -549,4 +557,218 @@ it("fades the pinned toolbar while typing and returns to idle after the last inp
   } finally {
     vi.useRealTimers();
   }
+});
+
+function compareDrafts(initial = originalPass()) {
+  const view = open(initial);
+  vi.mocked(compareScreenplays).mockResolvedValue([
+    { kind: "delete", originalFrom: 0, originalTo: 5, modifiedFrom: 0, modifiedTo: 0, words: 1 },
+    { kind: "insert", originalFrom: 5, originalTo: 5, modifiedFrom: 0, modifiedTo: 8, words: 2 },
+  ]);
+  render(<RevisionControls view={view} />);
+  show("compare");
+  return view;
+}
+
+it("renders screenplay cues in the read-only editor and swaps comparison drafts", async () => {
+  const view = open();
+  const text = "INT. ROOM - DAY\n\nMAYA\nHello.";
+  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+  vi.mocked(compareScreenplays).mockResolvedValue([{ kind: "insert", originalFrom: 0, originalTo: 0, modifiedFrom: 0, modifiedTo: text.length }]);
+  render(<RevisionControls view={view} />);
+  show("compare");
+  const reader = await screen.findByRole("textbox", { name: /Read-only screenplay/ });
+  expect(reader.closest(".editor-paper")).toBeTruthy();
+  expect(reader.querySelector(".cm-fountain-heading")).toHaveTextContent("INT. ROOM - DAY");
+  expect(reader.querySelector(".cm-fountain-character")).toHaveTextContent("MAYA");
+  expect(reader.querySelector(".cm-fountain-dialogue")).toHaveTextContent("Hello.");
+  expect(screen.getByRole("button", { name: "Original draft: Episode" })).toBeVisible();
+  vi.mocked(compareScreenplays).mockResolvedValueOnce([]);
+  await click("Swap drafts");
+  await waitFor(() => expect(compareScreenplays).toHaveBeenLastCalledWith(text, "Other", false));
+  expect(screen.getByRole("button", { name: "Modified draft: Episode" })).toBeVisible();
+});
+
+it("keeps the unsaved editor independent through comparison, navigation, copy and both full texts", async () => {
+  const view = open();
+  view.dispatch({ changes: { from: 8, insert: "!" } });
+  const clipboard = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: clipboard } });
+  vi.mocked(compareScreenplays).mockResolvedValue([
+    { kind: "delete", originalFrom: 0, originalTo: 5, modifiedFrom: 0, modifiedTo: 0 },
+    { kind: "equal", originalFrom: 5, originalTo: 5, modifiedFrom: 0, modifiedTo: 5 },
+    { kind: "insert", originalFrom: 5, originalTo: 5, modifiedFrom: 5, modifiedTo: 9 },
+  ]);
+  const previous = view.state;
+  render(<RevisionControls view={view} />);
+  show("compare");
+  const reader = () => screen.getByRole("textbox", { name: /Read-only screenplay/ });
+  await screen.findByRole("textbox", { name: /Read-only screenplay/ });
+  expect(compareScreenplays).toHaveBeenCalledWith("Other", "Keep cut!", false);
+  expect(screen.getByRole("status")).toHaveTextContent("1 of 2");
+  await click("Next change");
+  expect(screen.getByRole("status")).toHaveTextContent("2 of 2");
+  await click("Previous change");
+  for (const mode of ["Original","Modified","Compare"]) {
+    await click(mode);
+    const content = reader();
+    expect(content).toHaveAttribute("aria-readonly","true");
+    expect(content).toHaveAttribute("contenteditable","false");
+    const before = content.textContent;
+    fireEvent.keyDown(content,{ key: "Delete" });
+    fireEvent.keyDown(content,{ key: "b", ctrlKey: true });
+    fireEvent.compositionStart(content);
+    fireEvent.compositionEnd(content,{ data: "x" });
+    expect(fireEvent.paste(content)).toBe(false);
+    expect(fireEvent.cut(content)).toBe(false);
+    expect(fireEvent.drop(content)).toBe(false);
+    expect(content.textContent).toBe(before);
+    if (mode !== "Compare") await click("Copy " + mode);
+  }
+  expect(clipboard.mock.calls).toEqual([["Other"],["Keep cut!"]]);
+  const originalScripts = structuredClone(mock.scripts);
+  Object.defineProperty(window, "__TAURI_INTERNALS__", { configurable: true, value: {} });
+  try {
+    vi.mocked(selectFile).mockResolvedValueOnce(null).mockResolvedValueOnce("C:/scripts/outside.fountain");
+    vi.mocked(invoke).mockResolvedValue("Other");
+    fireEvent.click(screen.getByRole("button", { name: "Open external Original" }));
+    await waitFor(() => expect(selectFile).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Open external Original" })).toBeEnabled());
+    expect(compareScreenplays).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Open external Original" }));
+    await waitFor(() => expect(compareScreenplays).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(/outside.fountain/)).toBeVisible();
+    expect(compareScreenplays).toHaveBeenLastCalledWith("Other", "Keep cut!", false);
+    await click("Next change");
+    await click("Original");
+    expect(reader().textContent).toBe("Other");
+    expect(screen.getByRole("button", { name: "Go to Editor" })).toBeDisabled();
+    await click("Modified");
+    expect(reader().textContent).toBe("Keep cut!");
+    expect(screen.getByRole("button", { name: "Generate Revisions" })).toBeEnabled();
+    vi.mocked(invoke).mockRejectedValueOnce("File unavailable");
+    fireEvent.focus(window);
+    expect(await screen.findByText(/File unavailable/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Generate Revisions" })).toBeDisabled();
+  } finally {
+    Reflect.deleteProperty(window, "__TAURI_INTERNALS__");
+  }
+  await click("Back");
+  expect(mock.scripts).toEqual(originalScripts);
+  expect(view.state).toBe(previous);
+  expect(mock.addScript).not.toHaveBeenCalled();
+  expect(mock.persistScriptRevisions).not.toHaveBeenCalled();
+});
+
+it("applies a replacement once as undoable Blue metadata with tracking off", async () => {
+  const view = compareDrafts();
+  const before = record(view);
+  const blue = { ...before, ranges: [{ from: 0, to: 8, generation: 1 }] };
+  vi.mocked(planRevisions).mockImplementation(async ({ text, target }) => ({
+    target, text, revisions: blue, edits: [], lineCounts: [], navigation: [], fragments: blue,
+  }));
+  await click("Generate Revisions");
+  expect(await screen.findByText(/0 deletion anchors/)).toBeVisible();
+  await click("Apply Marks");
+  await waitFor(() => expect(record(view)).toEqual(blue));
+  expect(planRevisions).toHaveBeenCalledWith(expect.objectContaining({
+    action: { type: "generate", generation: 1, ranges: [{ from:0, to:8 }], anchors: [], replaceConflicts:false },
+  }),expect.any(Function));
+  expect(view.state.doc.toString()).toBe("Keep cut");
+  act(() => { expect(undo(view)).toBe(true); });
+  expect(record(view)).toEqual(before);
+  act(() => { expect(redo(view)).toBe(true); });
+  expect(record(view)).toEqual(blue);
+  expect(view.state.doc.toString()).toBe("Keep cut");
+});
+
+it("protects pending cuts and invalidates both confirmation and result on a live change", async () => {
+  const view = compareDrafts(marked);
+  await click("Generate Revisions");
+  expect(await screen.findByRole("button", { name: "Apply Marks" })).toBeDisabled();
+  fireEvent.click(screen.getByLabelText(/Replace overlapping marks/));
+  expect(screen.getByRole("button", { name: "Apply Marks" })).toBeEnabled();
+  act(() => view.dispatch({ changes: { from: 8, insert: "!" } }));
+  expect(screen.getByRole("button", { name: "Apply Marks" })).toBeDisabled();
+  await click("Cancel");
+  expect(await screen.findByRole("button", { name: "Generate Revisions" })).toBeDisabled();
+  expect(planRevisions).not.toHaveBeenCalled();
+});
+
+it("rejects a stale generation even after approval while the worker is running", async () => {
+  const view = compareDrafts();
+  let resolve!: () => void;
+  const gate = new Promise<void>(done => { resolve = done; });
+  const plan = vi.mocked(planRevisions).getMockImplementation()!;
+  vi.mocked(planRevisions).mockImplementationOnce(async (...args) => { await gate; return plan(...args); });
+  await click("Generate Revisions");
+  await click("Apply Marks");
+  await waitFor(() => expect(planRevisions).toHaveBeenCalled());
+  act(() => view.dispatch({ changes: { from: 8, insert: "!" } }));
+  await act(async () => resolve());
+  expect(view.state.doc.toString()).toBe("Keep cut!");
+  expect(record(view)).toEqual(originalPass());
+  expect(await screen.findByText(/draft changed/i)).toBeVisible();
+});
+
+it("offers a backup and restores the exact previous text and marks on undo", async () => {
+  const view = compareDrafts(marked);
+  await click("Original");
+  await click("Replace Active Script");
+  expect(screen.getByLabelText(/Duplicate the active script/)).toBeChecked();
+  fireEvent.click(screen.getByLabelText(/Confirm replacement/));
+  fireEvent.click(screen.getAllByRole("button", { name: "Replace Active Script" }).at(-1)!);
+  await waitFor(() => expect(view.state.doc.toString()).toBe("Other"));
+  expect(mock.duplicateScript).toHaveBeenCalledWith(0,expect.any(String),false);
+  expect(record(view)).toEqual(originalPass());
+  act(() => { expect(undo(view)).toBe(true); });
+  expect(view.state.doc.toString()).toBe("Keep cut");
+  expect(record(view)).toEqual(marked);
+  act(() => { expect(redo(view)).toBe(true); });
+  expect(record(view)).toEqual(originalPass());
+});
+
+it("cancels restore and leaves both drafts intact when creating a new script fails", async () => {
+  const view = compareDrafts();
+  await click("Original");
+  await click("Restore as New Script");
+  await click("Cancel");
+  expect(mock.addScript).not.toHaveBeenCalled();
+  mock.addScript.mockResolvedValue(null);
+  await click("Restore as New Script");
+  await click("Create Script");
+  expect(await screen.findByText(/Could not restore/)).toBeVisible();
+  expect(mock.addScript).toHaveBeenCalledWith("Episode (Restored)", "fountain", "Other", undefined);
+  expect(view.state.doc.toString()).toBe("Keep cut");
+  expect(record(view)).toEqual(originalPass());
+});
+
+it("keeps unsaved sources explicit and discards a late result after selecting a different comparison", async () => {
+  let finish!: () => void;
+  const late = new Promise<void>(done => { finish = done; });
+  vi.mocked(compareScreenplays).mockImplementationOnce(async () => {
+    await late;
+    return [{ kind: "insert", originalFrom: 0, originalTo: 0, modifiedFrom: 0, modifiedTo: 8 }];
+  }).mockResolvedValueOnce([]);
+  const view = open();
+  render(<RevisionControls view={view} />);
+  show("compare");
+  fireEvent.click(await screen.findByLabelText("Compare Formatting"));
+  expect(await screen.findByText("Drafts match")).toBeVisible();
+  await act(async () => finish());
+  expect(screen.getByText("Drafts match")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Generate Revisions" })).toBeDisabled();
+  expect(view.state.doc.toString()).toEqual("Keep cut");
+});
+
+it("stops replacement before changing the target if its backup fails", async () => {
+  const view = compareDrafts(marked);
+  mock.duplicateScript.mockResolvedValueOnce(null);
+  await click("Original");
+  await click("Replace Active Script");
+  fireEvent.click(screen.getByLabelText(/Confirm replacement/));
+  fireEvent.click(screen.getAllByRole("button", { name: "Replace Active Script" }).at(-1)!);
+  expect(await screen.findByText(/Could not create the backup/)).toBeVisible();
+  expect(view.state.doc.toString()).toBe("Keep cut");
+  expect(record(view)).toEqual(marked);
 });

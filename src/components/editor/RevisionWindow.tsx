@@ -1,8 +1,11 @@
+import { DiffViewer } from "./DiffViewer";
+import type { Comparison, ViewerAction } from "../../editor/revisions/comparison";
+import { LogicalSize } from "@tauri-apps/api/dpi";
 import { PassLabel } from "./PassLabel";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Box, Button, ButtonBase, Checkbox, FormControlLabel, IconButton, Menu, MenuItem, Paper, Stack, Switch, Select, TextField, Tooltip, Typography } from "@mui/material";
 import { TitleBar } from "../TitleBar";
-import { PinRevisionWindowIcon, CheckIcon, ArrowUpwardIcon, ArrowDownwardIcon, MoreHorizIcon, SettingsIcon } from "../Icons";
+import { PinRevisionWindowIcon, CheckIcon, OpenInNewIcon, ArrowUpwardIcon, ArrowDownwardIcon, MoreHorizIcon, SettingsIcon } from "../Icons";
 import { getCurrentWebviewWindow, WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { emitTo } from "@tauri-apps/api/event";
 import type { RevisionGeneration } from "../../utils/revisionCore";
@@ -25,7 +28,7 @@ export interface OptionsState {
   hasSelection: boolean;
   selectedCounts?: number[];
   allCounts?: number[];
-  comparison?: { scripts: { id: string; name: string; text: string }[]; text: string };
+  comparison?: Comparison;
   session: string;
   title: string;
   tracking: boolean;
@@ -38,7 +41,8 @@ export interface OptionsState {
   error: string;
 }
 export type OptionsAction = "pin" | "expand" | "track" | "next" | "previous" | "back" | "compare" | "close" | "retry" |
-  { operation: Operation } | { date: string; id: number } | ({ confirm: Operation } & ReviewSettings) |
+  { operation: Operation } | ViewerAction |
+  { date: string; id: number } | ({ confirm: Operation } & ReviewSettings) |
   { pass: number } | { single: boolean } | { option: keyof Display; checked: boolean } | { generation: number; checked: boolean } | { all: boolean };
 type Message = { session: string; action: OptionsAction };
 const event = "revision-options";
@@ -164,25 +168,6 @@ function Review({ data, send, operation }: Props & { operation: Operation }) {
     </Stack>;
 }
 
-function Compare({ data, send }: Props) {
-  const { scripts, text } = data.comparison!;
-  const [id, setId] = useState(scripts[0]?.id);
-  return <Stack sx={{ height: "100%" }}>
-    <Stack sx={{ gap: 2, p: 2.5, overflowY: "auto", flex: 1 }}>
-    <Typography sx={{ fontSize: 21, fontWeight: 650 }} component="h2">Diff Viewer</Typography>
-    {scripts.length ? <>
-      <TextField select size="small" label="Original" value={id} onChange={e => setId(e.target.value)}>
-        {scripts.map(s => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-      </TextField>
-      <Box sx={{ ...card, p: 1.5, fontFamily: "monospace", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{scripts.find(s => s.id === id)?.text}</Box>
-      <Typography variant="subtitle2">{data.script}</Typography>
-      <Box sx={{ ...card, p: 1.5, fontFamily: "monospace", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{text}</Box>
-    </> : <Typography>Add a second screenplay in Scripts to compare drafts.</Typography>}
-    </Stack>
-    <Stack direction="row" sx={footer}><Button onClick={() => send("back")}>Back</Button></Stack>
-  </Stack>;
-}
-
 function Options({ data, send, embedded }: Props) {
   const [settings, setSettings] = useState(false);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
@@ -202,9 +187,12 @@ function Options({ data, send, embedded }: Props) {
     <Box sx={{ minHeight: 0, overflowY: "auto", flex: 1, bgcolor: "background.default", "& .MuiOutlinedInput-root": { borderRadius: "8px", bgcolor: "background.paper", fontSize: 13 }, "& .MuiButton-root": { textTransform: "none" } }}>
       {error && <Alert severity="error" action={!passes.length && <Button onClick={() => send("retry")}>Retry</Button>}>{error}</Alert>}
       {operation ? <Review key={operation} data={data} send={send} operation={operation} /> :
-      data.comparison ? <Compare data={data} send={send} /> : <Stack sx={{ px: 2, py: 1, gap: 1, minHeight: "100%", boxSizing: "border-box" }}>
+      data.comparison ? <DiffViewer data={data} send={send} /> : <Stack sx={{ px: 2, py: 1, gap: 1, minHeight: "100%", boxSizing: "border-box" }}>
         <Stack direction="row" sx={{ alignItems: "center", gap: .5 }}>
           <Typography variant="subtitle2" component="h2" noWrap title={data.script} sx={{ flex: 1, fontSize: 17, fontWeight: 600 }}>{data.script}</Typography>
+          <Tooltip title="Open Diff Viewer">
+            <IconButton size="small" aria-label="Diff Viewer" onClick={() => send("compare")}><OpenInNewIcon sx={{ fontSize: 17 }} /></IconButton>
+          </Tooltip>
           <Tooltip title="Minify and pin" describeChild>
             <IconButton size="small" aria-label="Minify and pin" disabled={busy} onClick={() => send("pin")}>
               <PinRevisionWindowIcon sx={{ fontSize: 20 }} />
@@ -288,9 +276,17 @@ function Options({ data, send, embedded }: Props) {
   </Paper>;
 }
 
-/** The new webview owns presentation. Only small display settings cross the window boundary. */
+/** The new webview owns presentation. Draft snapshots travel only during comparison. The owner validates actions against live sources. */
 export function RevisionWindow() {
   const [data, setData] = useState<OptionsState>();
+  const comparing = !!data?.comparison;
+  const connected = !!data;
+  useEffect(() => {
+    if (!connected || !("__TAURI_INTERNALS__" in window)) return;
+    const win = getCurrentWebviewWindow();
+    void win.setSize(new LogicalSize(comparing ? 940 : width, comparing ? 740 : height))
+      .then(() => win.center()).catch(() => {});
+  }, [comparing, connected]);
   const owner = new URLSearchParams(window.location.search).get("owner") || "main";
   useEffect(() => {
     const child = getCurrentWebviewWindow();
@@ -358,7 +354,7 @@ export function RevisionOptions({ data, send }: Props) {
     if (child.current) void emitTo(label, updates, latest.current.data).catch(() => setEmbedded(true));
   }, [serialized]);
   if (!embedded) return null;
-  return <Box sx={{ position: "fixed", right: 20, top: 64, width, height, maxHeight: "calc(100vh - 84px)",
+  return <Box sx={{ position: "fixed", right: 20, top: 64, width: data.comparison ? 940 : width, height: data.comparison ? 740 : height, maxHeight: "calc(100vh - 84px)",
     maxWidth: "calc(100vw - 40px)", zIndex: theme => theme.zIndex.modal - 1 }}>
     <Options key={data.session} data={data} send={send} embedded />
   </Box>;

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MainLayout } from "./MainLayout";
 const exitPreview = vi.hoisted(() => vi.fn());
 const state = vi.hoisted(() => ({ showTimeline: true, isZenMode: false, isProse: false, hasNoScripts: false }));
-vi.mock("../../context", () => ({ useUI: () => ({ ...state, setActiveTab: vi.fn() }), useWorkspaceMetadata: () => ({ ...state, scripts: [{ type: "fountain" }], activeScriptIndex: 0 }) }));
+vi.mock("../../context", () => ({ useEditor: () => ({ editorView: null }), useUI: () => ({ ...state, setActiveTab: vi.fn() }), useWorkspaceMetadata: () => ({ ...state, scripts: [{ type: "fountain" }], activeScriptIndex: 0 }) }));
 vi.mock("./HeaderBar", () => ({ HeaderBar: () => null }));
 vi.mock("./ActivityBar", () => ({ ActivityBar: ({ onTogglePreview }: { onTogglePreview: () => void }) => <button onClick={onTogglePreview}>Preview</button> }));
 vi.mock("./Workspace", () => ({

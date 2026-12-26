@@ -46,6 +46,32 @@ describe("FileContext", () => {
     expect(result.current.scripts[0].revisions).toMatchObject(marks);
   });
 
+  it("keeps project images and settings through active duplication, Save and Save As", async () => {
+    const settings = { proseImages: { image1: "data:image/png;base64,YWJj" }, projectTitle: "Road" };
+    const draft = { id: "source", name: "Pilot", fileName: "files/Pilot.fountain", content: "Scene", savedContent: "Scene", type: "fountain" };
+    const notes = { id: "notes", name: "Notes", fileName: "files/Notes.md", content: "![Map](image1)", savedContent: "![Map](image1)", type: "markdown" };
+    const writes: string[] = [];
+    vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+      if (cmd === "read_actone_bundle") return { scripts: [draft, notes], settings };
+      if (cmd === "save_file_dialog") return "C:/scripts/Copy.actone";
+      if (cmd === "save_actone_bundle") {
+        expect(args!.settings).toEqual(settings);
+        const reopened = unpackActoneBundle(packActoneBundle(args!.scripts, args!.settings));
+        expect(reopened.scripts.map(s => s.content)).toEqual(["Scene", "Scene", notes.content]);
+        expect(reopened.settings.proseImages).toEqual(settings.proseImages);
+        writes.push(args!.path);
+      }
+      return null;
+    });
+    const { result } = renderHook(() => useFile(), { wrapper });
+    await act(async () => { await result.current.openFilePath("C:/scripts/Road.actone"); });
+    await act(async () => { await result.current.duplicateScript(0); });
+    expect(result.current.parsedDoc.settings).toEqual(settings);
+    await act(async () => { await result.current.saveFile(); });
+    await act(async () => { await result.current.saveFileAs(); });
+    expect(writes).toEqual(["C:/scripts/Road.actone", "C:/scripts/Copy.actone"]);
+  });
+
   it("warns once on opening a newer project and keeps legacy upgrades in memory", async () => {
     const draft = { id: "pilot", name: "Pilot", fileName: "files/Pilot.fountain", content: "Hello", savedContent: "Hello",
       revisions: { version: 1, tracking: true, activeGeneration: 2, ranges: [], removals: [], anchors: [] } };
@@ -69,6 +95,25 @@ describe("FileContext", () => {
     expect(invoke).toHaveBeenCalledWith("save_actone_bundle", expect.objectContaining({
       scripts: expect.arrayContaining([expect.objectContaining({ id: "pilot", revisions: draft.revisions })]),
     }));
+  });
+
+  it("restores a third screenplay with fresh identity and independent paused marks", async () => {
+    const { result } = renderHook(() => useFile(), { wrapper });
+    await act(async () => { result.current.newFile("Before"); });
+    const preserved = result.current.scripts[0];
+    const revisions = { version: 1 as const, activeGeneration: 1, tracking: true,
+      ranges: [{ from: 0, to: 6, generation: 1 }], removals: [], anchors: [] };
+    await act(async () => { await result.current.duplicateScript(0, "Working"); });
+    await act(async () => { result.current.setRawText("After!"); });
+    await act(async () => { await result.current.addScript("Restored", "fountain", preserved.content, revisions); });
+    expect(new Set(result.current.scripts.map(s => s.id)).size).toBe(3);
+    const restored = result.current.scripts[2];
+    expect(restored.content).toBe("Before");
+    expect(result.current.scripts[0].content).toBe("Before");
+    expect(result.current.scripts[1].content).toBe("After!");
+    expect(restored.revisions).toEqual({ ...revisions, tracking: false });
+    expect(restored.revisions?.ranges).not.toBe(revisions.ranges);
+    expect(revisions.tracking).toBe(true);
   });
 
   it("opens damaged records as a copy and protects the original through Save As", async () => {

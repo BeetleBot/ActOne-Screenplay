@@ -1,3 +1,6 @@
+import { compareScreenplays, planRevisions } from "../../utils/revisionCore";
+import { revisionTransaction } from "../../editor/revisions/state";
+import { groupChanges, matchesDraft, verifyExternal, type Draft, type ViewerAction } from "../../editor/revisions/comparison";
 import { PinnedRevisions } from "./PinnedRevisions";
 import { RevisionOptions, type OptionsAction, type Operation, type ReviewSettings } from "./RevisionWindow";
 import { reviseSelection } from "../../editor/revisions/selection";
@@ -14,7 +17,7 @@ import { applyManagement, captureRevision, jumpToMark, nextRevision, originalPas
 type Snapshot = NonNullable<ReturnType<typeof captureRevision>>;
 interface Prompt { operation: Operation; snapshot: Snapshot; name: string }
 export function RevisionControls({ view }: { view: EditorView | null }) {
-  const { activeFileId, files, duplicateScript, persistScriptRevisions } = useFile();
+  const { activeFileId, files, duplicateScript, persistScriptRevisions, addScript, setActiveScript } = useFile();
   const file = files.find(f => f.id === activeFileId);
   const index = file?.activeScriptIndex ?? 0;
   const script = file?.scripts?.[index];
@@ -38,6 +41,20 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
   const ids = passes.map(g => g.id);
   const shown = record.visibleGenerations ?? ids;
 
+  const [clickedId, setClickedId] = useState<string>();
+  const versions = useRef(new WeakMap<object, number>());
+  const revisionNumber = useRef(0);
+  const latest = useRef({ file, script, view });
+  latest.current = { file, script, view };
+  const pendingJump = useRef<{ id: string; text: string; offset: number } | undefined>(undefined);
+  useEffect(() => {
+    const jump = pendingJump.current;
+    if (!jump || !ready || jump.id !== script?.id || !view) return;
+    pendingJump.current = undefined;
+    if (view.state.doc.toString() !== jump.text) return;
+    view.dispatch({ selection: { anchor: jump.offset }, effects: EditorView.scrollIntoView(jump.offset, { y: "center" }) });
+    view.focus();
+  }, [ready, view, script?.id]);
   const close = () => {
     ++version.current;
     setPrompt(undefined);
@@ -75,6 +92,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       return;
     }
     close();
+    setClickedId(pending.originalId);
     setPanel(pending.panel);
   }, [pending, activeFileId, script?.id, ready]);
 
@@ -245,24 +263,127 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     } : prompt.snapshot;
     void execute(snapshot, action, needsCopy && copy, copyName);
   }
-  const comparison = (panel === "compare" ? file?.scripts : undefined)?.filter(s => s.id !== script.id && !isProseScript(s) && !isCanvasScript(s)) ?? [];
-  const Window = pinned && !prompt ? PinnedRevisions : RevisionOptions;
-  return <Window editor={view.contentDOM} data={{
+  function projectDrafts(): Draft[] {
+    const { file, script, view } = latest.current;
+    if (!file || !view || !script) return [];
+    const field = view.state.field(revisionField, false);
+    const draftVersion = (source: object) => {
+      if (!versions.current.has(source)) versions.current.set(source, ++revisionNumber.current);
+      return versions.current.get(source)!;
+    };
+    return (file.scripts ?? []).filter(s => s.id && !isProseScript(s) && !isCanvasScript(s)).map(s =>
+      s.id === script.id ? {
+        id: s.id!, name: s.name, text: view.state.doc.toString(), version: field?.target.editVersion ?? -1, revisions: field?.revisions,
+      } : { id: s.id!, name: s.name, text: s.content, version: draftVersion(s), revisions: s.revisions });
+  }
+  const comparisonSources = panel === "compare" ? projectDrafts() : [];
+  const defaultOriginal = clickedId ?? comparisonSources.find(source => source.id !== script.id)?.id ?? script.id!;
+  async function applyViewer(command: ViewerAction) {
+    if (!view || !script?.id || !activeFileId || locked.current || busy || panel !== "compare") return;
+    const snapshot = captureRevision(view);
+    if (!snapshot) return;
+    const { pair } = command;
+    const token = ++version.current;
+    const check = () => {
+      const drafts = projectDrafts();
+      const available = (source: Draft) => source.path || matchesDraft(drafts.find(s => s.id === source.id), source);
+      if (token !== version.current || !snapshot.current() || latest.current.view !== view ||
+          pair.target.id !== script.id || pair.target.path || !available(pair.target) || !available(pair.original) || !available(pair.modified)) {
+        throw new Error("A draft changed. Refresh the comparison and try again.");
+      }
+    };
+    locked.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      check();
+      await verifyExternal(pair);
+      check();
+      if ("goTo" in command) {
+        const draft = pair[command.side];
+        if (draft.path || command.goTo < 0 || command.goTo > draft.text.length) return;
+        if (draft.id !== script.id) {
+          const destination = file?.scripts?.findIndex(s => s.id === draft.id) ?? -1;
+          if (destination < 0) return;
+          pendingJump.current = { id: draft.id, text: draft.text, offset: command.goTo };
+          setActiveScript(destination);
+        } else {
+          view.dispatch({ selection: { anchor: command.goTo }, effects: EditorView.scrollIntoView(command.goTo, { y: "center" }) });
+          view.focus();
+        }
+        close();
+        return;
+      }
+      if (!isActonePath(file?.filePath)) {
+        if (!await persistScriptRevisions(activeFileId, script.id, pair.target.text, snapshot.revisions)) return;
+        check();
+      }
+      if ("restore" in command) {
+        const draft = pair[command.side];
+        if (command.restore === "new") {
+          const name = await addScript(draft.name + " (Restored)", "fountain", draft.text, draft.revisions);
+          if (!name) throw new Error("Could not restore the selected draft.");
+        } else {
+          if (draft.id === script.id) return;
+          if (command.backup && !await duplicateScript(index, script.name + " (Before restore)", false)) {
+            throw new Error("Could not create the backup. Replacement stopped.");
+          }
+          await verifyExternal(pair);
+          check();
+          const transaction = revisionTransaction(view.state, {
+            target: snapshot.target, text: draft.text, revisions: originalPass(),
+            edits: [{ from: 0, to: view.state.doc.length, insert: draft.text }],
+            lineCounts: [], navigation: [], fragments: { ranges: [], removals: [], anchors: [] },
+          }, true);
+          if (!transaction) throw new Error("Could not prepare the replacement.");
+          view.dispatch(transaction);
+        }
+      } else {
+        if (pair.modified.id !== script.id || pair.modified.path || !passes.some(p => p.id === command.generate)) return;
+        const chunks = await compareScreenplays(pair.original.text, pair.modified.text, pair.formatting);
+        const { ranges, anchors } = groupChanges(chunks);
+        check();
+        if (!ranges.length && !anchors.length) return;
+        const plan = await planRevisions({
+          target: snapshot.target, text: pair.modified.text, revisions: snapshot.revisions,
+          action: { type: "generate", generation: command.generate, ranges, anchors, replaceConflicts: command.replaceConflicts },
+        }, snapshot.current);
+        await verifyExternal(pair);
+        check();
+        if (!plan || plan.text !== pair.modified.text || plan.edits.length) throw new Error("Could not validate the revision plan.");
+        const transaction = revisionTransaction(view.state, plan);
+        if (!transaction) throw new Error("The target changed. Refresh the comparison and try again.");
+        if (JSON.stringify(plan.revisions) !== JSON.stringify(snapshot.revisions)) view.dispatch(transaction);
+      }
+      close();
+      view.focus();
+    } catch (cause) {
+      if (token === version.current) setError(String(cause));
+    } finally {
+      locked.current = false;
+      if (token === version.current) setBusy(false);
+    }
+  }
+  const windowData = {
       title, session: JSON.stringify([activeFileId, script.id]), passes, visible: shown, active: record.activeGeneration,
       tracking: record.tracking, display, single, busy, error, script: script.name,
       dates: record.dates ?? {}, counts: summary?.counts ?? [], total: summary?.total ?? 0, cuts: record.removals.length,
       position: position + 1, stops: stops.length, activated: !!record.firstActivatedAt, operation: prompt?.operation,
       hasSelection: !!range, selectedCounts: prompt && count(true), allCounts: prompt && count(false),
-      comparison: panel === "compare" ? {
-        scripts: comparison.map(s => ({ id: s.id!, name: s.name, text: s.content })), text: view.state.doc.toString(),
-      } : undefined,
-    }} send={(command: OptionsAction) => {
+      comparison: panel === "compare" ? { sources: comparisonSources, originalId: defaultOriginal, modifiedId: script.id! } : undefined,
+    };
+  const handleWindowAction = (command: OptionsAction) => {
       const current = view.state.field(revisionField, false);
       if (!current || current.target.documentId !== script.id || current.target.projectId !== activeFileId) return;
       if (command === "pin" || command === "expand") { setPinned(command === "pin"); return; }
       if (command === "close") { close(); return; }
       if (command === "retry") { setError(""); setRetry(n => n + 1); return; }
-      if (command === "compare") { setPanel("compare"); return; }
+      if (command === "compare") { setPinned(false); setClickedId(undefined); setPanel("compare"); setError(""); return; }
+      if (typeof command === "object" && "pair" in command) {
+        void applyViewer(command);
+        return;
+      }
+      if (command === "back" && busy) return;
       if (command === "back") { setPrompt(undefined); setPanel("quick"); setError(""); return; }
       if (command === "track") { track(); return; }
       if (command === "next" || command === "previous") { navigate(command === "next" ? 1 : -1); return; }
@@ -287,5 +408,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       }
       else if ("single" in command) setSingle(command.single);
       else changeDisplay(view, { ...view.state.field(displayField), [command.option]: command.checked });
-    }} />;
+    };
+  if (pinned && !prompt) return <PinnedRevisions editor={view.contentDOM} data={windowData} send={handleWindowAction} />;
+  return <RevisionOptions data={windowData} send={handleWindowAction} />;
 }

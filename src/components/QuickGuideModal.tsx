@@ -278,6 +278,18 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                 to focus on one round of changes. The margin shows the latest visible pass on each line.
                 You can switch underlines, colored text and margin symbols on or off independently.
               </Typography>
+              <Typography variant="body2">
+                Choose <strong>Open Diff Viewer</strong> from the Command Palette. In Scripts, choose
+                <strong> Compare With Active Script</strong> on an earlier draft. Set Original to the older version and
+                Modified to your working script. Use Open to read an outside draft or pick a script inside another project.
+                Compare Formatting includes Fountain styling. Switch to Original or Modified for the full text.
+              </Typography>
+              <Typography variant="body2">
+                To mark a rewrite, make the working script active and choose <strong>Generate Revisions</strong>.
+                Select a pass, review the lines and confirm any overlaps. Undo reverses the marks in one step.
+                <strong> Restore as New Script</strong> copies the selected full draft with tracking off.
+                For <strong>Replace Active Script</strong>, review both names and keep a duplicate to preserve your current marks.
+              </Typography>
               <Box
                 sx={{
                   p: 2,

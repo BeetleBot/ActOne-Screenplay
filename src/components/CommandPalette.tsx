@@ -328,7 +328,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
   };
 
   const revisionCommands: [RevisionPanel, string][] = [
-    ["quick", "Revision Options"], ["tracking", "Toggle Revision Tracking"],
+    ["quick", "Revision Options"], ["compare", "Open Diff Viewer"], ["tracking", "Toggle Revision Tracking"],
     ["start", "Start Revision Pass"], ["previous", "Previous Revision"], ["next", "Next Revision"],
     ["commit", "Commit Revisions"],
     ...(editorView?.state.selection?.main && !editorView.state.selection.main.empty ? [

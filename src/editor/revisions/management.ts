@@ -9,9 +9,10 @@ export interface RevisionEntry {
   project: string;
   document: string;
   panel: RevisionPanel;
+  originalId?: string;
 }
-export function openRevisions(project: string, document: string, panel: RevisionPanel) {
-  window.dispatchEvent(new CustomEvent<RevisionEntry>("actone-revisions", { detail: { project, document, panel } }));
+export function openRevisions(project: string, document: string, panel: RevisionPanel, originalId?: string) {
+  window.dispatchEvent(new CustomEvent<RevisionEntry>("actone-revisions", { detail: { project, document, panel, originalId } }));
 }
 
 export function originalPass(): ScriptRevisions {

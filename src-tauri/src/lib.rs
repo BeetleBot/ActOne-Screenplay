@@ -1438,6 +1438,7 @@ pub fn run() {
             character_rename::find_character_rename_matches,
             revisions::revision_generations,
             revisions::plan_revisions,
+            revisions::compare_screenplays,
             actone::read_actone_bundle,
             actone::unpack_actone_bundle,
             actone::pack_actone_bundle,
