@@ -80,7 +80,8 @@ export function useStoreUpdateCheck() {
 
   useEffect(() => {
     if (os && !isLinux) {
-      checkForUpdates();
+      const timer = setTimeout(checkForUpdates, 1500);
+      return () => clearTimeout(timer);
     }
   }, [os, isLinux, checkForUpdates]);
 

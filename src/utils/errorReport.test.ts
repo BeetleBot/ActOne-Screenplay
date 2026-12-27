@@ -92,7 +92,7 @@ describe("flushErrorReports", () => {
   it("retries a failed handoff using the saved stack", async () => {
     vi.mocked(sentry.captureExceptionToSentry).mockImplementationOnce(() => { throw new Error("offline"); });
     captureError({ type: "pre-mount", message: "startup", stack: "at main.js:1:2" });
-    await Promise.resolve();
+    await vi.waitFor(() => expect(sentry.captureExceptionToSentry).toHaveBeenCalledOnce());
     expect(queue()).toHaveLength(1);
     await flushErrorReports();
     expect(queue()).toHaveLength(0);
@@ -102,10 +102,10 @@ describe("flushErrorReports", () => {
     );
   });
 
-  it("keeps unique IDs out of message titles even without storage", () => {
+  it("keeps unique IDs out of message titles even without storage", async () => {
     vi.spyOn(localStorage, "setItem").mockImplementation(() => { throw new Error("quota"); });
     const report = captureError({ type: "rust-panic", severity: "app", message: "panic" });
-    expect(sentry.captureMessageToSentry).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(sentry.captureMessageToSentry).toHaveBeenCalledTimes(1));
     expect(sentry.captureMessageToSentry).toHaveBeenCalledWith("panic", "fatal", expect.objectContaining({ code: report.code }));
   });
 

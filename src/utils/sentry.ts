@@ -3,7 +3,10 @@ import { getAppVersion } from "./errorReport";
 
 const SENTRY_DSN = "https://7696788a5ffe5ad8624d5af614fd353d@o4512086681518080.ingest.us.sentry.io/4512086700261376";
 
+let initialized = false;
+
 export function initSentry(): void {
+  if (initialized) return;
   Sentry.init({
     dsn: SENTRY_DSN,
     release: `actone@${getAppVersion()}`,
@@ -30,9 +33,11 @@ export function initSentry(): void {
       return event;
     },
   });
+  initialized = true;
 }
 
 export function captureExceptionToSentry(err: unknown, extra?: Record<string, unknown>, level: Sentry.SeverityLevel = "error"): void {
+  initSentry();
   Sentry.withScope((scope) => {
     scope.setLevel(level);
     if (extra) {
@@ -43,6 +48,7 @@ export function captureExceptionToSentry(err: unknown, extra?: Record<string, un
 }
 
 export function captureMessageToSentry(message: string, level: Sentry.SeverityLevel = "error", extra?: Record<string, unknown>): void {
+  initSentry();
   Sentry.withScope((scope) => {
     scope.setLevel(level);
     if (extra) {
@@ -57,6 +63,7 @@ export async function sendBugReportFeedback(params: {
   name?: string;
   email?: string;
 }): Promise<string> {
+  initSentry();
   const eventId = Sentry.captureFeedback({
     message: params.message,
     name: params.name,

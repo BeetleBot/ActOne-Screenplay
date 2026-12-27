@@ -1,5 +1,6 @@
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
+const WelcomeApp = lazy(() => import("./WelcomeApp"));
 const App = lazy(() => import("./App"));
 const NativeExportScriptWindow = lazy(() => import("./components/NativeExportScriptWindow").then(module => ({ default: module.NativeExportScriptWindow })));
 const RevisionWindow = lazy(() => import("./components/editor/RevisionWindow").then(module => ({ default: module.RevisionWindow })));
@@ -18,9 +19,7 @@ import { showCrashScreen, readCrashWindowReport, CrashScreen } from "./component
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ThemeProvider } from "./context/ThemeContext";
 import { UIProvider } from "./context/UIContext";
-import { initSentry } from "./utils/sentry";
 
-initSentry();
 
 (window as Window & { __actoneErrorModuleLoaded?: boolean }).__actoneErrorModuleLoaded = true;
 
@@ -55,6 +54,10 @@ const params = new URLSearchParams(window.location.search);
 const modalParam = params.get("modal");
 
 const diagnosticsReady = (async () => {
+  // Keep error capture installed immediately. Collect diagnostics after paint.
+  if (typeof requestAnimationFrame === "function") {
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  }
   if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
     try {
       const { invoke } = await import("@tauri-apps/api/core");
@@ -105,6 +108,8 @@ if (modalParam === "crash") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="xray-window"><XrayWindow /></ErrorBoundary>);
 } else if (modalParam === "tutorials") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="tutorials-window"><TutorialsWindow /></ErrorBoundary>);
+} else if ("__TAURI_INTERNALS__" in window && !modalParam && !params.has("action")) {
+  rootElement = <WelcomeApp />;
 } else {
   rootElement = <App />;
 }

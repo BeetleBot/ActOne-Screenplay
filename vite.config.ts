@@ -72,9 +72,6 @@ export default defineConfig(({ command, mode }) => ({
             if (id.includes("pdfjs-dist")) {
               return "vendor-pdf";
             }
-            if (id.includes("@mui") || id.includes("@emotion")) {
-              return "vendor-mui";
-            }
             if (id.includes("codemirror") || id.includes("@codemirror") || id.includes("@lezer")) {
               return "vendor-codemirror";
             }

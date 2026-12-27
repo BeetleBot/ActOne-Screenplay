@@ -537,6 +537,15 @@ fn file_exists(path: String) -> bool {
 }
 
 #[tauri::command]
+async fn missing_recent_files(paths: Vec<String>) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        paths.into_iter()
+            .filter(|path| matches!(std::path::Path::new(path).try_exists(), Ok(false)))
+            .collect::<Vec<_>>()
+    }).await.map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 fn save_file_binary(path: String, bytes: Vec<u8>) -> Result<(), String> {
     write_file_atomically(path, bytes)
 }
@@ -1472,6 +1481,7 @@ pub fn run() {
             read_file_content,
             read_file_binary,
             file_exists,
+            missing_recent_files,
             save_file_binary,
             structures::get_structures,
             structures::get_structure_template,
@@ -1607,8 +1617,10 @@ pub struct SystemInfo {
 
 #[tauri::command]
 fn get_system_info() -> SystemInfo {
-    let mut system = sysinfo::System::new_all();
-    system.refresh_all();
+    // The report only needs memory and CPU identity, so skip process enumeration.
+    let mut system = sysinfo::System::new();
+    system.refresh_memory();
+    system.refresh_cpu_list(sysinfo::CpuRefreshKind::nothing());
     SystemInfo {
         os: std::env::consts::OS.to_string(),
         os_version: sysinfo::System::long_os_version().unwrap_or_else(|| "unknown".to_string()),

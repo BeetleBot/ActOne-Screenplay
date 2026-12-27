@@ -25,7 +25,7 @@ vi.mock("../hooks/useStoreUpdateCheck", () => ({
   }),
 }));
 
-vi.mock("../context/WindowContext", () => ({
+vi.mock("../hooks/useModalWindows", () => ({
   useModalWindows: () => ({
     openTutorialsWindow: vi.fn(),
   }),
@@ -53,16 +53,14 @@ const mockRecentFiles = Array.from({ length: 12 }).map((_, i) => ({
   logline: i === 0 ? "A pilot charts an unmarked route home." : undefined,
 }));
 
-vi.mock("../context/FileContext", () => ({
-  useFile: () => ({
+const files = {
     newFile: vi.fn(),
     openFile: vi.fn(),
     recentFiles: mockRecentFiles,
     openFilePath: vi.fn(),
     removeFromRecent: vi.fn(),
     importAsActoneProject: vi.fn(),
-  }),
-}));
+};
 
 vi.mock("../context/ThemeContext", () => ({
   useTheme: () => ({
@@ -88,7 +86,7 @@ describe("WelcomeScreenWindow", () => {
   });
 
   it("renders up to 6 recent files", () => {
-    render(<WelcomeScreenWindow />);
+    render(<WelcomeScreenWindow files={files} editor={files} />);
 
     for (let i = 0; i < 6; i++) {
       expect(screen.getByText(`Script ${i}.fountain`)).toBeInTheDocument();
@@ -106,17 +104,17 @@ describe("WelcomeScreenWindow", () => {
   });
 
   it("renders the version number in status bar", () => {
-    render(<WelcomeScreenWindow />);
+    render(<WelcomeScreenWindow files={files} editor={files} />);
     expect(screen.getByText("vtest-version [beta]")).toBeInTheDocument();
   });
 
   it("renders the ActOne Screenplay title", () => {
-    render(<WelcomeScreenWindow />);
+    render(<WelcomeScreenWindow files={files} editor={files} />);
     expect(screen.getByRole("heading", { name: "ActOne Screenplay" })).toBeInTheDocument();
   });
 
   it("places the title and project actions before the recent files pane", () => {
-    render(<WelcomeScreenWindow />);
+    render(<WelcomeScreenWindow files={files} editor={files} />);
     const actions = screen.getByRole("region", { name: "ActOne Screenplay" });
     const recents = screen.getByRole("region", { name: "Recent files" });
     expect(actions).toContainElement(screen.getByText("New Project"));
@@ -124,7 +122,7 @@ describe("WelcomeScreenWindow", () => {
   });
 
   it("renders the project actions as buttons in one band", () => {
-    render(<WelcomeScreenWindow />);
+    render(<WelcomeScreenWindow files={files} editor={files} />);
     const band = screen.getByRole("navigation", { name: "Project actions" });
     for (const name of ["New Project", "Open Project", "Import Script", "Templates", "Tutorials"]) {
       expect(band).toContainElement(screen.getByRole("button", { name }));
@@ -136,7 +134,7 @@ describe("WelcomeScreenWindow", () => {
       expect(this.accept).toBe(".fountain,.txt,.fdx,.fadein,.scrite");
     });
     try {
-      render(<WelcomeScreenWindow />);
+      render(<WelcomeScreenWindow files={files} editor={files} />);
       fireEvent.click(screen.getByRole("button", { name: "Import Script" }));
       expect(picker).toHaveBeenCalledOnce();
     } finally {
@@ -148,7 +146,7 @@ describe("WelcomeScreenWindow", () => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
     try {
       vi.mocked(invoke).mockClear();
-      render(<WelcomeScreenWindow standalone />);
+      render(<WelcomeScreenWindow files={files} editor={files} standalone />);
       fireEvent.click(screen.getByRole("button", { name: "Import Script" }));
       expect(invoke).toHaveBeenCalledWith("import_script_dialog");
     } finally {
@@ -159,7 +157,7 @@ describe("WelcomeScreenWindow", () => {
   });
 
   it("renders Discord and Wiki buttons", () => {
-    render(<WelcomeScreenWindow />);
+    render(<WelcomeScreenWindow files={files} editor={files} />);
     expect(screen.getByText("Discord")).toBeInTheDocument();
     expect(screen.queryByText("Theme")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Wiki")).toBeInTheDocument();
@@ -168,7 +166,7 @@ describe("WelcomeScreenWindow", () => {
   it("selects themes and dismisses on backdrop clicks without starting native window dragging", async () => {
     vi.mocked(getCurrentWindow().startDragging).mockClear();
     setTheme.mockClear();
-    render(<WelcomeScreenWindow standalone />);
+    render(<WelcomeScreenWindow files={files} editor={files} standalone />);
     fireEvent.click(screen.getByRole("button", { name: "Theme" }));
     const dark = screen.getByRole("button", { name: "Classic Dark" });
     fireEvent.mouseDown(dark.firstElementChild!);
@@ -186,7 +184,7 @@ describe("WelcomeScreenWindow", () => {
   });
 
   it("shows workspace swatches and groups automatic themes first", () => {
-    render(<WelcomeScreenWindow />);
+    render(<WelcomeScreenWindow files={files} editor={files} />);
     fireEvent.click(screen.getByRole("button", { name: "Theme" }));
     const light = screen.getByRole("button", { name: "Classic Light" });
     const live = screen.getByRole("button", { name: "Live Theme" });
@@ -204,22 +202,22 @@ describe("WelcomeScreenWindow", () => {
   });
 
   it("shows shortcut hints for the standalone welcome window", () => {
-    const { rerender } = render(<WelcomeScreenWindow standalone />);
+    const { rerender } = render(<WelcomeScreenWindow files={files} editor={files} standalone />);
     expect(screen.getByRole("button", { name: "New Project" })).toHaveAttribute("title", "New Project (Ctrl+N)");
     expect(screen.getByRole("button", { name: "Open Project" })).toHaveAttribute("title", "Open Project (Ctrl+O)");
 
-    rerender(<WelcomeScreenWindow />);
+    rerender(<WelcomeScreenWindow files={files} editor={files} />);
     expect(screen.getByRole("button", { name: "New Project" })).not.toHaveAttribute("title");
     expect(screen.getByRole("button", { name: "Open Project" })).not.toHaveAttribute("title");
   });
 
   it("renders Recent files header", () => {
-    render(<WelcomeScreenWindow />);
+    render(<WelcomeScreenWindow files={files} editor={files} />);
     expect(screen.getByText("Recent files")).toBeInTheDocument();
   });
 
   it("features the latest script and shows project thumbnails with an icon fallback", () => {
-    const { container } = render(<WelcomeScreenWindow />);
+    const { container } = render(<WelcomeScreenWindow files={files} editor={files} />);
     expect(screen.getByText("Continue Writing")).toBeInTheDocument();
     expect(screen.getByText("Science fiction")).toBeInTheDocument();
     expect(screen.getByText("A pilot charts an unmarked route home.")).toBeInTheDocument();
@@ -234,7 +232,7 @@ describe("WelcomeScreenWindow", () => {
   });
 
   it("does not show update button when no update available", () => {
-    render(<WelcomeScreenWindow />);
+    render(<WelcomeScreenWindow files={files} editor={files} />);
     expect(screen.queryByText("Update Available")).not.toBeInTheDocument();
   });
 });

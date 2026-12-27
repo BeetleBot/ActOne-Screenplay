@@ -10,22 +10,23 @@ import Box from "@mui/material/Box";
 import Alert from "@mui/material/Alert";
 import Paper from "@mui/material/Paper";
 import { SidebarViews } from "../SidebarViews";
-import { SearchPanel } from "../SearchPanel";
-import { CharacterRenamePane } from "../CharacterRenamePane";
 import { RightPane } from "../RightPane";
 import { paneHandleTransition, paneTransition, reducedPaneMotion } from "../paneMotion";
 import { ScriptEditor } from "../ScriptEditor";
-const CanvasEditor = lazy(() => import("../CanvasEditor").then(module => ({ default: module.CanvasEditor })));
-import { EditorPdfPreview } from "../EditorPdfPreview";
 import type { RegisterPreviewExit } from "../PdfExportPreview";
-import { ProseEditor } from "../ProseEditor";
-import { UrAIChatPane } from "../ai/UrAIChatPane";
 import Typography from "@mui/material/Typography";
 import { DescriptionIcon, MenuBookIcon, UploadIcon } from "../Icons";
-const StructureImportModal = lazy(() => import("../StructureImportModal").then(module => ({ default: module.StructureImportModal })));
 import { ThemeLogo } from "../ThemeLogo";
 
 import { ErrorBoundary } from "../ErrorBoundary";
+
+const SearchPanel = lazy(() => import("../SearchPanel").then(module => ({ default: module.SearchPanel })));
+const CharacterRenamePane = lazy(() => import("../CharacterRenamePane").then(module => ({ default: module.CharacterRenamePane })));
+const CanvasEditor = lazy(() => import("../CanvasEditor").then(module => ({ default: module.CanvasEditor })));
+const EditorPdfPreview = lazy(() => import("../EditorPdfPreview").then(module => ({ default: module.EditorPdfPreview })));
+const ProseEditor = lazy(() => import("../ProseEditor").then(module => ({ default: module.ProseEditor })));
+const UrAIChatPane = lazy(() => import("../ai/UrAIChatPane").then(module => ({ default: module.UrAIChatPane })));
+const StructureImportModal = lazy(() => import("../StructureImportModal").then(module => ({ default: module.StructureImportModal })));
 
 interface WorkspaceProps {
   isSidebarOpen: boolean;
@@ -577,7 +578,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                     </Suspense>
                   </ErrorBoundary>
                 ) : isMarkdown ? (
-                  <ErrorBoundary name="prose-editor"><ProseEditor /></ErrorBoundary>
+                  <ErrorBoundary name="prose-editor"><Suspense fallback={<WindowLoading />}><ProseEditor /></Suspense></ErrorBoundary>
                 ) : (
                   <ErrorBoundary name="editor"><ScriptEditor /></ErrorBoundary>
                 )}
@@ -588,13 +589,15 @@ export const Workspace = React.memo<WorkspaceProps>(({
         {previewActive && (
           <Box sx={{ position: "absolute", inset: 0, display: "flex", animation: "actone-fade var(--duration-smooth) var(--ease-glide) both" }}>
             <ErrorBoundary name="page-preview">
-              <EditorPdfPreview
-                key={`${activeFileId}:${scripts[activeScriptIndex]?.fileName ?? activeScriptIndex}`}
-                settingsContainer={showPreviewSettings ? previewSettingsContainer : null}
-                optionsContainer={showPreviewSettings ? null : previewOptionsContainer}
-                onClosePreview={onClosePreview}
-                registerPreviewExit={registerPreviewExit}
-              />
+              <Suspense fallback={<WindowLoading embedded />}>
+                <EditorPdfPreview
+                  key={`${activeFileId}:${scripts[activeScriptIndex]?.fileName ?? activeScriptIndex}`}
+                  settingsContainer={showPreviewSettings ? previewSettingsContainer : null}
+                  optionsContainer={showPreviewSettings ? null : previewOptionsContainer}
+                  onClosePreview={onClosePreview}
+                  registerPreviewExit={registerPreviewExit}
+                />
+              </Suspense>
             </ErrorBoundary>
           </Box>
         )}
@@ -618,11 +621,11 @@ export const Workspace = React.memo<WorkspaceProps>(({
             <Box ref={setPreviewOptionsContainer} sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }} />
           </>
         ) : (
-          <>
+          <Suspense fallback={<WindowLoading embedded />}>
             {activeRightPane === "search" && <SearchPanel />}
             {renameOpen && characterRenameRequest && <CharacterRenamePane key={characterRenameRequest.id} request={characterRenameRequest} />}
             {activeRightPane === "prompt" && <UrAIChatPane />}
-          </>
+          </Suspense>
         )}
       </RightPane>
     </Box>

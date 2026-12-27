@@ -1,16 +1,18 @@
 import { BROWSER_SCREENPLAY_ACCEPT } from "../utils/importFormats";
 import { openWiki } from "../utils/openWiki";
-import React, { useEffect } from "react";
-import { useFile, useTheme as useAppTheme } from "../context";
-import type { RecentFile } from "../context/FileContext";
+import React, { useCallback, useEffect } from "react";
+import { useTheme as useAppTheme } from "../context/ThemeContext";
+import type { RecentFile } from "../hooks/useRecentFiles";
+import type { FileContextProps } from "../context/FileContext";
 import { themes, THEME_CATEGORIES } from "../theme";
 import { invoke } from "@tauri-apps/api/core";
-import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { useWelcomeHandoff } from "../hooks/useWelcomeHandoff";
+import { DropOverlay } from "./DropOverlay";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useModalWindows, useStoreUpdateCheck } from "../hooks";
+import { useModalWindows } from "../hooks/useModalWindows";
+import { useStoreUpdateCheck } from "../hooks/useStoreUpdateCheck";
 import { Box, Typography, useTheme, alpha, IconButton, Tooltip, Popover } from "@mui/material";
 import { logger } from "../utils/logger";
-import { parseScriptFileToFountain } from "../utils/text";
 import { ThemeLogo } from "./ThemeLogo";
 import { ThemeSwatchButton } from "./ThemeSwatch";
 import "./welcome.css";
@@ -26,9 +28,11 @@ import {
   SupportHeartIcon,
   ColorLensIcon,
   SettingsIcon,
-} from "./Icons";
+} from "./WelcomeIcons";
 
 interface WelcomeScreenWindowProps {
+  files: Pick<FileContextProps, "recentFiles" | "removeFromRecent">;
+  editor?: Pick<FileContextProps, "newFile" | "openFile" | "openFilePath" | "importAsActoneProject">;
   standalone?: boolean;
   onOpenTutorials?: () => void;
 }
@@ -64,12 +68,12 @@ function getDirectory(path: string): string {
 function RecentThumbnail({ src, fileType }: { src?: string; fileType: ReturnType<typeof getFileTypeIcon> }) {
   const [failed, setFailed] = React.useState(false);
   return src && !failed
-    ? <img className="welcome-project-thumbnail" src={src} alt="" onError={() => setFailed(true)} />
+    ? <img decoding="async" loading="lazy" className="welcome-project-thumbnail" src={src} alt="" onError={() => setFailed(true)} />
     : fileType === "actone" ? <MenuBookIcon sx={{ fontSize: 14 }} /> : <DescriptionIcon sx={{ fontSize: 14 }} />;
 }
 
-export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standalone = false, onOpenTutorials }) => {
-  const { newFile, openFile, recentFiles, openFilePath, removeFromRecent, importAsActoneProject } = useFile();
+export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standalone = false, onOpenTutorials, files, editor }) => {
+  const { recentFiles, removeFromRecent } = files;
   const { openTutorialsWindow, openSettingsWindow } = useModalWindows();
   const { theme: currentThemeId, setTheme, customThemes } = useAppTheme();
   const [themeAnchorEl, setThemeAnchorEl] = React.useState<HTMLElement | null>(null);
@@ -79,120 +83,39 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
   const theme = useTheme();
   const { updateAvailable, installUpdate } = useStoreUpdateCheck();
 
-  useEffect(() => {
-    invoke<string[]>("get_cli_args")
-      .then((paths) => {
-        if (paths && paths.length > 0) {
-          const filePath = paths[0];
-          localStorage.setItem("pending-open-path", filePath);
-          localStorage.setItem("pending-action", "open");
-          createEditorWindow("open").then((created) => {
-            if (created) closeWelcome();
-          });
-        }
-      })
-      .catch((e) => logger.error("welcome", "get_cli_args failed", e));
-  }, []);
+  const { dragging, launchEditor } = useWelcomeHandoff(standalone);
 
-  useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    const setup = async () => {
-      try {
-        const { listen } = await import("@tauri-apps/api/event");
-        unlisten = await listen<string[]>("file-opened", (event) => {
-          const paths = event.payload;
-          if (!paths || paths.length === 0) return;
-          const filePath = paths[0];
-          localStorage.setItem("pending-open-path", filePath);
-          localStorage.setItem("pending-action", "open");
-          createEditorWindow("open").then((created) => {
-            if (created) closeWelcome();
-          });
-        });
-      } catch (e) {
-        logger.error("welcome", "Failed to listen for file-opened events", e);
+  const openProject = useCallback(async () => {
+    try {
+      const result = await invoke<{ path: string; content: string } | null>("open_file_dialog");
+      if (result && result.path) {
+        await launchEditor("open", result.path);
       }
-    };
-    setup();
-    return () => {
-      if (unlisten) unlisten();
-    };
-  }, []);
+    } catch (e) {
+      logger.error("welcome", "handleOpen failed", e);
+    }
+  }, [launchEditor]);
 
   useEffect(() => {
     if (!standalone) return;
-    const handleKeyDown = async (e: KeyboardEvent) => {
-      const ctrl = e.ctrlKey || e.metaKey;
-      if (ctrl && e.key === "n") {
-        e.stopPropagation();
-        e.preventDefault();
-        localStorage.setItem("pending-action", "new");
-        const created = await createEditorWindow("new");
-        if (created) {
-          const { listen } = await import("@tauri-apps/api/event");
-          const unlisten = await listen("editor:ready", () => {
-            unlisten();
-            closeWelcome();
-          });
-          setTimeout(() => {
-            unlisten();
-          }, 10000);
-        }
-      } else if (ctrl && e.key === "o") {
-        e.stopPropagation();
-        e.preventDefault();
-        try {
-          const result = await invoke<{ path: string; content: string } | null>("open_file_dialog");
-          if (result && result.path) {
-            localStorage.setItem("pending-open-path", result.path);
-            localStorage.setItem("pending-action", "open");
-            const created = await createEditorWindow("open");
-            if (created) {
-              const { listen } = await import("@tauri-apps/api/event");
-              const unlisten = await listen("editor:ready", () => {
-                unlisten();
-                closeWelcome();
-              });
-              setTimeout(() => {
-                unlisten();
-              }, 10000);
-            }
-          }
-        } catch (err) {
-          logger.error("welcome", "Ctrl+O failed", err);
-        }
-      }
-    };
+    function handleKeyDown(event: KeyboardEvent) {
+      if (!event.ctrlKey && !event.metaKey) return;
+      const key = event.key.toLowerCase();
+      if (key !== "n" && key !== "o") return;
+      event.stopPropagation();
+      event.preventDefault();
+      if (key === "n") void launchEditor("new");
+      else void openProject();
+    }
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [standalone]);
-
-  const createEditorWindow = async (action: string): Promise<boolean> => {
-    try {
-      const webview = new WebviewWindow("main", {
-        url: `/?action=${action}`,
-        title: "ActOne",
-        width: 1000,
-        height: 700,
-        decorations: false,
-        visible: false,
-      });
-      await Promise.race([
-        new Promise<void>((resolve) => webview.once("tauri://created", () => resolve())),
-        new Promise<void>((_, reject) => setTimeout(() => reject(new Error("timeout")), 5000)),
-      ]);
-      return true;
-    } catch (e) {
-      logger.error("welcome", "Failed to create editor window", e);
-      return false;
-    }
-  };
+  }, [standalone, launchEditor, openProject]);
 
   const closeWelcome = async () => {
     try {
       await getCurrentWindow().close();
-    } catch (e) {
-      logger.error("welcome", "closeWelcome failed", e);
+    } catch (error) {
+      logger.error("welcome", "closeWelcome failed", error);
     }
   };
 
@@ -222,55 +145,16 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
   };
 
   const handleNew = async () => {
-    if (standalone) {
-      try {
-        localStorage.setItem("pending-action", "new");
-        const created = await createEditorWindow("new");
-        if (created) {
-          const { listen } = await import("@tauri-apps/api/event");
-          const unlisten = await listen("editor:ready", () => {
-            unlisten();
-            closeWelcome();
-          });
-          setTimeout(() => {
-            unlisten();
-          }, 10000);
-          return;
-        }
-      } catch (e) {
-        logger.error("welcome", "handleNew failed", e);
-      }
-      return;
-    }
-    newFile();
+    if (standalone) await launchEditor("new");
+    else editor?.newFile();
   };
 
   const handleOpen = async () => {
     if (useDesktopImport) {
-      try {
-        const result = await invoke<{ path: string; content: string } | null>("open_file_dialog");
-        if (result && result.path) {
-          localStorage.setItem("pending-open-path", result.path);
-          localStorage.setItem("pending-action", "open");
-          const created = await createEditorWindow("open");
-          if (created) {
-            const { listen } = await import("@tauri-apps/api/event");
-            const unlisten = await listen("editor:ready", () => {
-              unlisten();
-              closeWelcome();
-            });
-            setTimeout(() => {
-              unlisten();
-            }, 10000);
-            return;
-          }
-        }
-      } catch (e) {
-        logger.error("welcome", "handleOpen failed", e);
-      }
+      await openProject();
       return;
     }
-    await openFile();
+    await editor?.openFile();
   };
 
   const useDesktopImport = standalone && typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -287,10 +171,10 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
             fountainText = await invoke<string>("import_script_content", { path: result.path });
           } else if (result.path.toLowerCase().endsWith(".fadein") || result.path.toLowerCase().endsWith(".scrite")) {
             const bytes = await invoke<number[]>("read_file_binary", { path: result.path });
-            fountainText = parseScriptFileToFountain(result.path, new Uint8Array(bytes));
+            fountainText = (await import("../utils/text")).parseScriptFileToFountain(result.path, new Uint8Array(bytes));
           } else {
             const raw = await invoke<string>("read_file_content", { path: result.path });
-            fountainText = parseScriptFileToFountain(result.path, raw);
+            fountainText = (await import("../utils/text")).parseScriptFileToFountain(result.path, raw);
           }
           const scriptName =
             result.name ||
@@ -303,19 +187,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           localStorage.setItem("pending-import-name", scriptName);
           localStorage.setItem("pending-import-content", fountainText);
           localStorage.setItem("pending-import-format", result.path.toLowerCase().split(".").pop() ?? "");
-          localStorage.setItem("pending-action", "import");
-          const created = await createEditorWindow("import");
-          if (created) {
-            const { listen } = await import("@tauri-apps/api/event");
-            const unlisten = await listen("editor:ready", () => {
-              unlisten();
-              closeWelcome();
-            });
-            setTimeout(() => {
-              unlisten();
-            }, 10000);
-            return;
-          }
+          await launchEditor("import");
         }
       } catch (e) {
         logger.error("welcome", "handleImport failed", e);
@@ -333,56 +205,24 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
       let fountainText: string;
       if (f.name.toLowerCase().endsWith(".fadein") || f.name.toLowerCase().endsWith(".scrite")) {
         const buf = await f.arrayBuffer();
-        fountainText = parseScriptFileToFountain(f.name, new Uint8Array(buf));
+        fountainText = (await import("../utils/text")).parseScriptFileToFountain(f.name, new Uint8Array(buf));
       } else {
         const text = await f.text();
-        fountainText = parseScriptFileToFountain(f.name, text);
+        fountainText = (await import("../utils/text")).parseScriptFileToFountain(f.name, text);
       }
-      await importAsActoneProject(fountainText, name, false);
+      await editor?.importAsActoneProject(fountainText, name, false);
     };
     input.click();
   };
 
   const handleTemplates = async () => {
-    if (standalone) {
-      try {
-        localStorage.setItem("pending-action", "template");
-        const created = await createEditorWindow("template");
-        if (created) {
-          const { listen } = await import("@tauri-apps/api/event");
-          const unlisten = await listen("editor:ready", () => {
-            unlisten();
-            closeWelcome();
-          });
-          setTimeout(() => {
-            unlisten();
-          }, 10000);
-          return;
-        }
-      } catch (e) {
-        logger.error("welcome", "handleTemplates failed", e);
-      }
-      return;
-    }
-    newFile();
+    if (standalone) await launchEditor("template");
+    else editor?.newFile();
   };
 
   const handleOpenRecent = async (path: string) => {
-    if (standalone) {
-      try {
-        localStorage.setItem("pending-open-path", path);
-        localStorage.setItem("pending-action", "open");
-        const created = await createEditorWindow("open");
-        if (created) {
-          closeWelcome();
-          return;
-        }
-      } catch (e) {
-        logger.error("welcome", "handleOpenRecent failed", e);
-      }
-      return;
-    }
-    openFilePath(path);
+    if (standalone) await launchEditor("open", path);
+    else editor?.openFilePath(path);
   };
 
   return (
@@ -401,6 +241,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
         position: "relative",
       }}
     >
+      {dragging && <DropOverlay />}
       <Box
         sx={{
           position: "absolute",

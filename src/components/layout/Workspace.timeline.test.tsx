@@ -60,7 +60,7 @@ describe("editor timeline placement", () => {
     }
   });
 
-  it("keeps the same pane shells and resize handles across open, switch, and close", () => {
+  it("keeps the same pane shells and resize handles across open, switch, and close", async () => {
     const view = render(<Workspace isSidebarOpen={false} />);
     const right = view.container.querySelector(".right-pane");
     const leftHandle = view.container.querySelector(".sidebar-resizer");
@@ -68,15 +68,15 @@ describe("editor timeline placement", () => {
     try {
       mock.rightPane = "search";
       view.rerender(<Workspace isSidebarOpen />);
-      expect(screen.getByText("Find panel contents").closest(".right-pane")).toBe(right);
+      expect((await screen.findByText("Find panel contents")).closest(".right-pane")).toBe(right);
       mock.rightPane = "prompt";
       view.rerender(<Workspace isSidebarOpen={false} />);
-      expect(screen.getByText("Chat panel contents").closest(".right-pane")).toBe(right);
+      expect((await screen.findByText("Chat panel contents")).closest(".right-pane")).toBe(right);
       mock.rightPane = null;
       view.rerender(<Workspace isSidebarOpen />);
       expect(view.container.querySelector(".right-pane")).toBe(right);
       expect(right).toHaveAttribute("inert");
-      expect(screen.getByText("Chat panel contents").closest(".right-pane")).toHaveAttribute("inert");
+      expect((await screen.findByText("Chat panel contents")).closest(".right-pane")).toHaveAttribute("inert");
       expect(view.container.querySelector(".sidebar-resizer")).toBe(leftHandle);
     } finally {
       mock.rightPane = null;

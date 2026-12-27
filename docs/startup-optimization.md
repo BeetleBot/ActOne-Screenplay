@@ -19,6 +19,40 @@ Removing the CodeMirror chunk alone would leave about **1.17 MB**. Reaching 700 
 
 ## 1. Establish a desktop baseline
 
+### Windows results · 27 December 2026
+
+Across 20 warm launches, the median time from starting ActOne to the first edit in a new screenplay was **1.77 seconds**. Welcome became ready for the New Project click after **818 ms**, about twice the proposed 400 ms warm-launch budget.
+
+| Interval | Median | p95 | Range |
+| --- | ---: | ---: | ---: |
+| Process launch to clickable New Project | 818 ms | 883 ms | 795–1,018 ms |
+| New Project click to first edit | 942 ms | 1,018 ms | 922–1,107 ms |
+| Process launch to first edit | 1,768 ms | 1,905 ms | 1,718–1,968 ms |
+
+Each row summarizes its own samples. The end-to-end measurement includes the automation between detecting Welcome and clicking New Project. The p95 is the 19th fastest observation out of 20.
+
+| WebView2 measurement | JavaScript files | Decoded JavaScript bytes | Amount over proposed budget |
+| --- | ---: | ---: | ---: |
+| Welcome at New Project readiness | 14 | 1,751,446 | 1,051,446 bytes |
+| Editor at first edit, including shared files | 25 | 2,822,199 | 1,022,199 bytes |
+
+Welcome loaded **585,550 bytes of CodeMirror** on every measured launch, accounting for 33.4% of its JavaScript. The editor requested 11 additional files totaling 1,070,753 bytes. MainLayout alone accounted for 909,861 bytes. The first-edit trace exceeded the static MainLayout estimate by 82,235 bytes.
+
+#### Test conditions and reproduction
+
+- **Build** — Existing Windows x64 release executable, ActOne 0.8.3, 79,761,408 bytes. SHA-256 `C60A2F2C2119AAF72C21B51815FE68761BF64C54B17E392AF9998F34C8BF9AB5`. The checkout was at `1e6317c`. The binary's source revision and exact build flags are unverified. The executable and local dist directory had different chunk hashes, so the byte counts above use the running executable.
+- **Host** — Windows 11 build 26300, AMD Ryzen 5 8400F, 31.6 GiB usable RAM, WebView2 159.0.4402.78.
+- **Runs** — Use an isolated WebView2 profile with empty recents. Reuse it after a successful warm-up. Start the timer immediately before spawning the executable. End each run by terminating the benchmark process after the edit and wait 1.2 seconds before relaunching. Exclude setup probes and the warm-up from the timing samples.
+- **Welcome** — Connect through the WebView2 DevTools protocol on a local ephemeral port. Poll at approximately 8 ms intervals until New Project is enabled and the center of the button passes a hit test. Click it immediately. This measures readiness for the tested action. The automation adds connection and polling overhead.
+- **First edit** — Click New Screenplay, accept the default Untitled name with Enter, focus the editable CodeMirror surface and insert a single x. Verify that the editor contains the character and wait for two animation frames as a proxy for display. The interval includes window creation, document setup and automated interaction.
+- **Size** — Sum decodedBodySize for JavaScript resources in each window's WebView2 Resource Timing entries. All 20 runs reported 14 Welcome files and 25 editor files. Separate resource probes captured byte sizes. Shared files count once within each window.
+
+Cold launch after reboot, Open Recent, direct file launch and existing screenplay timings remain open. The Windows results cover warm relaunch into a new screenplay.
+
+### Baseline checklist
+
+- [x] Measure Windows warm launch, Welcome JavaScript, and time through first edit in a new screenplay.
+
 - [ ] Build release packages for Windows with WebView2 and Linux with WebKitGTK. Record the revision, hardware, OS, WebView version, build flags, recent-file list and document fixtures.
 - [ ] Measure cold starts after reboot and warm starts after fully quitting and relaunching. Record sample counts, median and p95 for each platform and scenario. Use the same machine and fixtures for each comparison.
 - [ ] Time process start, native setup, WebView creation, first visible window, first meaningful paint, and recent files appearing. Mark Welcome interactive when New and Open respond to input.
@@ -26,6 +60,12 @@ Removing the CodeMirror chunk alone would leave about **1.17 MB**. Reaching 700 
 - [ ] Capture the production import graph and a WebView resource trace through startup and 30 seconds of idle time. Record JavaScript bytes, parse and execution time, idle CPU and memory across the app and its WebView processes.
 
 Use the existing desktop benchmark as a starting point. Verify that timing begins before driver readiness so the measurements include native startup. [Desktop benchmark](../tests/desktop/benchmark.py)
+
+### Implementation progress
+
+- [x] Split the desktop Welcome root from editor providers and retain the shared theme and settings services.
+- [x] Verify the production Welcome graph after splitting icons and removing the broad MUI vendor rule. The first build measured 644,511 bytes across 11 static JavaScript files, down 63.2% from the original Welcome trace. The graph excludes CodeMirror. Runtime measurements follow below.
+- [x] Check the Welcome component and theme engine suites. The initial targeted run passed all Welcome and theme tests.
 
 ## 2. Give Welcome its own entry point
 
@@ -39,19 +79,19 @@ The current bootstrap loads App for both Welcome and the editor. App mounts the 
 
 - [ ] Select the application root in the bootstrap before importing editor providers. Route direct file launches straight to the editor. Preserve the browser workflow when Welcome transitions to editing in the same tab.
 - [ ] Extract recent-file access and window handoff from the full file context. Keep file-open listeners ready during launch. Exercise New, Open, Import, templates, drag and drop, and returning to Welcome after closing the last document.
-- [ ] Move search, document calculations, sprint state and editor event subscriptions into the editor root. Check shared context and hook re-exports for runtime dependencies.
+- [x] Move search, document calculations, sprint state and editor event subscriptions into the editor root. Check shared context and hook re-exports for runtime dependencies.
 
 ## 3. Remove every CodeMirror load from Welcome
 
 The inspected bundle contains a static path from App through the SearchContext chunk to the CodeMirror vendor chunk. A separate Tauri effect imports EditorView during listener setup. Both paths need coverage. [Search context](../src/context/SearchContext.tsx) · [Native listener setup](../src/App.tsx)
 
-- [ ] Scope EditorContext and ScriptEditorContext to editing. Use type-only imports for types and keep runtime transactions and scrolling inside editor modules. [Editor context](../src/context/EditorContext.tsx) · [Script editor context](../src/context/ScriptEditorContext.tsx)
-- [ ] Move EditorView-dependent handlers into the editor lifecycle. Register shared settings handlers independently so Welcome can still receive theme updates.
+- [x] Scope EditorContext and ScriptEditorContext to editing. Use type-only imports for types and keep runtime transactions and scrolling inside editor modules. [Editor context](../src/context/EditorContext.tsx) · [Script editor context](../src/context/ScriptEditorContext.tsx)
+- [x] Move EditorView-dependent handlers into the editor lifecycle. Register shared settings handlers independently so Welcome can still receive theme updates.
 - [ ] Inspect the emitted module graph for CodeMirror and Lezer. Verify zero CodeMirror bytes in Welcome through idle, opening the file picker and cancelling it. Check both static imports and runtime requests.
 
 ## 4. Reduce shared UI and asset costs
 
-- [ ] Audit the shared icon registry. Keep exports centralized, allow unused icons to be removed at build time and measure which icons ship with Welcome. [Icons](../src/components/Icons.tsx)
+- [x] Audit the shared icon registry. Keep exports centralized, allow unused icons to be removed at build time and measure which icons ship with Welcome. [Icons](../src/components/Icons.tsx)
 - [ ] Compare the current MUI and Emotion manual chunk rule with Vite's automatic splitting. Inspect Data Grid, chat, dialogs and advanced controls. Measure request count, duplicated modules and time to interactive for each build. [Vite configuration](../vite.config.ts)
 - [ ] Load the chosen theme and essential UI font weights before first paint. Check actual font requests. Defer screenplay fonts, print styles and feature CSS to their consumers.
 - [ ] Render recent-file names from stored metadata and load visible thumbnails asynchronously. Test missing files, slow storage and a long recent-file list.

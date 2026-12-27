@@ -1,7 +1,9 @@
+import { useRecentFiles, type RecentFile } from "../hooks/useRecentFiles";
+export type { RecentFile } from "../hooks/useRecentFiles";
 import { activationTimestamp, newerProject, newerProjectMessage } from "../utils/bundleMetadata";
 import { BROWSER_SCREENPLAY_ACCEPT, getImportFileAccept, type ScriptImportFormat } from "../utils/importFormats";
 import { getImportNotice } from "../utils/importNotice";
-import { readProjectDetails, readProjectThumbnail, type ProjectDetails } from "../utils/projectThumbnail";
+import { type ProjectDetails } from "../utils/projectThumbnail";
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { parseScreenplay, FountainDocument, LineType } from "../parser";
 import { parseScreenplayAsync } from "../utils/asyncParser";
@@ -18,7 +20,6 @@ import { migrateSettingsKey, removeSettingsKey } from "../utils/perScriptSetting
 import { logger } from "../utils/logger";
 import { setScriptReportContext } from "../utils/errorReport";
 import { useCustomModal } from "./CustomModalContext";
-import { STORAGE_KEYS, MAX_RECENT_FILES } from "../constants";
 import { FileSubscriptions } from "./FileSubscriptions";
 import { useDocumentPagination } from "../hooks/useDocumentPagination";
 import { acknowledgeSavedFile } from "../utils/savedFile";
@@ -64,16 +65,6 @@ function projectScriptsForSave(file: ScreenplayFile): ScriptInfo[] {
     const content = index === (file.activeScriptIndex ?? 0) ? file.rawText : script.content;
     return { ...script, content, savedContent: content, savedRevisions: script.revisions };
   });
-}
-
-export interface RecentFile {
-  path: string;
-  name: string;
-  lastOpened: number;
-  /** URL of a cached project thumbnail, when available. */
-  thumbnailSrc?: string;
-  genre?: string;
-  logline?: string;
 }
 
 export interface FileContextProps {
@@ -176,35 +167,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const [activeFileId, setActiveFileIdState] = useState<string>("");
-  const [recentFiles, setRecentFiles] = useState<RecentFile[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.RECENT_FILES);
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  const addToRecent = (path: string, settings?: Record<string, unknown>) => {
-    setRecentFiles(prev => {
-      const name = path.split(/[/\\]/).pop() || "Untitled";
-      const filtered = prev.filter(f => f.path !== path);
-      const thumbnailSrc = settings && "projectThumbnail" in settings ? readProjectThumbnail(settings) : prev.find(f => f.path === path)?.thumbnailSrc;
-      const previous = prev.find(f => f.path === path);
-      const details = settings && readProjectDetails(settings);
-      const genre = details ? details.projectGenre : previous?.genre;
-      const logline = details ? details.projectLogline : previous?.logline;
-      const updated = [{ path, name, lastOpened: Date.now(), thumbnailSrc, genre, logline }, ...filtered].slice(0, MAX_RECENT_FILES);
-      localStorage.setItem(STORAGE_KEYS.RECENT_FILES, JSON.stringify(updated));
-      return updated;
-    });
-  };
-
-  const removeFromRecent = (path: string) => {
-    setRecentFiles(prev => {
-      const updated = prev.filter(f => f.path !== path);
-      localStorage.setItem(STORAGE_KEYS.RECENT_FILES, JSON.stringify(updated));
-      return updated;
-    });
-  };
-
-
+  const { recentFiles, addToRecent, removeFromRecent } = useRecentFiles();
   const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
   const [rawText, setRawTextState] = useState<string>(defaultText);
@@ -712,21 +675,6 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     });
   };
-
-  // Validate recent files on startup in non-blocking parallel background tasks
-  useEffect(() => {
-    if (!isTauri || recentFiles.length === 0) return;
-    Promise.allSettled(
-      recentFiles.map(async (f) => {
-        try {
-          const exists = await invoke<boolean>("file_exists", { path: f.path });
-          if (!exists) removeFromRecent(f.path);
-        } catch (e) {
-          logger.warn("file", "Failed to check file existence", e);
-        }
-      })
-    );
-  }, []); // run once on mount
 
   const inspectProject = async (bundle: import("../utils/actone").ActoneBundle) => {
     const newer = newerProject(bundle.appVersion);

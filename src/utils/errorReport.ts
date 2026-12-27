@@ -5,7 +5,6 @@ import {
   ERROR_REPORT_IN_FLIGHT_KEY,
 } from "../constants/reporting";
 import { logger } from "./logger";
-import { captureExceptionToSentry, captureMessageToSentry } from "./sentry";
 
 export type ErrorReportType = "render" | "uncaught" | "unhandled-rejection" | "rust-panic" | "pre-mount";
 
@@ -287,6 +286,7 @@ export function buildLogAttachmentText(report: ErrorReport): string {
 
 async function dispatchReportToSentry(report: ErrorReport): Promise<void> {
   if (isDevReporting()) return;
+  const { captureExceptionToSentry, captureMessageToSentry } = await import("./sentry");
   const extra = {
     code: report.code,
     type: report.type,

@@ -1,7 +1,7 @@
 import { Box, ButtonBase, Tooltip } from "@mui/material";
 import { ADAPTIVE_THEME_META, type ThemeColors } from "../theme";
 import { automaticInk } from "../theme/paletteEngine";
-import { AutoAwesomeIcon } from "./Icons";
+import { AutoAwesomeIcon } from "./WelcomeIcons";
 
 interface ThemeSwatchProps {
   themeId: string;
