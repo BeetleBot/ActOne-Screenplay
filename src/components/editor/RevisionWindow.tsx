@@ -30,7 +30,7 @@ export interface OptionsState {
   hasSelection: boolean;
   selectedCounts?: number[];
   allCounts?: number[];
-  comparison?: Comparison;
+  comparison?: Comparison & { scriptCompare?: boolean };
   session: string;
   title: string;
   tracking: boolean;
@@ -43,7 +43,7 @@ export interface OptionsState {
   error: string;
 }
 export type OptionsAction = "pin" | "expand" | "track" | "next" | "previous" | "back" | "compare" | "close" | "retry" |
-  { operation: Operation } | ViewerAction |
+  { goto: number } | { operation: Operation } | ViewerAction |
   { date: string; id: number } | ({ confirm: Operation } & ReviewSettings) |
   { pass: number } | { single: boolean } | { option: keyof Display; checked: boolean } | { generation: number; checked: boolean } | { all: boolean };
 type Message = { session: string; action: OptionsAction };

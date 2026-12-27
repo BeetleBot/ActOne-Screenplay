@@ -42,8 +42,10 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
   const shown = record.visibleGenerations ?? ids;
 
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [viewerScriptMode, setViewerScriptMode] = useState(false);
   const [receipt, setReceipt] = useState<Comparison["receipt"]>();
-  function openViewer(originalId?: string) {
+  function openViewer(originalId?: string, scriptMode = true) {
+    setViewerScriptMode(scriptMode);
     setClickedId(originalId);
     setReceipt(undefined);
     setViewerOpen(true);
@@ -263,7 +265,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
   });
   function confirm({ pass, destination, scope, copy, copyName }: ReviewSettings) {
     const selected = scope ? range : undefined;
-    const needsCopy = prompt?.operation === "start" || prompt?.operation === "commit";
+    const needsCopy = prompt?.operation === "start";
     if (!prompt) return;
     let action: RevisionAction;
     switch (prompt.operation) {
@@ -272,8 +274,25 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       case "convert": action = { type: "convert", generation: pass, target: destination, selection: selected }; break;
       case "remove": action = { type: "remove", generation: pass, selection: selected }; break;
     }
+    const passName = passes.find(g => g.id === pass)?.name ?? "revisions";
+    const docText = prompt.snapshot.state.doc.toString();
+    const existingBaselines = prompt.snapshot.revisions.baselines ?? [];
+    const lastBaseline = existingBaselines[existingBaselines.length - 1]?.text;
+    const stamp = new Date().toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    const nextBaselines = prompt.operation === "start" && !prompt.snapshot.revisions.tracking && lastBaseline !== docText
+      ? [...existingBaselines, { id: `baseline-${Date.now()}`, name: `${script?.name ?? "Script"} (Before ${passName} · ${stamp})`, text: docText }]
+      : existingBaselines;
     const snapshot = prompt.operation === "start" ? {
-      ...prompt.snapshot, revisions: { ...prompt.snapshot.revisions, activeGeneration: pass },
+      ...prompt.snapshot, revisions: {
+        ...prompt.snapshot.revisions,
+        activeGeneration: pass,
+        baselines: nextBaselines,
+      },
+    } : prompt.operation === "commit" ? {
+      ...prompt.snapshot, revisions: {
+        ...prompt.snapshot.revisions,
+        tracking: false,
+      },
     } : prompt.snapshot;
     void execute(snapshot, action, needsCopy && copy, copyName);
   }
@@ -306,7 +325,18 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     }
     return drafts;
   }
-  const comparisonSources = viewerOpen ? projectDrafts() : [];
+  const comparisonSources = viewerOpen ? (() => {
+    const drafts: Draft[] = projectDrafts();
+    const rev = view ? captureRevision(view)?.revisions : script.revisions;
+    if (rev?.baselines?.length) {
+      for (const b of rev.baselines) {
+        drafts.push({ id: b.id, name: b.name, text: b.text, version: 0 });
+      }
+    } else if (rev?.baseline !== undefined) {
+      drafts.push({ id: "before-revisions", name: `${script.name} (Before revisions)`, text: rev.baseline, version: 0 });
+    }
+    return drafts;
+  })() : [];
   const defaultOriginal = clickedId ?? comparisonSources.find(source => source.id !== script.id)?.id ?? script.id!;
   async function applyViewer(command: ViewerAction) {
     if (!view || !script?.id || !activeFileId || locked.current || busy || !viewerOpen) return;
@@ -466,7 +496,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
         settings({ visibleGenerations: [...visible].sort((a, b) => a - b) });
       }
       else if ("single" in command) setSingle(command.single);
-      else changeDisplay(view, { ...view.state.field(displayField), [command.option]: command.checked });
+      else if ("option" in command) changeDisplay(view, { ...view.state.field(displayField), [command.option]: command.checked });
     };
   const viewerAction = (command: OptionsAction) => {
     if (command === "close" || command === "back") {
@@ -476,6 +506,11 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       setReceipt(undefined);
       setError("");
       if (command === "back" && !panel) setPanel("quick");
+    } else if (typeof command === "object" && "goto" in command) {
+      const pos = Math.max(0, Math.min(command.goto, view.state.doc.length));
+      view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "center" }) });
+      view.focus();
+      setViewerOpen(false);
     } else if (typeof command === "object" && "pair" in command) {
       void applyViewer(command);
     } else if (command === "retry") handleWindowAction(command);
@@ -484,7 +519,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     {panel && (pinned && !prompt ? <PinnedRevisions editor={view.contentDOM} data={windowData} send={handleWindowAction} /> :
       <RevisionOptions data={windowData} send={handleWindowAction} />)}
     {viewerOpen && <RevisionOptions data={{ ...windowData, title: "Diff Viewer", operation: undefined,
-      comparison: { sources: comparisonSources, originalId: defaultOriginal, modifiedId: script.id!, receipt } }}
+      comparison: { sources: comparisonSources, originalId: defaultOriginal, modifiedId: script.id!, receipt, scriptCompare: viewerScriptMode } }}
       send={viewerAction} />}
   </>;
 }

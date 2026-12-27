@@ -14,6 +14,12 @@ Read legacy manifests through the normal bundle loader. Scripts without IDs get 
 
 Keep the browser and desktop implementations aligned in `src/utils/bundleMetadata.ts` and `src-tauri/src/actone/revisions.rs`. Exercise both with the bundle metadata suite and native file-core tests.
 
+## Baselines, Pinned Revisions, and Diff Viewer
+
+- **Per-script baselines**: `ScriptRevisions` stores an optional `baselines` array (`{ id, name, text }[]`) inside `revisions/<id>.json`. Starting a new tracking session (when tracking is off and the text changed since the last baseline) saves a new baseline named `<Script Name> (Before <Pass Name> · <Date & Time>)`. Running **Commit All** commits all passes and sets `tracking: false`.
+- **Floating revision bar (`PinnedRevisions`)**: Renders only inside `.editor-container`, with **Hide** (collapses to a compact `Revisions` button), **Show this line in Diff Viewer** (`DiffViewerIcon`), **Revision Options**, and **Close** controls.
+- **Diff Viewer (`DiffViewer`)**: Read-only comparison view with a **Baselines | Scripts** mode toggle and `?` help tooltip. **Baselines** compares the active script's saved baselines against the active script; **Scripts** compares any two project scripts or external drafts (**Original** / **Modified**). Double-clicking a change jumps to that position in the editor. Footer actions are **Save Baseline as New Script** and **Revert Script to Baseline**.
+
 ## Editor and native contracts
 
 Individual review decisions update the editor and recompute the comparison automatically. Keep the last result visible while recomputing and update the existing CodeMirror view before paint. Block decisions until the new result arrives. Unchanged reference drafts retain their comparison versions across project saves, even when saving recreates script objects. Real source edits still invalidate the captured comparison. Accepted changes remain resolved for the current review session.

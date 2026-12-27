@@ -20,9 +20,13 @@ function getIconStyleSnapshot() {
   }
 }
 
+export function useIconStyle(): string {
+  return useSyncExternalStore(iconStyleSubscribe, getIconStyleSnapshot);
+}
+
 export function createPhosphorIcon(PhosphorComponent: React.ElementType): React.FC<IconProps> {
   return (props) => {
-    const iconStyle = useSyncExternalStore(iconStyleSubscribe, getIconStyleSnapshot);
+    const iconStyle = useIconStyle();
     return (
       <SvgIcon component={PhosphorComponent} weight={iconStyle} inheritViewBox {...props} />
     );

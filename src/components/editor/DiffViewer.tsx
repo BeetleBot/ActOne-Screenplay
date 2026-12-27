@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Box, Button, ButtonBase, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Menu, MenuItem, Stack, TextField, Tooltip, Typography } from "@mui/material";
 import {
-  ArrowBackIcon, ArrowDownwardIcon, ArrowUpwardIcon, ContentCopyIcon, CheckIcon, DescriptionIcon,
-  FolderOpenIcon, KeyboardArrowDownIcon, NoteAddIcon, OpenInNewIcon, SwapDraftsIcon,
+  ArrowDownwardIcon, ArrowUpwardIcon, ContentCopyIcon, CheckIcon, DescriptionIcon,
+  FolderOpenIcon, HelpOutlinedIcon, KeyboardArrowDownIcon, NoteAddIcon, OpenInNewIcon, SwapDraftsIcon,
 } from "../Icons";
 import { lineTypesField, fountainHighlightPlugin } from "../../editor/fountainSyntax";
 import "./DiffViewer.css";
@@ -239,7 +239,7 @@ export function DiffViewer({ data, send }: Props) {
   const comparison = data.comparison!;
   const [originalId, setOriginal] = useState(comparison.originalId === comparison.modifiedId ? "" : comparison.originalId);
   const [modifiedId, setModified] = useState(comparison.modifiedId);
-  const [formatting, setFormatting] = useState(false);
+  const [formatting] = useState(false);
   const [external, setExternal] = useState<Draft[]>([]);
   const [mode, setMode] = useState<"compare" | Side>("compare");
   const [result, setResult] = useState<Result>();
@@ -353,43 +353,67 @@ export function DiffViewer({ data, send }: Props) {
     const after = cut ? "" : result.pair.modified.text.slice(start.modifiedFrom, end.modifiedTo);
     return { before, after };
   }) ?? [], [result]);
-  const intersectsCut = !!change && !change.cut && !!result && active?.modified.revisions?.removals.some(c =>
-    c.from < result.chunks[change.end].modifiedTo && c.to > result.chunks[change.start].modifiedFrom);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     list.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: "nearest" });
   }, [index, result, mode]);
-  const canDecide = !disabled && editable && !!change && mode === "compare";
+  const [diffScope, setDiffScope] = useState<"baselines" | "scripts">(comparison.scriptCompare ? "scripts" : "baselines");
+  const visibleSources = diffScope === "baselines"
+    ? sources.filter(d => d.id.startsWith("baseline-") || d.id === "before-revisions" || !!d.path)
+    : sources.filter(d => !d.id.startsWith("baseline-") && d.id !== "before-revisions");
   return <Stack className="diff-viewer">
-    <Box className="diff-header">
-      <Stack direction="row" sx={{ alignItems: "center", gap: .75 }}>
-        <Box className="revision-tools">
-        <Tooltip title="Back to Revision Options">
-          <IconButton size="small" aria-label="Back" disabled={data.busy} onClick={() => send("back")}><ArrowBackIcon sx={{ fontSize: 18 }} /></IconButton>
-        </Tooltip>
-        </Box>
+    <Box className="diff-header" sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <Stack direction="row" sx={{ alignItems: "center", gap: 1.5 }}>
         <Typography component="h2" noWrap sx={{ fontSize: 16, fontWeight: 650, letterSpacing: "-.015em" }}>Diff Viewer</Typography>
+        <Box className="diff-modes" role="group" aria-label="Diff scope">
+          {(["baselines", "scripts"] as const).map(scope => <ButtonBase key={scope}
+            aria-pressed={diffScope === scope}
+            onClick={() => {
+              setDiffScope(scope);
+              if (scope === "baselines") {
+                const firstBaseline = sources.find(d => d.id.startsWith("baseline-") || d.id === "before-revisions" || !!d.path);
+                setOriginal(firstBaseline?.id ?? "");
+                setModified(target.id);
+              } else {
+                const firstScript = sources.find(d => !d.id.startsWith("baseline-") && d.id !== "before-revisions" && d.id !== target.id && d.id !== "review-cuts");
+                setOriginal(firstScript?.id ?? "");
+                setModified(target.id);
+              }
+            }}>
+            {scope === "baselines" ? "Baselines" : "Scripts"}
+          </ButtonBase>)}
+        </Box>
+        <Tooltip title={
+          <Box sx={{ fontSize: 12, lineHeight: 1.45 }}>
+            <div><strong>Baselines:</strong> Compare your active script against its saved pre-revision baselines.</div>
+            <div><strong>Scripts:</strong> Compare any two scripts or external drafts side by side.</div>
+          </Box>
+        }>
+          <HelpOutlinedIcon sx={{ fontSize: 16, color: "text.secondary", cursor: "help" }} />
+        </Tooltip>
       </Stack>
-      <Box className="diff-modes" role="group" aria-label="Screenplay view">
+      <Box className="diff-modes" role="group" aria-label="Screenplay view" sx={{ justifySelf: "end" }}>
         {(["compare", "original", "modified"] as const).map(key =>
           <ButtonBase key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>
-            {key === "compare" ? "Compare" : key === "original" ? "Original" : "Modified"}
+            {key === "compare" ? "Compare" : key === "original" ? (diffScope === "scripts" ? "Original" : "Baseline") : "Modified"}
           </ButtonBase>)}
       </Box>
-      <FormControlLabel className="revision-tools" label="Compare Formatting" sx={{ ml: 0, pr: 1.25, justifySelf: "end", gap: .25 }}
-        control={<Checkbox size="small" disabled={picking} checked={formatting} onChange={e => setFormatting(e.target.checked)} />} />
     </Box>
     <Box className="diff-sources">
-      <DraftPicker label="Original" draft={original} sources={sources} activeId={target.id} disabled={picking}
+      <DraftPicker label={diffScope === "scripts" ? "Original" : "Baseline"} draft={original}
+        sources={diffScope === "scripts" ? visibleSources : visibleSources.filter(d => d.id !== target.id)}
+        activeId={target.id} disabled={picking}
         choose={setOriginal} browse={() => void openFile("original")} />
-      <Tooltip title="Swap original and modified drafts">
-        <span className="revision-tools"><IconButton size="small" aria-label="Swap drafts" disabled={!valid || picking || original?.id === "review-cuts"}
-          onClick={() => { setOriginal(modifiedId); setModified(originalId); }}>
-          <SwapDraftsIcon sx={{ fontSize: 18 }} />
-        </IconButton></span>
-      </Tooltip>
-      <DraftPicker label="Modified" draft={modified} sources={sources.filter(d => d.id !== "review-cuts")} activeId={target.id} disabled={picking}
-        choose={setModified} browse={() => void openFile("modified")} />
+      {diffScope === "scripts" && <>
+        <Tooltip title="Swap original and modified drafts">
+          <span className="revision-tools"><IconButton size="small" aria-label="Swap drafts" disabled={!valid || picking || original?.id === "review-cuts"}
+            onClick={() => { setOriginal(modifiedId); setModified(originalId); }}>
+            <SwapDraftsIcon sx={{ fontSize: 18 }} />
+          </IconButton></span>
+        </Tooltip>
+        <DraftPicker label="Modified" draft={modified} sources={visibleSources.filter(d => d.id !== "review-cuts")} activeId={target.id} disabled={picking}
+          choose={setModified} browse={() => void openFile("modified")} />
+      </>}
     </Box>
     {(error || stale) && <Alert severity="warning" action={<Button onClick={async () => {
       try {
@@ -406,12 +430,12 @@ export function DiffViewer({ data, send }: Props) {
       <Box className="diff-navigation">
         <Tooltip title="Previous change"><span><IconButton size="small" aria-label="Previous change" disabled={!change}
           onClick={() => move(-1)}><ArrowUpwardIcon sx={{ fontSize: 16 }} /></IconButton></span></Tooltip>
-        <Typography role="status" aria-live="polite" sx={{ fontSize: 13, fontWeight: 550, fontVariantNumeric: "tabular-nums" }}>
+        <Tooltip title="Next change"><span><IconButton size="small" aria-label="Next change" disabled={!change}
+          onClick={() => move(1)}><ArrowDownwardIcon sx={{ fontSize: 16 }} /></IconButton></span></Tooltip>
+        <Typography role="status" aria-live="polite" sx={{ fontSize: 13, fontWeight: 550, fontVariantNumeric: "tabular-nums", ml: .5 }}>
           {!valid ? "Choose two different drafts" : !plan ? error ? "" : "Comparing..." :
             change ? <>{describe} {index + 1} of {changes.length}</> : receipt?.accepted.length ? "Review complete" : "Drafts match"}
         </Typography>
-        <Tooltip title="Next change"><span><IconButton size="small" aria-label="Next change" disabled={!change}
-          onClick={() => move(1)}><ArrowDownwardIcon sx={{ fontSize: 16 }} /></IconButton></span></Tooltip>
       </Box>
       {plan && !!change && !change.cut && <Box className="diff-totals">
         <span className="diff-added">+{plan.added} {plan.added === 1 ? "word" : "words"}</span>
@@ -427,7 +451,7 @@ export function DiffViewer({ data, send }: Props) {
         send({ pair: active, side, goTo: side === "original" ? point.originalFrom : point.modifiedFrom })}
         endIcon={<OpenInNewIcon />}>Go to Editor</Button>
     </Box>
-    <Box className="diff-workspace">
+    <Box className="diff-workspace" sx={{ border: "1px solid", borderColor: "divider", borderRadius: "10px", bgcolor: "background.paper", overflow: "hidden", boxShadow: 1 }}>
     {result ? <Reader result={result} mode={mode} index={index} jump={jump} /> :
       <Box className="diff-empty">
         {!valid && <><DescriptionIcon sx={{ fontSize: 32 }} />
@@ -436,28 +460,19 @@ export function DiffViewer({ data, send }: Props) {
     {mode === "compare" && <Box component="aside" className="diff-review" aria-label="Review changes">
       <Box className="diff-review-head">
         <Typography component="h3" sx={{ fontSize: 14, fontWeight: 650 }}>Changes</Typography>
-        <Button size="small" className="diff-bulk" color="inherit" disabled={!canDecide} onClick={() => show("all")}>Commit All</Button>
       </Box>
       <Box ref={list} className="diff-list">
         {snippets.map(({ before, after }, i) => <ButtonBase key={i} className="diff-entry"
-          aria-current={index === i} onClick={() => jump(i)}>
+          aria-current={index === i} onClick={() => jump(i)}
+          onDoubleClick={() => {
+            const c = changes[i];
+            if (c) send({ goto: c.cut?.from ?? c.offset ?? 0 });
+          }}>
           <span className="diff-kind">{changes[i].cut ? "Marked for removal" : !before ? "Insertion" : !after ? "Deletion" : "Replacement"}</span>
           {before && <span className="diff-before">{before.trim() || "Line break"}</span>}
           {after && <span className="diff-after">{after.trim() || "Line break"}</span>}
         </ButtonBase>)}
         {!!plan && !change && <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>No changes to review</Typography>}
-      </Box>
-      <Box className="diff-decisions">
-        <Typography variant="body2" sx={{ color: "text.secondary", fontSize: 12.5 }}>
-          {!change ? "" : !editable ? "Open the modified script in the editor to review changes." :
-            intersectsCut ? "Review the cut inside this edit first to restore the original." :
-            change?.cut ? "Commit deletes the struck words. Don’t Commit keeps them." :
-            "Commit keeps the edit. Don’t Commit restores the original."}
-        </Typography>
-        <Button size="small" color="inherit" variant="outlined" disabled={!canDecide || intersectsCut}
-          onClick={() => decide("reject")}>Don’t Commit</Button>
-        <Button size="small" variant="contained" disabled={!canDecide} startIcon={<CheckIcon />}
-          onClick={() => decide("commit")}>Commit</Button>
       </Box>
     </Box>}
     </Box>
@@ -465,11 +480,8 @@ export function DiffViewer({ data, send }: Props) {
       To mark {modified.name}, open it in the editor and compare again with that script active.
     </Typography>}
     <Box className="diff-actions">
-      <Button color="inherit" startIcon={<NoteAddIcon />} disabled={disabled || selected?.id === "review-cuts"} onClick={() => show("new")}>Restore as New Script</Button>
-      {selected && selected.id !== "review-cuts" && selected.id !== target.id && <Button color="inherit" disabled={disabled} onClick={() => show("replace")}>Replace Active Script</Button>}
-      <Box sx={{ flex: 1 }} />
-      <Button variant="outlined" color="inherit" disabled={disabled || !editable || (!plan?.ranges.length && !plan?.anchors.length) || !data.passes.length}
-        onClick={() => show("generate")}>Generate Revisions</Button>
+      <Button color="inherit" startIcon={<NoteAddIcon />} disabled={disabled || selected?.id === "review-cuts"} onClick={() => show("new")}>Save Baseline as New Script</Button>
+      {selected && selected.id !== "review-cuts" && selected.id !== target.id && <Button color="inherit" disabled={disabled} onClick={() => show("replace")}>Revert Script to Baseline</Button>}
     </Box>
     <Dialog open={!!review} onClose={() => show(undefined)} fullWidth maxWidth="sm">
       <DialogTitle>{review === "all" ? "Commit All" : review === "generate" ? "Generate Revisions" : review === "replace" ? "Replace Active Script" : "Restore as New Script"}</DialogTitle>

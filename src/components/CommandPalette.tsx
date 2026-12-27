@@ -27,7 +27,7 @@ import {
   SettingsIcon, ContentCutIcon, ContentCopyIcon, AssignmentIcon, SearchIcon, FullscreenIcon,
   ZoomInIcon, ZoomOutIcon, RestartAltIcon, HelpOutlinedIcon, MenuBookIcon, BugReportIcon,
   ColorLensIcon, BarChartIcon, CameraIcon, DescriptionIcon, UrAIIcon, ViewAgendaIcon,
-  HistoryIcon, ArrowBackIcon, BeenhereIcon, PersonIcon, BookmarkIcon, EyeIcon
+  HistoryIcon, ArrowBackIcon, BeenhereIcon, PersonIcon, BookmarkIcon, EyeIcon, RevisionIcon, DiffViewerIcon
 } from "./Icons";
 import { invoke } from "@tauri-apps/api/core";
 import { logger } from "../utils/logger";
@@ -341,15 +341,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     revisionCommands.push(["clear", "Clear Selected Revisions"]);
   }
   const commands: CommandItem[] = [
-    ...(!isProse && !isCanvas && activeScript?.id && editorView && !editorView.state.readOnly
-      ? revisionCommands.map(([panel, name]) => ({
-        id: "revision-" + panel, name, category: "Revisions", icon: <HistoryIcon sx={{ fontSize: 16 }} />,
-        action: () => {
-          onClose();
-          if (panel === "remove" && removalTarget(editorView.state) !== target) return;
-          openRevisions(activeFileId, activeScript.id!, panel);
-        },
-      })) : []),
     // File
     { id: "file-new", name: "New Project", category: "File", icon: <NoteAddIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+N", action: () => { newFile(); onClose(); } },
     { id: "file-open", name: "Open Project...", category: "File", icon: <FolderOpenIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+O", action: () => { openFile(); onClose(); } },
@@ -382,6 +373,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     { id: "file-save", name: "Save Project", category: "File", icon: <SaveIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+S", action: () => { saveFile(); onClose(); } },
     { id: "file-save-as", name: "Save Project As...", category: "File", icon: <FileDownloadIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Shift+S", action: () => { saveFileAs(); onClose(); } },
     { id: "file-close", name: "Close Active Project", category: "File", icon: <DeleteIcon sx={{ fontSize: 16 }} />, shortcut: "Alt+Q", action: () => { closeFile(activeFileId); onClose(); } },
+    ...(!isProse && !isCanvas && activeScript?.id && editorView && !editorView.state.readOnly
+      ? revisionCommands.map(([panel, name]) => ({
+        id: "revision-" + panel,
+        name,
+        category: "Revisions",
+        icon: panel === "compare" ? <DiffViewerIcon sx={{ fontSize: 16 }} /> : <RevisionIcon sx={{ fontSize: 16 }} />,
+        action: () => {
+          onClose();
+          if (panel === "remove" && removalTarget(editorView.state) !== target) return;
+          openRevisions(activeFileId, activeScript.id!, panel);
+        },
+      })) : []),
     ...(isCanvas ? [
       {
         id: "canvas-export-image",

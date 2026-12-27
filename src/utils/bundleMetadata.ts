@@ -20,6 +20,8 @@ export interface ScriptRevisions {
   visibleGenerations?: number[];
   pdfGenerations?: number[];
   pdfOptions?: Record<string, unknown>;
+  baseline?: string;
+  baselines?: { id: string; name: string; text: string }[];
   ranges: RevisionRange[];
   removals: RevisionRange[];
   anchors: (RevisionMark & { affinity?: "before" | "after" })[];

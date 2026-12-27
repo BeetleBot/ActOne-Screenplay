@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, IconButton, Paper, Portal, Stack, Tooltip, Typography } from "@mui/material";
-import { ArrowDownwardIcon, ArrowUpwardIcon, CloseIcon, OpenInNewIcon, MoreHorizIcon, PauseIcon, PlayArrowIcon } from "../Icons";
+import { ArrowDownwardIcon, ArrowUpwardIcon, CloseIcon, DiffViewerIcon, MinimizeIcon, OpenInNewIcon, PauseIcon, PlayArrowIcon } from "../Icons";
 import { PassDot } from "./PassLabel";
 import type { OptionsAction, OptionsState } from "./RevisionWindow";
 
@@ -13,6 +13,7 @@ interface Props {
 export function PinnedRevisions({ editor, data, send }: Props) {
   const host = editor.closest(".editor-container");
   const [writing, setWriting] = useState(false);
+  const [hidden, setHidden] = useState(false);
   useEffect(() => {
     let idle: number;
     const onInput = () => {
@@ -43,7 +44,19 @@ export function PinnedRevisions({ editor, data, send }: Props) {
     </Tooltip>
   );
 
-  return <Portal container={host ?? document.body}>
+  if (!host) return null;
+
+  if (hidden) {
+    return <Portal container={host}>
+      <Button size="small" variant="outlined" onClick={() => setHidden(false)}
+        sx={{ position: "absolute", right: 16, top: 12, zIndex: 10, borderRadius: "10px",
+          bgcolor: "background.paper", textTransform: "none", fontSize: 12, fontWeight: 600 }}>
+        Revisions
+      </Button>
+    </Portal>;
+  }
+
+  return <Portal container={host}>
     <Paper role="group" aria-label={"Pinned revisions · " + data.script} elevation={5}
       sx={{ position: host ? "absolute" : "fixed", right: 16, top: host ? 12 : 62, zIndex: 10,
         opacity: writing && !data.error ? .25 : 1,
@@ -61,8 +74,16 @@ export function PinnedRevisions({ editor, data, send }: Props) {
           </Typography>
         </Stack>
         {button(toggle, "track", data.tracking ? <PauseIcon /> : <PlayArrowIcon />, !pass)}
-        {button("Open Diff Viewer", "compare", <MoreHorizIcon />)}
-        {button("Open Revision Options", "expand", <OpenInNewIcon />)}
+        {button("Show this line in Diff Viewer", "compare", <DiffViewerIcon />)}
+        {button("Revision Options", "expand", <OpenInNewIcon />)}
+        <Tooltip title="Hide">
+          <span>
+            <IconButton aria-label="Hide" size="small" onClick={() => setHidden(true)}
+              sx={{ borderRadius: "7px", "& svg": { fontSize: 17 } }}>
+              <MinimizeIcon />
+            </IconButton>
+          </span>
+        </Tooltip>
         {button("Close pinned revisions", "close", <CloseIcon />)}
       </Stack>
       <Stack direction="row" sx={{ alignItems: "center", gap: .5, px: 1, py: .625, borderTop: "1px solid",
