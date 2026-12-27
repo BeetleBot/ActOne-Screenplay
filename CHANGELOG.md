@@ -1,11 +1,30 @@
 # Changelog
 
-## [0.8.3] - 2026-12-27
+## [0.9.0] - 2026-12-27
 
 ### Added / Improved
 
-- Track screenplay revisions by pass, suggest cuts, and review individual changes in a separate Diff Viewer. Choose Accept Cut to delete the words or Keep Text to clear the suggestion. Manage Baselines saves earlier wording for comparison and recovery.
-- Export clean or marked PDFs with pass selection and optional omission of suggested cuts.
+- **Screenplay Revision Tracking** – Track edits independently for each screenplay using eight colored revision passes. Pause or resume tracking, switch passes, filter visible marks, navigate between changes, set pass dates, and choose how revision marks appear in the editor. Convert marks between passes or remove marks while keeping the text. The floating revision toolbar keeps navigation and review controls close to the screenplay.
+- **Suggested Cuts and Commit All** – Mark selected text for removal without deleting it immediately. Review each suggested cut and choose **Accept Cut** or **Keep Text**. **Commit All** keeps additions, applies remaining cuts, clears marks, and turns off tracking. The confirmation offers a marked duplicate and stops the operation if the requested duplicate cannot be created. Undo and redo restore the screenplay and its marks.
+- **Baselines and Draft Recovery** – Starting revision tracking or choosing **Start Next Pass** saves the current wording when it differs from the latest baseline. **Manage Baselines** saves named drafts and lets writers rename, compare, or delete them. Save a baseline as a separate script or revert the active screenplay with an optional backup. Saved baselines remain available through commit, restore, undo, and redo.
+- **Diff Viewer** – Compare saved baselines with the active screenplay or compare project scripts and external drafts in a dedicated viewer. Switch between the combined comparison and full drafts, compare Fountain formatting, navigate changes, and jump to the corresponding editor position. Generate revision marks from differences on the active modified screenplay, with a review of overlapping marks. The viewer checks for changed drafts before applying actions.
+- **Revision PDF Preview and Export** – Export clean or marked PDFs, select the passes to display, choose revision highlighting, and add a dated pass header. Optionally omit suggested cuts from the PDF while keeping the words in the screenplay. The preview reflects the selected revision options and updated pagination.
+- **Rename Character** – Rename a character from the Command Palette or a character cue's context menu. Review occurrences across the screenplay, include or exclude individual matches, and preview replacements before applying. Full renames update the character's saved profile and related references. Undo and redo restore the screenplay and character data.
+- **Automatic Screenplay Capitalization** – Capitalize recognized scene headings, forced character cues, shots, and completed transitions while writing or pasting. Preserve scene numbers, notes, and mixed-case centered text.
+- **Breakdowns Window Redesign** – Redesigned the Breakdowns window with a grouped left category sidebar (**Overview** and **Production Elements**) showing live entry counts (collapsing to a dropdown on narrow windows), a top summary strip with clickable **Scenes**, **Cast**, **Locations**, and **Tagged elements** stats, real-time entry filtering, a collapsible **Tag syntax** hint, divided table rows and columns with scene badges, cast chips, and structured production element lines, plus `WindowLoading` and `Escape`-to-close support. Added a custom `BreakdownsIcon` with Dual Tone, Solid, and Stroke variants, and toned down the **Support Us** buttons to a minimal outlined style.
+- **Scene Navigator and Status Bar** – Display scene synopses by default, use more compact scene rows, and improve the layout of a crowded status bar.
+- **Startup Improvements** – Streamline Welcome screen initialization, recent-file loading, and workspace startup. Add startup measurements and performance checks for the Windows desktop workflow.
+
+### Fixed
+
+- **Revision Recovery and Comparison** – Preserve saved baselines when undoing or redoing a commit or restore. Refresh the viewer when a different comparison is requested, and keep baseline management and the viewer usable when reopened. Prevent stale comparisons or failed backups from changing the working screenplay.
+- **Revision Review and Navigation** – Refresh suggested-cut decisions while retaining the current comparison, and jump between the viewer and the correct screenplay position using the change location.
+- **Custom Icon Style Variants** – Fixed `DiffViewerIcon`, `RevisionIcon`, and `BreakdownsIcon` rendering as solid squares in **Dual Tone** and **Stroke (Regular)** modes by setting `fill="none"` directly on their stroked SVG shapes.
+- **Project Compatibility** – Keep revision information with its screenplay in ActOne projects and protect readable screenplay text when incompatible or damaged revision records are encountered.
+
+### Documentation and Testing
+
+- Updated the Quick Guide and developer documentation for revisions, draft recovery, comparison, and PDF choices. Added coverage for revision management, baselines, comparison, backups, PDF output, character renaming, capitalization, and startup behavior.
 
 ## [0.8.2] - 2026-12-19
 
