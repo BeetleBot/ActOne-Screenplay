@@ -16,6 +16,10 @@ Keep the browser and desktop implementations aligned in `src/utils/bundleMetadat
 
 ## Editor and native contracts
 
+Individual review decisions update the editor and recompute the comparison automatically. Keep the last result visible while recomputing and update the existing CodeMirror view before paint. Block decisions until the new result arrives. Unchanged reference drafts retain their comparison versions across project saves, even when saving recreates script objects. Real source edits still invalidate the captured comparison. Accepted changes remain resolved for the current review session.
+
+Revision Options uses a 432 × 638 logical-pixel window. The script title shares a row with the viewer, pin, settings and pass actions. The tracking switch and pass picker use the same field styling as the two Diff Viewer draft selectors. Keep the shared controls in `src/components/editor/RevisionHeader.css` and check the eight-pass layout with Commit All visible at default scaling.
+
 - `revision_generations` returns pass IDs, names and symbols. `plan_revisions` takes a request with the target, source text, metadata and action. Rust returns a plan. The editor checks project ID, document ID and edit version before applying it. Capture the selection again if it changed during confirmation.
 - CodeMirror maps ranges, suggested cuts and deletion anchors through edits. Pausing tracking still moves existing marks. History inversion restores marks alongside text. Configuration changes stay outside typing history. Use the revision transaction for a single undoable decision.
 - `compare_screenplays` takes original, modified and formatting. It returns aligned chunks with source offsets. Preserve UTF-16 positions around hidden Fountain notes and production tags. The viewer is read-only. The owner rechecks the live drafts and recomputes the comparison before applying a decision. A committed cut can produce a deletion in the next alignment. Review receipts suppress resolved changes for that comparison session.

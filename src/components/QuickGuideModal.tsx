@@ -253,7 +253,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
               <Typography variant="body2">
                 Duplicate the screenplay you sent out and edit the copy. Keep a copy of each pass you distribute.
                 In the <strong>Command Palette</strong>, choose <strong>Revision Options</strong> to open a small
-                window beside your screenplay. Choose an <strong>Active Pass</strong> and turn on <strong>Track revisions</strong>.
+                window beside your screenplay. Below the script name, choose the <strong>Active Pass</strong> beside <strong>Track revisions</strong> and switch tracking on.
                 While tracking, the status bar shows <strong>Tracking Revision</strong> with the active pass color. Switching scripts closes Revision Options. Open it again from the Command Palette for the new script.
                 Pausing tracking keeps existing marks attached to your words.
               </Typography>
@@ -305,7 +305,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                 the list or click its highlighted words. With your active script set to Modified,
                 <strong> Commit</strong> keeps an edit and <strong>Don’t Commit</strong> restores the original.
                 For text marked for removal, Commit deletes the words and Don’t Commit keeps them.
-                Each decision updates the editor. Undo there to reverse a decision.
+                Each decision updates the editor and refreshes the comparison automatically. Undo in the editor to reverse a decision.
               </Typography>
               <Typography variant="body2">
                 <strong>Commit All</strong> in Diff Viewer reviews the remaining changes together.

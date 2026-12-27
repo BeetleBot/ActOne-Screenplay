@@ -50,7 +50,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     setError("");
   }
   const [clickedId, setClickedId] = useState<string>();
-  const versions = useRef(new WeakMap<object, number>());
+  const references = useRef(new Map<string, Draft>());
   const revisionNumber = useRef(0);
   const latest = useRef({ file, script, view });
   latest.current = { file, script, view };
@@ -79,6 +79,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     setBusy(false);
     setSingle(false);
     setViewerOpen(false);
+    references.current.clear();
     setReceipt(undefined);
     setError("");
     setPinned(false);
@@ -280,14 +281,25 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     const { file, script, view } = latest.current;
     if (!file || !view || !script) return [];
     const field = view.state.field(revisionField, false);
-    const draftVersion = (source: object) => {
-      if (!versions.current.has(source)) versions.current.set(source, ++revisionNumber.current);
-      return versions.current.get(source)!;
-    };
-    const drafts: Draft[] = (file.scripts ?? []).filter(s => s.id && !isProseScript(s) && !isCanvasScript(s)).map(s =>
-      s.id === script.id ? {
-        id: s.id!, name: s.name, text: view.state.doc.toString(), version: field?.target.editVersion ?? -1, revisions: field?.revisions,
-      } : { id: s.id!, name: s.name, text: s.content, version: draftVersion(s), revisions: s.revisions });
+    // Saving rebuilds script objects, including unedited reference drafts.
+    // Only advance their versions when the comparison inputs actually change.
+    const drafts: Draft[] = [];
+    for (const source of file.scripts ?? []) {
+      if (!source.id || isProseScript(source) || isCanvasScript(source)) continue;
+      const { id, name } = source;
+      if (id === script.id) {
+        drafts.push({ id, name, text: view.state.doc.toString(),
+          version: field?.target.editVersion ?? -1, revisions: field?.revisions });
+        continue;
+      }
+      const prior = references.current.get(id);
+      const draft = { id, name, text: source.content, revisions: source.revisions, version: prior?.version ?? 0 };
+      if (!prior || !matchesDraft(draft, prior)) {
+        draft.version = ++revisionNumber.current;
+        references.current.set(id, draft);
+      }
+      drafts.push(draft);
+    }
     // A standalone screenplay can review suggested cuts before a reference is opened.
     if (drafts.length === 1 && (field?.revisions?.removals.length || receipt?.originalId === "review-cuts")) {
       drafts.push({ ...drafts[0], id: "review-cuts", name: "Current text", revisions: undefined });
@@ -460,6 +472,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     if (command === "close" || command === "back") {
       if (locked.current === "viewer") { ++version.current; setBusy(false); }
       setViewerOpen(false);
+      references.current.clear();
       setReceipt(undefined);
       setError("");
       if (command === "back" && !panel) setPanel("quick");

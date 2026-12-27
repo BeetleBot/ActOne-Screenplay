@@ -1,0 +1,60 @@
+/* Shared title actions and screenplay selectors in both revision windows. */
+.revision-tools {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  background: color-mix(in srgb, var(--text-main) 5%, transparent);
+  border-radius: 10px;
+}
+
+.revision-tools .MuiIconButton-root {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--text-muted);
+}
+
+.revision-tools .MuiIconButton-root:is(:hover, [aria-pressed=true], [aria-expanded=true]) {
+  background: var(--bg-app);
+  color: var(--text-main);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+}
+
+.revision-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.revision-fields .revision-field, .diff-viewer .diff-picker.revision-field {
+  margin: 0;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 52px;
+  border: 1px solid color-mix(in srgb, var(--text-main) 14%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--text-main) 3%, var(--bg-app));
+}
+
+.revision-fields .MuiFormControlLabel-root {
+  padding: 0 10px;
+  gap: 6px;
+}
+
+.revision-fields .MuiFormControlLabel-label, .revision-fields .MuiSelect-select {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.revision-fields .MuiOutlinedInput-notchedOutline { border: 0; }
+.revision-fields .revision-field:hover, .diff-viewer .diff-picker.revision-field:hover {
+  border-color: color-mix(in srgb, var(--text-main) 32%, transparent);
+}
+.revision-tools .Mui-focusVisible, .revision-fields .Mui-focused,
+.revision-fields .revision-field:has(.Mui-focusVisible), .diff-picker:has(.Mui-focusVisible) {
+  outline: 2px solid var(--accent-color, currentColor);
+  outline-offset: 1px;
+}

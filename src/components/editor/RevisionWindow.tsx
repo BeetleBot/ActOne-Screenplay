@@ -1,12 +1,13 @@
 import { WindowResizeHandles } from "../WindowResizeHandles";
 import { DiffViewer } from "./DiffViewer";
+import "./RevisionHeader.css";
 import type { Comparison, ViewerAction } from "../../editor/revisions/comparison";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { PassLabel } from "./PassLabel";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Box, Button, ButtonBase, Checkbox, FormControlLabel, IconButton, Menu, MenuItem, Paper, Stack, Switch, Select, TextField, Tooltip, Typography } from "@mui/material";
 import { TitleBar } from "../TitleBar";
-import { PinRevisionWindowIcon, CheckIcon, OpenInNewIcon, ArrowUpwardIcon, ArrowDownwardIcon, MoreHorizIcon, SettingsIcon } from "../Icons";
+import { DescriptionIcon, PinRevisionWindowIcon, CheckIcon, OpenInNewIcon, ArrowUpwardIcon, ArrowDownwardIcon, MoreHorizIcon, SettingsIcon } from "../Icons";
 import { getCurrentWebviewWindow, WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { emitTo } from "@tauri-apps/api/event";
 import type { RevisionGeneration } from "../../utils/revisionCore";
@@ -50,7 +51,7 @@ function channels(comparison: boolean) {
   const label = comparison ? "diff-viewer" : "revision-options";
   return { label, event: label, updates: label + "-state", hello: label + "-ready" };
 }
-const width = 432, height = 606;
+const width = 432, height = 638;
 const preferences = { marks: "Show Marks", underline: "Underlines", color: "Colored Text", symbols: "Margin Symbols" };
 
 
@@ -64,8 +65,10 @@ function usePicker(passes: RevisionGeneration[], busy: boolean) {
   const picker = (title: string, selected: number, choose: (id: number) => void, exclude = 0) => {
     const labelId = "revision-" + title.toLowerCase().replaceAll(" ", "-");
     const activePass = passes.find(g => g.id === selected);
-    return <Stack sx={{ gap: .625, minWidth: 155 }}>
-      <Typography id={labelId} component="span" sx={fieldLabel}>{title}</Typography>
+    const inline = title === "Active Pass";
+    return <Stack sx={{ gap: .625, minWidth: 155, position: "relative" }}>
+      <Typography id={labelId} component="span" sx={inline ? { ...fieldLabel, position: "absolute", top: 6, left: 13,
+        fontSize: 11, fontWeight: 600, lineHeight: "15px", zIndex: 1, pointerEvents: "none" } : fieldLabel}>{title}</Typography>
       <Select size="small" labelId={labelId} value={activePass ? selected : ""} disabled={busy || !passes.length}
         renderValue={() => activePass && <PassLabel pass={activePass} />}
         onChange={e => choose(Number(e.target.value))}
@@ -74,7 +77,9 @@ function usePicker(passes: RevisionGeneration[], busy: boolean) {
           "& .MuiList-root": { p: .5 },
           "& .MuiMenuItem-root": { minHeight: 34, px: 1, borderRadius: "6px", fontSize: 13, justifyContent: "space-between" },
         } } } }}
-        sx={{ "& .MuiSelect-select": { display: "flex", alignItems: "center", px: 1.5, py: 1.125, fontWeight: 500 } }}>
+        className={inline ? "revision-field" : undefined}
+        sx={{ "& .MuiSelect-select": { display: "flex", alignItems: "center", px: 1.5, fontWeight: 600,
+          ...(inline ? { pt: "21px", pb: "6px" } : { py: 1.125 }) } }}>
         {passes.filter(g => g.id !== exclude).map(g =>
           <MenuItem key={g.id} value={g.id}>
             <PassLabel pass={g} />
@@ -190,8 +195,10 @@ function Options({ data, send, embedded }: Props) {
       {error && <Alert severity="error" action={!passes.length && <Button onClick={() => send("retry")}>Retry</Button>}>{error}</Alert>}
       {operation ? <Review key={operation} data={data} send={send} operation={operation} /> :
       data.comparison ? <DiffViewer data={data} send={send} /> : <Stack sx={{ px: 2.25, py: 1.75, gap: 1.5, minHeight: "100%", boxSizing: "border-box" }}>
-        <Stack direction="row" sx={{ alignItems: "center", gap: .5 }}>
-          <Typography variant="subtitle2" component="h2" noWrap title={data.script} sx={{ flex: 1, fontSize: 17, fontWeight: 600 }}>{data.script}</Typography>
+        <Stack direction="row" sx={{ alignItems: "center", gap: 1.25 }}>
+          <DescriptionIcon sx={{ fontSize: 20, color: "text.secondary" }} />
+          <Typography component="h2" noWrap title={data.script} sx={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 650, letterSpacing: "-.015em" }}>{data.script}</Typography>
+          <Box className="revision-tools" role="group" aria-label="Revision tools">
           <Tooltip title="Open Diff Viewer">
             <IconButton size="small" aria-label="Diff Viewer" onClick={() => send("compare")}><OpenInNewIcon sx={{ fontSize: 17 }} /></IconButton>
           </Tooltip>
@@ -201,15 +208,16 @@ function Options({ data, send, embedded }: Props) {
             </IconButton>
           </Tooltip>
           <Tooltip title="Display settings">
-            <IconButton size="small" aria-label="Display settings" aria-expanded={settings} onClick={() => setSettings(!settings)}>
+            <IconButton size="small" aria-label="Display settings" aria-expanded={settings} aria-pressed={settings} onClick={() => setSettings(!settings)}>
               <SettingsIcon sx={{ fontSize: 17 }} />
             </IconButton>
           </Tooltip>
           <Tooltip title="Pass actions">
-            <IconButton size="small" aria-label="Pass actions" aria-haspopup="menu" onClick={e => setMenu(e.currentTarget)}>
+            <IconButton size="small" aria-label="Pass actions" aria-haspopup="menu" aria-expanded={!!menu} onClick={e => setMenu(e.currentTarget)}>
               <MoreHorizIcon sx={{ fontSize: 19 }} />
             </IconButton>
           </Tooltip>
+          </Box>
           <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
             <MenuItem onClick={() => choose({ operation: "start" })}>Start Another Pass</MenuItem>
             {(["convert","remove","commit"] as const).map(op =>
@@ -217,11 +225,11 @@ function Options({ data, send, embedded }: Props) {
             <MenuItem divider onClick={() => choose("compare")}>Open Diff Viewer</MenuItem>
           </Menu>
         </Stack>
-        <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", pl: 1, py: .5 }}>
-          <FormControlLabel label="Track revisions" control={<Switch size="small" checked={tracking}
+        <Box className="revision-fields">
+          <FormControlLabel className="revision-field" label="Track revisions" control={<Switch size="small" checked={tracking}
             disabled={busy || !passes.length} onChange={() => send("track")} />} />
           {picker("Active Pass", passes.length ? active : 0, id => send({ pass: id }))}
-        </Stack>
+        </Box>
         {settings && <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", pl: 1.5, borderRadius: 1, bgcolor: "action.hover" }}>
           {(Object.keys(preferences) as (keyof Display)[]).map(k =>
             <FormControlLabel key={k} label={preferences[k]} control={<Checkbox size="small" checked={display[k]}

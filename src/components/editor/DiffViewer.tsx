@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Box, Button, ButtonBase, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Menu, MenuItem, Stack, TextField, Tooltip, Typography } from "@mui/material";
 import {
   ArrowBackIcon, ArrowDownwardIcon, ArrowUpwardIcon, ContentCopyIcon, CheckIcon, DescriptionIcon,
@@ -17,6 +17,7 @@ import { PassLabel } from "./PassLabel";
 
 type Side = "original" | "modified";
 interface Result {
+  serial?: number;
   pair: Pair;
   chunks: CompareChunk[];
   plan: ReturnType<typeof groupChanges>;
@@ -37,7 +38,7 @@ function DraftPicker({ label, draft, sources, activeId, disabled, choose, browse
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const name = draft?.name ?? "Choose draft";
-  return <Box className="diff-picker">
+  return <Box className="diff-picker revision-field">
     <ButtonBase className="diff-picker-trigger" disabled={disabled} aria-label={label + " draft: " + name}
       aria-haspopup="menu" aria-expanded={!!anchor} onClick={e => setAnchor(e.currentTarget)}>
       <DescriptionIcon sx={{ fontSize: 21, color: "text.secondary" }} />
@@ -68,6 +69,7 @@ function DraftPicker({ label, draft, sources, activeId, disabled, choose, browse
 }
 
 const currentLine = new Compartment();
+const highlights = new Compartment();
 
 function Reader({ result, mode, index, jump }: {
   result: Result; mode: Side | "compare"; index: number; jump: (index: number) => void;
@@ -160,22 +162,34 @@ function Reader({ result, mode, index, jump }: {
     return { offsets, text, points, originalMarks: Decoration.set(originalMarks, true), modifiedMarks: Decoration.set(modifiedMarks, true), marks: Decoration.set(marks, true) };
   }, [chunks, pair, plan]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const view = new EditorView({
       parent: host.current!,
-      doc: mode === "compare" ? layout.text : pair[mode].text,
       extensions: [
         EditorState.readOnly.of(true), EditorState.changeFilter.of(() => false),
         EditorView.editable.of(false), EditorView.lineWrapping,
         EditorView.contentAttributes.of({ tabindex: "0", role: "textbox", "aria-readonly": "true", "aria-label": "Read-only screenplay comparison" }),
-        EditorView.decorations.of(mode === "compare" ? layout.marks : mode === "modified" ? layout.modifiedMarks : layout.originalMarks),
+        highlights.of([]),
         lineTypesField, fountainHighlightPlugin, currentLine.of([]),
       ],
     });
     reader.current = view;
     return () => view.destroy();
+  }, []);
+
+  // Replace the comparison in the existing read-only view before paint.
+  // Only this owner-supplied transaction can bypass the user edit filter.
+  useLayoutEffect(() => {
+    const view = reader.current!;
+    const text = mode === "compare" ? layout.text : pair[mode].text;
+    const marks = mode === "compare" ? layout.marks : mode === "modified" ? layout.modifiedMarks : layout.originalMarks;
+    view.dispatch({
+      filter: false,
+      changes: view.state.doc.toString() === text ? undefined : { from: 0, to: view.state.doc.length, insert: text },
+      effects: [highlights.reconfigure(EditorView.decorations.of(marks)), currentLine.reconfigure([])],
+    });
   }, [mode, layout, pair]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const change = plan.changes[index];
     if (!change) return;
     const chunk = chunks[change.start];
@@ -187,7 +201,7 @@ function Reader({ result, mode, index, jump }: {
     const active = Decoration.line({ class: "diff-current" }).range(line.from);
     view.dispatch({ effects: [
       currentLine.reconfigure(EditorView.decorations.of(Decoration.set([active]))),
-      EditorView.scrollIntoView(point, { y: "center" }),
+      EditorView.scrollIntoView(point, { y: "nearest" }),
     ] });
   }, [mode, index, chunks, plan, layout]);
 
@@ -244,10 +258,14 @@ export function DiffViewer({ data, send }: Props) {
   const modified = sources.find(s => s.id === modifiedId);
   const target = comparison.sources.find(s => s.id === comparison.modifiedId)!;
   const active = result?.pair;
-  const stale = !!active && (!matchesDraft(original, active.original) || !matchesDraft(modified, active.modified) ||
+  const approved = receipt && receipt.version === modified?.version && receipt.originalId === original?.id &&
+    receipt.originalVersion === original?.version && receipt.formatting === formatting && modified?.id === target.id
+    ? receipt : undefined;
+  const refreshing = !!approved && approved.serial !== result?.serial;
+  const stale = !data.busy && !refreshing && !!active && (!matchesDraft(original, active.original) || !matchesDraft(modified, active.modified) ||
     !matchesDraft(target, active.target));
   const valid = original && modified && original.id !== modified.id && (original.id !== "review-cuts" || modified.id === target.id);
-  const disabled = !result || stale || !!error || data.busy || opening;
+  const disabled = !result || refreshing || stale || !!error || data.busy || opening;
   const plan = result?.plan;
   const changes = plan?.changes ?? [];
   const change = changes[index];
@@ -260,21 +278,23 @@ export function DiffViewer({ data, send }: Props) {
   const point = change?.cut ? { originalFrom: first?.originalFrom ?? 0, modifiedFrom: change.cut.from } : first;
   useEffect(() => {
     let cancelled = false;
-    setResult(undefined);
     setReview(undefined);
     setError("");
-    jump(0);
-    if (!valid || !original || !modified) return;
+    if (!valid || !original || !modified) {
+      setResult(undefined);
+      jump(0);
+      return;
+    }
+    // Keep the previous frame visible until the accepted comparison is ready.
+    setResult(previous => approved ? previous : undefined);
     const pair = { original, modified, target, formatting };
     const comparisonJob = original.id === "review-cuts" ? Promise.resolve(sameText(modified.text)) :
       compareScreenplays(original.text, modified.text, formatting);
     void comparisonJob.then(chunks => {
       if (cancelled) return;
-      const current = receipt?.version === modified.version && receipt.originalId === original.id &&
-        receipt.originalVersion === original.version && receipt.formatting === formatting;
-      const reviewed = reviewChanges(chunks, modified, current ? receipt.accepted : []);
-      setResult({ pair, ...reviewed });
-      if (current) jump(Math.min(receipt.next, Math.max(0, reviewed.plan.changes.length - 1)));
+      const reviewed = reviewChanges(chunks, modified, approved?.accepted);
+      setResult({ pair, ...reviewed, serial: receiptVersion });
+      jump(Math.min(approved?.next ?? 0, Math.max(0, reviewed.plan.changes.length - 1)));
     }).catch(reason => { if (!cancelled) setError(String(reason)); });
     return () => { cancelled = true; };
     // The serial changes only on an owner-approved decision. Other editor
@@ -343,10 +363,12 @@ export function DiffViewer({ data, send }: Props) {
   return <Stack className="diff-viewer">
     <Box className="diff-header">
       <Stack direction="row" sx={{ alignItems: "center", gap: .75 }}>
+        <Box className="revision-tools">
         <Tooltip title="Back to Revision Options">
           <IconButton size="small" aria-label="Back" disabled={data.busy} onClick={() => send("back")}><ArrowBackIcon sx={{ fontSize: 18 }} /></IconButton>
         </Tooltip>
-        <Typography component="h2" sx={{ fontSize: 15, fontWeight: 600 }}>Diff Viewer</Typography>
+        </Box>
+        <Typography component="h2" noWrap sx={{ fontSize: 16, fontWeight: 650, letterSpacing: "-.015em" }}>Diff Viewer</Typography>
       </Stack>
       <Box className="diff-modes" role="group" aria-label="Screenplay view">
         {(["compare", "original", "modified"] as const).map(key =>
@@ -354,14 +376,14 @@ export function DiffViewer({ data, send }: Props) {
             {key === "compare" ? "Compare" : key === "original" ? "Original" : "Modified"}
           </ButtonBase>)}
       </Box>
-      <FormControlLabel label="Compare Formatting" sx={{ ml: 0, justifySelf: "end", gap: .25 }}
+      <FormControlLabel className="revision-tools" label="Compare Formatting" sx={{ ml: 0, pr: 1.25, justifySelf: "end", gap: .25 }}
         control={<Checkbox size="small" disabled={picking} checked={formatting} onChange={e => setFormatting(e.target.checked)} />} />
     </Box>
     <Box className="diff-sources">
       <DraftPicker label="Original" draft={original} sources={sources} activeId={target.id} disabled={picking}
         choose={setOriginal} browse={() => void openFile("original")} />
       <Tooltip title="Swap original and modified drafts">
-        <span><IconButton size="small" aria-label="Swap drafts" disabled={!valid || picking || original?.id === "review-cuts"}
+        <span className="revision-tools"><IconButton size="small" aria-label="Swap drafts" disabled={!valid || picking || original?.id === "review-cuts"}
           onClick={() => { setOriginal(modifiedId); setModified(originalId); }}>
           <SwapDraftsIcon sx={{ fontSize: 18 }} />
         </IconButton></span>

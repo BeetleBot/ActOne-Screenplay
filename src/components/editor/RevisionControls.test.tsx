@@ -320,6 +320,9 @@ it("verifies the quick controls, editable dates, pass picker, screen filters and
   expect(screen.queryByRole("button", { name: /Revisions/ })).toBeNull();
   show("quick");
   expect(await screen.findByRole("dialog", { name: /Pilot/ })).toBeVisible();
+  const tools = screen.getByRole("group", { name: "Revision tools" });
+  expect(tools).toContainElement(screen.getByRole("button", { name: "Pass actions" }));
+  expect(screen.getByRole("combobox", { name: /Active Pass/ })).toHaveTextContent("Pink");
   expect(screen.getByLabelText("Track revisions")).toBeChecked();
   expect(screen.queryByRole("button", { name: "Manage Revisions" })).toBeNull();
   const date = await screen.findByLabelText("Blue revision date");
@@ -332,6 +335,7 @@ it("verifies the quick controls, editable dates, pass picker, screen filters and
   ]);
   await click("Open Diff Viewer");
   expect(await screen.findByRole("heading", { name: "Diff Viewer" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Swap drafts" })).toBeEnabled();
   expect(await screen.findByText("Other", { selector: "[data-change-index]" })).toBeVisible();
   expect(screen.getByRole("textbox", { name: /Read-only screenplay/ })).toHaveTextContent("Keep cut");
 });
@@ -859,6 +863,50 @@ it("restores the old words in the active editor with one undo step", async () =>
   expect(mock.scripts[1].content).toBe("Other");
   act(() => { expect(undo(view)).toBe(true); });
   expect(view.state.doc.toString()).toBe("Keep cut");
+});
+
+it("retains individual decisions when saving rebuilds the script list, but blocks real draft edits", async () => {
+  const view = open({ ...originalPass(), ranges: [
+    { from: 0, to: 4, generation: 1 }, { from: 5, to: 8, generation: 2 },
+  ] });
+  mock.scripts[1].content = "Kept old";
+  const chunks: Awaited<ReturnType<typeof compareScreenplays>> = [
+    { kind: "delete", originalFrom: 0, originalTo: 4, modifiedFrom: 0, modifiedTo: 0 },
+    { kind: "insert", originalFrom: 4, originalTo: 4, modifiedFrom: 0, modifiedTo: 4 },
+    { kind: "equal", originalFrom: 4, originalTo: 5, modifiedFrom: 4, modifiedTo: 5 },
+    { kind: "delete", originalFrom: 5, originalTo: 8, modifiedFrom: 5, modifiedTo: 5 },
+    { kind: "insert", originalFrom: 8, originalTo: 8, modifiedFrom: 5, modifiedTo: 8 },
+  ];
+  let finish!: () => void;
+  const delayed = new Promise<void>(resolve => { finish = resolve; });
+  const compare = vi.mocked(compareScreenplays);
+  compare.mockResolvedValue(chunks).mockResolvedValueOnce(chunks).mockResolvedValueOnce(chunks)
+    .mockImplementationOnce(async () => { await delayed; return chunks; });
+  const { rerender } = render(<RevisionControls view={view} />);
+  show("compare");
+  await screen.findByText("Kept", { selector: "[data-change-index]" });
+  const reader = screen.getByRole("textbox", { name: /Read-only screenplay/ });
+  await click("Commit");
+  await waitFor(() => expect(compare).toHaveBeenCalledTimes(3));
+  expect(reader).toBeVisible();
+  expect(screen.getByRole("button", { name: "Commit" })).toBeDisabled();
+  expect(screen.queryByText(/A screenplay changed/)).toBeNull();
+  await act(async () => finish());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Commit" })).toBeEnabled());
+  expect(screen.getByRole("textbox", { name: /Read-only screenplay/ })).toBe(reader);
+  await waitFor(() => expect(record(view).ranges).toHaveLength(1));
+  mock.scripts = structuredClone(mock.scripts);
+  rerender(<RevisionControls view={view} />);
+  expect(screen.queryByText(/A screenplay changed/)).toBeNull();
+  expect(screen.queryByText("Kept", { selector: "[data-change-index]" })).toBeNull();
+  expect(screen.getByText("old", { selector: "[data-change-index]" })).toBeVisible();
+  await click("Commit");
+  await screen.findByText("Review complete");
+  expect(screen.getByRole("textbox", { name: /Read-only screenplay/ })).toBe(reader);
+  expect(record(view).ranges).toEqual([]);
+  mock.scripts[1].content = "Real edit";
+  rerender(<RevisionControls view={view} />);
+  expect(await screen.findByText(/A screenplay changed/)).toBeVisible();
 });
 
 it("commits a replacement and disables all decisions after the last review", async () => {
