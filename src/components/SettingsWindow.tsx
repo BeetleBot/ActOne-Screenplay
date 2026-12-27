@@ -1008,7 +1008,7 @@ export const SettingsWindow: React.FC = () => {
               </Box>
               <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: "8px", p: 1.5, mt: 1.5 }}>
                 <Button
-                  variant="contained"
+                  variant="outlined"
                   fullWidth
                   size="small"
                   startIcon={<SupportHeartIcon sx={{ fontSize: 14 }} />}
@@ -1021,16 +1021,15 @@ export const SettingsWindow: React.FC = () => {
                   }}
                   sx={{
                     fontSize: "11px",
-                    fontWeight: 600,
+                    fontWeight: 500,
                     textTransform: "none",
-                    borderRadius: "8px",
+                    borderRadius: "6px",
                     mb: 1,
-                    background: "linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 72%, #ff4d6d))",
-                    boxShadow: "0 4px 14px color-mix(in srgb, var(--accent-color) 28%, transparent)",
-                    transition: "transform var(--duration-fast) var(--ease-glide), box-shadow var(--duration-fast) var(--ease-glide)",
+                    color: "text.primary",
+                    borderColor: "divider",
                     "&:hover": {
-                      transform: "translateY(-1px)",
-                      boxShadow: "0 6px 18px color-mix(in srgb, var(--accent-color) 38%, transparent)",
+                      borderColor: "text.secondary",
+                      bgcolor: "action.hover",
                     },
                   }}
                 >

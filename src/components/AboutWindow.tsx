@@ -132,11 +132,11 @@ export function AboutWindow({ diagnosticsReady }: AboutWindowProps) {
             </header>
 
             <Button
-              size="large"
-              variant="contained"
+              size="medium"
+              variant="outlined"
               fullWidth
               className="about-support-btn"
-              startIcon={<SupportHeartIcon sx={{ fontSize: 18 }} />}
+              startIcon={<SupportHeartIcon sx={{ fontSize: 16 }} />}
               onClick={() => {
                 if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
                   void import("@tauri-apps/plugin-opener").then(({ openUrl }) => openUrl("https://www.iyal.ink/support"));

@@ -83,7 +83,8 @@
     <mediatype>application/vnd.actone.bundle</mediatype>
     <mediatype>application/vnd.actone.theme</mediatype>
   </provides>
-    <releases>
+      <releases>
+    <release version="0.9.0" date="2026-12-27" />
     <release version="0.8.3" date="2026-12-27" />
     <release version="0.8.2" date="2026-12-19">
       <description>

@@ -75,17 +75,18 @@
 }
 
 .about-support-btn {
-  border-radius: 10px !important;
-  padding-block: 10px !important;
-  background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 72%, #ff4d6d)) !important;
-  box-shadow: 0 4px 18px color-mix(in srgb, var(--accent-color) 28%, transparent) !important;
-  letter-spacing: 0.2px;
-  transition: transform var(--duration-fast) var(--ease-glide), box-shadow var(--duration-fast) var(--ease-glide) !important;
+  border-radius: 6px !important;
+  padding-block: 8px !important;
+  background: transparent !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-main) !important;
+  box-shadow: none !important;
 }
 
 .about-support-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 22px color-mix(in srgb, var(--accent-color) 38%, transparent) !important;
+  background: color-mix(in srgb, var(--text-main) 6%, transparent) !important;
+  border-color: var(--text-muted) !important;
+  box-shadow: none !important;
 }
 
 .about-grid {
@@ -288,17 +289,18 @@
 
 @media (max-width: 460px) {
   .about-support-btn {
-  border-radius: 10px !important;
-  padding-block: 10px !important;
-  background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 72%, #ff4d6d)) !important;
-  box-shadow: 0 4px 18px color-mix(in srgb, var(--accent-color) 28%, transparent) !important;
-  letter-spacing: 0.2px;
-  transition: transform var(--duration-fast) var(--ease-glide), box-shadow var(--duration-fast) var(--ease-glide) !important;
+  border-radius: 6px !important;
+  padding-block: 8px !important;
+  background: transparent !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-main) !important;
+  box-shadow: none !important;
 }
 
 .about-support-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 22px color-mix(in srgb, var(--accent-color) 38%, transparent) !important;
+  background: color-mix(in srgb, var(--text-main) 6%, transparent) !important;
+  border-color: var(--text-muted) !important;
+  box-shadow: none !important;
 }
 
 .about-grid {

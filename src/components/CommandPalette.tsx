@@ -26,7 +26,7 @@ import {
   NoteAddIcon, FolderOpenIcon, SaveIcon, FileDownloadIcon, DeleteIcon, AutoAwesomeIcon,
   SettingsIcon, ContentCutIcon, ContentCopyIcon, AssignmentIcon, SearchIcon, FullscreenIcon,
   ZoomInIcon, ZoomOutIcon, RestartAltIcon, HelpOutlinedIcon, MenuBookIcon, BugReportIcon,
-  ColorLensIcon, BarChartIcon, CameraIcon, DescriptionIcon, UrAIIcon, ViewAgendaIcon,
+  ColorLensIcon, BarChartIcon, BreakdownsIcon, CameraIcon, DescriptionIcon, UrAIIcon, ViewAgendaIcon,
   HistoryIcon, ArrowBackIcon, BeenhereIcon, PersonIcon, BookmarkIcon, EyeIcon, RevisionIcon, DiffViewerIcon
 } from "./Icons";
 import { invoke } from "@tauri-apps/api/core";
@@ -518,7 +518,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
       { id: "view-structure-lines", name: structureLinesEnabled ? "Hide Structure Lines" : "Show Structure Lines", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setStructureLinesEnabled(!structureLinesEnabled); onClose(); } },
       { id: "view-hide-syntax", name: hideSyntaxEnabled ? "Show Fountain Markup" : "Hide Fountain Markup", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setHideSyntaxEnabled(!hideSyntaxEnabled); onClose(); } },
       { id: "view-timeline", name: showTimeline ? "Hide Timeline View" : "Show Timeline View", category: "View", icon: <SettingsIcon sx={{ fontSize: 16 }} />, shortcut: "Alt+T", action: () => { setShowTimeline(!showTimeline); onClose(); } },
-      ...(onOpenBreakdowns ? [{ id: "view-breakdowns", name: "Open Breakdowns...", category: "View", icon: <BarChartIcon sx={{ fontSize: 16 }} />, action: () => { onOpenBreakdowns(); onClose(); } }] : []),
+      ...(onOpenBreakdowns ? [{ id: "view-breakdowns", name: "Open Breakdowns...", category: "View", icon: <BreakdownsIcon sx={{ fontSize: 16 }} />, action: () => { onOpenBreakdowns(); onClose(); } }] : []),
       { id: "view-xray", name: "Open X-Ray Analysis...", category: "View", icon: <BarChartIcon sx={{ fontSize: 16 }} />, action: () => { onOpenXrayModal?.(); onClose(); } },
     ] : []),
     { id: "view-snapshots", name: "Show Snapshots", category: "View", icon: <CameraIcon sx={{ fontSize: 16 }} />, shortcut: "Alt+S", action: () => { onToggleSnapshotsPanel?.(); onClose(); } },

@@ -174,6 +174,7 @@ export const DiffViewerIcon: React.FC<IconProps> = (props) => {
         width="208"
         height="176"
         rx="16"
+        fill="none"
         stroke="currentColor"
         strokeWidth="16"
         strokeLinecap="round"
@@ -233,6 +234,7 @@ export const RevisionIcon: React.FC<IconProps> = (props) => {
         width="168"
         height="192"
         rx="16"
+        fill="none"
         stroke="currentColor"
         strokeWidth="16"
         strokeLinecap="round"
@@ -242,6 +244,7 @@ export const RevisionIcon: React.FC<IconProps> = (props) => {
       <line x1="84" y1="124" x2="132" y2="124" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
       <path
         d="M196,172a32,32,0,1,1-9.37-22.63"
+        fill="none"
         stroke="currentColor"
         strokeWidth="16"
         strokeLinecap="round"
@@ -249,11 +252,73 @@ export const RevisionIcon: React.FC<IconProps> = (props) => {
       />
       <polyline
         points="196 128 196 152 172 152"
+        fill="none"
         stroke="currentColor"
         strokeWidth="16"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </SvgIcon>
+  );
+};
+
+export const BreakdownsIcon: React.FC<IconProps> = (props) => {
+  const iconStyle = useIconStyle();
+  const maskId = React.useId();
+
+  if (iconStyle === "fill") {
+    return (
+      <SvgIcon viewBox="0 0 256 256" {...props}>
+        <defs>
+          <mask id={maskId}>
+            <rect x="0" y="0" width="256" height="256" fill="white" />
+            <line x1="28" y1="92" x2="228" y2="92" stroke="black" strokeWidth="16" />
+            <line x1="92" y1="92" x2="92" y2="216" stroke="black" strokeWidth="16" />
+            <line x1="92" y1="154" x2="228" y2="154" stroke="black" strokeWidth="16" />
+            <line x1="56" y1="66" x2="128" y2="66" stroke="black" strokeWidth="16" strokeLinecap="round" />
+            <line x1="120" y1="123" x2="196" y2="123" stroke="black" strokeWidth="16" strokeLinecap="round" />
+            <line x1="120" y1="185" x2="180" y2="185" stroke="black" strokeWidth="16" strokeLinecap="round" />
+          </mask>
+        </defs>
+        <rect x="28" y="40" width="200" height="176" rx="16" fill="currentColor" mask={`url(#${maskId})`} />
+      </SvgIcon>
+    );
+  }
+
+  return (
+    <SvgIcon viewBox="0 0 256 256" fill="none" {...props}>
+      {iconStyle === "duotone" && (
+        <>
+          <path
+            d="M28,56A16,16,0,0,1,44,40H212a16,16,0,0,1,16,16V92H28Z"
+            fill="currentColor"
+            opacity="0.2"
+          />
+          <path
+            d="M28,92H92V216H44a16,16,0,0,1-16-16Z"
+            fill="currentColor"
+            opacity="0.2"
+          />
+        </>
+      )}
+      <rect
+        x="28"
+        y="40"
+        width="200"
+        height="176"
+        rx="16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="16"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <line x1="28" y1="92" x2="228" y2="92" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+      <line x1="92" y1="92" x2="92" y2="216" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+      <line x1="92" y1="154" x2="228" y2="154" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+      <line x1="56" y1="66" x2="128" y2="66" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+      <line x1="120" y1="123" x2="196" y2="123" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+      <line x1="120" y1="185" x2="180" y2="185" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
     </SvgIcon>
   );
 };
