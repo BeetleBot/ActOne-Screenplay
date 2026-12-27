@@ -44,6 +44,7 @@ pub enum Block {
         alt: String,
     },
     HorizontalRule,
+    PageBreak,
     RawHtml(String),
     FootnoteDefinition {
         label: String,
@@ -92,7 +93,7 @@ pub fn parse(src: &str) -> ProseDoc {
         .collect();
     let mut index = 0;
     let mut source_lines = Vec::new();
-    let blocks = parse_blocks(&cleaned, &events, &mut index, &mut source_lines);
+    let blocks = parse_blocks(&cleaned, &events, &mut index, &mut source_lines, true);
     ProseDoc {
         blocks,
         source_lines,
@@ -105,6 +106,7 @@ fn parse_blocks<'a>(
     events: &[(Event<'a>, std::ops::Range<usize>)],
     index: &mut usize,
     source_lines: &mut Vec<usize>,
+    top_level: bool,
 ) -> Vec<Block> {
     let mut blocks = Vec::new();
     while *index < events.len() {
@@ -141,6 +143,7 @@ fn parse_blocks<'a>(
             Event::End(_) => break,
             Event::Start(tag) => match tag {
                 Tag::Paragraph => {
+                    let range = events[*index].1.clone();
                     *index += 1;
                     // Imported images occupy a paragraph of their own. Keep inline
                     // images in mixed text as descriptions, as before.
@@ -175,7 +178,10 @@ fn parse_blocks<'a>(
                         blocks.push(Block::Image { url, alt });
                     } else {
                         let rs = parse_inline(src, events, index, TagEnd::Paragraph);
-                        if !rs.elements.is_empty() {
+                        let source = src[range].trim();
+                        if top_level && source.len() >= 3 && source.bytes().all(|b| b == b'=') {
+                            blocks.push(Block::PageBreak);
+                        } else if !rs.elements.is_empty() {
                             blocks.push(Block::Paragraph(rs));
                         }
                     }
@@ -193,7 +199,7 @@ fn parse_blocks<'a>(
                 }
                 Tag::BlockQuote(_) => {
                     *index += 1;
-                    let inner = parse_blocks(src, events, index, &mut Vec::new());
+                    let inner = parse_blocks(src, events, index, &mut Vec::new(), false);
                     if *index < events.len() {
                         *index += 1;
                     }
@@ -223,7 +229,8 @@ fn parse_blocks<'a>(
                                     }
                                     *index += 1;
                                 }
-                                let item_blocks = parse_blocks(src, events, index, &mut Vec::new());
+                                let item_blocks =
+                                    parse_blocks(src, events, index, &mut Vec::new(), false);
                                 if *index < events.len() {
                                     *index += 1;
                                 }
@@ -341,7 +348,7 @@ fn parse_blocks<'a>(
                 Tag::FootnoteDefinition(label) => {
                     let label = label.to_string();
                     *index += 1;
-                    let inner = parse_blocks(src, events, index, &mut Vec::new());
+                    let inner = parse_blocks(src, events, index, &mut Vec::new(), false);
                     if *index < events.len() {
                         *index += 1;
                     }

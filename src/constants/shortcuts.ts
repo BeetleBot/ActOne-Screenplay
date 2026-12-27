@@ -144,6 +144,7 @@ export const SHORTCUTS_REGISTRY: ShortcutItem[] = [
   { id: "open-settings", label: "Settings", category: "Navigation & View", keys: ["Ctrl", ","] },
 
   // ===== Editor & Formatting =====
+  { id: "prose-page-break", label: "Insert Page Break in Prose (===)", category: "Editor & Formatting", keys: ["Ctrl", "Enter"] },
   { id: "bold", label: "Bold Text (**)", category: "Editor & Formatting", keys: ["Ctrl", "B"] },
   { id: "italic", label: "Italic Text (*)", category: "Editor & Formatting", keys: ["Ctrl", "I"] },
   { id: "underline", label: "Underline Text (_)", category: "Editor & Formatting", keys: ["Ctrl", "U"] },

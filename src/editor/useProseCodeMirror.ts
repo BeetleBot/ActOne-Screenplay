@@ -1,7 +1,8 @@
 import type { ProseImageRegistry } from "../utils/proseAssets";
 import { proseMedia, proseImagesField, setProseImages } from "./markdown/prose-media";
 import { useMemo, useRef, useEffect } from "react";
-import { EditorView } from "@codemirror/view";
+import { EditorView, keymap } from "@codemirror/view";
+import { insertProsePageBreak } from "./markdown/page-break";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { useCoreCodeMirror } from "./useCoreCodeMirror";
 import { inlinePreview } from "./markdown/inline-preview";
@@ -18,6 +19,7 @@ export function useProseCodeMirror({ containerRef, images }: ProseCodeMirrorProp
   const extraExtensions = useMemo(
     () => [
       markdown({ base: markdownLanguage }),
+      keymap.of([{ key: "Mod-Enter", run: insertProsePageBreak }]),
       proseImagesField,
       proseMedia,
       inlinePreview({

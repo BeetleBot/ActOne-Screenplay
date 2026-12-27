@@ -67,6 +67,35 @@ afterEach(() => {
 });
 
 describe("real prose editor integration", () => {
+  it("inserts a standalone page break with Ctrl+Enter and supports undo", () => {
+    app.text = "First\n\nSecond";
+    const editor = mount();
+    const view = editor.result.current.current!;
+    act(() => {
+      view.dispatch({ selection: { anchor: 5 } });
+      view.contentDOM.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "Enter", ctrlKey: true, bubbles: true, cancelable: true,
+      }));
+    });
+    expect(view.state.doc.toString()).toBe("First\n\n===\n\nSecond");
+    expect(view.state.selection.main.head).toBe(12);
+    expect(view.dom.querySelectorAll(".cm-prose-page-break")).toHaveLength(1);
+    act(() => { undo(view); });
+    expect(view.state.doc.toString()).toBe("First\n\nSecond");
+  });
+
+  it("leaves heading underlines, code and inline equals signs visible as Markdown", () => {
+    app.text = "Title\n===\n\n```\n===\n```\n\na === b\n\n====";
+    const editor = mount();
+    const view = editor.result.current.current!;
+    expect(view.dom.querySelectorAll(".cm-prose-page-break")).toHaveLength(1);
+    act(() => {
+      view.focus();
+      view.dispatch({ selection: { anchor: view.state.doc.length } });
+    });
+    expect(view.dom.querySelector(".cm-prose-page-break")).toBeNull();
+  });
+
   it("installs Markdown parsing, editable tables and registry-backed images together", () => {
     const images = { image1: "data:image/png;base64,YQ==" };
     const editor = mount(images);

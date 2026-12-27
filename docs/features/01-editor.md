@@ -139,6 +139,7 @@ When a project has no scripts open, the Fountain editor is replaced by the **Lan
 
 ActOne includes a rich Markdown & Prose editor with real-time inline decorations and smart typing mechanics:
 
+- **Page breaks**. Right-click and choose **Insert Page Break** or press **Ctrl+Enter** (**Cmd+Enter** on Mac). The command places `===` between blank lines. The inline preview labels a top-level paragraph of three or more equals signs as **Page break**. Move the cursor onto the line to edit the marker. Directly below text, `===` keeps its Markdown heading meaning.
 - **Visible Syntax Highlighting**: Formatting symbols (`#`, `**`, `*`, `~~`, `` ` ``, `[ ]()`) stay visible with syntax color styling.
 - **Stepped Blockquote Rails**: Leading `>` characters render a solid, stepped colored indicator bar sized at `1ch` per depth level, with the `>` markers embedded inside the rail.
 - **Smart Nesting**: Typing `>` on an empty blockquote line automatically collapses trailing whitespace to keep quote markers grouped (`>> `, `>>> `).

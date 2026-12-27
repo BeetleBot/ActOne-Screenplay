@@ -81,6 +81,11 @@ afterEach(() => {
   Reflect.deleteProperty(File.prototype, "arrayBuffer");
 });
 describe("prose insertion controls", () => {
+  it("inserts an editable page break from the context menu", () => {
+    render(<ProseEditor />);
+    fireEvent.click(screen.getByText("Insert Page Break"));
+    expect(mocks.viewRef.current!.state.doc.toString()).toBe("===\n\nWriting");
+  });
   it("previews the imported image and keeps original quality by default", async () => {
     render(<ProseEditor />);
     fireEvent.change(screen.getByLabelText("Import prose image"), { target: { files: [imageFile()] } });
