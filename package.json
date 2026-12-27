@@ -12,6 +12,7 @@
     "prebuild": "node sync-version.js",
     "dev": "vite",
     "build": "tsc && vite build",
+    "postbuild": "node scripts/check-startup.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

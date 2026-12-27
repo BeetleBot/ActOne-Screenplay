@@ -6,14 +6,15 @@
 
 | Param | Component |
 |-------|-----------|
-| _(none)_ | `<App />` |
+| Desktop, no action | `<WelcomeApp />` |
+| Browser or editor action | `<App />` |
 | `?modal=settings` | `<SettingsWindow />` |
 | `?modal=theme-manager` | `<ThemeManagerWindow />` |
 | `?modal=xray` | `<XrayWindow />` |
 | `?modal=tutorials` | `<TutorialsWindow />` |
 | `?modal=crash` | `<CrashScreen />` |
 
-Global error handlers (`window.onerror`, `unhandledrejection`) are wired at startup. All windows share the same `index.css`.
+Global error handlers (`window.onerror`, `unhandledrejection`) are wired at startup. All windows share `index.css`. The editor imports prose styles separately. Welcome mounts UI, theme and custom-modal providers. Recent-file metadata and settings messages use shared hooks, while editor, document, search and sprint providers load with App. Crash reports persist before the Sentry module loads on demand.
 
 ## Component Tree (Editor Window)
 

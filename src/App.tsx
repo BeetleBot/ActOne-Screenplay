@@ -623,13 +623,29 @@ function AppInner() {
       setActiveTour(type);
     }
 
-    setTimeout(async () => {
-      try {
-        const { emit } = await import("@tauri-apps/api/event");
-        emit("editor:ready", { action }).catch(() => { });
-      } catch { void 0; }
-    }, 100);
   }, []);
+
+  const editorPresented = useRef(false);
+  useEffect(() => {
+    if (!isEditorWindow || !files.length || editorPresented.current ||
+        typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+    let disposed = false;
+    const frame = requestAnimationFrame(() => {
+      void (async () => {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        const { emit } = await import("@tauri-apps/api/event");
+        if (disposed) return;
+        await getCurrentWindow().show();
+        if (disposed) return;
+        editorPresented.current = true;
+        await emit("editor:ready", { action });
+      })().catch(error => logger.error("app", "Editor presentation failed", error));
+    });
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [files.length]);
 
   const openFilePathRef = useRef(openFilePath);
   const filesRef = useRef(files);
