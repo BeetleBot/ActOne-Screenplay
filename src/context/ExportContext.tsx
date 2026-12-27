@@ -1,6 +1,13 @@
 import React, { createContext, useContext, useState, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
+import type { ScriptInfo } from "../utils/actone";
+import { screenplaySource } from "../utils/pdfRevisions";
+
+export function screenplayPdfArguments(script: ScriptInfo | undefined, text: string, options: Record<string, unknown>) {
+  return { ...options, ...screenplaySource(script, text) };
+}
+
 export type ExportFormat = "pdf" | "fountain" | "fdx" | "fadein" | "markdown" | "html";
 export type PaperSize = "letter" | "a4";
 

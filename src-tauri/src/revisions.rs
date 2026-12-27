@@ -1,6 +1,6 @@
 //! Screenplay revision operations are pure plans. The caller owns the document.
 #[path = "revisions/marks.rs"]
-mod marks;
+pub(crate) mod marks;
 use chrono::{DateTime, FixedOffset, Local, NaiveDate};
 use marks::*;
 use serde::{Deserialize, Serialize};
@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 #[derive(Serialize)]
 pub(crate) struct Generation {
     id: u8,
-    name: &'static str,
-    symbol: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) symbol: &'static str,
 }
 
 #[path = "revisions/comparison.rs"]

@@ -4,6 +4,8 @@ Native PDF, Fountain, Final Draft, Fade In, and Markdown exports add the format'
 
 A Linux document portal can grant a file without granting permission to write sibling files. Single-file exports write directly to a portal-granted destination. Other destinations use atomic replacement. If extension normalization would change a portal-granted filename, the native picker requests access to the corrected destination. Breakdown reports suggest `scriptname_breakdownname.csv` and add the CSV extension when needed.
 
+Both screenplay PDF commands accept optional `pdfRevisions`. Send `ranges`, `removals` and `anchors` using UTF-16 offsets into the same LF-normalized `fountainText` as the request. Include `selected` generation IDs, `include`, `highlight` (none, text, background), `removal` (strike, keep, omit), a nullable `header` generation and optional `dates` keyed by ID. Preview uses the same payload plus navigation flags. Current clients send an empty `revisedLines` array.
+
 ## `export_pdf`
 
 Full PDF export pipeline with native save dialog. Parses Fountain text, renders pages via krilla, and saves.
@@ -20,7 +22,8 @@ invoke<string | null>("export_pdf", {
     exportTitlePage: boolean,
     exportSceneColors: boolean,
     scenePageBreaks: boolean,
-    revisedLines: number[],
+    revisedLines: boolean[],
+    pdfRevisions?: RevisionPrintSettings & Marks & { dates?: Record<string, string> } | null,
     watermarkHeader: string,
     watermarkFooter: string,
     watermarkCenter: string,
@@ -51,7 +54,7 @@ invoke<string | null>("export_pdf", {
 | `exportTitlePage` | `boolean` | `true` | Include title page |
 | `exportSceneColors` | `boolean` | `true` | Include scene colors |
 | `scenePageBreaks` | `boolean` | `false` | Start each scene heading on a new page |
-| `revisedLines` | `number[]` | `[]` | Line numbers to mark as revised |
+| `revisedLines` | `boolean[]` | `[]` | Line numbers to mark as revised |
 | `watermarkHeader` | `string` | `""` | Header watermark text |
 | `watermarkFooter` | `string` | `""` | Footer watermark text |
 | `watermarkCenter` | `string` | `""` | Center watermark text |
@@ -100,7 +103,8 @@ invoke<number[] | null>("generate_pdf_bytes", {
     exportTitlePage: boolean,
     exportSceneColors: boolean,
     scenePageBreaks: boolean,
-    revisedLines: number[],
+    revisedLines: boolean[],
+    pdfRevisions?: RevisionPrintSettings & Marks & { dates?: Record<string, string> } | null,
     watermarkHeader: string,
     watermarkFooter: string,
     watermarkCenter: string,

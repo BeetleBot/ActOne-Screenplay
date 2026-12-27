@@ -156,6 +156,42 @@ describe("Preview PDF Component", () => {
     }
   });
 
+  it("prints only the active screenplay’s marks and refreshes both jobs on a pass change", async () => {
+    const record = {
+      version: 1, tracking: false, activeGeneration: 1, visibleGenerations: [],
+      ranges: [{ from: 0, to: 3, generation: 1 }],
+      removals: [{ from: 5, to: 7, generation: 2 }],
+      anchors: [{ from: 8, generation: 3 }], dates: { 3: "2026-12-25" },
+    } as const;
+    const script = { ...mockFileState.scripts[0], id: "script-a", revisions: record };
+    const persistScriptRevisions = vi.fn(async (_file, _script, _source, next) => {
+      script.revisions = next;
+      return true;
+    });
+    Object.assign(mockFileState, { scripts: [script], activeFileId: "project", persistScriptRevisions });
+    vi.mocked(invoke).mockImplementation(async command => {
+      if (command === "revision_generations") return ["White", "Blue", "Pink", "Yellow", "Green"].map((name, id) => ({ name, id, symbol: "*" }));
+      if (command === "export_pdf") return "/tmp/Draft.pdf";
+      return [];
+    });
+    const { rerender } = render(<PreviewWithSettings />);
+    const args = () => JSON.parse(screen.getByTestId("pdf-preview").getAttribute("data-args")!);
+    expect(args().pdfRevisions).toMatchObject({ selected: [1,2,3], highlight: "none", removal: "strike", header: null });
+    fireEvent.click(screen.getByText("Revisions"));
+    await screen.findByText(/Yellow/);
+    expect(screen.queryByText(/Green/)).toBeNull();
+    fireEvent.click(screen.getByText("Latest Only"));
+    await waitFor(() => expect(persistScriptRevisions).toHaveBeenCalled());
+    rerender(<PreviewWithSettings />);
+    expect(args().pdfRevisions.selected).toEqual([3]);
+    fireEvent.click(screen.getByRole("button", { name: "Export PDF" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("export_pdf", expect.objectContaining(args())));
+    mockFileState.scripts = [{ name: "Sibling", type: "screenplay", path: "Sibling.fountain" }];
+    rerender(<PreviewWithSettings />);
+    expect(screen.queryByText("Revisions")).toBeNull();
+    expect(args().pdfRevisions).toBeNull();
+  });
+
   it("keeps prose styles out of screenplay export", () => {
     render(<PreviewWithSettings />);
     expect(screen.queryByRole("combobox", { name: "Export Style" })).not.toBeInTheDocument();

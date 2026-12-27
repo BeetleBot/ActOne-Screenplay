@@ -54,16 +54,7 @@ Click the `⋮` menu and select "Delete." Confirm the deletion, then save the pr
 
 ## Export
 
-### Active Script Export
-
-Export PDF (`Ctrl+P`) opens the preview and PDF export options for the active script or prose document. Suggested filename format: `{ProjectName}_{ScriptName}.pdf`
-
-### Export All
-
-The Scripts sidebar has an **Export All** button that exports every script in the project as separate files:
-- `MyProject_Act One.pdf`
-- `MyProject_Act Two.pdf`
-- `MyProject_Act Three.pdf`
+Select the screenplay or prose document in Scripts, then press **Ctrl+P** to open PDF Preview. Review the options and choose **Export PDF**. Each export uses the active document. To export another screenplay, switch to it and repeat.
 
 ## Legacy Compatibility
 
@@ -82,6 +73,11 @@ If ActOne opens a recovery copy, use **Save As** with a different name. Keep the
 Revision data belongs to each screenplay. When you duplicate a screenplay, the copy keeps its existing marks with automatic tracking paused. You can rename and reorder drafts without changing which screenplay owns those marks.
 
 ## Diff Viewer and recovery
+
+Diff Viewer uses the separate `diff-viewer` Tauri window, with its own event channel, maximized launch, custom title bar and edge resize handles. Revision Options can stay open or pinned. Each mounted window receives the owner’s current session ID. The viewer sends decisions to the editor, which rechecks both snapshots and recomputes alignment before dispatching one isolated history transaction. Choosing a suggested cut deletes its text on Commit or clears only its suggestion on Don’t Commit. A comparison decision keeps the modified fragment or restores the original fragment. Draft approvals last for the current comparison session. A fresh comparison against the unmodified reference can show the differences again.
+
+The Changes list includes pending removals independently of native text differences. A standalone script can review them against its current text. Commit All in the viewer confirms the remaining comparison decisions, while Commit All in Revision Options invokes the existing screenplay-wide review and optional duplicate. The viewer requires an editable active Modified script. A stale snapshot requires Refresh. Both bulk controls are disabled when their own review queue is empty.
+
 
 The Scripts menu dispatches a comparison request with the selected script ID and the active editor ID. The editor owns both project mutations and history. RevisionControls reads the live CodeMirror document for the active draft and the in-memory project for other screenplays. The child revision window receives read-only snapshots. An editor switch closes the session. Each apply checks both drafts and the active target against the owner, including edit versions, text and native marks. External inputs use the project reader or the native screenplay importer. The owner reads the files again before applying.
 

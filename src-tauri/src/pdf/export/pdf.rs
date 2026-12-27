@@ -82,6 +82,7 @@ pub struct PdfExporter {
     pub element_formats: ElementFormats,
     pub mirror_scene_numbers: MirrorOption,
     pub export_font: String,
+    pub revision_map: Option<crate::pdf::revisions::RevisionMap>,
     pub revised_lines: Vec<bool>,
     pub title_page: bool,
     pub scene_colors: bool,
@@ -111,6 +112,7 @@ impl Default for PdfExporter {
             element_formats: ElementFormats::default(),
             mirror_scene_numbers: MirrorOption::default(),
             export_font: String::new(),
+            revision_map: None,
             revised_lines: Vec::new(),
             title_page: true,
             scene_colors: false,
@@ -600,6 +602,8 @@ impl PdfExporter {
                     .ok_or_else(|| std::io::Error::other("invalid page dimensions"))?,
             );
             let mut surface = page.surface();
+            let mut symbols = std::collections::BTreeMap::new();
+            let mut scratch = Vec::new();
             let mut y_pos = top;
 
             if content_page_idx > 0
@@ -780,26 +784,35 @@ impl PdfExporter {
                     is_revised,
                     font_system,
                     font_cache: &mut font_cache,
-                    navigation: source_regions.as_mut().map(|regions| SourceNavigation {
-                        page_number: page_idx + 1,
-                        source_line: Some(*start_line),
-                        last_line: Some(*end_line),
-                        highlight_element: match element {
-                            Element::Heading { .. } => Some(PdfHighlightElement::SceneHeading),
-                            Element::Action(_) => Some(PdfHighlightElement::Action),
-                            Element::Dialogue(_) | Element::DualDialogue(_, _) => {
-                                Some(PdfHighlightElement::Dialogue)
-                            }
-                            Element::Lyrics(_) => Some(PdfHighlightElement::Lyrics),
-                            Element::Shot(_) => Some(PdfHighlightElement::Shot),
-                            _ => None,
+                    navigation: (source_regions.is_some() || self.revision_map.is_some()).then(
+                        || SourceNavigation {
+                            revisions: self
+                                .revision_map
+                                .as_ref()
+                                .map(|map| map.cursor(&mut symbols)),
+                            page_number: page_idx + 1,
+                            source_line: Some(*start_line),
+                            last_line: Some(*end_line),
+                            highlight_element: match element {
+                                Element::Heading { .. } => Some(PdfHighlightElement::SceneHeading),
+                                Element::Action(_) => Some(PdfHighlightElement::Action),
+                                Element::Dialogue(_) | Element::DualDialogue(_, _) => {
+                                    Some(PdfHighlightElement::Dialogue)
+                                }
+                                Element::Lyrics(_) => Some(PdfHighlightElement::Lyrics),
+                                Element::Shot(_) => Some(PdfHighlightElement::Shot),
+                                _ => None,
+                            },
+                            highlight_character: match element {
+                                Element::Dialogue(d) => {
+                                    Some(d.character.to_plain_string().trim().to_uppercase())
+                                        .filter(|s| !s.is_empty())
+                                }
+                                _ => None,
+                            },
+                            regions: source_regions.as_deref_mut().unwrap_or(&mut scratch),
                         },
-                        highlight_character: match element {
-                            Element::Dialogue(d) => Some(d.character.to_plain_string().trim().to_uppercase()).filter(|s| !s.is_empty()),
-                            _ => None,
-                        },
-                        regions,
-                    }),
+                    ),
                 };
 
                 match &element {
@@ -840,6 +853,10 @@ impl PdfExporter {
 
                             if let Some(nav) = ctx.navigation.as_mut() {
                                 nav.highlight_element = None;
+                                // Both copies bind to the same #number# token.
+                                if let Some(cursor) = &mut nav.revisions {
+                                    cursor.scene_number = true;
+                                }
                             }
                             let saved_y = *ctx.y_position;
                             let mut temp_res = None;
@@ -868,6 +885,9 @@ impl PdfExporter {
                         }
 
                         if let Some(nav) = ctx.navigation.as_mut() {
+                            if let Some(cursor) = &mut nav.revisions {
+                                cursor.scene_number = false;
+                            }
                             nav.highlight_element = Some(PdfHighlightElement::SceneHeading);
                         }
                         outline.push_child(OutlineNode::new(
@@ -1215,6 +1235,9 @@ impl PdfExporter {
                 element_iter.next();
             }
 
+            if let Some(map) = &self.revision_map {
+                map.finish_page(&mut surface, layout_info, symbols);
+            }
             surface.finish();
             page.finish();
             if page_start_state

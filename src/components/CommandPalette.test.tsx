@@ -12,7 +12,7 @@ const { editorViewRef, copySceneMock, lineNumberToggle, structureLinesToggle, op
   confirmMock: vi.fn().mockResolvedValue("ok"),
   fileStateRef: {
     activeFileId: "file-1",
-    files: [] as Array<{ id: string; filePath?: string; activeScriptIndex?: number; scripts?: Array<{ name: string; fileName: string; type?: "fountain" | "markdown" | "canvas" }> }>,
+    files: [] as Array<{ id: string; filePath?: string; activeScriptIndex?: number; scripts?: Array<{ id?: string; name: string; fileName: string; type?: "fountain" | "markdown" | "canvas" }> }>,
   },
 }));
 
@@ -32,6 +32,8 @@ const mockRecentFiles = [
   { path: "C:/Projects/ScriptB.fountain", name: "ScriptB", lastOpened: Date.now() - 1000 * 60 * 60 * 2 },
 ];
 
+import { revisionExtension } from "../editor/revisions/state";
+import { originalPass } from "../editor/revisions/management";
 import { CommandPalette } from "./CommandPalette";
 import { ProjectSettingsDialog, ProjectSettingsWindow } from "./ProjectSettingsDialog";
 import * as quickActions from "./QuickActionsModule";
@@ -121,6 +123,23 @@ beforeEach(() => {
   editorViewRef.current = null;
   fileStateRef.activeFileId = "file-1";
   fileStateRef.files = [];
+});
+
+it.each([
+  { tracking: true, selected: true, visible: true },
+  { tracking: false, selected: true, visible: false },
+  { tracking: true, selected: false, visible: false },
+  { tracking: false, selected: false, visible: false },
+])("filters removal in the palette with tracking=$tracking and selection=$selected", ({ tracking, selected, visible }) => {
+  fileStateRef.files = [{ id: "file-1", scripts: [{ id: "pilot", name: "Pilot", fileName: "Pilot.fountain" }] }];
+  editorViewRef.current = { state: EditorState.create({
+    doc: "Hello", selection: { anchor: 0, head: selected ? 5 : 0 },
+    extensions: [lineTypesField, revisionExtension("file-1", "pilot", { ...originalPass(), tracking })],
+  }) };
+  render(React.createElement(CommandPalette, { ...defaultProps, isOpen: true }));
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Mark" } });
+  expect(screen.queryByText("Mark as Revised")).toBeNull();
+  expect(!!screen.queryByText("Mark for Removal")).toBe(visible);
 });
 
 it("removes native decorations before showing the Project Settings window", async () => {

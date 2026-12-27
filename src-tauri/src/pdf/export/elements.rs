@@ -21,6 +21,7 @@ pub enum Alignment {
 }
 
 pub struct SourceNavigation<'a> {
+    pub revisions: Option<crate::pdf::revisions::Cursor<'a>>,
     pub page_number: usize,
     pub source_line: Option<usize>,
     pub last_line: Option<usize>,
@@ -98,6 +99,7 @@ impl krilla::text::Glyph for KrillaGlyphWrapper {
 }
 
 pub struct ShapedRun {
+    pub source_start: usize,
     pub font_id: cosmic_text::fontdb::ID,
     pub glyphs: Vec<KrillaGlyphWrapper>,
     pub text: String,
@@ -131,6 +133,7 @@ fn adjust_and_rebuild_run(
 ) -> ShapedRun {
     if glyphs.is_empty() {
         return ShapedRun {
+            source_start: 0,
             font_id,
             glyphs,
             text: String::new(),
@@ -149,6 +152,7 @@ fn adjust_and_rebuild_run(
     }
 
     ShapedRun {
+        source_start: min_start,
         font_id,
         glyphs,
         text,
@@ -571,6 +575,7 @@ pub(crate) fn shape_rich_string(
         lines.push(ShapedLine {
             source_line: 0,
             runs: vec![ShapedRun {
+                source_start: 0,
                 font_id,
                 glyphs: vec![],
                 text: plain,
@@ -590,6 +595,7 @@ pub(crate) fn shape_rich_string(
 }
 
 pub fn get_krilla_font(
+    db: &cosmic_text::fontdb::Database,
     face_info: &cosmic_text::fontdb::FaceInfo,
     all_fonts: &AllFonts,
     font_cache: &mut HashMap<cosmic_text::fontdb::ID, krilla::text::Font>,
@@ -613,7 +619,7 @@ pub fn get_krilla_font(
         && !text.is_empty()
         && text.chars().all(|c| {
             let val = c as u32;
-            !c.is_ascii_alphabetic() && !((0x0900..=0x0D7F).contains(&val))
+            !c.is_alphabetic() && !((0x0900..=0x0D7F).contains(&val))
         });
 
     let is_indic_para = paragraph_family != "Courier Prime"
@@ -847,23 +853,13 @@ pub fn get_krilla_font(
         }
         "Noto Sans Symbols 2" => all_fonts.symbols.regular.clone(),
         _ => {
-            let loaded = match &face_info.source {
-                cosmic_text::fontdb::Source::File(path) => {
-                    let is_unsupported_format = path.to_string_lossy().contains(".ttc")
-                        || path.to_string_lossy().contains(".otc");
-                    if is_unsupported_format {
-                        None
-                    } else {
-                        std::fs::read(path).ok().and_then(|bytes| {
-                            krilla::text::Font::new(bytes.into(), face_info.index)
-                        })
-                    }
-                }
-                cosmic_text::fontdb::Source::Binary(data) => {
-                    krilla::text::Font::new(data.as_ref().as_ref().to_vec().into(), face_info.index)
-                }
-                _ => None,
-            };
+            // Collection glyph IDs are local to the face used for shaping.
+            // Pass the same face index through to the PDF subsetter.
+            let loaded = db
+                .with_face_data(face_info.id, |data, index| {
+                    krilla::text::Font::new(data.to_vec().into(), index)
+                })
+                .flatten();
             loaded.unwrap_or_else(|| all_fonts.symbols.regular.clone())
         }
     };
@@ -929,6 +925,7 @@ pub(crate) fn draw_shaped_line(
     for run in &line.runs {
         if let Some(face_info) = ctx.font_system.db().face(run.font_id) {
             let krilla_font = get_krilla_font(
+                ctx.font_system.db(),
                 face_info,
                 ctx.layout_info.fonts,
                 ctx.font_cache,
@@ -946,14 +943,70 @@ pub(crate) fn draw_shaped_line(
                 ctx.surface.push_transform(&shear_transform);
             }
 
-            ctx.surface.draw_glyphs(
-                Point::from_xy(run_start_x, y),
-                &run.glyphs,
-                krilla_font,
-                &run.text,
-                font_size,
-                false, // outlined
-            );
+            if let Some(cursor) = ctx
+                .navigation
+                .as_mut()
+                .and_then(|nav| nav.revisions.as_mut())
+            {
+                use crate::pdf::revisions::{Highlight, color, rectangle};
+                // Group adjacent clusters after shaping. Never reshape a fragment
+                // or use its ink to decide where to wrap or split a page.
+                let highlight = cursor.highlight();
+                let original_fill = ctx.surface.get_fill().cloned();
+                let mut glyphs = run
+                    .glyphs
+                    .iter()
+                    .enumerate()
+                    .map(|(i, g)| {
+                        (
+                            i,
+                            cursor.cluster(run.source_start + g.start, run.source_start + g.end, y),
+                        )
+                    })
+                    .peekable();
+                let mut pen = run_start_x;
+                while let Some((first, ink)) = glyphs.next() {
+                    while glyphs.peek().is_some_and(|(_, next)| *next == ink) {
+                        glyphs.next();
+                    }
+                    let end = glyphs.peek().map_or(run.glyphs.len(), |(i, _)| *i);
+                    let group = &run.glyphs[first..end];
+                    let width = group.iter().map(|g| g.x_advance * font_size).sum::<f32>();
+                    if ink.generation != 0 && matches!(highlight, Highlight::Background) {
+                        color(ctx.surface, ink.generation, true);
+                        rectangle(ctx.surface, pen, y - font_size * 0.8, width, font_size);
+                        ctx.surface.set_fill(original_fill.clone());
+                    }
+                    if ink.generation != 0 && matches!(highlight, Highlight::Text) {
+                        color(ctx.surface, ink.generation, false);
+                    }
+                    ctx.surface.draw_glyphs(
+                        Point::from_xy(pen, y),
+                        group,
+                        krilla_font.clone(),
+                        &run.text,
+                        font_size,
+                        false,
+                    );
+                    if ink.strike {
+                        color(ctx.surface, 0, false);
+                        rectangle(ctx.surface, pen, y - font_size * 0.28, width, 0.8);
+                    }
+                    if ink.strike || (ink.generation != 0 && matches!(highlight, Highlight::Text)) {
+                        ctx.surface.set_fill(original_fill.clone());
+                    }
+                    pen += width;
+                }
+            } else {
+                ctx.surface.draw_glyphs(
+                    Point::from_xy(run_start_x, y),
+                    &run.glyphs,
+                    krilla_font,
+                    &run.text,
+                    font_size,
+                    false,
+                );
+            }
 
             if need_synthetic_italic {
                 ctx.surface.pop();
@@ -1424,6 +1477,11 @@ pub fn write_element_sized(
         ctx.layout_info.script_fonts,
     );
 
+    if let Some(nav) = &mut ctx.navigation
+        && let Some(cursor) = &mut nav.revisions
+    {
+        cursor.bind(nav.source_line, &content.to_plain_string());
+    }
     let start_line = residual.unwrap_or(0);
     let total_lines = shaped.lines.len();
 
@@ -1631,6 +1689,11 @@ pub fn write_dialogue(
         ));
     }
     let cue_line = ctx.navigation.as_ref().and_then(|nav| nav.source_line);
+    if residual_dialogue.is_some()
+        && let Some(nav) = &mut ctx.navigation
+    {
+        nav.source_line = None;
+    }
     let mut residual = None;
     write_element(
         ctx,
@@ -1640,6 +1703,7 @@ pub fn write_dialogue(
         false,
         &mut residual,
     )?;
+    let mut bound = None;
     for line in layout.lines.iter().take(count) {
         let margin = if line.spoken {
             &dialogue_margins.line
@@ -1648,6 +1712,15 @@ pub fn write_dialogue(
         };
         if let Some(nav) = ctx.navigation.as_mut() {
             nav.source_line = cue_line.map(|line_number| line_number + 1 + line.element_index);
+            if bound != Some(line.element_index)
+                && let Some(cursor) = &mut nav.revisions
+            {
+                let (DialogueElement::Line(content) | DialogueElement::Parenthetical(content)) =
+                    &dialogue.elements[line.element_index];
+                let source = cue_line.map(|cue| cursor.offset_line(cue, 1 + line.element_index));
+                cursor.bind(source, &content.to_plain_string());
+                bound = Some(line.element_index);
+            }
         }
         draw_shaped_line(ctx, &line.shaped, margin.left, *ctx.y_position, FONT_SIZE);
         if ctx.is_revised {
@@ -1825,6 +1898,7 @@ mod pagination_properties {
                     shaped: ShapedLine {
                         source_line: 0,
                         runs: vec![ShapedRun {
+                source_start: 0,
                             font_id: cosmic_text::fontdb::ID::dummy(),
                             glyphs: vec![],
                             text: if index % 3 == 0 { "End." } else { "word" }.into(),

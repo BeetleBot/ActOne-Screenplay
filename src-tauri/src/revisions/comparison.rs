@@ -354,7 +354,7 @@ fn compare(
 }
 
 #[cfg(test)]
-pub(super) fn comparison_chunks(original: &str, modified: &str) -> Vec<CompareChunk> {
+pub(crate) fn comparison_chunks(original: &str, modified: &str) -> Vec<CompareChunk> {
     compare(original, modified, false, None).unwrap()
 }
 

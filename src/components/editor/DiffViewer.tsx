@@ -9,7 +9,7 @@ import "./DiffViewer.css";
 import { Compartment, EditorState, Text } from "@codemirror/state";
 import { Decoration, EditorView } from "@codemirror/view";
 import { compareScreenplays, type CompareChunk } from "../../utils/revisionCore";
-import { groupChanges, matchesDraft, previewMarks, readDrafts, verifyExternal, type Draft, type Pair } from "../../editor/revisions/comparison";
+import { sameText, reviewChanges, changeKey, type Change, groupChanges, matchesDraft, previewMarks, readDrafts, verifyExternal, type Draft, type Pair } from "../../editor/revisions/comparison";
 import type { OptionsAction, OptionsState } from "./RevisionWindow";
 import { STORAGE_KEYS } from "../../constants";
 import { DEFAULTS } from "../../constants/defaults";
@@ -77,30 +77,70 @@ function Reader({ result, mode, index, jump }: {
   const reader = useRef<EditorView | undefined>(undefined);
   const { pair, chunks, plan } = result;
   const layout = useMemo(() => {
+    const suggestions = plan.changes.filter(c => c.cut);
+    const modifiedMarks: ReturnType<Decoration["range"]>[] = [];
+    const originalMarks = (pair.original.revisions?.removals ?? []).map(cut =>
+      Decoration.mark({ class: "diff-suggested", attributes: {
+        "aria-label": "Marked for removal " + pair.original.text.slice(cut.from, cut.to),
+      } }).range(cut.from, cut.to));
+    const points = new Map<Change, number>();
+    const owners = new Map<number, number>();
+    for (const item of plan.changes) {
+      if (item.cut) continue;
+      for (let i = item.start; i <= item.end; i++) owners.set(i, item.index);
+    }
     const offsets: number[] = [];
     const marks: ReturnType<Decoration["range"]>[] = [];
     const lines = new Map<number, Set<string>>();
     let length = 0;
+    let nextCut = 0;
     const parts = chunks.map((part, i) => {
       const removed = part.kind === "delete";
       const content = removed ? pair.original.text.slice(part.originalFrom, part.originalTo) :
         pair.modified.text.slice(part.modifiedFrom, part.modifiedTo);
       offsets.push(length);
       length += content.length;
+      if (!removed && content) {
+        while (nextCut < suggestions.length && suggestions[nextCut].cut!.to <= part.modifiedFrom) nextCut++;
+        for (let j = nextCut; j < suggestions.length; j++) {
+          const item = suggestions[j];
+          const cut = item.cut!;
+          if (cut.from >= part.modifiedTo) break;
+          if (cut.to <= part.modifiedFrom) continue;
+          const from = Math.max(cut.from, part.modifiedFrom), to = Math.min(cut.to, part.modifiedTo);
+          const at = offsets[i] + from - part.modifiedFrom;
+          if (!points.has(item)) points.set(item, at);
+          const decoration = Decoration.mark({ class: "diff-suggested", attributes: {
+            "data-review": String(item.index), "aria-label": "Marked for removal " + pair.modified.text.slice(from, to),
+          } });
+          marks.push(decoration.range(at, at + to - from));
+        }
+      }
       if (part.kind !== "equal" && content) {
         const kind = removed ? "diff-deleted" : "diff-inserted";
         const previous = chunks[i - 1];
         const adjacent = !removed && previous?.kind === "delete" && !content.startsWith("\n") &&
           pair.original.text[previous.originalTo - 1] !== "\n";
         marks.push(Decoration.mark({ class: kind + (adjacent ? " diff-replacement" : ""), attributes: {
-          "data-change-index": String(i), "aria-label": (removed ? "Deleted " : "Inserted ") + content,
+          "data-review": String(owners.get(i)), "data-change-index": String(i), "aria-label": (removed ? "Deleted " : "Inserted ") + content,
         } }).range(offsets[i], length));
       }
       return content;
     });
+    for (const item of suggestions) {
+      const cut = item.cut!;
+      modifiedMarks.push(Decoration.mark({ class: "diff-suggested", attributes: {
+        "data-review": String(item.index), "aria-label": "Marked for removal " + pair.modified.text.slice(cut.from,cut.to),
+      } }).range(cut.from, cut.to));
+    }
     const text = Text.of(parts.join("").split("\n"));
     // Line marks also make whitespace-only edits visible in the margin.
     for (const change of plan.changes) {
+      if (change.cut) {
+        const point = points.get(change);
+        if (point !== undefined) lines.set(text.lineAt(point).from, new Set(["cut"]));
+        continue;
+      }
       for (let i = change.start; i <= change.end; i++) {
         const end = (offsets[i + 1] ?? text.length) - 1;
         const first = text.lineAt(offsets[i]);
@@ -114,10 +154,10 @@ function Reader({ result, mode, index, jump }: {
       }
     }
     for (const [at, kinds] of lines) {
-      const type = kinds.size === 2 ? "replace" : kinds.has("delete") ? "delete" : "insert";
+      const type = kinds.has("cut") ? "cut" : kinds.size === 2 ? "replace" : kinds.has("delete") ? "delete" : "insert";
       marks.push(Decoration.line({ class: "diff-line diff-line-" + type }).range(at));
     }
-    return { offsets, text, marks: Decoration.set(marks, true) };
+    return { offsets, text, points, originalMarks: Decoration.set(originalMarks, true), modifiedMarks: Decoration.set(modifiedMarks, true), marks: Decoration.set(marks, true) };
   }, [chunks, pair, plan]);
 
   useEffect(() => {
@@ -128,7 +168,7 @@ function Reader({ result, mode, index, jump }: {
         EditorState.readOnly.of(true), EditorState.changeFilter.of(() => false),
         EditorView.editable.of(false), EditorView.lineWrapping,
         EditorView.contentAttributes.of({ tabindex: "0", role: "textbox", "aria-readonly": "true", "aria-label": "Read-only screenplay comparison" }),
-        EditorView.decorations.of(mode === "compare" ? layout.marks : Decoration.none),
+        EditorView.decorations.of(mode === "compare" ? layout.marks : mode === "modified" ? layout.modifiedMarks : layout.originalMarks),
         lineTypesField, fountainHighlightPlugin, currentLine.of([]),
       ],
     });
@@ -139,8 +179,8 @@ function Reader({ result, mode, index, jump }: {
     const change = plan.changes[index];
     if (!change) return;
     const chunk = chunks[change.start];
-    const point = mode === "compare" ? layout.offsets[change.start] :
-      mode === "original" ? chunk.originalFrom : chunk.modifiedFrom;
+    const point = mode === "compare" ? layout.points.get(change) ?? layout.offsets[change.start] ?? 0 :
+      mode === "original" ? chunk?.originalFrom ?? 0 : change.cut?.from ?? chunk.modifiedFrom;
     const view = reader.current;
     if (!view) return;
     const line = view.state.doc.lineAt(point);
@@ -152,6 +192,10 @@ function Reader({ result, mode, index, jump }: {
   }, [mode, index, chunks, plan, layout]);
 
   return <Box className="diff-reader"
+    onClick={e => {
+      const id = (e.target as HTMLElement).closest(".diff-suggested, [data-review]")?.getAttribute("data-review");
+      if (id) jump(Number(id));
+    }}
     onKeyDown={e => {
       if (e.key === "Escape") return;
       e.stopPropagation();
@@ -187,11 +231,13 @@ export function DiffViewer({ data, send }: Props) {
   const [result, setResult] = useState<Result>();
   const [index, jump] = useState(0);
   const [error, setError] = useState("");
-  const [review, setReview] = useState<"generate" | "replace" | "new">();
+  const [review, setReview] = useState<"all" | "generate" | "replace" | "new">();
   const [generation, setGeneration] = useState(data.active);
   const [confirmed, confirm] = useState(false);
   const [backup, setBackup] = useState(true);
   const [opening, setOpening] = useState(false);
+  const receipt = comparison.receipt;
+  const receiptVersion = receipt?.serial;
   const [refresh, reload] = useState(0);
   const sources = [...comparison.sources, ...external];
   const original = sources.find(s => s.id === originalId);
@@ -200,7 +246,7 @@ export function DiffViewer({ data, send }: Props) {
   const active = result?.pair;
   const stale = !!active && (!matchesDraft(original, active.original) || !matchesDraft(modified, active.modified) ||
     !matchesDraft(target, active.target));
-  const valid = original && modified && original.id !== modified.id;
+  const valid = original && modified && original.id !== modified.id && (original.id !== "review-cuts" || modified.id === target.id);
   const disabled = !result || stale || !!error || data.busy || opening;
   const plan = result?.plan;
   const changes = plan?.changes ?? [];
@@ -210,21 +256,30 @@ export function DiffViewer({ data, send }: Props) {
   const preview = useMemo(() => plan && active && previewMarks(plan, active.modified, generation), [plan, active, generation]);
   const overlaps = preview?.conflicts.length ?? 0;
   const editable = modified?.id === target.id && !modified.path;
-  const point = result && change && result.chunks[change.start];
+  const first = result && change && result.chunks[change.start];
+  const point = change?.cut ? { originalFrom: first?.originalFrom ?? 0, modifiedFrom: change.cut.from } : first;
   useEffect(() => {
     let cancelled = false;
     setResult(undefined);
     setReview(undefined);
     setError("");
     jump(0);
-    if (!original || !modified || original.id === modified.id) return;
+    if (!valid || !original || !modified) return;
     const pair = { original, modified, target, formatting };
-    void compareScreenplays(original.text, modified.text, formatting).then(chunks => {
-      if (!cancelled) setResult({ pair, chunks, plan: groupChanges(chunks) });
+    const comparisonJob = original.id === "review-cuts" ? Promise.resolve(sameText(modified.text)) :
+      compareScreenplays(original.text, modified.text, formatting);
+    void comparisonJob.then(chunks => {
+      if (cancelled) return;
+      const current = receipt?.version === modified.version && receipt.originalId === original.id &&
+        receipt.originalVersion === original.version && receipt.formatting === formatting;
+      const reviewed = reviewChanges(chunks, modified, current ? receipt.accepted : []);
+      setResult({ pair, ...reviewed });
+      if (current) jump(Math.min(receipt.next, Math.max(0, reviewed.plan.changes.length - 1)));
     }).catch(reason => { if (!cancelled) setError(String(reason)); });
     return () => { cancelled = true; };
-    // Freeze both drafts until explicit refresh, even when the editor emits new text.
-  }, [originalId, modifiedId, formatting, refresh]);
+    // The serial changes only on an owner-approved decision. Other editor
+    // updates must leave the old comparison frozen and disable review.
+  }, [originalId, modifiedId, formatting, refresh, receiptVersion, valid]);
   useEffect(() => {
     if (!active || (!active.original.path && !active.modified.path)) return;
     let disposed = false;
@@ -252,7 +307,7 @@ export function DiffViewer({ data, send }: Props) {
   }
   const show = (action: typeof review) => { confirm(false); setBackup(true); setReview(action); };
   const move = (step: number) => jump((index + step + changes.length) % changes.length);
-  const describe = change?.insert ? change.remove ? "Replacement" : "Insertion" : "Deletion";
+  const describe = change?.cut ? "Marked for removal" : change?.insert ? change.remove ? "Replacement" : "Insertion" : "Deletion";
   const [copied, setCopied] = useState<Draft>();
   useEffect(() => {
     if (!copied) return;
@@ -266,13 +321,32 @@ export function DiffViewer({ data, send }: Props) {
   }
   const copyLabel = side === "original" ? "Copy Original" : "Copy Modified";
   const picking = data.busy || opening;
+  function decide(decision: "commit" | "reject" | "all") {
+    if (!active || !change || !result || disabled || !editable) return;
+    send({ pair: active, decision, key: changeKey(change, result.chunks, active.modified.text) });
+  }
+  const snippets = useMemo(() => result?.plan.changes.map(item => {
+    const start = result.chunks[item.start], end = result.chunks[item.end];
+    const cut = item.cut;
+    const before = cut ? result.pair.modified.text.slice(cut.from, cut.to) :
+      result.pair.original.text.slice(start.originalFrom, end.originalTo);
+    const after = cut ? "" : result.pair.modified.text.slice(start.modifiedFrom, end.modifiedTo);
+    return { before, after };
+  }) ?? [], [result]);
+  const intersectsCut = !!change && !change.cut && !!result && active?.modified.revisions?.removals.some(c =>
+    c.from < result.chunks[change.end].modifiedTo && c.to > result.chunks[change.start].modifiedFrom);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    list.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [index, result, mode]);
+  const canDecide = !disabled && editable && !!change && mode === "compare";
   return <Stack className="diff-viewer">
     <Box className="diff-header">
       <Stack direction="row" sx={{ alignItems: "center", gap: .75 }}>
         <Tooltip title="Back to Revision Options">
           <IconButton size="small" aria-label="Back" disabled={data.busy} onClick={() => send("back")}><ArrowBackIcon sx={{ fontSize: 18 }} /></IconButton>
         </Tooltip>
-        <Typography component="h2" sx={{ fontSize: 18, fontWeight: 650, letterSpacing: "-.03em" }}>Diff Viewer</Typography>
+        <Typography component="h2" sx={{ fontSize: 15, fontWeight: 600 }}>Diff Viewer</Typography>
       </Stack>
       <Box className="diff-modes" role="group" aria-label="Screenplay view">
         {(["compare", "original", "modified"] as const).map(key =>
@@ -287,12 +361,12 @@ export function DiffViewer({ data, send }: Props) {
       <DraftPicker label="Original" draft={original} sources={sources} activeId={target.id} disabled={picking}
         choose={setOriginal} browse={() => void openFile("original")} />
       <Tooltip title="Swap original and modified drafts">
-        <span><IconButton size="small" aria-label="Swap drafts" disabled={!valid || picking}
+        <span><IconButton size="small" aria-label="Swap drafts" disabled={!valid || picking || original?.id === "review-cuts"}
           onClick={() => { setOriginal(modifiedId); setModified(originalId); }}>
           <SwapDraftsIcon sx={{ fontSize: 18 }} />
         </IconButton></span>
       </Tooltip>
-      <DraftPicker label="Modified" draft={modified} sources={sources} activeId={target.id} disabled={picking}
+      <DraftPicker label="Modified" draft={modified} sources={sources.filter(d => d.id !== "review-cuts")} activeId={target.id} disabled={picking}
         choose={setModified} browse={() => void openFile("modified")} />
     </Box>
     {(error || stale) && <Alert severity="warning" action={<Button onClick={async () => {
@@ -312,12 +386,12 @@ export function DiffViewer({ data, send }: Props) {
           onClick={() => move(-1)}><ArrowUpwardIcon sx={{ fontSize: 16 }} /></IconButton></span></Tooltip>
         <Typography role="status" aria-live="polite" sx={{ fontSize: 13, fontWeight: 550, fontVariantNumeric: "tabular-nums" }}>
           {!valid ? "Choose two different drafts" : !plan ? error ? "" : "Comparing..." :
-            change ? <>{describe} {index + 1} of {changes.length}</> : "Drafts match"}
+            change ? <>{describe} {index + 1} of {changes.length}</> : receipt?.accepted.length ? "Review complete" : "Drafts match"}
         </Typography>
         <Tooltip title="Next change"><span><IconButton size="small" aria-label="Next change" disabled={!change}
           onClick={() => move(1)}><ArrowDownwardIcon sx={{ fontSize: 16 }} /></IconButton></span></Tooltip>
       </Box>
-      {plan && !!change && <Box className="diff-totals">
+      {plan && !!change && !change.cut && <Box className="diff-totals">
         <span className="diff-added">+{plan.added} {plan.added === 1 ? "word" : "words"}</span>
         <span className="diff-removed">−{plan.deleted} {plan.deleted === 1 ? "word" : "words"}</span>
       </Box>}
@@ -327,29 +401,59 @@ export function DiffViewer({ data, send }: Props) {
           {copied === selected ? <CheckIcon sx={{ fontSize: 17 }} /> : <ContentCopyIcon sx={{ fontSize: 17 }} />}
         </IconButton></span>
       </Tooltip>}
-      <Button color="inherit" size="small" disabled={disabled || !point || !!selected?.path} onClick={() => active && point &&
+      <Button color="inherit" size="small" disabled={disabled || !point || !!selected?.path || selected?.id === "review-cuts"} onClick={() => active && point &&
         send({ pair: active, side, goTo: side === "original" ? point.originalFrom : point.modifiedFrom })}
         endIcon={<OpenInNewIcon />}>Go to Editor</Button>
     </Box>
+    <Box className="diff-workspace">
     {result ? <Reader result={result} mode={mode} index={index} jump={jump} /> :
       <Box className="diff-empty">
         {!valid && <><DescriptionIcon sx={{ fontSize: 32 }} />
           <Typography variant="body2">{sources.length === 1 ? "Open an earlier draft to compare with your active script." : "Select a different original or modified screenplay."}</Typography></>}
       </Box>}
-    {modified && !modified.path && !editable && <Typography variant="caption" sx={{ px: 2, pt: .75 }}>
+    {mode === "compare" && <Box component="aside" className="diff-review" aria-label="Review changes">
+      <Box className="diff-review-head">
+        <Typography component="h3" sx={{ fontSize: 14, fontWeight: 650 }}>Changes</Typography>
+        <Button size="small" className="diff-bulk" color="inherit" disabled={!canDecide} onClick={() => show("all")}>Commit All</Button>
+      </Box>
+      <Box ref={list} className="diff-list">
+        {snippets.map(({ before, after }, i) => <ButtonBase key={i} className="diff-entry"
+          aria-current={index === i} onClick={() => jump(i)}>
+          <span className="diff-kind">{changes[i].cut ? "Marked for removal" : !before ? "Insertion" : !after ? "Deletion" : "Replacement"}</span>
+          {before && <span className="diff-before">{before.trim() || "Line break"}</span>}
+          {after && <span className="diff-after">{after.trim() || "Line break"}</span>}
+        </ButtonBase>)}
+        {!!plan && !change && <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>No changes to review</Typography>}
+      </Box>
+      <Box className="diff-decisions">
+        <Typography variant="body2" sx={{ color: "text.secondary", fontSize: 12.5 }}>
+          {!change ? "" : !editable ? "Open the modified script in the editor to review changes." :
+            intersectsCut ? "Review the cut inside this edit first to restore the original." :
+            change?.cut ? "Commit deletes the struck words. Don’t Commit keeps them." :
+            "Commit keeps the edit. Don’t Commit restores the original."}
+        </Typography>
+        <Button size="small" color="inherit" variant="outlined" disabled={!canDecide || intersectsCut}
+          onClick={() => decide("reject")}>Don’t Commit</Button>
+        <Button size="small" variant="contained" disabled={!canDecide} startIcon={<CheckIcon />}
+          onClick={() => decide("commit")}>Commit</Button>
+      </Box>
+    </Box>}
+    </Box>
+    {mode !== "compare" && modified && !modified.path && !editable && <Typography variant="caption" sx={{ px: 2, pt: .75 }}>
       To mark {modified.name}, open it in the editor and compare again with that script active.
     </Typography>}
     <Box className="diff-actions">
-      <Button color="inherit" startIcon={<NoteAddIcon />} disabled={disabled} onClick={() => show("new")}>Restore as New Script</Button>
-      {selected && selected.id !== target.id && <Button color="inherit" disabled={disabled} onClick={() => show("replace")}>Replace Active Script</Button>}
+      <Button color="inherit" startIcon={<NoteAddIcon />} disabled={disabled || selected?.id === "review-cuts"} onClick={() => show("new")}>Restore as New Script</Button>
+      {selected && selected.id !== "review-cuts" && selected.id !== target.id && <Button color="inherit" disabled={disabled} onClick={() => show("replace")}>Replace Active Script</Button>}
       <Box sx={{ flex: 1 }} />
-      <Button variant="contained" disabled={disabled || !editable || !change || !data.passes.length}
+      <Button variant="outlined" color="inherit" disabled={disabled || !editable || (!plan?.ranges.length && !plan?.anchors.length) || !data.passes.length}
         onClick={() => show("generate")}>Generate Revisions</Button>
     </Box>
     <Dialog open={!!review} onClose={() => show(undefined)} fullWidth maxWidth="sm">
-      <DialogTitle>{review === "generate" ? "Generate Revisions" : review === "replace" ? "Replace Active Script" : "Restore as New Script"}</DialogTitle>
+      <DialogTitle>{review === "all" ? "Commit All" : review === "generate" ? "Generate Revisions" : review === "replace" ? "Replace Active Script" : "Restore as New Script"}</DialogTitle>
       <DialogContent>
-        {review === "generate" && preview && plan ? <Stack sx={{ gap: 1.5 }}>
+        {review === "all" ? <Typography>Keep all remaining edits and delete all suggested cuts in {modified?.name}? Undo in the editor reverses this review in one step.</Typography> :
+        review === "generate" && preview && plan ? <Stack sx={{ gap: 1.5 }}>
           <Typography>Mark changes in {modified?.name}</Typography>
           <TextField select label="Revision pass" size="small" value={generation}
             onChange={event => { setGeneration(Number(event.target.value)); confirm(false); }}>
@@ -371,10 +475,11 @@ export function DiffViewer({ data, send }: Props) {
         <Button variant="contained" disabled={disabled || (!confirmed && (review === "replace" || review === "generate" && !!overlaps))}
           onClick={() => {
             if (!active || !review) return;
-            if (review === "generate") send({ pair: active, generate: generation, replaceConflicts: confirmed });
+            if (review === "all") decide("all");
+            else if (review === "generate") send({ pair: active, generate: generation, replaceConflicts: confirmed });
             else send({ pair: active, restore: review, side, backup });
             show(undefined);
-          }}>{review === "generate" ? "Apply Marks" : review === "replace" ? "Replace Active Script" : "Create Script"}</Button>
+          }}>{review === "all" ? "Commit All Changes" : review === "generate" ? "Apply Marks" : review === "replace" ? "Replace Active Script" : "Create Script"}</Button>
       </DialogActions>
     </Dialog>
   </Stack>;

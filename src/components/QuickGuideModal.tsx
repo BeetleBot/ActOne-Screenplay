@@ -251,14 +251,16 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
           {tab === "quick-actions" && (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <Typography variant="body2">
+                Duplicate the screenplay you sent out and edit the copy. Keep a copy of each pass you distribute.
                 In the <strong>Command Palette</strong>, choose <strong>Revision Options</strong> to open a small
                 window beside your screenplay. Choose an <strong>Active Pass</strong> and turn on <strong>Track revisions</strong>.
                 While tracking, the status bar shows <strong>Tracking Revision</strong> with the active pass color. Switching scripts closes Revision Options. Open it again from the Command Palette for the new script.
                 Pausing tracking keeps existing marks attached to your words.
               </Typography>
               <Typography variant="body2">
-                With text selected, open the Command Palette and use <strong>Mark as Revised</strong> or <strong>Mark for Removal</strong>,
-                even with tracking paused. A red strike through the words suggests cutting them.
+                Delete removes words immediately. To suggest a cut while tracking revisions, select screenplay text and choose <strong>Mark for Removal</strong> from
+                the right-click menu or the Command Palette. A red strikethrough shows the suggested cut.
+                {" "}
                 <strong>Clear Selected Revisions</strong> keeps the words and clears their marks.
                 Undo and redo restore the words and their marks together.
               </Typography>
@@ -277,12 +279,38 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                 Turn off <strong>Show Marks</strong> for a clean read, or check individual passes
                 to focus on one round of changes. The margin shows the latest visible pass on each line.
                 You can switch underlines, colored text and margin symbols on or off independently.
+                {" "}Selecting Blue alone filters the marks on today's text. Open the saved Blue copy to read the wording you sent before Pink edits.
+                {" "}Editor and PDF margin symbols are visual guides. Editing the words can move page breaks.
+              </Typography>
+              <Typography variant="body2">
+                Open <strong>Preview</strong> and expand <strong>Revisions</strong> on a marked screenplay.
+                Choose the passes to print or use <strong>Latest Only</strong>. The PDF shows your current
+                words with the selected margin symbols. Choose text or background color to highlight changes.
+                Set a pass date in Revision Options to add a dated header.
+              </Typography>
+              <Typography variant="body2">
+                Turn off <strong>Include revision marks</strong> for a clean copy. Suggested cuts appear
+                crossed out on marked copies and stay in clean copies. Choose <strong>Omit suggested text</strong>
+                to leave out cuts from selected passes, or all cuts on a clean copy. Pages may shift.
+                The editor keeps the words. Each script remembers its own PDF choices.
               </Typography>
               <Typography variant="body2">
                 Choose <strong>Open Diff Viewer</strong> from the Command Palette. In Scripts, choose
                 <strong> Compare With Active Script</strong> on an earlier draft. Set Original to the older version and
                 Modified to your working script. Use Open to read an outside draft or pick a script inside another project.
                 Compare Formatting includes Fountain styling. Switch to Original or Modified for the full text.
+              </Typography>
+              <Typography variant="body2">
+                Diff Viewer opens maximized. Use Restore in the title bar to resize it. Pick a change in
+                the list or click its highlighted words. With your active script set to Modified,
+                <strong> Commit</strong> keeps an edit and <strong>Don’t Commit</strong> restores the original.
+                For text marked for removal, Commit deletes the words and Don’t Commit keeps them.
+                Each decision updates the editor. Undo there to reverse a decision.
+              </Typography>
+              <Typography variant="body2">
+                <strong>Commit All</strong> in Diff Viewer reviews the remaining changes together.
+                In Revision Options it opens the full script confirmation with a duplicate option.
+                Both buttons turn gray when there’s nothing left to review.
               </Typography>
               <Typography variant="body2">
                 To mark a rewrite, make the working script active and choose <strong>Generate Revisions</strong>.

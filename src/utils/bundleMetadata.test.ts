@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { strToU8, strFromU8, unzipSync, zipSync } from "fflate";
 import { packActoneBundle, packActoneBundleAsync, unpackActoneBundle, type ScriptInfo } from "./actone";
 import { activationTimestamp, appVersion, newerProject } from "./bundleMetadata";
+import { screenplaySource } from "./pdfRevisions";
 
 function draft(id: string, generation: number): ScriptInfo {
   const content = "தமிழ் 🎭\nA";
@@ -49,6 +50,23 @@ describe("project compatibility", () => {
     const final = unpackActoneBundle(packActoneBundle([replacement], {}));
     expect(final.compatibilityIssue).toBeUndefined();
     expect(final.scripts[0].revisions).toBeUndefined();
+  });
+
+  it("keeps Original, Blue and Pink separate through reopen, Save As and PDF preparation", async () => {
+    const original = { ...draft("original", 1), revisions: undefined };
+    const blue = draft("blue", 1);
+    const pink = draft("pink", 2);
+    pink.content += " new";
+    pink.revisions!.removals = [{ from: 9, to: 10, generation: 2 }];
+    const reopened = unpackActoneBundle(packActoneBundle([original, blue, pink], {}));
+    const copy = unpackActoneBundle(await packActoneBundleAsync(reopened.scripts, reopened.settings));
+    expect(copy.compatibilityIssue).toBeUndefined();
+    expect(copy.scripts.map(s => s.id)).toEqual(["original", "blue", "pink"]);
+    const jobs = copy.scripts.map(s => screenplaySource(s, s.content));
+    expect(jobs[0].pdfRevisions).toBeNull();
+    expect(jobs[1].pdfRevisions).toMatchObject({ selected: [1], removals: [] });
+    expect(jobs[2]).toMatchObject({ fountainText: pink.content,
+      pdfRevisions: { selected: [2], removals: pink.revisions!.removals } });
   });
 
   it("preserves independent mixed-project marks across Save As and removal", () => {

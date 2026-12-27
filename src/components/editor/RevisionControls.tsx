@@ -1,6 +1,6 @@
 import { compareScreenplays, planRevisions } from "../../utils/revisionCore";
 import { revisionTransaction } from "../../editor/revisions/state";
-import { groupChanges, matchesDraft, verifyExternal, type Draft, type ViewerAction } from "../../editor/revisions/comparison";
+import { sameText, decideChanges, reviewChanges, type Comparison, matchesDraft, verifyExternal, type Draft, type ViewerAction } from "../../editor/revisions/comparison";
 import { PinnedRevisions } from "./PinnedRevisions";
 import { RevisionOptions, type OptionsAction, type Operation, type ReviewSettings } from "./RevisionWindow";
 import { reviseSelection } from "../../editor/revisions/selection";
@@ -29,7 +29,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
   const [prompt, setPrompt] = useState<Prompt>();
   const [pending, setPending] = useState<RevisionEntry>();
   const [busy, setBusy] = useState(false);
-  const locked = useRef(false);
+  const locked = useRef<"options" | "viewer" | false>(false);
   const [error, setError] = useState("");
   const [single, setSingle] = useState(false);
   const version = useRef(0);
@@ -41,6 +41,14 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
   const ids = passes.map(g => g.id);
   const shown = record.visibleGenerations ?? ids;
 
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [receipt, setReceipt] = useState<Comparison["receipt"]>();
+  function openViewer(originalId?: string) {
+    setClickedId(originalId);
+    setReceipt(undefined);
+    setViewerOpen(true);
+    setError("");
+  }
   const [clickedId, setClickedId] = useState<string>();
   const versions = useRef(new WeakMap<object, number>());
   const revisionNumber = useRef(0);
@@ -56,18 +64,22 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     view.focus();
   }, [ready, view, script?.id]);
   const close = () => {
-    ++version.current;
+    if (locked.current !== "viewer") {
+      ++version.current;
+      setBusy(false);
+      setError("");
+    }
     setPrompt(undefined);
     setPanel(undefined);
     setPinned(false);
-    setError("");
-    setBusy(false);
   };
   useEffect(() => {
     ++version.current;
     setPrompt(undefined);
     setBusy(false);
     setSingle(false);
+    setViewerOpen(false);
+    setReceipt(undefined);
     setError("");
     setPinned(false);
     setPanel(undefined);
@@ -91,13 +103,23 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       if (!busy && !prompt && (record.tracking || record.firstActivatedAt)) track(enable);
       return;
     }
+    // Selection commands edit marks in place without resetting the pinned toolbar.
+    if (pending.panel === "revise" || pending.panel === "remove" || pending.panel === "clear") {
+      if (busy || prompt) return;
+      const selection = view!.state.selection.main;
+      const save = isActonePath(file?.filePath) ? undefined : (project: string, id: string, text: string) =>
+        persistScriptRevisions(project, id, text, live?.revisions);
+      void reviseSelection({ current: view }, pending.panel, { from: selection.from, to: selection.to }, save)
+        .catch(() => { setError("Couldn’t update revisions. Select the words and try again."); setPanel("manage"); });
+      return;
+    }
+    if (pending.panel === "compare") { openViewer(pending.originalId); return; }
     close();
-    setClickedId(pending.originalId);
     setPanel(pending.panel);
   }, [pending, activeFileId, script?.id, ready]);
 
   useEffect(() => {
-    if (!ready || catalog.length || (!panel && !record.tracking)) return;
+    if (!ready || catalog.length || (!panel && !viewerOpen && !record.tracking)) return;
     let disposed = false;
     void Promise.resolve().then(loadCatalog).then(items => {
       if (disposed) return;
@@ -106,10 +128,10 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       refresh(n => n + 1);
     }).catch(() => { if (!disposed) setError("Couldn’t load the revision passes. Please try again."); });
     return () => { disposed = true; };
-  }, [view, ready, catalog.length, panel, record.tracking, retry]);
+  }, [view, ready, catalog.length, panel, viewerOpen, record.tracking, retry]);
 
   useEffect(() => {
-    if (!panel || !view) return;
+    if ((!panel && !viewerOpen) || !view) return;
     const update = () => {
       if (!busy && prompt && !prompt.snapshot.current()) {
         ++version.current;
@@ -121,7 +143,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     };
     window.addEventListener("actone-revision-update", update);
     return () => window.removeEventListener("actone-revision-update", update);
-  }, [panel, prompt, view, busy]);
+  }, [panel, viewerOpen, prompt, view, busy]);
 
   const selection = view?.state.selection.main;
   function prepare(operation: Operation) {
@@ -159,7 +181,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       setError("The screenplay or selection changed. Review the current marks and try again.");
       return;
     }
-    locked.current = true;
+    locked.current = "options";
     const token = ++version.current;
     setBusy(true);
     setError("");
@@ -199,15 +221,6 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
   }
   useEffect(() => {
     if (!ready || !panel) return;
-    if (panel === "revise" || panel === "remove" || panel === "clear") {
-      const selection = view!.state.selection.main;
-      const save = isActonePath(file?.filePath) ? undefined : (project: string, id: string, text: string) =>
-        persistScriptRevisions(project, id, text, live?.revisions);
-      close();
-      void reviseSelection({ current: view }, panel, { from: selection.from, to: selection.to }, save)
-        .catch(() => { setError("Couldn’t update revisions. Select the words and try again."); setPanel("manage"); });
-      return;
-    }
     if (panel === "start" && !prompt) prepare("start");
     if (panel === "commit" && !prompt) prepare("commit");
     if (panel === "tracking") {
@@ -217,7 +230,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     if (panel === "next" || panel === "previous") { navigate(panel === "next" ? 1 : -1, 0); close(); }
   }, [panel, ready]);
 
-  if (!ready || !panel) return null;
+  if (!ready || (!panel && !viewerOpen)) return null;
   const display = view.state.field(displayField);
   const settings = (patch: Partial<typeof record>) => {
     const current = view.state.field(revisionField, false);
@@ -271,15 +284,20 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       if (!versions.current.has(source)) versions.current.set(source, ++revisionNumber.current);
       return versions.current.get(source)!;
     };
-    return (file.scripts ?? []).filter(s => s.id && !isProseScript(s) && !isCanvasScript(s)).map(s =>
+    const drafts: Draft[] = (file.scripts ?? []).filter(s => s.id && !isProseScript(s) && !isCanvasScript(s)).map(s =>
       s.id === script.id ? {
         id: s.id!, name: s.name, text: view.state.doc.toString(), version: field?.target.editVersion ?? -1, revisions: field?.revisions,
       } : { id: s.id!, name: s.name, text: s.content, version: draftVersion(s), revisions: s.revisions });
+    // A standalone screenplay can review suggested cuts before a reference is opened.
+    if (drafts.length === 1 && (field?.revisions?.removals.length || receipt?.originalId === "review-cuts")) {
+      drafts.push({ ...drafts[0], id: "review-cuts", name: "Current text", revisions: undefined });
+    }
+    return drafts;
   }
-  const comparisonSources = panel === "compare" ? projectDrafts() : [];
+  const comparisonSources = viewerOpen ? projectDrafts() : [];
   const defaultOriginal = clickedId ?? comparisonSources.find(source => source.id !== script.id)?.id ?? script.id!;
   async function applyViewer(command: ViewerAction) {
-    if (!view || !script?.id || !activeFileId || locked.current || busy || panel !== "compare") return;
+    if (!view || !script?.id || !activeFileId || locked.current || busy || !viewerOpen) return;
     const snapshot = captureRevision(view);
     if (!snapshot) return;
     const { pair } = command;
@@ -292,7 +310,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
         throw new Error("A draft changed. Refresh the comparison and try again.");
       }
     };
-    locked.current = true;
+    locked.current = "viewer";
     setBusy(true);
     setError("");
     try {
@@ -311,12 +329,41 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
           view.dispatch({ selection: { anchor: command.goTo }, effects: EditorView.scrollIntoView(command.goTo, { y: "center" }) });
           view.focus();
         }
-        close();
+        setViewerOpen(false);
         return;
       }
       if (!isActonePath(file?.filePath)) {
         if (!await persistScriptRevisions(activeFileId, script.id, pair.target.text, snapshot.revisions)) return;
         check();
+      }
+      const accepted = receipt?.version === pair.modified.version && receipt.originalId === pair.original.id &&
+        receipt.originalVersion === pair.original.version && receipt.formatting === pair.formatting ? receipt.accepted : [];
+      if ("decision" in command) {
+        if (pair.modified.id !== script.id || pair.modified.path || pair.original.id === script.id) return;
+        const chunks = pair.original.id === "review-cuts" ? sameText(pair.modified.text) :
+          await compareScreenplays(pair.original.text, pair.modified.text, pair.formatting);
+        await verifyExternal(pair);
+        check();
+        const next = decideChanges(pair, chunks, accepted, command.decision, command.key, snapshot.revisions);
+        if (next.acknowledgeCuts && pair.original.id !== "review-cuts") {
+          const after = await compareScreenplays(pair.original.text, next.text, pair.formatting);
+          await verifyExternal(pair);
+          check();
+          next.acknowledgeCuts(after);
+        }
+        const transaction = revisionTransaction(view.state, {
+          target: snapshot.target, text: next.text, revisions: next.revisions, edits: next.edits,
+          lineCounts: [], navigation: [], fragments: { ranges: [], removals: [], anchors: [] },
+        });
+        if (!transaction) throw new Error("Refresh the comparison and review this change again.");
+        if (next.edits.length || JSON.stringify(snapshot.revisions) !== JSON.stringify(next.revisions)) {
+          view.dispatch(transaction);
+        }
+        const version = view.state.field(revisionField)!.target.editVersion;
+        setReceipt({ version, serial: token, originalVersion: pair.original.id === "review-cuts" ? version : pair.original.version,
+          originalId: pair.original.id, formatting: pair.formatting,
+          accepted: next.accepted, next: next.next });
+        return;
       }
       if ("restore" in command) {
         const draft = pair[command.side];
@@ -341,7 +388,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       } else {
         if (pair.modified.id !== script.id || pair.modified.path || !passes.some(p => p.id === command.generate)) return;
         const chunks = await compareScreenplays(pair.original.text, pair.modified.text, pair.formatting);
-        const { ranges, anchors } = groupChanges(chunks);
+        const { ranges, anchors } = reviewChanges(chunks, pair.modified, accepted).plan;
         check();
         if (!ranges.length && !anchors.length) return;
         const plan = await planRevisions({
@@ -355,7 +402,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
         if (!transaction) throw new Error("The target changed. Refresh the comparison and try again.");
         if (JSON.stringify(plan.revisions) !== JSON.stringify(snapshot.revisions)) view.dispatch(transaction);
       }
-      close();
+      setViewerOpen(false);
       view.focus();
     } catch (cause) {
       if (token === version.current) setError(String(cause));
@@ -370,7 +417,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       dates: record.dates ?? {}, counts: summary?.counts ?? [], total: summary?.total ?? 0, cuts: record.removals.length,
       position: position + 1, stops: stops.length, activated: !!record.firstActivatedAt, operation: prompt?.operation,
       hasSelection: !!range, selectedCounts: prompt && count(true), allCounts: prompt && count(false),
-      comparison: panel === "compare" ? { sources: comparisonSources, originalId: defaultOriginal, modifiedId: script.id! } : undefined,
+
     };
   const handleWindowAction = (command: OptionsAction) => {
       const current = view.state.field(revisionField, false);
@@ -378,7 +425,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       if (command === "pin" || command === "expand") { setPinned(command === "pin"); return; }
       if (command === "close") { close(); return; }
       if (command === "retry") { setError(""); setRetry(n => n + 1); return; }
-      if (command === "compare") { setPinned(false); setClickedId(undefined); setPanel("compare"); setError(""); return; }
+      if (command === "compare") { openViewer(); return; }
       if (typeof command === "object" && "pair" in command) {
         void applyViewer(command);
         return;
@@ -409,6 +456,22 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       else if ("single" in command) setSingle(command.single);
       else changeDisplay(view, { ...view.state.field(displayField), [command.option]: command.checked });
     };
-  if (pinned && !prompt) return <PinnedRevisions editor={view.contentDOM} data={windowData} send={handleWindowAction} />;
-  return <RevisionOptions data={windowData} send={handleWindowAction} />;
+  const viewerAction = (command: OptionsAction) => {
+    if (command === "close" || command === "back") {
+      if (locked.current === "viewer") { ++version.current; setBusy(false); }
+      setViewerOpen(false);
+      setReceipt(undefined);
+      setError("");
+      if (command === "back" && !panel) setPanel("quick");
+    } else if (typeof command === "object" && "pair" in command) {
+      void applyViewer(command);
+    } else if (command === "retry") handleWindowAction(command);
+  };
+  return <>
+    {panel && (pinned && !prompt ? <PinnedRevisions editor={view.contentDOM} data={windowData} send={handleWindowAction} /> :
+      <RevisionOptions data={windowData} send={handleWindowAction} />)}
+    {viewerOpen && <RevisionOptions data={{ ...windowData, title: "Diff Viewer", operation: undefined,
+      comparison: { sources: comparisonSources, originalId: defaultOriginal, modifiedId: script.id!, receipt } }}
+      send={viewerAction} />}
+  </>;
 }

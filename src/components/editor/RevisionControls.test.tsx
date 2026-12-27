@@ -84,6 +84,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  mock.scripts[1].content = "Other";
   cleanup();
   for (const view of views.splice(0)) view.destroy();
   localStorage.clear();
@@ -332,7 +333,7 @@ it("verifies the quick controls, editable dates, pass picker, screen filters and
   await click("Open Diff Viewer");
   expect(await screen.findByRole("heading", { name: "Diff Viewer" })).toBeVisible();
   expect(await screen.findByText("Other", { selector: "[data-change-index]" })).toBeVisible();
-  expect(screen.getByText(/Keep cut/)).toBeVisible();
+  expect(screen.getByRole("textbox", { name: /Read-only screenplay/ })).toHaveTextContent("Keep cut");
 });
 
 it("can wrap backwards across visible marks while preserving hidden passes", async () => {
@@ -487,6 +488,23 @@ it("keeps options open during navigation and tracking, then closes on script swi
   expect(screen.getByRole("combobox")).toHaveTextContent("Blue");
   expect(record(view).activeGeneration).toBe(2);
   expect(record(view).tracking).toBe(true);
+});
+
+it("keeps the same pinned toolbar when suggesting a cut or clearing it", async () => {
+  const view = open(marked);
+  render(<RevisionControls view={view} />);
+  show("quick");
+  await click("Minify and pin");
+  const bar = screen.getByRole("group", { name: /Pinned revisions/ });
+  act(() => view.dispatch({ selection: { anchor: 1, head: 4 } }));
+  for (const action of ["remove", "clear"] as const) {
+    await act(async () => show(action));
+    expect(planRevisions).toHaveBeenCalledWith(expect.objectContaining({
+      action: expect.objectContaining({ type: action === "remove" ? "mark" : "clear", selection: { from: 1, to: 4 } }),
+    }), expect.any(Function));
+    expect(screen.getByRole("group", { name: /Pinned revisions/ })).toBe(bar);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  }
 });
 
 it("pins review tools, navigates, pauses, previews commit and restores the full window", async () => {
@@ -771,4 +789,126 @@ it("stops replacement before changing the target if its backup fails", async () 
   expect(await screen.findByText(/Could not create the backup/)).toBeVisible();
   expect(view.state.doc.toString()).toBe("Keep cut");
   expect(record(view)).toEqual(marked);
+});
+
+it("disables Commit All when the active script has no outstanding marks", async () => {
+  const view = open();
+  render(<RevisionControls view={view} />);
+  show("quick");
+  expect(await screen.findByRole("button", { name: "Commit All" })).toBeDisabled();
+});
+
+it("keeps Revision Options open independently and reviews a suggested cut with undo", async () => {
+  const view = open(marked);
+  mock.scripts[1].content = "Keep cut";
+  vi.mocked(compareScreenplays).mockImplementation(async (_, modified) => modified === "Keep" ? [
+    { kind: "equal", originalFrom: 0, originalTo: 4, modifiedFrom: 0, modifiedTo: 4 },
+    { kind: "delete", originalFrom: 4, originalTo: 8, modifiedFrom: 4, modifiedTo: 4 },
+  ] : [{ kind: "equal", originalFrom: 0, originalTo: 8, modifiedFrom: 0, modifiedTo: 8 }]);
+  render(<RevisionControls view={view} />);
+  show("quick");
+  const options = await screen.findByRole("dialog", { name: /Pilot/ });
+  await click("Open Diff Viewer");
+  const reader = await screen.findByRole("textbox", { name: /Read-only screenplay/ });
+  expect(reader.querySelector(".diff-suggested")).toHaveTextContent("cut");
+  expect(options).toBeVisible();
+  const compare = vi.mocked(compareScreenplays).getMockImplementation()!;
+  let resume!: () => void;
+  const gate = new Promise<void>(resolve => { resume = resolve; });
+  const pending = vi.fn(async (...args: Parameters<typeof compareScreenplays>) => {
+    await gate;
+    return compare(...args);
+  });
+  vi.mocked(compareScreenplays).mockImplementationOnce(pending);
+  await click("Commit");
+  await waitFor(() => expect(pending).toHaveBeenCalled());
+  fireEvent.click(options.querySelector('[title="Close"]')!);
+  await act(async () => resume());
+  await waitFor(() => expect(view.state.doc.toString()).toBe("Keep"));
+  expect(record(view).removals).toEqual([]);
+  expect(record(view).ranges).toEqual(marked.ranges);
+  expect(record(view).tracking).toBe(true);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Commit All" })).toBeDisabled());
+  act(() => { expect(undo(view)).toBe(true); });
+  expect(record(view).removals).toEqual(marked.removals);
+  expect(view.state.doc.toString()).toBe("Keep cut");
+});
+
+it("rejects a suggested cut without deleting text or clearing the neighboring pass", async () => {
+  const view = open(marked);
+  vi.mocked(compareScreenplays).mockResolvedValue([
+    { kind: "equal", originalFrom: 0, originalTo: 5, modifiedFrom: 0, modifiedTo: 8 },
+  ]);
+  render(<RevisionControls view={view} />);
+  show("compare");
+  await waitFor(() => expect(document.querySelector(".diff-suggested")).toHaveTextContent("cut"));
+  await click("Don’t Commit");
+  await waitFor(() => expect(record(view).removals).toEqual([]));
+  expect(view.state.doc.toString()).toBe("Keep cut");
+  expect(record(view).ranges).toEqual(marked.ranges);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Commit All" })).toBeDisabled());
+  act(() => { expect(undo(view)).toBe(true); });
+  expect(record(view).removals).toEqual(marked.removals);
+});
+
+it("restores the old words in the active editor with one undo step", async () => {
+  const view = compareDrafts();
+  await screen.findByText("Other", { selector: "[data-change-index]" });
+  await click("Don’t Commit");
+  await waitFor(() => expect(view.state.doc.toString()).toBe("Other"));
+  expect(mock.scripts[1].content).toBe("Other");
+  act(() => { expect(undo(view)).toBe(true); });
+  expect(view.state.doc.toString()).toBe("Keep cut");
+});
+
+it("commits a replacement and disables all decisions after the last review", async () => {
+  const view = compareDrafts({ ...originalPass(), ranges: marked.ranges });
+  await screen.findByText("Other", { selector: "[data-change-index]" });
+  await click("Commit");
+  await waitFor(() => expect(record(view).ranges).toEqual([]));
+  expect(view.state.doc.toString()).toBe("Keep cut");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Commit All" })).toBeDisabled());
+  expect(screen.getByRole("button", { name: "Commit" })).toBeDisabled();
+  act(() => { expect(undo(view)).toBe(true); });
+  expect(record(view).ranges).toEqual(marked.ranges);
+});
+
+it("confirms all pending comparison decisions and applies them in a single transaction", async () => {
+  const view = compareDrafts(marked);
+  await screen.findByText("Other", { selector: "[data-change-index]" });
+  await click("Commit All");
+  expect(view.state.doc.toString()).toBe("Keep cut");
+  await click("Commit All Changes");
+  await waitFor(() => expect(view.state.doc.toString()).toBe("Keep"));
+  expect(record(view).ranges).toEqual([]);
+  expect(record(view).removals).toEqual([]);
+  act(() => { expect(undo(view)).toBe(true); });
+  expect(record(view).ranges).toEqual(marked.ranges);
+  expect(record(view).removals).toEqual(marked.removals);
+});
+
+it("keeps Commit All gray and disabled in an identical comparison", async () => {
+  const view = open();
+  vi.mocked(compareScreenplays).mockResolvedValue([]);
+  render(<RevisionControls view={view} />);
+  show("compare");
+  await screen.findByText("Drafts match");
+  expect(screen.getByRole("button", { name: "Commit All" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Commit" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Don’t Commit" })).toBeDisabled();
+});
+
+it("shows cuts in a standalone script, even with tracking paused", async () => {
+  const other = mock.scripts.pop()!;
+  try {
+    const view = open({ ...marked, tracking: false });
+    render(<RevisionControls view={view} />);
+    show("compare");
+    await waitFor(() => expect(document.querySelector(".diff-suggested")).toHaveTextContent("cut"));
+    await click("Commit");
+    await waitFor(() => expect(view.state.doc.toString()).toBe("Keep"));
+    expect(record(view).tracking).toBe(false);
+  } finally {
+    mock.scripts.push(other);
+  }
 });

@@ -1,7 +1,12 @@
+import { PdfRevisionOptions } from "./PdfRevisionOptions";
+import { screenplayPdfArguments } from "../context/ExportContext";
+import { pdfRecord, usedPasses, type RevisionPrintSettings } from "../utils/pdfRevisions";
+import { configureRevisions, revisionField } from "../editor/revisions/state";
+import { isNonScreenplay } from "../utils/scriptMode";
 import { resolveProseImages } from "../utils/proseAssets";
 import React, { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { useFile, useUI } from "../context";
+import { useFile, useUI, useEditor } from "../context";
 import { invoke } from "@tauri-apps/api/core";
 import { DownloadIcon } from "./Icons";
 import { PdfPaneAccordion, PdfPaneCheckbox, PdfPaneSection, pdfPaneBodySx, pdfPaneFieldLabelSx, pdfPaneSelectSx, pdfPaneTitleSx } from "./PdfPaneSections";
@@ -81,7 +86,8 @@ interface PreviewContentProps {
 }
 
 export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, settingsContainer, optionsContainer, onNavigateToSource, registerPreviewExit }) => {
-  const { rawText, filePath, parsedDoc, scripts, activeScriptIndex, updateSettings } = useFile();
+  const { rawText, filePath, parsedDoc, scripts, activeScriptIndex, updateSettings, activeFileId, persistScriptRevisions } = useFile();
+  const { editorView } = useEditor();
   const { fontFamily, paperSize } = useUI();
 
   const activeScript = scripts?.[activeScriptIndex ?? 0];
@@ -216,8 +222,24 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
     }
   };
 
-  const pdfArguments = {
-    fountainText: rawText,
+  const screenplay = !isNonScreenplay(activeScript, filePath) ? activeScript : undefined;
+  const record = screenplay?.revisions;
+  const [printError, setPrintError] = useState("");
+  async function updatePrintOptions(options: RevisionPrintSettings) {
+    if (!record || !screenplay?.id || !activeFileId) return;
+    const next = pdfRecord(record, options);
+    try {
+      const ok = await persistScriptRevisions(activeFileId, screenplay.id, rawText, next);
+      if (!ok) return;
+      const live = editorView?.state.field(revisionField, false);
+      if (editorView && live?.target.documentId === screenplay.id && live.target.projectId === activeFileId && live.revisions) {
+        editorView.dispatch(configureRevisions({ ...live.revisions, pdfGenerations: next.pdfGenerations, pdfOptions: next.pdfOptions }));
+      }
+      setPrintError("");
+    } catch (error) { setPrintError(String(error)); }
+  }
+
+  const sharedOptions = {
     paperSize: selectedPaperSize,
     fontFamily: selectedFont,
     ...(isProse ? { proseStyle } : {}),
@@ -244,6 +266,8 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
     watermarkCenterGrayscale,
     scriptFonts: JSON.stringify(scriptFonts),
   };
+  const pdfArguments = isProse ? { ...sharedOptions, fountainText: rawText } :
+    screenplayPdfArguments(screenplay, rawText, sharedOptions);
   const resolvedProse = useMemo(() => {
     try { return { text: isProse ? resolveProseImages(rawText, parsedDoc?.settings) : rawText, error: "" }; }
     catch (error) { return { text: "", error: String(error) }; }
@@ -336,6 +360,8 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
             tabIndex={0}
             sx={pdfPaneBodySx}
           >
+            {record && usedPasses(record).length > 0 && <PdfRevisionOptions record={record} onChange={updatePrintOptions} />}
+            {printError && <Alert severity="error">{printError}</Alert>}
             {/* Page & Layout Options */}
             <PdfPaneSection title="Page & Layout">
               {!isProse ? (
@@ -674,6 +700,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
   const preview = (
     <Box sx={{ display: "flex", flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden", bgcolor: "background.default" }}>
       <PdfExportPreview
+        key={JSON.stringify([activeFileId, activeScript?.id ?? activeScript?.fileName])}
         argumentsJson={previewArguments}
         optionsContainer={optionsContainer}
         overviewOptions={{

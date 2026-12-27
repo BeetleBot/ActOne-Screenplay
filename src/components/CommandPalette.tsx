@@ -1,3 +1,4 @@
+import { removalTarget } from "../editor/revisions/selection";
 import { openRevisions, type RevisionPanel } from "../editor/revisions/management";
 import { BROWSER_SCREENPLAY_ACCEPT } from "../utils/importFormats";
 import { getImportNotice } from "../utils/importNotice";
@@ -331,15 +332,23 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     ["quick", "Revision Options"], ["compare", "Open Diff Viewer"], ["tracking", "Toggle Revision Tracking"],
     ["start", "Start Revision Pass"], ["previous", "Previous Revision"], ["next", "Next Revision"],
     ["commit", "Commit Revisions"],
-    ...(editorView?.state.selection?.main && !editorView.state.selection.main.empty ? [
-      ["revise", "Mark as Revised"], ["remove", "Mark for Removal"], ["clear", "Clear Selected Revisions"],
-    ] as [RevisionPanel, string][] : []),
   ];
+  const target = removalTarget(editorView?.state);
+  if (target && target.projectId === activeFileId && target.documentId === activeScript?.id) {
+    revisionCommands.push(["remove", "Mark for Removal"]);
+  }
+  if (editorView?.state.selection?.main && !editorView.state.selection.main.empty) {
+    revisionCommands.push(["clear", "Clear Selected Revisions"]);
+  }
   const commands: CommandItem[] = [
     ...(!isProse && !isCanvas && activeScript?.id && editorView && !editorView.state.readOnly
       ? revisionCommands.map(([panel, name]) => ({
         id: "revision-" + panel, name, category: "Revisions", icon: <HistoryIcon sx={{ fontSize: 16 }} />,
-        action: () => { onClose(); openRevisions(activeFileId, activeScript.id!, panel); },
+        action: () => {
+          onClose();
+          if (panel === "remove" && removalTarget(editorView.state) !== target) return;
+          openRevisions(activeFileId, activeScript.id!, panel);
+        },
       })) : []),
     // File
     { id: "file-new", name: "New Project", category: "File", icon: <NoteAddIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+N", action: () => { newFile(); onClose(); } },

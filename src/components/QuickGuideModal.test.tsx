@@ -18,6 +18,14 @@ it("opens the Wiki from the Quick Guide footer and dismisses the guide", () => {
   }
 });
 
+it("explains how to preserve a distributed draft and suggest cuts", () => {
+  render(<QuickGuideModal isOpen onClose={vi.fn()} />);
+  expect(screen.getByText("Revision Options via Command Palette")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Quick Actions" }));
+  expect(screen.getByText(/Selecting Blue alone filters the marks/)).toHaveTextContent(/move page breaks/);
+  expect(screen.getByText(/Delete removes words immediately/)).toHaveTextContent("Mark for Removal");
+});
+
 it("provides the Live Theme integration instructions in the Quick Guide", () => {
   render(<QuickGuideModal isOpen onClose={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "Live Theme" }));

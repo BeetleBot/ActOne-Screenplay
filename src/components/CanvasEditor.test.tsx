@@ -174,6 +174,7 @@ describe("Canvas image optimization", () => {
     await waitFor(() => expect(view.getByTestId("canvas-ready")).toBeTruthy());
     mock.sceneElements = [image];
     act(() => mock.change?.([image], {}, files));
+    await view.findByRole("button", { name: "Keep original" });
     return view;
   }
   beforeEach(() => {

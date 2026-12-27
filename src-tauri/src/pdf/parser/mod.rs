@@ -45,6 +45,10 @@ use preprocessor::{Line, Preprocessor};
 /// ```
 #[must_use]
 pub fn parse(src: &str) -> Screenplay {
+    Parser::new(&source_lines(src)).parse()
+}
+
+pub(super) fn source_lines(src:&str) -> Vec<Line> {
     let cleaned = crate::pdf::sanitizer::sanitize_text(&src.replace('\r', ""));
     let preprocessor = Preprocessor::new(&cleaned);
     let mut lines = preprocessor.process();
@@ -61,7 +65,7 @@ pub fn parse(src: &str) -> Screenplay {
             stripped == *source || !stripped.trim().is_empty()
         });
     }
-    Parser::new(&lines).parse()
+    lines
 }
 
 /// Internal parser state machine for Fountain.

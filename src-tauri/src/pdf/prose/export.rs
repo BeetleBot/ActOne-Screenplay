@@ -379,6 +379,7 @@ impl ProsePdfExporter {
                 font_system,
                 font_cache: &mut font_cache,
                 navigation: source_regions.as_mut().map(|regions| SourceNavigation {
+                    revisions: None,
                     page_number: page_idx + 1,
                     source_line: None,
                     last_line: None,

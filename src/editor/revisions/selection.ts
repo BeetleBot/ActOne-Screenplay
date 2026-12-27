@@ -1,3 +1,4 @@
+import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { planRevisions } from "../../utils/revisionCore";
 import { configureRevisions, revisionField, revisionTransaction } from "./state";
@@ -5,6 +6,12 @@ import { activationTimestamp } from "../../utils/bundleMetadata";
 
 export type SelectionCommand = "revise" | "remove" | "clear" | "tracking" |
   { generation: number; type: "select" | "visibility"; ids: number[] };
+
+export function removalTarget(state?: EditorState) {
+  if (!state || state.readOnly || state.selection.main.empty) return;
+  const live = state.field(revisionField, false);
+  return live?.revisions?.tracking ? live.target : undefined;
+}
 
 export async function reviseSelection(
   editor: { current: EditorView | null },
@@ -18,7 +25,7 @@ export async function reviseSelection(
     const { state } = view;
     const main = state.selection.main;
     if (editor.current !== view || state.readOnly || main.from !== selection.from || main.to !== selection.to) return;
-    return state.field(revisionField, false)?.target;
+    return command === "remove" ? removalTarget(state) : state.field(revisionField, false)?.target;
   };
   const target = current();
   if (!target || (typeof command === "string" && command !== "tracking" && selection.from === selection.to)) return;

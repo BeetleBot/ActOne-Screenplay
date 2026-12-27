@@ -3,6 +3,8 @@ import { EditorView } from "@codemirror/view";
 import { useUI, useEditor, useParking, useFile } from "../../context";
 import { copyToClipboard, readFromClipboard } from "../../utils";
 
+import { openRevisions } from "../../editor/revisions/management";
+import { removalTarget } from "../../editor/revisions/selection";
 import { setContextMenuHighlightEffect } from "../../editor/contextMenuState";
 import { toggleInlineMarker as toggleInlineMarkerShared } from "../../editor/formatUtils";
 import { ContextMenu, type ContextMenuItem, type ContextMenuItemDef } from "../ContextMenu";
@@ -167,6 +169,10 @@ export const CoreEditor = React.memo(({ containerRef, viewRef, extraContextMenuI
 
     const customItems = extraContextMenuItems ? extraContextMenuItems(snap, hasSel, closeContextMenu) : [];
 
+    const target = removalTarget(v?.state);
+    const canSuggestCut = hasSel && !isProse && target &&
+      target.projectId === activeFileId && target.documentId === activeScript?.id;
+
     const items: ContextMenuItem[] = [
       ...spellItems,
       ...customItems,
@@ -196,6 +202,16 @@ export const CoreEditor = React.memo(({ containerRef, viewRef, extraContextMenuI
       },
       { label: "Look Up Word", enabled: hasSel, action: handleLookUpSelection },
       "separator",
+      ...(canSuggestCut ? [{
+        label: "Mark for Removal",
+        action: () => {
+          const current = viewRef.current;
+          const selection = current?.state.selection.main;
+          if (removalTarget(current?.state) !== target ||
+              selection?.from !== snap?.from || selection?.to !== snap?.to) return;
+          openRevisions(target.projectId, target.documentId, "remove");
+        },
+      }] : []),
       { label: "Create Task", enabled: hasSel, action: handleCreateTaskFromSelection },
       ...(!isProse ? [{ label: "Park Selection", enabled: hasSel, action: handleParkSelection } satisfies ContextMenuItem] : []),
     ];

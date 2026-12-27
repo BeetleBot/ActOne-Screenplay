@@ -160,6 +160,12 @@ The shaper converts cosmic-text's per-hard-line glyph ranges into global RichStr
 - Packaged as ZIP via `fadein_pack.rs`
 - 17 unit tests
 
+## Screenplay revision printing
+
+`PreviewContent` builds one immutable job through `screenplayPdfArguments`. The serialized job includes script text, spans, anchors, dates and print settings. Switching scripts remounts the preview. The script stores `pdfGenerations` and `pdfOptions` independently of screen visibility. An absent generation filter includes future passes too.
+
+`pdf/revisions.rs` validates UTF-16 marks and applies explicit omissions to a temporary source before parsing. Line origins map navigation back to the document. The renderer projects physical rows onto plain rich text and uses the original shaped cluster offsets for decorations. Each page collects the highest generation per baseline across dialogue columns. The header uses a separate baseline at 19 pt, above the watermark and page number. The title page is rendered separately. Use `ACTONE_REVISION_SAMPLES` with the native test `individual_revision_pdfs_match_preview_and_clean_layout` to retain the Letter and A4 fixtures. Run `node tests/pdf-layout/revisions.mjs <fixture-directory>` to assert margin clearance, header spacing, pass selection and page counts.
+
 ## Watermarks
 
 Configurable watermarks with:

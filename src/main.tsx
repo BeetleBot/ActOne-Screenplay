@@ -75,7 +75,7 @@ const diagnosticsReady = (async () => {
 
 const modalWrapper = (children: React.ReactNode) => (
   <UIProvider>
-    <ThemeProvider followTheme={modalParam === "about" || modalParam === "revision-options" || modalParam === "breakdowns"}>
+    <ThemeProvider followTheme={modalParam === "about" || modalParam === "revision-options" || modalParam === "diff-viewer" || modalParam === "breakdowns"}>
       {children}
     </ThemeProvider>
   </UIProvider>
@@ -89,8 +89,8 @@ if (modalParam === "crash") {
     : modalWrapper(<div style={{ fontFamily: "sans-serif", padding: 24 }}>No crash report found.</div>);
 } else if (modalParam === "export-script") {
   rootElement = <NativeExportScriptWindow />;
-} else if (modalParam === "revision-options") {
-  rootElement = modalWrapper(<ErrorBoundary fullScreen name="revision-options"><RevisionWindow /></ErrorBoundary>);
+} else if (modalParam === "revision-options" || modalParam === "diff-viewer") {
+  rootElement = modalWrapper(<ErrorBoundary fullScreen name={modalParam}><RevisionWindow /></ErrorBoundary>);
 } else if (modalParam === "about") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="about-window"><AboutWindow diagnosticsReady={diagnosticsReady} /></ErrorBoundary>);
 } else if (modalParam === "settings") {

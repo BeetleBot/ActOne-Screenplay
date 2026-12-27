@@ -113,6 +113,7 @@ End-user documentation for every feature in ActOne.
 | [Quick Guide and Wiki](features/19-help-guide.md) | Desktop reference and GitHub Wiki entry points |
 | [Interactive Tutorials](features/20-onboarding-tutorials.md) | User onboarding and Fountain writing tours |
 | [UrAI AI Assistant](features/21-urai.md) | AI screenwriting assistant — pill composer (v0.4.0+) |
+| [Screenplay revisions](features/24-revisions.md) | Project records, tracking, comparison, PDF output and release verification |
 | [Command Line Interface (CLI)](features/23-cli.md) | Linux terminal execution, file opening, and auto-import |
 
 ---

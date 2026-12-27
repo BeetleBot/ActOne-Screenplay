@@ -1,3 +1,4 @@
+import { WindowResizeHandles } from "../WindowResizeHandles";
 import { DiffViewer } from "./DiffViewer";
 import type { Comparison, ViewerAction } from "../../editor/revisions/comparison";
 import { LogicalSize } from "@tauri-apps/api/dpi";
@@ -45,11 +46,11 @@ export type OptionsAction = "pin" | "expand" | "track" | "next" | "previous" | "
   { date: string; id: number } | ({ confirm: Operation } & ReviewSettings) |
   { pass: number } | { single: boolean } | { option: keyof Display; checked: boolean } | { generation: number; checked: boolean } | { all: boolean };
 type Message = { session: string; action: OptionsAction };
-const event = "revision-options";
-const updates = "revision-options-state";
-const hello = "revision-options-ready";
-const label = "revision-options";
-const width = 408, height = 550;
+function channels(comparison: boolean) {
+  const label = comparison ? "diff-viewer" : "revision-options";
+  return { label, event: label, updates: label + "-state", hello: label + "-ready" };
+}
+const width = 432, height = 606;
 const preferences = { marks: "Show Marks", underline: "Underlines", color: "Colored Text", symbols: "Margin Symbols" };
 
 
@@ -174,7 +175,7 @@ function Options({ data, send, embedded }: Props) {
   const { title, passes, tracking, active, visible, display, single, busy, error, total, operation, counts, dates } = data;
   const picker = usePicker(passes, busy);
   const all = passes.length > 0 && passes.every(g => visible.includes(g.id));
-  const back = () => send(operation || data.comparison ? "back" : "close");
+  const back = () => send(operation ? "back" : "close");
   const close = () => embedded ? send("close") : void getCurrentWebviewWindow().close();
   const columns = "30px minmax(118px,1fr) 119px 36px";
   const choose = (action: OptionsAction) => { setMenu(null); send(action); };
@@ -183,11 +184,12 @@ function Options({ data, send, embedded }: Props) {
     sx={{ display: "flex", flexDirection: "column", height: "100%", width: "100%", overflow: "hidden",
       borderRadius: embedded ? 2 : 0, fontSize: 13, "& .MuiFormControlLabel-label": { fontSize: 13 },
       "& .MuiFormControlLabel-root": { mr: 0 }, "& .MuiCheckbox-root": { p: 0.5 } }}>
-    <TitleBar title="Revisions" isModal={embedded} onClose={close} />
+    {data.comparison && !embedded && <WindowResizeHandles />}
+    <TitleBar title={data.comparison ? "Diff Viewer" : "Revisions"} isModal={embedded} onClose={close} />
     <Box sx={{ minHeight: 0, overflowY: "auto", flex: 1, bgcolor: "background.default", "& .MuiOutlinedInput-root": { borderRadius: "8px", bgcolor: "background.paper", fontSize: 13 }, "& .MuiButton-root": { textTransform: "none" } }}>
       {error && <Alert severity="error" action={!passes.length && <Button onClick={() => send("retry")}>Retry</Button>}>{error}</Alert>}
       {operation ? <Review key={operation} data={data} send={send} operation={operation} /> :
-      data.comparison ? <DiffViewer data={data} send={send} /> : <Stack sx={{ px: 2, py: 1, gap: 1, minHeight: "100%", boxSizing: "border-box" }}>
+      data.comparison ? <DiffViewer data={data} send={send} /> : <Stack sx={{ px: 2.25, py: 1.75, gap: 1.5, minHeight: "100%", boxSizing: "border-box" }}>
         <Stack direction="row" sx={{ alignItems: "center", gap: .5 }}>
           <Typography variant="subtitle2" component="h2" noWrap title={data.script} sx={{ flex: 1, fontSize: 17, fontWeight: 600 }}>{data.script}</Typography>
           <Tooltip title="Open Diff Viewer">
@@ -235,7 +237,7 @@ function Options({ data, send, embedded }: Props) {
             <span>Pass</span><span>Date</span><span>Lines</span>
           </Box>
           {passes.map(g => <Box key={g.id} sx={{ display: "grid", gridTemplateColumns: columns, alignItems: "center",
-            px: 1, gap: 1, minHeight: 34, borderTop: "1px solid", borderColor: "divider", bgcolor: g.id === active ? "action.selected" : undefined,
+            px: 1, gap: 1, minHeight: 38, borderTop: "1px solid", borderColor: "divider", bgcolor: g.id === active ? "action.selected" : undefined,
             "&:hover": { bgcolor: "action.hover" } }}>
             <Checkbox size="small" slotProps={{ input: { "aria-label": g.name + " " + g.symbol } }} disabled={busy}
               checked={visible.includes(g.id)} onChange={e => send({ generation: g.id, checked: e.target.checked })} />
@@ -271,6 +273,11 @@ function Options({ data, send, embedded }: Props) {
             })}
           </Stack>
         </Stack>
+        <Button fullWidth variant="outlined" color="inherit" disabled={busy || !total}
+          onClick={() => choose({ operation: "commit" })} sx={{ borderColor: "divider", borderRadius: 2, py: .85, fontWeight: 600,
+            "&.Mui-disabled": { bgcolor: "action.disabledBackground", color: "text.disabled", borderColor: "transparent" } }}>
+          Commit All
+        </Button>
       </Stack>}
     </Box>
   </Paper>;
@@ -279,12 +286,13 @@ function Options({ data, send, embedded }: Props) {
 /** The new webview owns presentation. Draft snapshots travel only during comparison. The owner validates actions against live sources. */
 export function RevisionWindow() {
   const [data, setData] = useState<OptionsState>();
-  const comparing = !!data?.comparison;
+  const comparing = new URLSearchParams(window.location.search).get("modal") === "diff-viewer";
+  const { event, updates, hello } = channels(comparing);
   const connected = !!data;
   useEffect(() => {
-    if (!connected || !("__TAURI_INTERNALS__" in window)) return;
+    if (!connected || comparing || !("__TAURI_INTERNALS__" in window)) return;
     const win = getCurrentWebviewWindow();
-    void win.setSize(new LogicalSize(comparing ? 940 : width, comparing ? 740 : height))
+    void win.setSize(new LogicalSize(width, height))
       .then(() => win.center()).catch(() => {});
   }, [comparing, connected]);
   const owner = new URLSearchParams(window.location.search).get("owner") || "main";
@@ -295,12 +303,14 @@ export function RevisionWindow() {
     const listener = child.listen<OptionsState>(updates, e => setData(e.payload));
     void listener.then(() => emitTo(owner, hello));
     return () => { void listener.then(off => off()); };
-  }, [owner]);
-  if (!data) return <TitleBar title="Revisions" onClose={() => void getCurrentWebviewWindow().close()} />;
+  }, [owner, hello, updates]);
+  if (!data) return <TitleBar title={comparing ? "Diff Viewer" : "Revisions"} onClose={() => void getCurrentWebviewWindow().close()} />;
   return <Options key={data.session} data={data} send={action => void emitTo(owner, event, { action, session: data.session })} />;
 }
 
 export function RevisionOptions({ data, send }: Props) {
+  const comparing = !!data.comparison;
+  const { label, event, updates, hello } = channels(comparing);
   const [embedded, setEmbedded] = useState(!("__TAURI_INTERNALS__" in window));
   const latest = useRef({ data, send });
   latest.current = { data, send };
@@ -325,9 +335,12 @@ export function RevisionOptions({ data, send }: Props) {
       const existing = await WebviewWindow.getByLabel(label);
       if (disposed) return;
       const win = existing ?? new WebviewWindow(label, {
-        url: "/?modal=revision-options&owner=" + encodeURIComponent(parent.label),
-        title: "Revision Options", parent, width, height, resizable: false, maximizable: false,
-        decorations: false, skipTaskbar: true, center: true, focus: true,
+        url: "/?modal=" + label + "&owner=" + encodeURIComponent(parent.label),
+        title: comparing ? "Diff Viewer" : "Revision Options", parent,
+        width: comparing ? 1120 : width, height: comparing ? 780 : height,
+        minWidth: comparing ? 600 : width, minHeight: comparing ? 490 : height,
+        resizable: comparing, maximizable: comparing, maximized: comparing,
+        decorations: false, skipTaskbar: !comparing, center: true, focus: true,
       });
       child.current = win;
       await win.once("tauri://destroyed", () => {
@@ -338,6 +351,7 @@ export function RevisionOptions({ data, send }: Props) {
         await win.setDecorations(false);
         await emitTo(label, updates, latest.current.data);
         await win.unminimize();
+        if (comparing) await win.maximize();
         await win.setFocus();
       } else await win.once("tauri://error", () => { if (!disposed) setEmbedded(true); });
     };
@@ -349,12 +363,12 @@ export function RevisionOptions({ data, send }: Props) {
       child.current = null;
       if (win) void win.destroy().catch(() => {});
     };
-  }, [embedded]);
+  }, [embedded, comparing, event, hello, label, updates]);
   useEffect(() => {
     if (child.current) void emitTo(label, updates, latest.current.data).catch(() => setEmbedded(true));
-  }, [serialized]);
+  }, [serialized, label, updates]);
   if (!embedded) return null;
-  return <Box sx={{ position: "fixed", right: 20, top: 64, width: data.comparison ? 940 : width, height: data.comparison ? 740 : height, maxHeight: "calc(100vh - 84px)",
+  return <Box sx={{ position: "fixed", right: 20, top: 64, width: comparing ? 1120 : width, height: comparing ? 780 : height, maxHeight: "calc(100vh - 84px)",
     maxWidth: "calc(100vw - 40px)", zIndex: theme => theme.zIndex.modal - 1 }}>
     <Options key={data.session} data={data} send={send} embedded />
   </Box>;

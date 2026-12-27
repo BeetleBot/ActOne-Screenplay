@@ -6,6 +6,13 @@ Open Preview with the Eye button or the Preview command in the command palette. 
 
 ## PDF Export
 
+### Revision printing
+
+Preview shows **Revisions** for the active screenplay when it contains additions, suggested removals or deletion anchors. The pane reads the screenplay’s saved PDF choices independently of editor visibility. Pass filters apply to current wording. **Latest Only** selects the highest pass in use. The highest selected mark on each printed row supplies its margin symbol, while individual words can use text or background color. A dated header uses the chosen pass’s production date on body pages.
+
+**Show strikethrough** prints suggested cuts in black. **Keep text** leaves them plain and is the default when marks are disabled. **Omit suggested text** removes selected cuts for marked jobs or every suggested cut for clean jobs before pagination. This changes only the PDF job. Fountain, FDX and Fade In follow their existing text-only export paths.
+
+
 Professional-grade screenplay PDF generation using ActOne's custom krilla + cosmic-text engine.
 
 ### Configuration Options

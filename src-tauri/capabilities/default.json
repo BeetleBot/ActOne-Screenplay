@@ -8,6 +8,7 @@
     "settings",
     "about",
     "revision-options",
+    "diff-viewer",
     "project-settings-*",
     "theme-manager",
     "xray",

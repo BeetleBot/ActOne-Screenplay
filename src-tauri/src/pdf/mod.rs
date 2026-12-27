@@ -3,6 +3,8 @@ pub mod fadein;
 pub mod fadein_pack;
 mod fdx;
 mod parser;
+mod revisions;
+pub use revisions::PrintOptions;
 pub mod prose;
 pub use self::prose::export::ProsePdfExporter;
 pub mod rich_string;
@@ -135,6 +137,7 @@ pub struct PdfExportConfig {
     pub export_sections: bool,
     pub export_synopses: bool,
     pub export_font: String,
+    pub pdf_revisions: Option<PrintOptions>,
     pub revised_lines: Vec<bool>,
     pub export_title_page: bool,
     pub export_scene_colors: bool,
@@ -164,7 +167,8 @@ pub fn export_to_pdf(
     path: &std::path::Path,
     config: PdfExportConfig,
 ) -> std::io::Result<()> {
-    let screenplay = parse(fountain_text);
+    let (source, revisions) = revisions::prepare(fountain_text, config.pdf_revisions)?;
+    let screenplay = parse(&source);
     let exporter = PdfExporter {
         paper_size: config.paper_size,
         element_formats: config.element_formats,
@@ -172,6 +176,7 @@ pub fn export_to_pdf(
         sections: config.export_sections,
         synopses: config.export_synopses,
         export_font: config.export_font,
+        revision_map: revisions,
         revised_lines: config.revised_lines,
         title_page: config.export_title_page,
         scene_colors: config.export_scene_colors,
@@ -222,7 +227,8 @@ fn render_pdf(
     config: PdfExportConfig,
     source_regions: Option<&mut Vec<PdfSourceRegion>>,
 ) -> std::io::Result<(Vec<u8>, Vec<usize>)> {
-    let screenplay = parse(fountain_text);
+    let (source, revisions) = revisions::prepare(fountain_text, config.pdf_revisions)?;
+    let screenplay = parse(&source);
     let exporter = PdfExporter {
         paper_size: config.paper_size,
         element_formats: config.element_formats,
@@ -230,6 +236,7 @@ fn render_pdf(
         sections: config.export_sections,
         synopses: config.export_synopses,
         export_font: config.export_font,
+        revision_map: revisions,
         revised_lines: config.revised_lines,
         title_page: config.export_title_page,
         scene_colors: config.export_scene_colors,
@@ -250,7 +257,12 @@ fn render_pdf(
         script_fonts: config.script_fonts.clone(),
     };
     let mut bytes = std::io::Cursor::new(Vec::new());
-    let page_breaks = exporter.export_with_navigation(&screenplay, &mut bytes, source_regions)?;
+    let mut regions = source_regions;
+    let mut page_breaks =
+        exporter.export_with_navigation(&screenplay, &mut bytes, regions.as_deref_mut())?;
+    if let Some(map) = &exporter.revision_map {
+        map.restore_lines(&mut page_breaks, regions);
+    }
     Ok((bytes.into_inner(), page_breaks))
 }
 
@@ -258,7 +270,8 @@ pub fn get_page_breaks(
     fountain_text: &str,
     config: PdfExportConfig,
 ) -> std::io::Result<Vec<usize>> {
-    let screenplay = parse(fountain_text);
+    let (source, revisions) = revisions::prepare(fountain_text, config.pdf_revisions)?;
+    let screenplay = parse(&source);
     let exporter = PdfExporter {
         paper_size: config.paper_size,
         element_formats: config.element_formats,
@@ -266,6 +279,7 @@ pub fn get_page_breaks(
         sections: config.export_sections,
         synopses: config.export_synopses,
         export_font: config.export_font,
+        revision_map: revisions,
         revised_lines: config.revised_lines,
         title_page: config.export_title_page,
         scene_colors: config.export_scene_colors,
@@ -285,5 +299,9 @@ pub fn get_page_breaks(
         watermark_center_grayscale: config.watermark_center_grayscale,
         script_fonts: config.script_fonts.clone(),
     };
-    exporter.get_page_breaks(&screenplay)
+    let mut breaks = exporter.get_page_breaks(&screenplay)?;
+    if let Some(map) = &exporter.revision_map {
+        map.restore_lines(&mut breaks, None);
+    }
+    Ok(breaks)
 }
