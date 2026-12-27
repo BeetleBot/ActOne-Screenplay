@@ -14,6 +14,7 @@ export interface Draft {
   path?: string;
 }
 export interface Comparison {
+  cursor?: number;
   sources: Draft[];
   originalId: string;
   modifiedId: string;

@@ -50,8 +50,12 @@ export const revisionField = StateField.define<LiveRevisions | undefined>({
     if (replay) {
       // A grouped typing event contains inverses in newest-to-oldest order.
       const saved = replay.value.record;
-      if (replay.value.full) revisions = saved;
-      else if (!saved && revisions && (replay.value.textEdit || revisions.firstActivatedAt)) {
+      if (replay.value.full) {
+        // Baseline management is independent of screenplay undo and redo.
+        revisions = saved && revisions?.baselines !== undefined
+          ? { ...saved, baseline: revisions.baseline, baselines: revisions.baselines }
+          : saved;
+      } else if (!saved && revisions && (replay.value.textEdit || revisions.firstActivatedAt)) {
         revisions = { ...revisions, ranges: [], removals: [], anchors: [], dates: undefined };
       } else if (saved && revisions) {
         revisions = {

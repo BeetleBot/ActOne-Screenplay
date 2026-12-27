@@ -4,7 +4,7 @@ import type { ScriptRevisions, RevisionRange } from "../../utils/bundleMetadata"
 import { planRevisions, type RevisionAction } from "../../utils/revisionCore";
 import { revisionField, revisionTransaction } from "./state";
 
-export type RevisionPanel = "revise" | "remove" | "clear" | "quick" | "manage" | "start" | "commit" | "compare" | "next" | "previous" | "tracking" | "pause" | "resume";
+export type RevisionPanel = "baselines" | "revise" | "remove" | "clear" | "quick" | "manage" | "start" | "commit" | "compare" | "next" | "previous" | "tracking" | "pause" | "resume";
 export interface RevisionEntry {
   project: string;
   document: string;

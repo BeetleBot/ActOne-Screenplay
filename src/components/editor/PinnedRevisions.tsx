@@ -95,6 +95,7 @@ export function PinnedRevisions({ editor, data, send }: Props) {
           {button("Previous revision", "previous", <ArrowUpwardIcon />)}
           {button("Next revision", "next", <ArrowDownwardIcon />)}
         </>}
+        {!!data.cuts && <Button size="small" disabled={data.busy} onClick={() => send("cuts")}>Review Cuts</Button>}
         {!!data.total && <Tooltip describeChild title="Review all passes before committing">
           <Button size="small" disabled={data.busy} onClick={() => send({ operation: "commit" })}
             sx={{ ml: "auto", minWidth: 0, fontSize: 12, textTransform: "none", fontWeight: 600 }}>Commit</Button>

@@ -4,7 +4,7 @@
 
 ### Added / Improved
 
-- Track screenplay revisions by pass, suggest cuts, and review individual changes in a separate Diff Viewer. Commit a suggested cut to delete the words or choose Don’t Commit to keep them.
+- Track screenplay revisions by pass, suggest cuts, and review individual changes in a separate Diff Viewer. Choose Accept Cut to delete the words or Keep Text to clear the suggestion. Manage Baselines saves earlier wording for comparison and recovery.
 - Export clean or marked PDFs with pass selection and optional omission of suggested cuts.
 
 ## [0.8.2] - 2026-12-19

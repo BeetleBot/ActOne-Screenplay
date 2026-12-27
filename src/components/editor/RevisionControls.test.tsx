@@ -41,6 +41,10 @@ function open(data = originalPass(), id = "pilot", preload = true) {
       })],
   });
   vi.spyOn(view, "coordsAtPos").mockReturnValue(null);
+  const host = document.createElement("div");
+  host.className = "editor-container";
+  host.append(view.dom);
+  document.body.append(host);
   views.push(view);
   if (preload) view.dispatch({ effects: setCatalog.of(passes) });
   return view;
@@ -49,7 +53,7 @@ const record = (view: EditorView) => view.state.field(revisionField)!.revisions!
 const show = (panel: RevisionPanel) => act(() => openRevisions("series", "pilot", panel));
 async function click(name: string) {
   const action = name;
-  const actions = ["Start Another Pass", "Convert Revisions", "Remove Marks", "Commit Revisions", "Open Diff Viewer"];
+  const actions = ["Start Next Pass", "Convert Revisions", "Remove Marks", "Commit Revisions", "Open Diff Viewer"];
   if (actions.includes(action) && !screen.queryByRole("button", { name: action })) {
     fireEvent.click(await screen.findByRole("button", { name: "Pass actions" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: action }));
@@ -86,7 +90,7 @@ beforeEach(() => {
 afterEach(() => {
   mock.scripts[1].content = "Other";
   cleanup();
-  for (const view of views.splice(0)) view.destroy();
+  for (const view of views.splice(0)) { view.destroy(); view.dom.parentElement?.remove(); }
   localStorage.clear();
   vi.restoreAllMocks();
   vi.resetAllMocks();
@@ -117,7 +121,7 @@ it("offers an optional later copy and cancels without changing the pass", async 
   const view = open(marked);
   render(<RevisionControls view={view} />);
   show("quick");
-  await click("Start Another Pass");
+  await click("Start Next Pass");
   expect(screen.getByLabelText("Keep a duplicate")).not.toBeChecked();
   await click("Cancel");
   expect(record(view)).toEqual(marked);
@@ -231,6 +235,10 @@ it("invalidates confirmation on selection changes and closes when switching scre
 
 it("hides revision controls for documents without a screenplay field", () => {
   const view = new EditorView({ doc: "Notes" });
+  const host = document.createElement("div");
+  host.className = "editor-container";
+  host.append(view.dom);
+  document.body.append(host);
   views.push(view);
   render(<RevisionControls view={view} />);
   expect(screen.queryByRole("button")).toBeNull();
@@ -527,7 +535,8 @@ it("pins review tools, navigates, pauses, previews commit and restores the full 
   await click("Next revision");
   expect(screen.getByText("1 of 2")).toBeVisible();
   await click("Previous revision");
-  expect(screen.getByText("2 of 2")).toBeVisible();
+  expect(view.state.selection.main.from).toBe(4);
+  await waitFor(() => expect(toolbar).toHaveTextContent("2 of 2"));
   show("pause");
   expect(record(view).tracking).toBe(false);
   expect(screen.getByRole("button", { name: "Resume tracking" })).toBeVisible();
@@ -539,7 +548,7 @@ it("pins review tools, navigates, pauses, previews commit and restores the full 
   expect(screen.getByRole("heading", { name: /Commit Revisions/ })).toBeVisible();
   expect(planRevisions).not.toHaveBeenCalled();
   await click("Cancel");
-  await click("Open Revision Options");
+  await click("Revision Options");
   expect(screen.getByRole("dialog", { name: /Pilot/ })).toBeVisible();
   expect(record(view).ranges).toEqual(marked.ranges);
 });
@@ -675,7 +684,7 @@ it("keeps the unsaved editor independent through comparison, navigation, copy an
   } finally {
     Reflect.deleteProperty(window, "__TAURI_INTERNALS__");
   }
-  await click("Back");
+  await click("Scripts");
   expect(mock.scripts).toEqual(originalScripts);
   expect(view.state).toBe(previous);
   expect(mock.addScript).not.toHaveBeenCalled();
@@ -733,31 +742,39 @@ it("rejects a stale generation even after approval while the worker is running",
   expect(await screen.findByText(/draft changed/i)).toBeVisible();
 });
 
+const historyDraft = { id: "baseline-old", name: "Early", text: "Other" };
+
+it("saves the original baseline from the combined view", async () => {
+  compareDrafts({ ...originalPass(), baselines: [historyDraft] });
+  await click("Save Baseline as New Script");
+  await click("Create Script");
+  await waitFor(() => expect(mock.addScript).toHaveBeenCalledWith("Early (Restored)", "fountain", "Other", undefined));
+});
+
 it("offers a backup and restores the exact previous text and marks on undo", async () => {
-  const view = compareDrafts(marked);
-  await click("Original");
-  await click("Replace Active Script");
+  const view = compareDrafts({ ...marked, baselines: [historyDraft] });
+  await click("Revert to Baseline");
   expect(screen.getByLabelText(/Duplicate the active script/)).toBeChecked();
   fireEvent.click(screen.getByLabelText(/Confirm replacement/));
   fireEvent.click(screen.getAllByRole("button", { name: "Replace Active Script" }).at(-1)!);
   await waitFor(() => expect(view.state.doc.toString()).toBe("Other"));
   expect(mock.duplicateScript).toHaveBeenCalledWith(0,expect.any(String),false);
-  expect(record(view)).toEqual(originalPass());
+  expect(record(view)).toEqual({ ...originalPass(), baselines: [historyDraft] });
   act(() => { expect(undo(view)).toBe(true); });
   expect(view.state.doc.toString()).toBe("Keep cut");
-  expect(record(view)).toEqual(marked);
+  expect(record(view)).toEqual({ ...marked, baselines: [historyDraft] });
   act(() => { expect(redo(view)).toBe(true); });
-  expect(record(view)).toEqual(originalPass());
+  expect(record(view)).toEqual({ ...originalPass(), baselines: [historyDraft] });
 });
 
 it("cancels restore and leaves both drafts intact when creating a new script fails", async () => {
   const view = compareDrafts();
   await click("Original");
-  await click("Restore as New Script");
+  await click("Save Selected Draft as New Script");
   await click("Cancel");
   expect(mock.addScript).not.toHaveBeenCalled();
   mock.addScript.mockResolvedValue(null);
-  await click("Restore as New Script");
+  await click("Save Selected Draft as New Script");
   await click("Create Script");
   expect(await screen.findByText(/Could not restore/)).toBeVisible();
   expect(mock.addScript).toHaveBeenCalledWith("Episode (Restored)", "fountain", "Other", undefined);
@@ -784,15 +801,14 @@ it("keeps unsaved sources explicit and discards a late result after selecting a 
 });
 
 it("stops replacement before changing the target if its backup fails", async () => {
-  const view = compareDrafts(marked);
+  const view = compareDrafts({ ...marked, baselines: [historyDraft] });
   mock.duplicateScript.mockResolvedValueOnce(null);
-  await click("Original");
-  await click("Replace Active Script");
+  await click("Revert to Baseline");
   fireEvent.click(screen.getByLabelText(/Confirm replacement/));
   fireEvent.click(screen.getAllByRole("button", { name: "Replace Active Script" }).at(-1)!);
   expect(await screen.findByText(/Could not create the backup/)).toBeVisible();
   expect(view.state.doc.toString()).toBe("Keep cut");
-  expect(record(view)).toEqual(marked);
+  expect(record(view)).toEqual({ ...marked, baselines: [historyDraft] });
 });
 
 it("disables Commit All when the active script has no outstanding marks", async () => {
@@ -824,7 +840,7 @@ it("keeps Revision Options open independently and reviews a suggested cut with u
     return compare(...args);
   });
   vi.mocked(compareScreenplays).mockImplementationOnce(pending);
-  await click("Commit");
+  await click("Accept Cut");
   await waitFor(() => expect(pending).toHaveBeenCalled());
   fireEvent.click(options.querySelector('[title="Close"]')!);
   await act(async () => resume());
@@ -832,7 +848,7 @@ it("keeps Revision Options open independently and reviews a suggested cut with u
   expect(record(view).removals).toEqual([]);
   expect(record(view).ranges).toEqual(marked.ranges);
   expect(record(view).tracking).toBe(true);
-  await waitFor(() => expect(screen.getByRole("button", { name: "Commit All" })).toBeDisabled());
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Accept Cut" })).toBeNull());
   act(() => { expect(undo(view)).toBe(true); });
   expect(record(view).removals).toEqual(marked.removals);
   expect(view.state.doc.toString()).toBe("Keep cut");
@@ -846,104 +862,58 @@ it("rejects a suggested cut without deleting text or clearing the neighboring pa
   render(<RevisionControls view={view} />);
   show("compare");
   await waitFor(() => expect(document.querySelector(".diff-suggested")).toHaveTextContent("cut"));
-  await click("Don’t Commit");
+  await click("Keep Text");
   await waitFor(() => expect(record(view).removals).toEqual([]));
   expect(view.state.doc.toString()).toBe("Keep cut");
   expect(record(view).ranges).toEqual(marked.ranges);
-  await waitFor(() => expect(screen.getByRole("button", { name: "Commit All" })).toBeDisabled());
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Accept Cut" })).toBeNull());
   act(() => { expect(undo(view)).toBe(true); });
   expect(record(view).removals).toEqual(marked.removals);
 });
 
-it("restores the old words in the active editor with one undo step", async () => {
-  const view = compareDrafts();
-  await screen.findByText("Other", { selector: "[data-change-index]" });
-  await click("Don’t Commit");
-  await waitFor(() => expect(view.state.doc.toString()).toBe("Other"));
-  expect(mock.scripts[1].content).toBe("Other");
-  act(() => { expect(undo(view)).toBe(true); });
-  expect(view.state.doc.toString()).toBe("Keep cut");
-});
-
-it("retains individual decisions when saving rebuilds the script list, but blocks real draft edits", async () => {
-  const view = open({ ...originalPass(), ranges: [
-    { from: 0, to: 4, generation: 1 }, { from: 5, to: 8, generation: 2 },
-  ] });
-  mock.scripts[1].content = "Kept old";
-  const chunks: Awaited<ReturnType<typeof compareScreenplays>> = [
-    { kind: "delete", originalFrom: 0, originalTo: 4, modifiedFrom: 0, modifiedTo: 0 },
-    { kind: "insert", originalFrom: 4, originalTo: 4, modifiedFrom: 0, modifiedTo: 4 },
-    { kind: "equal", originalFrom: 4, originalTo: 5, modifiedFrom: 4, modifiedTo: 5 },
-    { kind: "delete", originalFrom: 5, originalTo: 8, modifiedFrom: 5, modifiedTo: 5 },
-    { kind: "insert", originalFrom: 8, originalTo: 8, modifiedFrom: 5, modifiedTo: 8 },
-  ];
-  let finish!: () => void;
-  const delayed = new Promise<void>(resolve => { finish = resolve; });
-  const compare = vi.mocked(compareScreenplays);
-  compare.mockResolvedValue(chunks).mockResolvedValueOnce(chunks).mockResolvedValueOnce(chunks)
-    .mockImplementationOnce(async () => { await delayed; return chunks; });
-  const { rerender } = render(<RevisionControls view={view} />);
-  show("compare");
-  await screen.findByText("Kept", { selector: "[data-change-index]" });
-  const reader = screen.getByRole("textbox", { name: /Read-only screenplay/ });
-  await click("Commit");
-  await waitFor(() => expect(compare).toHaveBeenCalledTimes(3));
-  expect(reader).toBeVisible();
-  expect(screen.getByRole("button", { name: "Commit" })).toBeDisabled();
-  expect(screen.queryByText(/A screenplay changed/)).toBeNull();
-  await act(async () => finish());
-  await waitFor(() => expect(screen.getByRole("button", { name: "Commit" })).toBeEnabled());
-  expect(screen.getByRole("textbox", { name: /Read-only screenplay/ })).toBe(reader);
-  await waitFor(() => expect(record(view).ranges).toHaveLength(1));
-  mock.scripts = structuredClone(mock.scripts);
-  rerender(<RevisionControls view={view} />);
-  expect(screen.queryByText(/A screenplay changed/)).toBeNull();
-  expect(screen.queryByText("Kept", { selector: "[data-change-index]" })).toBeNull();
-  expect(screen.getByText("old", { selector: "[data-change-index]" })).toBeVisible();
-  await click("Commit");
-  await screen.findByText("Review complete");
-  expect(screen.getByRole("textbox", { name: /Read-only screenplay/ })).toBe(reader);
-  expect(record(view).ranges).toEqual([]);
-  mock.scripts[1].content = "Real edit";
-  rerender(<RevisionControls view={view} />);
-  expect(await screen.findByText(/A screenplay changed/)).toBeVisible();
-});
-
-it("commits a replacement and disables all decisions after the last review", async () => {
-  const view = compareDrafts({ ...originalPass(), ranges: marked.ranges });
-  await screen.findByText("Other", { selector: "[data-change-index]" });
-  await click("Commit");
-  await waitFor(() => expect(record(view).ranges).toEqual([]));
-  expect(view.state.doc.toString()).toBe("Keep cut");
-  await waitFor(() => expect(screen.getByRole("button", { name: "Commit All" })).toBeDisabled());
-  expect(screen.getByRole("button", { name: "Commit" })).toBeDisabled();
-  act(() => { expect(undo(view)).toBe(true); });
-  expect(record(view).ranges).toEqual(marked.ranges);
-});
-
-it("confirms all pending comparison decisions and applies them in a single transaction", async () => {
-  const view = compareDrafts(marked);
-  await screen.findByText("Other", { selector: "[data-change-index]" });
-  await click("Commit All");
-  expect(view.state.doc.toString()).toBe("Keep cut");
-  await click("Commit All Changes");
-  await waitFor(() => expect(view.state.doc.toString()).toBe("Keep"));
-  expect(record(view).ranges).toEqual([]);
-  expect(record(view).removals).toEqual([]);
-  act(() => { expect(undo(view)).toBe(true); });
-  expect(record(view).ranges).toEqual(marked.ranges);
-  expect(record(view).removals).toEqual(marked.removals);
-});
-
-it("keeps Commit All gray and disabled in an identical comparison", async () => {
+it("keeps other scripts read-only and jumps to the exact changed word", async () => {
   const view = open();
-  vi.mocked(compareScreenplays).mockResolvedValue([]);
+  vi.mocked(compareScreenplays).mockResolvedValue([
+    { kind: "equal", originalFrom: 0, originalTo: 4, modifiedFrom: 0, modifiedTo: 4 },
+    { kind: "insert", originalFrom: 4, originalTo: 4, modifiedFrom: 4, modifiedTo: 8 },
+  ]);
   render(<RevisionControls view={view} />);
   show("compare");
-  await screen.findByText("Drafts match");
-  expect(screen.getByRole("button", { name: "Commit All" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Commit" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Don’t Commit" })).toBeDisabled();
+  const word = await screen.findByText("cut", { selector: ".diff-after" });
+  expect(screen.queryByText("Revert to Baseline")).toBeNull();
+  fireEvent.doubleClick(word);
+  await waitFor(() => expect(view.state.selection.main.head).toBe(4));
+  expect(view.state.doc.toString()).toBe("Keep cut");
+});
+
+it("blocks generation when the reference text changes", async () => {
+  const view = open();
+  vi.mocked(compareScreenplays).mockResolvedValue([
+    { kind: "insert", originalFrom: 0, originalTo: 0, modifiedFrom: 0, modifiedTo: 8 },
+  ]);
+  const { rerender } = render(<RevisionControls view={view} />);
+  show("compare");
+  await screen.findByText("Keep cut", { selector: ".diff-after" });
+  mock.scripts = structuredClone(mock.scripts);
+  rerender(<RevisionControls view={view} />);
+  expect(screen.getByRole("button", { name: "Generate Revisions" })).toBeEnabled();
+  mock.scripts[1].content = "Edited";
+  rerender(<RevisionControls view={view} />);
+  expect(await screen.findByText(/A screenplay changed/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Generate Revisions" })).toBeDisabled();
+});
+
+it("preserves an active pass before starting another and skips unchanged wording", async () => {
+  const view = open({ ...marked, baselines: [historyDraft] });
+  render(<RevisionControls view={view} />);
+  show("quick");
+  await click("Start Next Pass");
+  await click("Start Tracking");
+  await waitFor(() => expect(record(view).baselines?.map(b => b.text)).toEqual(["Other", "Keep cut"]));
+  await click("Start Next Pass");
+  await click("Start Tracking");
+  await waitFor(() => expect(planRevisions).toHaveBeenCalledTimes(2));
+  expect(record(view).baselines).toHaveLength(2);
 });
 
 it("shows cuts in a standalone script, even with tracking paused", async () => {
@@ -953,10 +923,84 @@ it("shows cuts in a standalone script, even with tracking paused", async () => {
     render(<RevisionControls view={view} />);
     show("compare");
     await waitFor(() => expect(document.querySelector(".diff-suggested")).toHaveTextContent("cut"));
-    await click("Commit");
+    await click("Accept Cut");
     await waitFor(() => expect(view.state.doc.toString()).toBe("Keep"));
     expect(record(view).tracking).toBe(false);
   } finally {
     mock.scripts.push(other);
   }
+});
+
+it("saves and renames a baseline, then requires confirmation to delete it", async () => {
+  const view = open();
+  render(<RevisionControls view={view} />);
+  show("baselines");
+  const name = await screen.findByLabelText("Baseline name");
+  fireEvent.change(name, { target: { value: "Sent draft" } });
+  await click("Save Current Draft");
+  await waitFor(() => expect(record(view).baselines?.[0]?.text).toBe("Keep cut"));
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "Saved draft" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Sent draft" }));
+  fireEvent.change(name, { target: { value: "Blue" } });
+  await click("Rename");
+  await waitFor(() => expect(record(view).baselines?.[0]?.name).toBe("Blue"));
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "Saved draft" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Blue" }));
+  await click("Delete Baseline");
+  expect(record(view).baselines).toHaveLength(1);
+  await click("Confirm deletion of Blue");
+  await waitFor(() => expect(record(view).baselines).toEqual([]));
+});
+
+it("reviews only suggested cuts from the pinned controls even with another script open", async () => {
+  const view = open(marked);
+  render(<RevisionControls view={view} />);
+  show("quick");
+  await click("Minify and pin");
+  await click("Review Cuts");
+  await click("Keep Text");
+  await waitFor(() => expect(record(view).removals).toEqual([]));
+  expect(compareScreenplays).not.toHaveBeenCalled();
+  expect(view.state.doc.toString()).toBe("Keep cut");
+});
+
+it("keeps a named baseline saved after committing through undo and redo", async () => {
+  const view = open(marked);
+  render(<RevisionControls view={view} />);
+  show("commit");
+  await click("Commit Revisions");
+  await waitFor(() => expect(view.state.doc.toString()).toBe("Keep"));
+  await click("Pass actions");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Manage Baselines" }));
+  fireEvent.change(await screen.findByLabelText("Baseline name"), { target: { value: "Clean" } });
+  await click("Save Current Draft");
+  const history = record(view).baselines;
+  expect(history?.[0]).toMatchObject({ name: "Clean", text: "Keep" });
+  await click("Close");
+  act(() => { expect(undo(view)).toBe(true); });
+  expect(view.state.doc.toString()).toBe("Keep cut");
+  expect(record(view).baselines).toEqual(history);
+  act(() => { expect(redo(view)).toBe(true); });
+  expect(view.state.doc.toString()).toBe("Keep");
+  expect(record(view).baselines).toEqual(history);
+});
+
+it("switches an open baseline comparison to the requested project script", async () => {
+  compareDrafts({ ...originalPass(), baselines: [historyDraft] });
+  await screen.findByRole("button", { name: "Baseline draft: Early" });
+  act(() => openRevisions("series", "pilot", "compare", "episode"));
+  expect(await screen.findByRole("button", { name: "Original draft: Episode" })).toBeVisible();
+  expect(screen.queryByText("Revert to Baseline")).toBeNull();
+});
+
+it("reopens the viewer and baseline manager independently", async () => {
+  compareDrafts({ ...originalPass(), baselines: [historyDraft] });
+  await click("Manage Baselines");
+  await screen.findByLabelText("Baseline name");
+  await click("Close");
+  await waitFor(() => expect(screen.queryByLabelText("Baseline name")).toBeNull());
+  show("compare");
+  await screen.findByRole("button", { name: "Baseline draft: Early" });
+  await click("Manage Baselines");
+  expect(await screen.findByLabelText("Baseline name")).toBeVisible();
 });
