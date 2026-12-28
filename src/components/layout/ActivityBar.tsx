@@ -18,13 +18,15 @@ import {
   FolderSimplePlusIcon, CheckIcon, SettingsIcon, TimerIcon,
   KeyboardArrowDownIcon, CameraIcon,
   ViewAgendaIcon, AddNotesIcon, BeenhereIcon, AssignmentAddIcon,
-  GarageIcon, MoreHorizIcon, EyeIcon,
+  GarageIcon, MoreHorizIcon, EyeIcon, FilePdfIcon,
 } from "../Icons";
 import { ThemeLogo } from "../ThemeLogo";
 
 interface ActivityBarProps {
   previewOpen?: boolean;
   onTogglePreview?: () => void;
+  exportPdfOpen?: boolean;
+  onToggleExportPdf?: () => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
   isSidebarOpen: boolean;
@@ -36,7 +38,7 @@ interface ActivityBarProps {
 
 export const ActivityBar = React.memo<ActivityBarProps>(({
   activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen,
-  onOpenSettingsModal, onOpenThemeManagerModal, onOpenPalette, previewOpen, onTogglePreview,
+  onOpenSettingsModal, onOpenThemeManagerModal, onOpenPalette, previewOpen, onTogglePreview, exportPdfOpen, onToggleExportPdf,
 }) => {
   const {
     paperSize, setPaperSize,
@@ -234,6 +236,13 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
       </Box>
 
       <Divider sx={{ width: 22, my: 0.5 }} />
+
+      {!isCanvas && <Tooltip title="Export PDF" placement="right">
+        <Button aria-label="Export PDF" aria-pressed={!!exportPdfOpen} disabled={hasNoScripts} onClick={onToggleExportPdf}
+          sx={{ minWidth: 36, width: 36, height: 36, borderRadius: '20px', color: exportPdfOpen ? 'primary.contrastText' : 'text.secondary', bgcolor: exportPdfOpen ? 'primary.main' : 'transparent' }}>
+          <FilePdfIcon sx={{ fontSize: 20 }} />
+        </Button>
+      </Tooltip>}
 
       {!isCanvas && <Tooltip title="Preview" placement="right">
         <Button aria-label="Preview" aria-pressed={!!previewOpen} disabled={hasNoScripts} onClick={onTogglePreview}

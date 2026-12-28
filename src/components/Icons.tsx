@@ -12,7 +12,7 @@ import {
   Sidebar, MagnifyingGlassPlus, MagnifyingGlassMinus, Camera, CheckSquareOffset,
   Garage, Command, DotsThree, DotsSix, Books, Pencil, KeyReturn,
   SquaresFour, FolderStar, TreeStructure, Rows, ListMagnifyingGlass, GoogleLogo, FolderSimplePlus,
-  Minus, ChatDots, PaperPlaneRight, Pause, Eye
+  Minus, ChatDots, PaperPlaneRight, Pause, Eye, FilePdf
 } from '@phosphor-icons/react';
 import { createPhosphorIcon, useIconStyle } from "./iconFactory";
 export * from "./WelcomeIcons";
@@ -22,6 +22,7 @@ type IconProps = SvgIconProps & {
 };
 
 export const EyeIcon = createPhosphorIcon(Eye);
+export const FilePdfIcon = createPhosphorIcon(FilePdf);
 export const AssignmentIcon = createPhosphorIcon(ClipboardText);
 export const AddCircleIcon = createPhosphorIcon(PlusCircle);
 export const ArchiveIcon = createPhosphorIcon(Archive);

@@ -6,15 +6,13 @@ export function usePdfPreview(hasNoScripts: boolean, scriptFileName: string, clo
   const [previewExportOptionsOpen, setPreviewExportOptionsOpen] = useState(false);
   const isCanvas = /\.excalidraw$/i.test(scriptFileName);
 
-  const enterPreview = useCallback((exportOptions: boolean) => {
+  const openPreview = useCallback(() => {
     if (hasNoScripts || isCanvas) return;
     closeSidebar();
     flushPendingEditorEdits();
-    setPreviewExportOptionsOpen(exportOptions);
+    setPreviewExportOptionsOpen(false);
     setPreviewOpen(true);
   }, [hasNoScripts, isCanvas, closeSidebar]);
-
-  const openPreview = useCallback(() => enterPreview(false), [enterPreview]);
 
   const openExportPdf = useCallback(() => {
     if (isCanvas) {
@@ -22,12 +20,15 @@ export function usePdfPreview(hasNoScripts: boolean, scriptFileName: string, clo
       window.dispatchEvent(new Event("actone:canvas-export-image"));
       return;
     }
-    enterPreview(true);
-  }, [isCanvas, closeSidebar, enterPreview]);
+    if (hasNoScripts) return;
+    closeSidebar();
+    flushPendingEditorEdits();
+    setPreviewOpen(false);
+    setPreviewExportOptionsOpen(true);
+  }, [hasNoScripts, isCanvas, closeSidebar]);
 
   const closePreview = useCallback(() => {
     setPreviewOpen(false);
-    setPreviewExportOptionsOpen(false);
   }, []);
 
   const closeExportOptions = useCallback(() => setPreviewExportOptionsOpen(false), []);

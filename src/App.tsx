@@ -343,7 +343,10 @@ function AppInner() {
     closeFile: useCallback(() => closeFile(activeFileId), [closeFile, activeFileId]),
     togglePalette,
     openModelPalette: useCallback(() => setIsModelPaletteOpen(true), []),
-    openExportPdf,
+    openExportPdf: useCallback(() => {
+      if (previewExportOptionsOpen) closeExportOptions();
+      else openExportPdf();
+    }, [previewExportOptionsOpen, closeExportOptions, openExportPdf]),
     exportScript: openExportScript,
     togglePreview: useCallback(() => {
       if (previewOpen) closePreview();
@@ -879,6 +882,10 @@ function AppInner() {
               onClosePreview={closePreview}
               previewExportOptionsOpen={previewExportOptionsOpen}
               onCloseExportOptions={closeExportOptions}
+              onToggleExportPdf={() => {
+                if (previewExportOptionsOpen) closeExportOptions();
+                else openExportPdf();
+              }}
               onTogglePreview={() => {
                 if (previewOpen) closePreview();
                 else openPreview();

@@ -18,6 +18,7 @@ export interface MainLayoutProps {
   onClosePreview?: () => void;
   previewExportOptionsOpen?: boolean;
   onCloseExportOptions?: () => void;
+  onToggleExportPdf?: () => void;
   setIsSidebarOpen: (open: boolean) => void;
   onOpenSettingsModal: () => void;
   onOpenPalette: () => void;
@@ -27,12 +28,13 @@ export interface MainLayoutProps {
 export const MainLayout: React.FC<MainLayoutProps> = ({
   isSidebarOpen, setIsSidebarOpen, onOpenSettingsModal, onOpenPalette,
   onOpenThemeManagerModal, previewOpen, onTogglePreview, onClosePreview,
-  previewExportOptionsOpen, onCloseExportOptions,
+  previewExportOptionsOpen, onCloseExportOptions, onToggleExportPdf,
 }) => {
   const { activeTab, setActiveTab, isZenMode, showTimeline } = useUI();
   const { editorView } = useEditor();
   const { activeScriptId, hasNoScripts, isProse, scripts, activeScriptIndex } = useWorkspaceMetadata();
   const showPreview = previewOpen && !hasNoScripts && scripts[activeScriptIndex]?.type !== "canvas";
+  const showExportPdf = !!previewExportOptionsOpen && !hasNoScripts && scripts[activeScriptIndex]?.type !== "canvas";
   const previewExitRef = React.useRef<(() => void) | null>(null);
   const registerPreviewExit = React.useCallback((handler: () => void) => {
     previewExitRef.current = handler;
@@ -68,6 +70,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
           onOpenPalette={onOpenPalette}
           previewOpen={showPreview}
           onTogglePreview={handleTogglePreview}
+          exportPdfOpen={showExportPdf}
+          onToggleExportPdf={onToggleExportPdf}
         />
       </ErrorBoundary>
       <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>

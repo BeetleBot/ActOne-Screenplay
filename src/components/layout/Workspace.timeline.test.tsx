@@ -83,7 +83,7 @@ describe("editor timeline placement", () => {
       view.unmount();
     }
   });
-  it("keeps Preview Options open and restores it when export settings close", async () => {
+  it("keeps Preview Options and Export PDF separate without close buttons", async () => {
     const close = vi.fn();
     const view = render(<Workspace isSidebarOpen={false} previewOpen onCloseExportOptions={close} />);
     const right = view.container.querySelector(".right-pane");
@@ -94,15 +94,11 @@ describe("editor timeline placement", () => {
     view.rerender(<Workspace isSidebarOpen previewOpen onCloseExportOptions={close} />);
     expect(screen.getByTestId("navigator").closest(".sidebar")).not.toHaveAttribute("inert");
     expect(right).toHaveAttribute("data-pane-type", "preview-options");
-    view.rerender(<Workspace isSidebarOpen={false} previewOpen exportOptionsOpen onCloseExportOptions={close} />);
+    view.rerender(<Workspace isSidebarOpen={false} exportOptionsOpen onCloseExportOptions={close} />);
     expect(right).toHaveAttribute("data-pane-type", "preview");
     expect(right).toContainElement(await screen.findByRole("button", { name: "Export PDF" }));
-    fireEvent.click(screen.getByRole("button", { name: "Close pane" }));
-    expect(close).toHaveBeenCalledOnce();
-    view.rerender(<Workspace isSidebarOpen={false} previewOpen />);
-    expect(right).toHaveAttribute("data-pane-type", "preview-options");
-    expect(right).not.toHaveAttribute("inert");
-    view.rerender(<Workspace isSidebarOpen={false} previewOpen={false} />);
+    expect(screen.queryByRole("button", { name: "Close pane" })).toBeNull();
+    view.rerender(<Workspace isSidebarOpen={false} previewOpen={false} exportOptionsOpen={false} />);
     expect(right).toHaveAttribute("inert");
   });
   it("does not mount hidden sidebar views", () => {

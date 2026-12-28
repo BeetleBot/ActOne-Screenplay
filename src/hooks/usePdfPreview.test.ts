@@ -13,17 +13,22 @@ describe("PDF workspace entry", () => {
   it.each(["openPreview", "openExportPdf"] as const)("%s closes the sidebar once and permits reopening it", action => {
     const { result } = renderHook(useWorkspacePreview);
     act(() => result.current[action]());
-    expect(result.current.previewOpen).toBe(true);
+    expect(result.current.previewOpen).toBe(action === "openPreview");
     expect(result.current.previewExportOptionsOpen).toBe(action === "openExportPdf");
     expect(result.current.sidebarOpen).toBe(false);
 
     act(() => result.current.setSidebarOpen(true));
     expect(result.current.sidebarOpen).toBe(true);
-    expect(result.current.previewOpen).toBe(true);
+    expect(result.current.previewOpen).toBe(action === "openPreview");
+    expect(result.current.previewExportOptionsOpen).toBe(action === "openExportPdf");
 
-    act(() => result.current.closePreview());
+    act(() => {
+      if (action === "openPreview") result.current.closePreview();
+      else result.current.closeExportOptions();
+    });
     expect(result.current.sidebarOpen).toBe(true);
     expect(result.current.previewOpen).toBe(false);
+    expect(result.current.previewExportOptionsOpen).toBe(false);
   });
 
   it("leaves the sidebar alone when preview is unavailable", () => {

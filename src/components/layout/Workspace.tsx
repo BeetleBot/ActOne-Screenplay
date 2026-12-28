@@ -52,7 +52,9 @@ export const Workspace = React.memo<WorkspaceProps>(({
   const { hasNoScripts, isProse: isMarkdown, scripts, activeScriptIndex, activeFileId, scriptFileName, documentLoadError } = useWorkspaceMetadata();
   const isCanvas = scripts[activeScriptIndex]?.type === "canvas";
   const previewActive = !!previewOpen && !hasNoScripts && !isCanvas && !documentLoadError;
-  const showPreviewSettings = previewActive && exportOptionsOpen;
+  const exportActive = !!exportOptionsOpen && !hasNoScripts && !isCanvas && !documentLoadError;
+  const pdfViewActive = previewActive || exportActive;
+  const showPreviewSettings = exportActive;
   const renameOpen = activeRightPane === "rename-character" && !!characterRenameRequest &&
     characterRenameRequest.fileId === activeFileId && characterRenameRequest.scriptFileName === scriptFileName && !isMarkdown && !isCanvas && !hasNoScripts && !documentLoadError;
   useEffect(() => {
@@ -554,8 +556,8 @@ export const Workspace = React.memo<WorkspaceProps>(({
           <Box
             id="editor-workspace"
             className={`editor-scroll-area ${typewriterMode ? 'typewriter-active' : ''}`}
-            inert={previewActive}
-            sx={{ flex: 1, overflow: 'auto', visibility: previewActive ? 'hidden' : 'visible', opacity: previewActive ? 0 : 1, transition: previewActive ? 'none' : "opacity var(--duration-normal) var(--ease-glide)" }}
+            inert={pdfViewActive}
+            sx={{ flex: 1, overflow: 'auto', visibility: pdfViewActive ? 'hidden' : 'visible', opacity: pdfViewActive ? 0 : 1, transition: pdfViewActive ? 'none' : "opacity var(--duration-normal) var(--ease-glide)" }}
             onMouseDown={(e) => {
               const target = e.target as HTMLElement;
               if (target.id === "editor-workspace" || target.classList.contains("editor-paper")) {
@@ -586,7 +588,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
             </Box>
           </Box>
         )}
-        {previewActive && (
+        {pdfViewActive && (
           <Box sx={{ position: "absolute", inset: 0, display: "flex", animation: "actone-fade var(--duration-smooth) var(--ease-glide) both" }}>
             <ErrorBoundary name="page-preview">
               <Suspense fallback={<WindowLoading embedded />}>
@@ -594,7 +596,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                   key={`${activeFileId}:${scripts[activeScriptIndex]?.fileName ?? activeScriptIndex}`}
                   settingsContainer={showPreviewSettings ? previewSettingsContainer : null}
                   optionsContainer={showPreviewSettings ? null : previewOptionsContainer}
-                  onClosePreview={onClosePreview}
+                  onClosePreview={showPreviewSettings ? onCloseExportOptions : onClosePreview}
                   registerPreviewExit={registerPreviewExit}
                 />
               </Suspense>
@@ -605,8 +607,8 @@ export const Workspace = React.memo<WorkspaceProps>(({
 
       <RightPane
         type={showPreviewSettings ? "preview" : previewActive ? "preview-options" : activeRightPane ?? "closed"}
-        isOpen={previewActive || (!previewActive && (activeRightPane === "search" || activeRightPane === "prompt" || renameOpen))}
-        onClose={previewActive && !showPreviewSettings ? undefined : () => previewActive ? onCloseExportOptions?.() : setActiveRightPane(null)}
+        isOpen={pdfViewActive || (!pdfViewActive && (activeRightPane === "search" || activeRightPane === "prompt" || renameOpen))}
+        onClose={pdfViewActive ? undefined : () => setActiveRightPane(null)}
         errorBoundaryName={showPreviewSettings ? "preview-settings" : activeRightPane === "prompt" ? "prompt-pane" : renameOpen ? "character-rename-pane" : "search-pane"}
         ariaLabel={showPreviewSettings ? "Preview settings" : previewActive ? "Preview Options" : activeRightPane === "prompt" ? "UrAI Chat" : renameOpen ? "Rename Character" : "Find and Replace"}
       >
