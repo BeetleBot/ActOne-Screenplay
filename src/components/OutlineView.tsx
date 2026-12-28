@@ -1128,33 +1128,41 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
               Show
             </Typography>
           </Box>
-          <MenuItem onClick={() => setShowSections((p) => !p)}>
-            <Box component="span" sx={{ mr: 1, fontSize: 13, fontWeight: 700, color: "inherit" }}>
-              {showSections ? "✓" : "○"}
-            </Box>
-            Sections
-          </MenuItem>
-          <MenuItem onClick={() => setShowScenes((p) => !p)}>
-            <Box component="span" sx={{ mr: 1, fontSize: 13, fontWeight: 700, color: "inherit" }}>
-              {showScenes ? "✓" : "○"}
-            </Box>
-            Scenes
-          </MenuItem>
-          <MenuItem onClick={() => setShowSynopses((p) => !p)}>
-            <Box component="span" sx={{ mr: 1, fontSize: 13, fontWeight: 700, color: "inherit" }}>
-              {showSynopses ? "✓" : "○"}
-            </Box>
-            Synopses
-          </MenuItem>
-          <MenuItem onClick={() => setShowStorylines((p) => !p)}>
-            <Box
-              component="span"
-              sx={{ mr: 1, fontSize: 13, fontWeight: 700, color: "inherit" }}
+          {[
+            { label: "Sections", checked: showSections, setChecked: setShowSections },
+            { label: "Scenes", checked: showScenes, setChecked: setShowScenes },
+            { label: "Synopses", checked: showSynopses, setChecked: setShowSynopses },
+            { label: "Storylines", checked: showStorylines, setChecked: setShowStorylines },
+          ].map(({ label, checked, setChecked }) => (
+            <MenuItem
+              key={label}
+              role="menuitemcheckbox"
+              aria-checked={checked}
+              onClick={() => setChecked((previous) => !previous)}
             >
-              {showStorylines ? "✓" : "○"}
-            </Box>
-            Storylines
-          </MenuItem>
+              <Box
+                component="span"
+                aria-hidden="true"
+                sx={{
+                  width: 12,
+                  height: 12,
+                  mr: 1,
+                  flexShrink: 0,
+                  display: "grid",
+                  placeItems: "center",
+                  border: "1px solid",
+                  borderColor: checked ? "primary.main" : "text.secondary",
+                  "&::after": {
+                    content: '""',
+                    width: 6,
+                    height: 6,
+                    bgcolor: checked ? "primary.main" : "transparent",
+                  },
+                }}
+              />
+              {label}
+            </MenuItem>
+          ))}
           <Box sx={{ borderTop: "1px solid", borderColor: "divider", my: 0.5 }} />
           <Box sx={{ px: 1.5, py: 0.5 }}>
             <Typography variant="caption" color="text.secondary" sx={{ textTransform: "uppercase", fontWeight: 700 }}>

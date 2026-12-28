@@ -278,7 +278,10 @@ describe("Navigator cursor following", () => {
     expect(screen.getByText("Main investigation")).toHaveStyle({ display: "inline-flex", borderRadius: "0px" });
     expect(screen.getByText("Pollen trail")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button")[0]);
-    fireEvent.click(screen.getByText("Storylines"));
+    const storylines = screen.getByRole("menuitemcheckbox", { name: "Storylines" });
+    expect(storylines).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(storylines);
+    expect(storylines).toHaveAttribute("aria-checked", "false");
     expect(screen.queryByText("Main investigation")).not.toBeInTheDocument();
     expect(screen.getByText("INT. ROOM - DAY")).toBeInTheDocument();
   });

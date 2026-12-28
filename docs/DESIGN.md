@@ -19,7 +19,7 @@ Canvas documents embed the upstream hand-drawn editor in the existing workspace,
 - **Scale:** Menus 12–12.5px, captions/tooltips 11px, headings 13px/700, dialog titles 11px 700 uppercase.
 
 ### Corners
-Interface surfaces, buttons, inputs, tabs, menus, badges, and selection controls use square corners. Keep existing spacing and surface colors. Loading indicators retain their circular motion. Sliders use square thumbs and focus highlights, square-ended rails, and rectangular value labels.
+Interface surfaces, buttons, inputs, tabs, menus, badges, and selection controls use square corners. Outline visibility options use outlined squares with a small inset square for selected items. Activity bar hover surfaces and page-size buttons are square. Keep existing spacing and surface colors. Loading indicators retain their circular motion. Sliders use square thumbs and focus highlights, square-ended rails, and rectangular value labels.
 
 ### Shadows
 `src/index.css:23`

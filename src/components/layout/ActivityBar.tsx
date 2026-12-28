@@ -1,7 +1,6 @@
 import { focusTransition } from "../../theme/motion";
 import React, { useState, useCallback } from "react";
 import { useUI, useWorkspaceMetadata, useTheme } from "../../context";
-import { PILL_RADIUS } from "../../constants";
 import { themes, THEME_CATEGORIES } from "../../theme";
 import { ThemeSwatchButton } from "../ThemeSwatch";
 import Box from "@mui/material/Box";
@@ -239,14 +238,30 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
 
       {!isCanvas && <Tooltip title="Export PDF" placement="right">
         <Button aria-label="Export PDF" aria-pressed={!!exportPdfOpen} disabled={hasNoScripts} onClick={onToggleExportPdf}
-          sx={{ minWidth: 36, width: 36, height: 36, borderRadius: '0px', color: exportPdfOpen ? 'primary.contrastText' : 'text.secondary', bgcolor: exportPdfOpen ? 'primary.main' : 'transparent' }}>
+          sx={{
+            minWidth: 36, width: 36, height: 36, borderRadius: 0,
+            color: exportPdfOpen ? 'primary.contrastText' : 'text.secondary',
+            bgcolor: exportPdfOpen ? 'primary.main' : 'transparent',
+            '&:hover': {
+              bgcolor: exportPdfOpen ? 'primary.main' : (theme) => alpha(theme.palette.text.primary, 0.08),
+              color: exportPdfOpen ? 'primary.contrastText' : 'text.primary',
+            },
+          }}>
           <FilePdfIcon sx={{ fontSize: 20 }} />
         </Button>
       </Tooltip>}
 
       {!isCanvas && <Tooltip title="Preview" placement="right">
         <Button aria-label="Preview" aria-pressed={!!previewOpen} disabled={hasNoScripts} onClick={onTogglePreview}
-          sx={{ minWidth: 36, width: 36, height: 36, borderRadius: '0px', color: previewOpen ? 'primary.contrastText' : 'text.secondary', bgcolor: previewOpen ? 'primary.main' : 'transparent' }}>
+          sx={{
+            minWidth: 36, width: 36, height: 36, borderRadius: 0,
+            color: previewOpen ? 'primary.contrastText' : 'text.secondary',
+            bgcolor: previewOpen ? 'primary.main' : 'transparent',
+            '&:hover': {
+              bgcolor: previewOpen ? 'primary.main' : (theme) => alpha(theme.palette.text.primary, 0.08),
+              color: previewOpen ? 'primary.contrastText' : 'text.primary',
+            },
+          }}>
           <EyeIcon sx={{ fontSize: 20 }} />
         </Button>
       </Tooltip>}
@@ -451,7 +466,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
                     variant={paperSize === "letter" ? "contained" : "outlined"}
                     fullWidth
                     onClick={() => setPaperSize("letter")}
-                     sx={{ fontSize: '0.65rem', py: 0.5, borderRadius: PILL_RADIUS }}
+                     sx={{ fontSize: '0.65rem', py: 0.5, borderRadius: 0 }}
                    >
                     Letter
                   </Button>
@@ -460,7 +475,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
                     variant={paperSize === "a4" ? "contained" : "outlined"}
                     fullWidth
                     onClick={() => setPaperSize("a4")}
-                    sx={{ fontSize: '0.65rem', py: 0.5, borderRadius: PILL_RADIUS }}
+                    sx={{ fontSize: '0.65rem', py: 0.5, borderRadius: 0 }}
                   >
                     A4
                   </Button>
