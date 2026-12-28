@@ -392,3 +392,20 @@ it("offers custom cue extensions once alongside defaults and skips acting direct
   expect(labels).not.toContain("(QUIETLY)");
   expect(testComputeSuggestion(stateWithContent(doc + "IN T", 8, 10))?.ghostText).toBe("AMIL)");
 });
+
+it("accepts a full location then a custom time with consecutive Tabs", () => {
+  const doc = "INT. HOUSE - KITCHEN - TWO YEARS LATER #4#\n\nEXT. HOU";
+  const view = new EditorView({
+    state: EditorState.create({ doc, extensions: [...testExtensions, ghostSuggestionField, ghostSuggestionKeymap()] }),
+  });
+  try {
+    view.dispatch({ selection: { anchor: doc.length } });
+    const tab = () => runScopeHandlers(view, new KeyboardEvent("keydown", { key: "Tab" }), "editor");
+    expect(tab()).toBe(true);
+    expect(view.state.doc.line(3).text).toBe("EXT. HOUSE - KITCHEN - ");
+    expect(tab()).toBe(true);
+    expect(view.state.doc.line(3).text).toBe("EXT. HOUSE - KITCHEN - TWO YEARS LATER");
+  } finally {
+    view.destroy();
+  }
+});
