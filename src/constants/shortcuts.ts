@@ -150,7 +150,7 @@ export const SHORTCUTS_REGISTRY: ShortcutItem[] = [
   { id: "underline", label: "Underline Text (_)", category: "Editor & Formatting", keys: ["Ctrl", "U"] },
   { id: "highlight", label: "Highlight Text (==)", category: "Editor & Formatting", keys: ["Ctrl", "Shift", "H"] },
   { id: "cycle-prefix", label: "Cycle Line Element Prefix", category: "Editor & Formatting", keys: ["Tab"] },
-  { id: "accept-autocomplete", label: "Accept Autocomplete Suggestion (including scene times after a dash)", category: "Editor & Formatting", keys: ["Tab"] },
+  { id: "accept-autocomplete", label: "Accept Autocomplete Suggestion and rooms within locations (including scene times after a dash)", category: "Editor & Formatting", keys: ["Tab"] },
   { id: "undo", label: "Undo", category: "Editor & Formatting", keys: ["Ctrl", "Z"] },
   { id: "redo", label: "Redo", category: "Editor & Formatting", keys: ["Ctrl", "Y"] },
 

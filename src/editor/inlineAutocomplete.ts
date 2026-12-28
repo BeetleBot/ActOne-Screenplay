@@ -185,7 +185,7 @@ function extractLocations(state: EditorState, types: number[]): HeadingEntry[] {
   for (let i = 1; i <= state.doc.lines; i++) {
     if (types[i - 1] !== LINE_HEADING) continue;
     const { location, timeOfDay } = parseSceneHeading(state.doc.line(i).text);
-    headings.push({ line: i, location: location?.split(/\s+-\s+/)[0] ?? null, timeOfDay });
+    headings.push({ line: i, location, timeOfDay });
   }
   return headings;
 }
@@ -200,14 +200,17 @@ function headingChoices(state: EditorState, line: number, input: string) {
     if (entry.timeOfDay) times.add(entry.timeOfDay);
     if (entry.location) locations.add(entry.location);
   }
-  if (separator) {
-    const prefix = input.slice(separator.index + separator[0].length).toUpperCase();
-    for (const time of ["DAY", "NIGHT", "CONTINUOUS", "LATER", "SAME TIME", "MOMENTS LATER", "DAWN", "DUSK"]) times.add(time);
-    return { type: "time" as const, prefix, values: [...times].filter(t => t.startsWith(prefix) && t !== prefix) };
-  }
-  const prefix = (parseSceneHeading(input).location ?? "").toUpperCase();
-  const values = [...locations].filter(l => prefix && l.startsWith(prefix) && l !== prefix);
-  return { type: "location" as const, prefix, values: values.sort((a, b) => a.length - b.length) };
+  const full = input.replace(/^\s*\.?/, "").replace(/^(INT\/EXT|EXT\/INT|INT|EXT|I\/E|E\/I)\b\.?\s*/i, "").toUpperCase();
+  const matches = [...locations].filter(l => full && l.startsWith(full) && l !== full);
+  const choices = matches.sort((a, b) => a.length - b.length).map(label => ({
+    label, type: "location" as const, suffix: label.slice(full.length),
+  }));
+  if (!separator) return choices;
+  const prefix = input.slice(separator.index + separator[0].length).toUpperCase();
+  for (const time of ["DAY", "NIGHT", "CONTINUOUS", "LATER", "SAME TIME", "MOMENTS LATER", "DAWN", "DUSK"]) times.add(time);
+  const timeChoices = [...times].filter(t => t.startsWith(prefix) && t !== prefix)
+    .map(label => ({ label, type: "time" as const, suffix: label.slice(prefix.length) }));
+  return [...choices, ...timeChoices];
 }
 
 export const cachedCharactersField = StateField.define<Set<string>>({
@@ -375,9 +378,9 @@ function computeSuggestion(state: EditorState): SuggestionData | null {
   }
 
   if (type === LINE_HEADING) {
-    const { type, prefix, values } = headingChoices(state, line.number, text);
-    if (!values.length) return null;
-    const suffix = values[0].slice(prefix.length);
+    const first = headingChoices(state, line.number, text)[0];
+    if (!first) return null;
+    const { type, suffix } = first;
     return { ghostText: suffix, pos: head, type, acceptText: suffix };
   }
 
@@ -534,10 +537,9 @@ export function fountainCompletionSource(context: CompletionContext): Completion
   }
 
   if (type === LINE_HEADING) {
-    const { type, prefix, values } = headingChoices(state, line.number, line.text);
-    const options = values.map(label => ({
+    const options = headingChoices(state, line.number, line.text).map(({ label, suffix, type }) => ({
       label,
-      apply: label.slice(prefix.length) + (type === "location" ? " - " : ""),
+      apply: suffix + (type === "location" ? " - " : ""),
     }));
     return options.length ? { from: pos, options, filter: false } : null;
   }

@@ -353,3 +353,8 @@ it("completes script times before defaults after a heading separator", () => {
   expect(testComputeSuggestion(state)?.ghostText).toBe("DAYS LATER");
   expect(fountainCompletionSource(new CompletionContext(state, doc.length, true))?.options.map(o => o.label)).toContain("NIGHT");
 });
+
+it("keeps room names when completing locations with scene metadata", () => {
+  const doc = "INT. HOUSE - KITCHEN - DAY #3# [[red]]\n\nINT. HOUSE - K";
+  expect(testComputeSuggestion(stateWithContent(doc, 3, 14))?.ghostText).toBe("ITCHEN");
+});

@@ -93,6 +93,7 @@ Located at `src/editor/inlineAutocomplete.ts` (~430 lines). Provides ghost-text 
 
 - Character names (from character list + document)
 - Heading times use parsed script values before defaults after a spaced dash.
+- Location completion retains all parsed location segments before the final time.
 - Location extensions (INT./EXT.)
 - Scene/section names
 - Transition keywords
