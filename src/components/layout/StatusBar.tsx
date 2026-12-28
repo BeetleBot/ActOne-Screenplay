@@ -18,7 +18,7 @@ import { useProsePagination } from "../../hooks/useDocumentPagination";
 import { useStoreUpdateCheck } from "../../hooks";
 import { useModalWindows } from "../../hooks/useModalWindows";
 
-export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: boolean }) => {
+export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = false }: { previewOpen?: boolean; exportPdfOpen?: boolean }) => {
   const rawText = useDocumentText();
   const parsedScreenplay = useParsedScreenplay();
   const pageBreaks = usePageBreaks();
@@ -48,7 +48,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
   const [pageAnchor, setPageAnchor] = useState<HTMLElement | null>(null);
   const isTourActive = typeof window !== "undefined" && localStorage.getItem("actone-active-tour") === "ui";
   const isPreview = previewOpen || activeTab === "preview";
-  const isTimelineActive = (showTimeline || isTourActive) && !isMarkdown && !isPreview;
+  const isTimelineActive = (showTimeline || isTourActive) && !isMarkdown && !isPreview && !exportPdfOpen;
   const [pageInput, setPageInput] = useState("");
   const [pageError, setPageError] = useState(false);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);

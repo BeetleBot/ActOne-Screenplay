@@ -69,3 +69,19 @@ it.each([false, true])("keeps the workspace frame aligned in Zen mode %s", isZen
   expect(getComputedStyle(gutter).borderRightStyle).toBe("none");
   expect(getComputedStyle(frame).borderRightStyle).toBe("none");
 });
+
+it("hides timeline when Export PDF view is open", () => {
+  render(
+    <MainLayout
+      isSidebarOpen={false}
+      setIsSidebarOpen={vi.fn()}
+      onOpenSettingsModal={vi.fn()}
+      onOpenPalette={vi.fn()}
+      previewOpen={false}
+      onTogglePreview={vi.fn()}
+      previewExportOptionsOpen
+    />,
+  );
+  expect(screen.queryByTestId("timeline")).toBeNull();
+  expect(screen.getByTestId("status")).toBeInTheDocument();
+});

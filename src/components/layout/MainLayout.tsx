@@ -47,7 +47,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
     else onTogglePreview();
   };
   const isTourActive = typeof window !== "undefined" && localStorage.getItem("actone-active-tour") === "ui";
-  const isTimelineVisible = !showPreview && (showTimeline || isTourActive) && !isZenMode && !isProse && scripts[activeScriptIndex]?.type !== "canvas" && !hasNoScripts;
+  const isTimelineVisible = !showPreview && !showExportPdf && (showTimeline || isTourActive) && !isZenMode && !isProse && scripts[activeScriptIndex]?.type !== "canvas" && !hasNoScripts;
 
   React.useEffect(() => {
     if (hasNoScripts) {
@@ -102,7 +102,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
           <Collapse in={isTimelineVisible} mountOnEnter unmountOnExit timeout={{ enter: motion.duration.smooth, exit: motion.duration.normal }} inert={!isTimelineVisible}>
             <ErrorBoundary name="timeline"><TimelineView /></ErrorBoundary>
           </Collapse>
-          <ErrorBoundary name="status"><StatusBar previewOpen={previewOpen} /></ErrorBoundary>
+          <ErrorBoundary name="status"><StatusBar previewOpen={previewOpen} exportPdfOpen={showExportPdf} /></ErrorBoundary>
         </Box>
       </Box>
     </Box>
