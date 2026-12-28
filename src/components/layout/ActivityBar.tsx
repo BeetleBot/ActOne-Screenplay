@@ -14,6 +14,17 @@ import ListItemText from "@mui/material/ListItemText";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import { alpha } from "@mui/material/styles";
+import { blend, contrast, isHexColor, luminance } from "../../theme/paletteEngine";
+
+export function activeButtonInk(bg: string, contrastText: string): string {
+  if (!isHexColor(bg) || !isHexColor(contrastText)) return contrastText;
+  if (luminance(contrastText) > luminance(bg)) return contrastText;
+  for (const amount of [0.35, 0.28, 0.22, 0.16, 0.1]) {
+    const tinted = blend(bg, contrastText, amount);
+    if (contrast(tinted, bg) >= 3) return tinted;
+  }
+  return contrastText;
+}
 import {
   FolderSimplePlusIcon, SettingsIcon, TimerIcon,
   KeyboardArrowDownIcon, CameraIcon,
@@ -203,7 +214,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
                   justifyContent: 'center',
                   borderRadius: '0px',
                   cursor: disabled ? 'default' : 'pointer',
-                  color: isActive ? 'primary.contrastText' : 'text.secondary',
+                  color: isActive ? (t) => activeButtonInk(t.palette.primary.main, t.palette.primary.contrastText) : 'text.secondary',
                   bgcolor: isActive ? 'primary.main' : 'transparent',
                   boxShadow: isActive ? (t) => `0 2px 8px ${alpha(t.palette.primary.main, 0.35)}` : 'none',
                   flexShrink: 0,
@@ -212,7 +223,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
                   transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
                   '&:hover': {
                     bgcolor: disabled ? 'transparent' : (isActive ? 'primary.main' : (t) => alpha(t.palette.text.primary, 0.08)),
-                    color: disabled ? 'text.secondary' : (isActive ? 'primary.contrastText' : 'text.primary'),
+                    color: disabled ? 'text.secondary' : (isActive ? (t) => activeButtonInk(t.palette.primary.main, t.palette.primary.contrastText) : 'text.primary'),
                   },
                   '&:active': {
                     transform: 'scale(0.94)',
@@ -241,11 +252,11 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
         <Button aria-label="Export PDF" aria-pressed={!!exportPdfOpen} disabled={hasNoScripts} onClick={onToggleExportPdf}
           sx={{
             minWidth: 36, width: 36, height: 36, borderRadius: 0,
-            color: exportPdfOpen ? 'primary.contrastText' : 'text.secondary',
+            color: exportPdfOpen ? (t) => activeButtonInk(t.palette.primary.main, t.palette.primary.contrastText) : 'text.secondary',
             bgcolor: exportPdfOpen ? 'primary.main' : 'transparent',
             '&:hover': {
               bgcolor: exportPdfOpen ? 'primary.main' : (theme) => alpha(theme.palette.text.primary, 0.08),
-              color: exportPdfOpen ? 'primary.contrastText' : 'text.primary',
+              color: exportPdfOpen ? (t) => activeButtonInk(t.palette.primary.main, t.palette.primary.contrastText) : 'text.primary',
             },
           }}>
           <FilePdfIcon sx={{ fontSize: 20 }} />
@@ -256,11 +267,11 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
         <Button aria-label="Preview" aria-pressed={!!previewOpen} disabled={hasNoScripts} onClick={onTogglePreview}
           sx={{
             minWidth: 36, width: 36, height: 36, borderRadius: 0,
-            color: previewOpen ? 'primary.contrastText' : 'text.secondary',
+            color: previewOpen ? (t) => activeButtonInk(t.palette.primary.main, t.palette.primary.contrastText) : 'text.secondary',
             bgcolor: previewOpen ? 'primary.main' : 'transparent',
             '&:hover': {
               bgcolor: previewOpen ? 'primary.main' : (theme) => alpha(theme.palette.text.primary, 0.08),
-              color: previewOpen ? 'primary.contrastText' : 'text.primary',
+              color: previewOpen ? (t) => activeButtonInk(t.palette.primary.main, t.palette.primary.contrastText) : 'text.primary',
             },
           }}>
           <EyeIcon sx={{ fontSize: 20 }} />

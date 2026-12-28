@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { ThemeProvider } from "@mui/material/styles";
 import { describe, expect, it, vi } from "vitest";
 import { createActOneTheme, themes } from "../../theme/muiTheme";
-import { ActivityBar } from "./ActivityBar";
+import { contrast, luminance } from "../../theme/paletteEngine";
+import { ActivityBar, activeButtonInk } from "./ActivityBar";
 
 const setPaperSize = vi.fn();
 
@@ -50,5 +51,18 @@ describe("ActivityBar square controls", () => {
     expect(a4).toHaveStyle({ borderRadius: "0" });
     fireEvent.click(letter);
     expect(setPaperSize).toHaveBeenCalledWith("letter");
+  });
+
+  it("softens dark active button ink with the background color while preserving light ink", () => {
+    expect(activeButtonInk("#555555", "#f5f5f5")).toBe("#f5f5f5");
+
+    const tinted = activeButtonInk("#cba6f7", "#202124");
+    expect(tinted).not.toBe("#202124");
+    expect(luminance(tinted)).toBeGreaterThan(luminance("#202124"));
+    expect(contrast(tinted, "#cba6f7")).toBeGreaterThanOrEqual(3);
+
+    const periwinkle = activeButtonInk("#8993d6", "#202124");
+    expect(luminance(periwinkle)).toBeGreaterThan(luminance("#2a2c36"));
+    expect(contrast(periwinkle, "#8993d6")).toBeGreaterThanOrEqual(3);
   });
 });

@@ -224,3 +224,13 @@ it("gives sliders square thumbs, tracks, focus targets and value labels", () => 
     "&::before": { display: "none" },
   });
 });
+
+it("keeps contained buttons flat without 3D borders or inset shadows", () => {
+  const contained = createActOneTheme(themes[0]).components?.MuiButton?.styleOverrides?.contained;
+  expect(contained).toMatchObject({
+    border: "none",
+    boxShadow: "none",
+    "&:hover": { boxShadow: "none" },
+    "&:active": { boxShadow: "none" },
+  });
+});
