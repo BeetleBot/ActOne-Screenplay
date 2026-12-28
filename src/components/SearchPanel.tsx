@@ -33,7 +33,10 @@ import {
 import { Compartment, StateEffect, type EditorState, type ChangeSet, type Text } from "@codemirror/state";
 import { findNext, findPrevious } from "@codemirror/search";
 import { scanUpdatedSearchResults, type SearchSnapshot } from "../editor/searchResults";
-import { lineTypesField, LINE_HEADING } from "../editor/fountainSyntax";
+import {
+  LINE_ACTION, LINE_CHARACTER, LINE_DIALOGUE, LINE_DUAL_CHARACTER, LINE_DUAL_DIALOGUE,
+  LINE_DUAL_PARENTHETICAL, LINE_PARENTHETICAL, lineTypesField, LINE_HEADING,
+} from "../editor/fountainSyntax";
 import { List as VirtualList, useDynamicRowHeight, type ListImperativeAPI, type RowComponentProps } from "react-window";
 import { logger } from "../utils/logger";
 
@@ -87,6 +90,14 @@ class SearchResultRecord implements SearchResult {
     return `${numberMatch ? `[${numberMatch[1]}] ` : ""}${label}`;
   }
 }
+
+const screenplayScopes = new Map<string, number[]>([
+  ["Scene headings", [LINE_HEADING]],
+  ["Action", [LINE_ACTION]],
+  ["Dialogue", [LINE_DIALOGUE, LINE_DUAL_DIALOGUE]],
+  ["Parentheticals", [LINE_PARENTHETICAL, LINE_DUAL_PARENTHETICAL]],
+  ["Character cues", [LINE_CHARACTER, LINE_DUAL_CHARACTER]],
+]);
 
 export const SearchPanel: React.FC = React.memo(() => {
   const { editorView } = useEditor();
@@ -184,14 +195,22 @@ export const SearchPanel: React.FC = React.memo(() => {
     }
   }, [activeRightPane]);
 
+  const [scope, setScope] = useState("Everywhere");
+  const hasScript = !!documentState?.field(lineTypesField, false);
+  const allowed = hasScript ? screenplayScopes.get(scope) : undefined;
   const searchQuery = useMemo<SearchQuery | null>(() => {
     if (!debouncedQuery) return null;
     return new SearchQuery({
       search: debouncedQuery,
       caseSensitive,
       wholeWord,
+      test: allowed ? (_match, state, from, to) => {
+        const types = state.field(lineTypesField, false);
+        const line = state.doc.lineAt(from);
+        return !!types && to <= line.to && allowed.includes(types[line.number - 1]);
+      } : undefined,
     });
-  }, [debouncedQuery, caseSensitive, wholeWord]);
+  }, [debouncedQuery, caseSensitive, wholeWord, allowed]);
 
   const editorViewRef = useRef(editorView);
   useEffect(() => {
@@ -727,6 +746,20 @@ export const SearchPanel: React.FC = React.memo(() => {
             </ToggleButton>
           </ToggleButtonGroup>
         </Box>
+
+        {hasScript && (
+          <TextField
+            select
+            size="small"
+            value={scope}
+            onChange={event => setScope(event.target.value)}
+            slotProps={{ select: { native: true }, htmlInput: { "aria-label": "Search in" } }}
+          >
+            {["Everywhere", ...screenplayScopes.keys()].map(name => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </TextField>
+        )}
 
         {showReplace && (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>

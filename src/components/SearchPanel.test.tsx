@@ -171,3 +171,15 @@ describe("checked search results", () => {
     await waitFor(() => expect(container.textContent).toContain("[7] INT. ROOM - DAY #7#"));
   });
 });
+
+it("replaces only dialogue when the same word appears in other elements", async () => {
+  localStorage.setItem("actone-find-last-query", "room");
+  mockEditorView = makeEditor("INT. ROOM - DAY\n\nA room.\n\nMAYA\n(in the room)\nWhat room?");
+  render(<SearchPanel />);
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "Dialogue" } });
+  fireEvent.click(screen.getByLabelText("Show replace"));
+  fireEvent.change(screen.getByPlaceholderText("Replace with..."), { target: { value: "house" } });
+  mockConfirm.mockResolvedValue("ok");
+  fireEvent.click(await screen.findByRole("button", { name: "All (1)" }));
+  await waitFor(() => expect(mockEditorView!.state.doc.toString()).toBe("INT. ROOM - DAY\n\nA room.\n\nMAYA\n(in the room)\nWhat house?"));
+});

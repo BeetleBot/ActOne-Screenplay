@@ -134,7 +134,7 @@ export const SHORTCUTS_REGISTRY: ShortcutItem[] = [
   { id: "shortcuts-modal", label: "Quick Guide", category: "Navigation & View", keys: ["F1"] },
   { id: "command-palette", label: "Command Palette", category: "Navigation & View", keys: ["Ctrl", "K"] },
   { id: "revision-options", label: "Revision Options via Command Palette", category: "Editor & Formatting", keys: ["Ctrl", "K"] },
-  { id: "find-replace", label: "Find & Replace", category: "Navigation & View", keys: ["Ctrl", "F"] },
+  { id: "find-replace", label: "Find & Replace (choose a screenplay element to narrow results)", category: "Navigation & View", keys: ["Ctrl", "F"] },
   { id: "toggle-sidebar", label: "Toggle Sidebar", category: "Navigation & View", keys: ["Ctrl", "\\"] },
   { id: "toggle-zen", label: "Toggle Zen Mode", category: "Navigation & View", keys: ["Ctrl", "Alt", "Enter"] },
   { id: "open-urai", label: "Open UrAI AI", category: "Navigation & View", keys: ["Alt", "M"] },

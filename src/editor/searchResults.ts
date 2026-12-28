@@ -86,6 +86,8 @@ export function scanUpdatedSearchResults(
 ): () => void {
   const multiline = query.literal ? query.search.includes("\n") : /\n|\\n|\\r/.test(query.search);
   if (
+    // Editing a cue can reclassify dialogue beyond the changed lines.
+    query.test ||
     !previous ||
     !changes ||
     !query.eq(previous.query) ||

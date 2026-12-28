@@ -87,6 +87,8 @@ Located at `src/editor/fountainSyntax.ts` (~480 lines). Implements a custom `Sta
 3. Applies decorations (colors, styling) based on the active theme
 4. Highlights scene numbers, markers, colors, boneyard comments, notes
 
+Screenplay search uses SearchQuery.test with lineTypesField for element scopes. Scoped searches rescan after edits because cue changes can reclassify subsequent lines.
+
 ## Inline Autocomplete (`inlineAutocomplete.ts`)
 
 Located at `src/editor/inlineAutocomplete.ts` (~430 lines). Provides ghost-text autocomplete for:
