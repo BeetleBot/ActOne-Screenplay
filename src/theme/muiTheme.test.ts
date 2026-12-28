@@ -209,3 +209,18 @@ describe("revamped theme library", () => {
     expect(themes.find(t => t.id === id)?.colors).toMatchObject({ sidebar, editor, accent });
   });
 });
+
+
+it("gives sliders square thumbs, tracks, focus targets and value labels", () => {
+  const slider = createActOneTheme(themes[0]).components?.MuiSlider?.styleOverrides;
+  expect(slider?.root).toMatchObject({ borderRadius: 0 });
+  expect(slider?.thumb).toMatchObject({
+    borderRadius: 0,
+    "&::after": { borderRadius: 0 },
+    "&.Mui-active": { boxShadow: expect.any(String) },
+  });
+  expect(slider?.valueLabel).toMatchObject({
+    borderRadius: 0,
+    "&::before": { display: "none" },
+  });
+});

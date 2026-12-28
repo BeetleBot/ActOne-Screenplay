@@ -1038,6 +1038,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             height: 2,
             padding: '13px 0',
             color: c.accent,
+            borderRadius: 0,
           },
           rail: {
             opacity: 0.24,
@@ -1050,16 +1051,17 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
           thumb: {
             width: 12,
             height: 12,
+            borderRadius: 0,
             boxShadow: 'none',
             border: '1.5px solid',
             borderColor: c.accent,
             backgroundColor: c.dropdown,
-            transition: 'transform var(--duration-fast), box-shadow var(--duration-fast)',
+            transition: 'box-shadow var(--duration-fast)',
+            '&::after': { borderRadius: 0 },
             '&:hover, &.Mui-focusVisible': {
               boxShadow: `0 0 0 6px color-mix(in srgb, ${c.accent} 16%, transparent)`,
             },
             '&.Mui-active': {
-              transform: 'scale(1.15)',
               boxShadow: `0 0 0 8px color-mix(in srgb, ${c.accent} 20%, transparent)`,
             },
           },
@@ -1072,6 +1074,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             fontSize: '10px',
             padding: '2px 6px',
             boxShadow: 'none',
+            '&::before': { display: 'none' },
           },
           mark: {
             backgroundColor: c.border,
