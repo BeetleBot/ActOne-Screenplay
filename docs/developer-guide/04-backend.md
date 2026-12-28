@@ -2,6 +2,8 @@
 
 ## Entry Point
 
+The Tauri HTTP plugin handles Ollama health and model requests. Keep its optional `cookies` feature disabled. On Windows the plugin opens `.cookies` for read and append during initialization, so a denied append can prevent the entire editor from starting. Verify the feature set with `cargo tree --manifest-path src-tauri/Cargo.toml -e features -i tauri-plugin-http`.
+
 **`src-tauri/src/main.rs`** — calls `actone_lib::run()`. On Windows release builds, the console window is hidden.
 
 ## Main Module (`lib.rs`)
