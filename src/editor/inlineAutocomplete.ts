@@ -195,14 +195,19 @@ function headingChoices(state: EditorState, line: number, input: string) {
   const separator = /\s+-\s+(?!.*\s+-\s+)/.exec(input);
   const times = new Set<string>();
   const locations = new Set<string>();
+  // Prefer the nearest preceding scene, then offer locations introduced later.
+  for (let i = headings.length - 1; i >= 0; i--) {
+    const entry = headings[i];
+    if (entry.line < line && entry.location) locations.add(entry.location);
+  }
   for (const entry of headings) {
     if (entry.line === line) continue;
     if (entry.timeOfDay) times.add(entry.timeOfDay);
-    if (entry.location) locations.add(entry.location);
+    if (entry.line > line && entry.location) locations.add(entry.location);
   }
   const full = input.replace(/^\s*\.?/, "").replace(/^(INT\/EXT|EXT\/INT|INT|EXT|I\/E|E\/I)\b\.?\s*/i, "").toUpperCase();
   const matches = [...locations].filter(l => full && l.startsWith(full) && l !== full);
-  const choices = matches.sort((a, b) => a.length - b.length).map(label => ({
+  const choices = matches.map(label => ({
     label, type: "location" as const, suffix: label.slice(full.length),
   }));
   if (!separator) return choices;

@@ -97,6 +97,7 @@ Located at `src/editor/inlineAutocomplete.ts` (~430 lines). Provides ghost-text 
 - Heading times use parsed script values before defaults after a spaced dash.
 - Location completion retains all parsed location segments before the final time.
 - Action completions append a suffix to capitalized words of three or more letters, ranking scene speakers first.
+- Heading choices rank the nearest preceding occurrence first, followed by later locations in script order.
 - Location extensions (INT./EXT.)
 - Scene/section names
 - Transition keywords

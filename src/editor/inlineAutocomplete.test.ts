@@ -374,3 +374,11 @@ it("appends only the character suffix in action and ignores lowercase and short 
     view.destroy();
   }
 });
+
+it("orders locations by preceding use, then future appearances", () => {
+  const doc = "INT. BAR - DAY\n\nINT. BANK HALL - NIGHT\n\nINT. BA\n\nEXT. BAY - DAY";
+  const state = stateWithContent(doc, 5, 7);
+  expect(testComputeSuggestion(state)?.ghostText).toBe("NK HALL");
+  expect(fountainCompletionSource(new CompletionContext(state, state.selection.main.head, true))?.options.map(o => o.label))
+    .toEqual(["BANK HALL", "BAR", "BAY"]);
+});
