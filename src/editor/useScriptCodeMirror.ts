@@ -94,7 +94,7 @@ const fountainEnterHandler = (view: EditorView): boolean => {
   return true;
 };
 
-const fountainParenHandler = (view: EditorView): boolean => {
+export function fountainParenHandler(view: EditorView, pair: boolean): boolean {
   const state = view.state;
   const pos = state.selection.main.head;
   const line = state.doc.lineAt(pos);
@@ -117,12 +117,9 @@ const fountainParenHandler = (view: EditorView): boolean => {
       prevPrevType === LINE_CHARACTER || prevPrevType === LINE_DUAL_CHARACTER ||
       prevPrevType === LINE_PARENTHETICAL || prevPrevType === LINE_DUAL_PARENTHETICAL) {
     view.dispatch({
-      changes: { from: prevLine.from, to: line.from, insert: "" },
-    });
-    const newPos = prevLine.from;
-    view.dispatch({
-      changes: { from: newPos, insert: "(" },
-      selection: { anchor: newPos + 1 },
+      changes: { from: prevLine.from, to: line.to, insert: pair ? "()" : "(" },
+      selection: { anchor: prevLine.from + 1 },
+      userEvent: "input.type",
     });
     return true;
   }
@@ -191,7 +188,7 @@ function handleTab(view: EditorView): boolean {
 }
 
 export function useScriptCodeMirror(containerRef: React.RefObject<HTMLDivElement | null>) {
-  const { hideSyntaxEnabled, autoContdEnabled, activeRightPane, structureLinesEnabled, setTimelineFilter } = useUI();
+  const { matchParenthesesEnabled, hideSyntaxEnabled, autoContdEnabled, activeRightPane, structureLinesEnabled, setTimelineFilter } = useUI();
   const { scriptFileName, parsedDoc, activeFileId, updateSettings } = useFile();
   const onRenameMetadata = useRef<(metadata: CharacterRenameMetadata) => void>(() => {});
   onRenameMetadata.current = metadata => {
@@ -206,16 +203,19 @@ export function useScriptCodeMirror(containerRef: React.RefObject<HTMLDivElement
   const scriptFileNameRef = useRef(scriptFileName);
   useEffect(() => { scriptFileNameRef.current = scriptFileName; }, [scriptFileName]);
 
+  const matchParens = useRef(matchParenthesesEnabled);
+  useEffect(() => { matchParens.current = matchParenthesesEnabled; }, [matchParenthesesEnabled]);
+
   const fountainKeymap = useMemo(() => keymap.of([
     { key: "Enter", run: fountainEnterHandler },
     { key: "(", run: (view) => {
-        if (fountainParenHandler(view)) return true;
+        if (fountainParenHandler(view, matchParens.current)) return true;
         const { head } = view.state.selection.main;
         const line = view.state.doc.lineAt(head);
         const types = view.state.field(lineTypesField, false);
         const lineType = types ? types[line.number - 1] : 0;
         if (lineType === LINE_CHARACTER || lineType === LINE_DUAL_CHARACTER) return false;
-        if (localStorage.getItem("actone-match-parentheses-enabled") === "true") {
+        if (matchParens.current) {
           const after = line.text.substring(head - line.from);
           if (after.startsWith(")")) {
             view.dispatch({ selection: { anchor: head + 1 } });

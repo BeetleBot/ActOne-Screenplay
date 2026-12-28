@@ -89,6 +89,8 @@ Located at `src/editor/fountainSyntax.ts` (~480 lines). Implements a custom `Sta
 
 Screenplay search uses SearchQuery.test with lineTypesField for element scopes. Scoped searches rescan after edits because cue changes can reclassify subsequent lines.
 
+The screenplay keymap reads the live pairing preference from UI context. Typing ( after a dialogue break removes the gap and inserts the parenthetical in one transaction.
+
 ## Inline Autocomplete (`inlineAutocomplete.ts`)
 
 Located at `src/editor/inlineAutocomplete.ts` (~430 lines). Provides ghost-text autocomplete for:

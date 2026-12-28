@@ -1177,7 +1177,7 @@ export const SettingsWindow: React.FC = () => {
                     }
                     label={
                       <Typography variant="body2" sx={{ fontWeight: 500, fontSize: 12 }}>
-                        Auto-match ( )
+                        Auto-match ( ) including dialogue parentheticals
                       </Typography>
                     }
                     sx={{ mx: 0, flex: 1 }}
