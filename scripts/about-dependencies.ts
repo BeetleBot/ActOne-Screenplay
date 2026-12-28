@@ -15,7 +15,7 @@ const majorPackages = [
   ["@excalidraw/excalidraw", "Excalidraw", "Canvas drawing and storyboarding"],
   ["@mui/material", "Material UI", "Interface controls and layout"],
   ["@mui/x-data-grid", "MUI Data Grid", "Interactive tables"],
-  ["@phosphor-icons/react", "Phosphor Icons", "Interface icons"],
+  ["@coolicons/react", "coolicons", "Interface icons"],
   ["@sentry/react", "Sentry", "Error monitoring"],
   ["@tauri-apps/api", "Tauri API", "Desktop integration"],
   ["diff-match-patch", "diff-match-patch", "Text comparisons"],

@@ -36,7 +36,7 @@ function Welcome() {
                   display: "flex",
                   flexDirection: "column",
                   overflow: "hidden",
-                  borderRadius: '12px',
+                  borderRadius: '0px',
                 }
               }
             }}

@@ -171,7 +171,7 @@ const inputSx = {
   fontSize: 12,
   '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
   bgcolor: 'action.hover',
-  borderRadius: '6px',
+  borderRadius: '0px',
   '&:hover': { bgcolor: 'action.selected' },
   '& .MuiOutlinedInput-input': { py: 0.6, px: 1.25 },
 };
@@ -217,7 +217,7 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
   const hasTitlePage = Object.values(fields).some(v => v.trim().length > 0);
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="xs" disableScrollLock sx={{ '& .MuiDialog-paper': { borderRadius: '12px', overflow: 'hidden' } }}>
+    <Dialog open onClose={onClose} fullWidth maxWidth="xs" disableScrollLock sx={{ '& .MuiDialog-paper': { borderRadius: '0px', overflow: 'hidden' } }}>
       <DialogTitle sx={{ m: 0, p: 0 }}>
         <TitleBar
           title="Title Page Editor"
@@ -236,11 +236,11 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
           sx={{
             p: '3px',
             gap: '4px',
-            borderRadius: '8px',
+            borderRadius: '0px',
             bgcolor: 'action.hover',
             '& .MuiToggleButtonGroup-grouped': {
               border: 'none !important',
-              borderRadius: '6px !important',
+              borderRadius: '0px !important',
             },
           }}
         >
@@ -251,7 +251,7 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
 
       <DialogContent dividers sx={{ px: 2, py: 1.5, maxHeight: "65vh" }}>
         {activeTab === 0 && (
-          <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px', p: 1.5 }}>
+          <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '0px', p: 1.5 }}>
             <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 10, color: 'text.secondary', letterSpacing: 0.5, mb: 1.25, display: 'block' }}>
               METADATA FIELDS
             </Typography>
@@ -282,7 +282,7 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
         )}
 
         {activeTab === 1 && (
-          <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px', p: 1.5 }}>
+          <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '0px', p: 1.5 }}>
             <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 10, color: 'text.secondary', letterSpacing: 0.5, mb: 1.25, display: 'block' }}>
               RAW FOUNTAIN SYNTAX
             </Typography>
@@ -299,7 +299,7 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
                 sx={{
                   '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
                   bgcolor: 'action.hover',
-                  borderRadius: '6px',
+                  borderRadius: '0px',
                 }}
                 slotProps={{
                   input: {
@@ -325,15 +325,15 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
             setFountainText("");
           }}
           color="error"
-          sx={{ fontSize: 11, fontWeight: 600, textTransform: "none", borderRadius: '20px', px: 1.75 }}
+          sx={{ fontSize: 11, fontWeight: 600, textTransform: "none", borderRadius: '0px', px: 1.75 }}
         >
           Clear Title Page
         </Button>
         <Box sx={{ display: "flex", gap: 1 }}>
-          <Button size="small" onClick={onClose} sx={{ fontSize: 11, fontWeight: 600, textTransform: "none", borderRadius: '20px', px: 1.75 }}>
+          <Button size="small" onClick={onClose} sx={{ fontSize: 11, fontWeight: 600, textTransform: "none", borderRadius: '0px', px: 1.75 }}>
             Cancel
           </Button>
-          <Button size="small" variant="contained" onClick={handleApply} sx={{ fontSize: 11, fontWeight: 600, textTransform: "none", borderRadius: '20px', px: 2 }}>
+          <Button size="small" variant="contained" onClick={handleApply} sx={{ fontSize: 11, fontWeight: 600, textTransform: "none", borderRadius: '0px', px: 2 }}>
             Apply Changes
           </Button>
         </Box>

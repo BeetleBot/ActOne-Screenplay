@@ -12,12 +12,12 @@
   --margin-right: 96px;
   --line-height: 16px;
 
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-pill: 9999px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-pill: 0px;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
@@ -645,7 +645,7 @@ body.dark-theme {
 
 ::-webkit-scrollbar-thumb {
   background: rgba(120, 120, 120, 0.25);
-  border-radius: 9999px;
+  border-radius: 0;
   border: 1px solid transparent;
   background-clip: padding-box;
   transition: background var(--duration-normal) var(--ease-glide);
@@ -665,7 +665,7 @@ body.dark-theme * {
 
 body.dark-theme ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.18);
-  border-radius: 9999px;
+  border-radius: 0;
   border: 1px solid transparent;
   background-clip: padding-box;
 }
@@ -797,92 +797,92 @@ body,
 
 .cm-tag-cast {
   background-color: rgba(0, 188, 212, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-prop {
   background-color: rgba(255, 152, 0, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-vfx {
   background-color: rgba(156, 39, 176, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-sfx {
   background-color: rgba(121, 85, 72, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-camera {
   background-color: rgba(0, 255, 204, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-animal {
   background-color: rgba(255, 235, 59, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-extras {
   background-color: rgba(233, 30, 99, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-vehicle {
   background-color: rgba(0, 128, 128, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-costume {
   background-color: rgba(255, 192, 203, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-makeup {
   background-color: rgba(76, 175, 80, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-music {
   background-color: rgba(128, 128, 0, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-sound {
   background-color: rgba(255, 102, 102, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-stunt {
   background-color: rgba(33, 150, 243, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-setDesign {
   background-color: rgba(218, 165, 32, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-other {
   background-color: rgba(158, 158, 158, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-location {
   background-color: rgba(38, 166, 154, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-storyline {
   background-color: rgba(126, 87, 194, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tag-scene_type {
   background-color: rgba(176, 190, 197, 0.25);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .cm-tooltip .cm-tag-tooltip {
@@ -1345,7 +1345,7 @@ body:not(.dark-theme) .timeline-segment-number {
 .cm-structure-line {
   position: absolute;
   pointer-events: auto;
-  border-radius: 9999px;
+  border-radius: 0;
   cursor: pointer;
   transform-origin: center;
   transition: opacity var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--ease-glide);
@@ -1383,7 +1383,7 @@ body:not(.dark-theme) .timeline-segment-number {
   height: calc(14px * var(--zoom, 1));
   margin-right: 0;
   cursor: pointer;
-  border-radius: 3px;
+  border-radius: 0;
   color: var(--text-secondary, #888);
   vertical-align: middle;
   opacity: 0.6;
@@ -1413,7 +1413,7 @@ body:not(.dark-theme) .timeline-segment-number {
   background-color: var(--selection-bg, rgba(128, 128, 128, 0.2)) !important;
   border: 1px solid var(--border-color, rgba(128, 128, 128, 0.3)) !important;
   color: var(--text-secondary, #888) !important;
-  border-radius: 4px !important;
+  border-radius: 0 !important;
   padding: 0 6px !important;
   margin: 0 6px !important;
   font-size: 0.78rem !important;

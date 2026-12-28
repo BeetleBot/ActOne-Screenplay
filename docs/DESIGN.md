@@ -18,10 +18,8 @@ Canvas documents embed the upstream hand-drawn editor in the existing workspace,
 - **Editor:** `Courier Prime` + `Courier Prime Sans` + Indic fallback stack `--font-editor-indic` (`src/index.css:7`, `src/fonts.css`). Map: `--font-editor: "Courier Prime", var(--font-editor-indic)` and `--font-editor-sans`.
 - **Scale:** Menus 12–12.5px, captions/tooltips 11px, headings 13px/700, dialog titles 11px 700 uppercase.
 
-### Radii
-`src/index.css:16`
-- `xs 4px`, `sm 6px`, `md 8px`, `lg 12px`, `xl 16px`, `pill 9999px`
-- Rule: buttons `6px` (`muiTheme.ts:359 shape.borderRadius:6`), dialogs `12px` (`muiTheme.ts:610`), popovers/menus `8px`, Welcome islands `14px` (`WelcomeScreen.tsx:653`), pills `20px+`.
+### Corners
+Interface surfaces, buttons, inputs, tabs, menus, badges, and selection controls use square corners. Keep existing spacing and surface colors. Loading indicators retain their circular motion.
 
 ### Shadows
 `src/index.css:23`
@@ -58,7 +56,7 @@ Default borders: dark `rgba(255,255,255,0.10)` / light `rgba(0,0,0,0.10)`; `text
 | Editorial and Solarized | See the theme registry in `muiTheme.ts` | | | | |
 
 Auto is the first theme section and contains Classic Auto, Pitch Auto and Live Theme. Classic contains Classic Light/Dark and Pitch Light/Dark. Editorial and Solarized use the shared palette compiler.
-Theme pickers and the Theme Manager share minimal colour compositions with a sidebar band, writing-paper surface and circular accent for fixed and custom palettes, paired light/dark samples for system-controlled palettes, and a soft full-spectrum swatch with a sparkle icon for Live Theme. Compact pickers use 36 × 32px tiles with an accent outline for the selected theme. Hover and selection feedback use shared motion tokens.
+Theme pickers and the Theme Manager share minimal colour compositions with a sidebar band, writing-paper surface and square accent for fixed and custom palettes, paired light/dark samples for system-controlled palettes, and a soft full-spectrum swatch with a sparkle icon for Live Theme. Compact pickers use 36 × 32px tiles with an accent outline for the selected theme. Hover and selection feedback use shared motion tokens.
 
 > **Current site:** `iyal-ink/actone` is **Classic Dark only** — no toggle. Keep tokens ready for future multi-theme.
 
@@ -68,7 +66,7 @@ Theme pickers and the Theme Manager share minimal colour compositions with a sid
 
 - `src/components/welcome.css` aligns the brand, full-width action band, and Recent files panel within a centered column.
 - The action band groups New Project, Open Project, and Import Script on the left. Templates and Tutorials sit on the right. The groups wrap on narrow windows.
-- Recent files uses a bordered, elevated panel with a 14px radius. Cards use 190px grid rows across viewport sizes, with artwork cropped to the thumbnail bounds. The panel grows with the viewport and scrolls when its rows need more room. The footer is 28px high.
+- Recent files uses a bordered, elevated panel with square corners. Cards use 190px grid rows across viewport sizes, with artwork cropped to the thumbnail bounds. The panel grows with the viewport and scrolls when its rows need more room. The footer is 28px high.
 
 ### About ActOne
 
@@ -78,8 +76,8 @@ Theme pickers and the Theme Manager share minimal colour compositions with a sid
 ### MainLayout (`src/components/layout/MainLayout.tsx:36`)
 - Seamless, borderless chrome frame (`background.paper`) wrapping `ActivityBar`, `HeaderBar`, `Workspace`, and `StatusBar`.
 - `ActivityBar` (transparent, `46px`, `borderRight: none`) and `StatusBar` (transparent, `30px`, `borderTop: none`) sit flush within the outer layout surface.
-- `HeaderBar` (`46px`, `pl: 0`) aligns document tabs flush with the editor canvas top-left rounded corner.
-- Editor canvas container (`.editor-container`) sits as an extruded card with `12px` border-radius and `background.default` surface.
+- `HeaderBar` (`46px`, `pl: 0`) aligns document tabs flush with the editor canvas top-left corner.
+- Editor canvas container (`.editor-container`) sits as an extruded card with square corners and `background.default` surface.
 
 ### Extruded Panes & Mutual Exclusivity (`src/components/layout/Workspace.tsx`, `src/components/RightPane.tsx`)
 - **Extruded Geometry:** Sidebars and right-side panels extrude directly out of the continuous window chrome without interior dividing borders (`border: 'none'`, `boxShadow: 'none'`).
@@ -87,7 +85,7 @@ Theme pickers and the Theme Manager share minimal colour compositions with a sid
 - **Fluid Content:** The shell clips the content at the configured pane width during animation, so controls and text keep their layout while the pane slides. Closing clips the full-width sidebar content without fading it out and retains it through the exit. Find and Replace, Rename Character, and UrAI remain inert during their 180ms exit. Preview portals release immediately.
 - **Mutual Pane Exclusivity:** Only one pane (Left Sidebar or Right Pane) is open at any time. Opening a sidebar closes right panels (UrAI/Search/Rename Character) and vice-versa.
 - **Persistence:** Pane dimensions (`sidebarWidth` 180–800px, `rightPaneWidth` 240–700px) are persisted in `localStorage`.
-- **Preview:** The Eye button opens vertically scrollable PDF pages in the editor area alongside the resizable, non-dismissible Preview Options pane. The Overview section uses a segmented size selector (Small, Medium, Large in Grid view; Fit Width, Fit Page in Page view) and compact circular pastel color swatches for Scene Headers, Action, All Dialogue and Lyrics. Selecting one of twenty pastel swatches highlights rendered rows of the chosen screenplay element type in Page and Grid views. The picker initially displays ten swatches; More expands the remaining ten, and a native color picker allows a custom highlight color. Remove Highlighting clears that element’s color. Multiplicative color overlays preserve the visibility of printed text. The Overview card has icon buttons for Page and Grid views. Preview Options and Export PDF use shared `PdfPaneSections` for the scroll area, card borders and radii, uppercase section headings, accordion headers, checkbox rows, and form field styling. Grid displays numbered page thumbnails that scroll directly to the selected sheet in continuous Page view. The Ctrl+P and Export PDF command enter Preview with that pane already open. Entering Preview or Export PDF closes the left sidebar in the same state update. The writer can reopen it during Preview, where it can coexist with the right pane. Opening the separate script export window also closes the left sidebar. Navigable PDF text rows receive a restrained, rounded gray hover tint and a pointer cursor. Rows wrapped from the same source line highlight together with a single composited gray layer, using the shaped PDF row geometry; double-clicking returns to the corresponding source line.
+- **Preview:** The Eye button opens vertically scrollable PDF pages in the editor area alongside the resizable, non-dismissible Preview Options pane. The Overview section uses a segmented size selector (Small, Medium, Large in Grid view; Fit Width, Fit Page in Page view) and compact square pastel color swatches for Scene Headers, Action, All Dialogue and Lyrics. Selecting one of twenty pastel swatches highlights rendered rows of the chosen screenplay element type in Page and Grid views. The picker initially displays ten swatches; More expands the remaining ten, and a native color picker allows a custom highlight color. Remove Highlighting clears that element’s color. Multiplicative color overlays preserve the visibility of printed text. The Overview card has icon buttons for Page and Grid views. Preview Options and Export PDF use shared `PdfPaneSections` for the scroll area, card borders and radii, uppercase section headings, accordion headers, checkbox rows, and form field styling. Grid displays numbered page thumbnails that scroll directly to the selected sheet in continuous Page view. The Ctrl+P and Export PDF command enter Preview with that pane already open. Entering Preview or Export PDF closes the left sidebar in the same state update. The writer can reopen it during Preview, where it can coexist with the right pane. Opening the separate script export window also closes the left sidebar. Navigable PDF text rows receive a restrained gray hover tint and a pointer cursor. Rows wrapped from the same source line highlight together with a single composited gray layer, using the shaped PDF row geometry; double-clicking returns to the corresponding source line.
 
 ### TitleBar (`src/components/TitleBar.tsx:103`)
 Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and close `alpha(error,0.15)`.
@@ -100,17 +98,17 @@ Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and
 
 ### Rename Character
 
-- Uses the Find and Replace pane's 40px header, compact uppercase title, pill input fields with inline placeholders, action button, match-count chip, and 8px rounded result rows. Results show the existing highlighted name followed by a theme-aware replacement preview, with a small vertical gap between the original and replacement and a compact checkbox on each match. The occurrence list is virtualized and scrolls independently of the controls. Mouse-wheel scrolling stays within the open character picker or occurrence list under the pointer.
+- Uses the Find and Replace pane's 40px header, compact uppercase title, square input fields with inline placeholders, action button, match-count chip, and square result rows. Results show the existing highlighted name followed by a theme-aware replacement preview, with a small vertical gap between the original and replacement and a compact checkbox on each match. The occurrence list is virtualized and scrolls independently of the controls. Mouse-wheel scrolling stays within the open character picker or occurrence list under the pointer.
 
 ## 5. Component Language (MUI overrides `src/theme/muiTheme.ts:509`)
 
 ### Scene Navigator
 
 - Continuous, borderless scene rows use 6px vertical padding and 2px outer margins above and below. Avoid coloured header banners, attached sub-cards, vertical accent bars and divider lines above sections.
-- Scene colours are confined to number badges. Headings use semibold UI text; synopses use regular secondary text. Storylines appear as compact rectangular tags with a 4px radius, subtle theme border/fill and text at 11px or above.
+- Scene colours are confined to number badges. Headings use semibold UI text; synopses use regular secondary text. Storylines appear as compact rectangular tags with square corners, subtle theme border/fill and text at 11px or above.
 - Sections and nested subsections use indentation and disclosure controls. Closing a parent hides its complete subtree and retains each child's disclosure state.
-- Search and filter controls use the standard 6px input/button radius. Selection uses the theme's full-row selection surface.
-- Drag grips work on scenes and section groups. Horizontal insertion lines indicate before/after placement; a highlighted section indicates nesting. A temporary root drop target moves items outside all sections. No scene-number strip appears beneath this panel; the timeline shares the status-bar footer outside the rounded editor container.
+- Search and filter controls use square input and button corners. Selection uses the theme's full-row selection surface.
+- Drag grips work on scenes and section groups. Horizontal insertion lines indicate before/after placement; a highlighted section indicates nesting. A temporary root drop target moves items outside all sections. No scene-number strip appears beneath this panel; the timeline shares the status-bar footer outside the editor container.
 - Keep virtual row measurement caching and cursor-follow suppression during structure moves. Animate colour only; do not animate row heights or offsets.
 
 ### Timeline precision
@@ -134,7 +132,7 @@ Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and
 ## 7. Usage Rules for Agents
 
 - Use `derived ThemeConfig` — never hard-code a hex. For website, map to CSS vars, not raw hex.
-- Keep radii/shadows from Section 2. No custom `border-radius: 0` or left accent bars (`AGENTS.md:8` forbids left bars on Outline items).
+- Keep radii/shadows from Section 2. No left accent bars (`AGENTS.md:8` forbids left bars on Outline items).
 - Use the shared 260ms Glide transition for layout transitions and preserve mutual pane exclusivity.
 - Icons are centralized (`src/components/Icons.tsx`). Fonts via `fonts.css`.
 - Guard Tauri calls, normalize `\r\n`, use `e.key` — see `AGENTS.md`.
@@ -154,13 +152,13 @@ Named yellow uses `#DBD600` in light themes and the existing luminous yellow in 
 
 Switches use a slim 36 × 22px track, 16px thumb and 3px inset for both normal and small sizes; checked translation is 14px. Off tracks use a subtle muted fill and border; on tracks use the interface accent with a contrasting thumb. Keyboard focus uses a clear outline and disabled switches reduce opacity.
 
-The timeline is interface chrome: its root explicitly uses `--bg-timeline` and `--timeline-ink`, independent of its writing-surface parent. The timeline is rendered in MainLayout’s footer above StatusBar, outside the rounded editor container. Its surface matches the status-bar/interface-panel surface exactly, with independently contrasting lines and labels. Scene pills use opaque scene/accent fills with automatically contrasting numbers; filtered items use an opaque neutral fill. Paper colour changes must not recolour the timeline.
+The timeline is interface chrome: its root explicitly uses `--bg-timeline` and `--timeline-ink`, independent of its writing-surface parent. The timeline is rendered in MainLayout’s footer above StatusBar, outside the editor container. Its surface matches the status-bar/interface-panel surface exactly, with independently contrasting lines and labels. Scene pills use opaque scene/accent fills with automatically contrasting numbers; filtered items use an opaque neutral fill. Paper colour changes must not recolour the timeline.
 
 Status-bar labels and icons use `--status-ink`; accents and saved/error indicators use surface-adjusted status tokens with at least 4.5:1 contrast against footer chrome. Do not dim language controls using opacity or use raw accent/success colours for footer text. Menus and popovers retain their own surface palettes.
 
 Shared interactive colours are surface-aware: MUI primary controls use a readable adaptation of the chosen accent against the panel surface; paired primary foregrounds are computed independently. The chosen accent is preserved for solid contained-button fills and editor syntax. Secondary UI labels and CSS muted tokens receive contrast correction, including legacy alpha colours composited against the actual surface. Menus/inputs resolve their own foreground and focus colour, and tooltips use an explicit foreground/background pair. Outline menu checkmarks inherit menu ink; selected colour chips derive their ink from the actual chip fill. Do not apply extra opacity to secondary labels or useful drag/add affordances.
 
-Document tabs are flat: active and inactive tabs use no box shadow. Active tabs retain their rounded shape and theme surface highlight.
+Document tabs are flat: active and inactive tabs use no box shadow. Active tabs retain their square shape and theme surface highlight.
 
 Switch root descendant rules explicitly fix thumb and switch-base dimensions for both sizes so MUI small-size defaults cannot enlarge the thumb beyond the track. The 22px switch base moves 14px inside a 36px root, leaving a consistent 3px thumb inset.
 
@@ -172,7 +170,7 @@ Dashboard panels measure their content width with ResizeObserver and pass that w
 
 ### Prose images and tables
 
-Prose tables use a shaded semibold header, neutral one-pixel cell borders, the shared 8px radius, wrapping content and a theme-accent focus outline. Wide grids scroll inside their block. Cell sources appear on focus; inactive cells display safe inline emphasis and links. Image blocks preserve proportions within the writing width, with compact description, replace and remove controls. The import dialog previews the picture and offers original quality or an explicitly selected optimized copy with size comparison.
+Prose tables use a shaded semibold header, neutral one-pixel cell borders, square corners, wrapping content and a theme-accent focus outline. Wide grids scroll inside their block. Cell sources appear on focus; inactive cells display safe inline emphasis and links. Image blocks preserve proportions within the writing width, with compact description, replace and remove controls. The import dialog previews the picture and offers original quality or an explicitly selected optimized copy with size comparison.
 
 
 ### Screenplay structure in the editor

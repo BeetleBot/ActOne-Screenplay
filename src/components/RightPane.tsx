@@ -64,7 +64,7 @@ export const RightPane: React.FC<RightPaneProps> = ({
           cursor: "col-resize",
           flexShrink: 0,
           my: 1,
-          borderRadius: '2px',
+          borderRadius: '0px',
           opacity: isOpen ? 1 : 0,
           pointerEvents: isOpen ? 'auto' : 'none',
           "&:hover": { bgcolor: "primary.main", opacity: 0.5 },
@@ -112,7 +112,7 @@ export const RightPane: React.FC<RightPaneProps> = ({
             right: 6,
             zIndex: 2,
             opacity: 0.6,
-            borderRadius: '6px',
+            borderRadius: '0px',
             "&:hover": { opacity: 1 },
           }}
         >

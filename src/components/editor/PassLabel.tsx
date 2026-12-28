@@ -8,7 +8,7 @@ export const darkSwatches = ["#ffffff", "#56adff", "#ff82c4", "#ffea59", "#54d88
 
 export function PassDot({ id, size = 10 }: { id: number; size?: number }) {
   return <Box aria-hidden="true" component="span" data-pass-dot={id} sx={theme => ({
-      width: size, height: size, flexShrink: 0, borderRadius: "50%", boxSizing: "border-box",
+      width: size, height: size, flexShrink: 0, borderRadius: 0, boxSizing: "border-box",
       backgroundColor: (theme.palette.mode === "light" ? lightSwatches : darkSwatches)[id],
       boxShadow: "inset 0 0 0 1px " + (theme.palette.mode === "light" ? "rgba(0,0,0,.42)" : "rgba(255,255,255,.32)"),
     })} />;

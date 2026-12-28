@@ -92,12 +92,12 @@ All user-facing surfaces use a harmonious radius scale — **not** sharp `0px` c
 
 | Token | Value | Usage |
 |-------|-------|-------|
-| `--radius-xs` | 4px | status dots, KBD keycaps, tag chips |
-| `--radius-sm` | 6px | buttons, inputs, dropdown items, scene cards |
-| `--radius-md` | 8px | tab capsules, dock items, banner cards |
-| `--radius-lg` | 12px | floating sidebars, tool containers, modal papers |
-| `--radius-xl` | 16px | welcome dialog, large floating canvases |
-| `--radius-pill` | 9999px | status pills, search bars, active count capsules |
+| `--radius-xs` | 0px | status dots, KBD keycaps, tag chips |
+| `--radius-sm` | 0px | buttons, inputs, dropdown items, scene cards |
+| `--radius-md` | 0px | tab capsules, dock items, banner cards |
+| `--radius-lg` | 0px | floating sidebars, tool containers, modal papers |
+| `--radius-xl` | 0px | welcome dialog, large floating canvases |
+| `--radius-pill` | 0px | status pills, search bars, active count capsules |
 
 Global `shape.borderRadius` is `6` (MUI default). Papers default to `8px`, dialogs to `12px`, menus/popovers to `8px`. Pill search inputs and tab capsules use `20px`/`9999px`. Only the simulated manuscript page edges remain sharp.
 

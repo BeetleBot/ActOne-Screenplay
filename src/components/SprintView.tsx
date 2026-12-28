@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { 
-  Box, 
-  Typography, 
-  Button, 
-  IconButton, 
-  List, 
-  ListItem, 
-  ListItemText, 
+import {
+  Box,
+  Typography,
+  Button,
+  IconButton,
+  List,
+  ListItem,
+  ListItemText,
   Paper,
   TextField,
   CircularProgress,
@@ -18,25 +18,25 @@ import {
 import { useSprint, useWorkspaceMetadata, useDocumentText, useParsedScreenplay, useEditor, type SprintSession } from "../context";
 import { getTextStatistics } from "../document/textStatistics";
 import { confirmDialog } from "../utils/dialog";
-import { 
-  PlayArrowIcon, 
-  StopIcon, 
-  DeleteIcon, 
-  HistoryIcon, 
-  InfoOutlinedIcon, 
-  EmojiEventsIcon 
+import {
+  PlayArrowIcon,
+  StopIcon,
+  DeleteIcon,
+  HistoryIcon,
+  InfoOutlinedIcon,
+  EmojiEventsIcon
 } from "./Icons";
 
 export const SprintView = React.memo(() => {
-  const { 
-    activeSprints, 
-    sprintHistory, 
-    startSprint, 
-    stopSprint, 
-    cancelSprint, 
+  const {
+    activeSprints,
+    sprintHistory,
+    startSprint,
+    stopSprint,
+    cancelSprint,
     addHistoryItem,
-    deleteHistoryItem, 
-    clearHistory 
+    deleteHistoryItem,
+    clearHistory
   } = useSprint();
 
   const rawText = useDocumentText();
@@ -126,7 +126,7 @@ export const SprintView = React.memo(() => {
   const handleStop = () => {
     const fileName = filePath ? filePath.split(/[/\\]/).pop() : "Untitled";
     const session = stopSprint(activeFileId, currentTotalWords, fileName);
-    
+
     // Also save to bundle if available
     if (session && filePath?.toLowerCase().endsWith(".actone")) {
       updateSettings((prev) => ({
@@ -194,7 +194,7 @@ export const SprintView = React.memo(() => {
         {/* Main Timer Control Area */}
         <Box sx={{ mb: 0 }}>
         {!currentSprint ? (
-          <Paper elevation={0} sx={{ p: 2, display: "flex", flexDirection: "column", gap: 2, borderRadius: "12px", border: "1px solid", borderColor: "divider", bgcolor: "background.paper", boxShadow: (t) => t.palette.mode === "dark" ? "0 4px 16px rgba(0,0,0,0.3)" : "0 2px 8px rgba(0,0,0,0.04)" }}>
+          <Paper elevation={0} sx={{ p: 2, display: "flex", flexDirection: "column", gap: 2, borderRadius: '0px', border: "1px solid", borderColor: "divider", bgcolor: "background.paper", boxShadow: (t) => t.palette.mode === "dark" ? "0 4px 16px rgba(0,0,0,0.3)" : "0 2px 8px rgba(0,0,0,0.04)" }}>
             <Box>
               <Typography variant="caption" sx={{ fontWeight: 700, color: "text.disabled", fontSize: 10, letterSpacing: "0.06em", textTransform: "uppercase", display: "block", mb: 1 }}>
                 Preset Duration
@@ -209,7 +209,7 @@ export const SprintView = React.memo(() => {
                       sx={{
                         px: 1.75,
                         py: 0.5,
-                        borderRadius: "20px",
+                        borderRadius: '0px',
                         border: "none",
                         bgcolor: (t) => isSelected ? alpha(t.palette.primary.main, t.palette.mode === "dark" ? 0.25 : 0.14) : alpha(t.palette.text.primary, 0.05),
                         color: isSelected ? "primary.main" : "text.secondary",
@@ -252,7 +252,7 @@ export const SprintView = React.memo(() => {
                 sx={{
                   width: 85,
                   "& .MuiOutlinedInput-root": {
-                    borderRadius: "8px",
+                    borderRadius: '0px',
                   }
                 }}
               />
@@ -266,7 +266,7 @@ export const SprintView = React.memo(() => {
               onClick={handleStart}
               disabled={!sprintDuration || sprintDuration <= 0}
               sx={{
-                borderRadius: "20px",
+                borderRadius: '0px',
                 py: 0.75,
                 fontSize: "0.75rem",
                 fontWeight: 600,
@@ -284,7 +284,7 @@ export const SprintView = React.memo(() => {
               display: "flex",
               flexDirection: "column",
               gap: 2,
-              borderRadius: "12px",
+              borderRadius: '0px',
               bgcolor: "background.paper",
               border: "1px solid",
               borderColor: "divider",
@@ -293,11 +293,11 @@ export const SprintView = React.memo(() => {
           >
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <Box sx={{ position: 'relative', display: 'inline-flex' }}>
-                <CircularProgress 
-                  variant="determinate" 
-                  value={progress} 
-                  size={52} 
-                  thickness={4.5} 
+                <CircularProgress
+                  variant="determinate"
+                  value={progress}
+                  size={52}
+                  thickness={4.5}
                   sx={{ color: "primary.main" }}
                 />
                 <Box
@@ -321,7 +321,7 @@ export const SprintView = React.memo(() => {
             </Box>
 
             <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.25 }}>
-              <Box sx={{ py: 1.25, textAlign: "center", borderRadius: "10px", bgcolor: (t) => alpha(t.palette.text.primary, 0.04) }}>
+              <Box sx={{ py: 1.25, textAlign: "center", borderRadius: '0px', bgcolor: (t) => alpha(t.palette.text.primary, 0.04) }}>
                 <Typography variant="h5" sx={{ fontWeight: 800, color: "primary.main" }}>
                   {sprintWords}
                 </Typography>
@@ -330,7 +330,7 @@ export const SprintView = React.memo(() => {
                 </Typography>
               </Box>
 
-              <Box sx={{ py: 1.25, textAlign: "center", borderRadius: "10px", bgcolor: (t) => alpha(t.palette.text.primary, 0.04) }}>
+              <Box sx={{ py: 1.25, textAlign: "center", borderRadius: '0px', bgcolor: (t) => alpha(t.palette.text.primary, 0.04) }}>
                 <Typography variant="h5" sx={{ fontWeight: 800, color: "success.main" }}>
                   {activeWpm}
                 </Typography>
@@ -349,7 +349,7 @@ export const SprintView = React.memo(() => {
                 startIcon={<StopIcon />}
                 onClick={handleStop}
                 sx={{
-                  borderRadius: "20px",
+                  borderRadius: '0px',
                   py: 0.75,
                   fontSize: "0.75rem",
                   fontWeight: 600,
@@ -358,13 +358,13 @@ export const SprintView = React.memo(() => {
               >
                 Finish Sprint
               </Button>
-              <Button 
-                variant="outlined" 
-                color="inherit" 
+              <Button
+                variant="outlined"
+                color="inherit"
                 size="small"
                 onClick={handleCancel}
-                sx={{ 
-                  borderRadius: "20px", 
+                sx={{
+                  borderRadius: '0px',
                   py: 0.75,
                   px: 2,
                   fontSize: "0.75rem",
@@ -386,18 +386,18 @@ export const SprintView = React.memo(() => {
 
       {/* Tabs and History/Leaderboard Lists */}
       <Box sx={{ borderTop: "1px solid", borderColor: "divider", flex: 1, display: "flex", flexDirection: "column", minHeight: 0, pt: 1 }}>
-        <Tabs 
-          value={activeTab} 
-          onChange={(_, val) => setActiveTab(val)} 
-          variant="fullWidth" 
-          sx={{ minHeight: 36, "& .MuiTab-root": { minHeight: 36, fontSize: 11.5, fontWeight: 700, borderRadius: "20px", mx: 0.5 } }}
+        <Tabs
+          value={activeTab}
+          onChange={(_, val) => setActiveTab(val)}
+          variant="fullWidth"
+          sx={{ minHeight: 36, "& .MuiTab-root": { minHeight: 36, fontSize: 11.5, fontWeight: 700, borderRadius: '0px', mx: 0.5 } }}
         >
           <Tab icon={<HistoryIcon sx={{ fontSize: 15 }} />} iconPosition="start" label="History" />
           <Tab icon={<EmojiEventsIcon sx={{ fontSize: 15 }} />} iconPosition="start" label="Leaderboard" />
         </Tabs>
-        
+
         {/* Statistics Dashboard Banner under tabs */}
-        <Box sx={{ mx: 0.5, my: 1, px: 2, py: 1.25, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5, bgcolor: (t) => alpha(t.palette.text.primary, 0.04), borderRadius: "10px" }}>
+        <Box sx={{ mx: 0.5, my: 1, px: 2, py: 1.25, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5, bgcolor: (t) => alpha(t.palette.text.primary, 0.04), borderRadius: '0px' }}>
           <Box sx={{ display: "flex", flexDirection: "column" }}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, fontSize: 10.5 }}>Personal Best</Typography>
             <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>{stats.pbWpm} WPM</Typography>
@@ -425,7 +425,7 @@ export const SprintView = React.memo(() => {
                         <DeleteIcon sx={{ fontSize: 14 }} />
                       </IconButton>
                     }
-                    sx={{ px: 1.5, py: 1, borderRadius: "8px", "&:hover": { bgcolor: (t) => alpha(t.palette.text.primary, 0.04) } }}
+                    sx={{ px: 1.5, py: 1, borderRadius: '0px', "&:hover": { bgcolor: (t) => alpha(t.palette.text.primary, 0.04) } }}
                   >
                     <ListItemText
                       primary={
@@ -456,7 +456,7 @@ export const SprintView = React.memo(() => {
               )}
               {sprintHistory.length > 0 && (
                 <Box sx={{ p: 1.5, textAlign: "center" }}>
-                  <Button size="small" color="error" onClick={handleClearHistory} sx={{ fontSize: 11, textTransform: "none", fontWeight: 600, borderRadius: "20px" }}>
+                  <Button size="small" color="error" onClick={handleClearHistory} sx={{ fontSize: 11, textTransform: "none", fontWeight: 600, borderRadius: '0px' }}>
                     Clear Global History
                   </Button>
                 </Box>
@@ -484,7 +484,7 @@ export const SprintView = React.memo(() => {
                   }
 
                   return (
-                    <ListItem key={session.id} sx={{ px: 1.5, py: 1, borderRadius: "8px", "&:hover": { bgcolor: (t) => alpha(t.palette.text.primary, 0.04) } }}>
+                    <ListItem key={session.id} sx={{ px: 1.5, py: 1, borderRadius: '0px', "&:hover": { bgcolor: (t) => alpha(t.palette.text.primary, 0.04) } }}>
                       <Box sx={{ minWidth: 28, display: "flex", alignItems: "center", justifyContent: "center", color: badgeColor, fontSize: "14px", ...badgeStyle }}>
                         #{index + 1}
                       </Box>

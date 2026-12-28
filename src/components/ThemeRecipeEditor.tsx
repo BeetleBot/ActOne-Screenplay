@@ -9,11 +9,11 @@ interface ColorChoiceProps { label: string; description: string; value: string; 
 
 function ColorChoice({ label, description, value, onChange, onReset }: ColorChoiceProps) {
   const [input, setInput] = useState<string | null>(null);
-  return <Box sx={{ p: 1.5, border: "1px solid", borderColor: "divider", borderRadius: "8px" }}>
+  return <Box sx={{ p: 1.5, border: "1px solid", borderColor: "divider", borderRadius: '0px' }}>
     <Typography variant="subtitle2">{label}</Typography>
     <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>{description}</Typography>
     <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
-      <Box component="input" type="color" aria-label={`${label} picker`} value={value.length === 4 ? "#" + value.slice(1).split("").map(c => c + c).join("") : value} onChange={event => { setInput(null); onChange(event.target.value); }} sx={{ width: 36, height: 32, padding: 0, border: 0, bgcolor: "transparent", cursor: "pointer", flexShrink: 0, "&::-webkit-color-swatch": { borderRadius: "6px", border: 0 } }} />
+      <Box component="input" type="color" aria-label={`${label} picker`} value={value.length === 4 ? "#" + value.slice(1).split("").map(c => c + c).join("") : value} onChange={event => { setInput(null); onChange(event.target.value); }} sx={{ width: 36, height: 32, padding: 0, border: 0, bgcolor: "transparent", cursor: "pointer", flexShrink: 0, "&::-webkit-color-swatch": { borderRadius: '0px', border: 0 } }} />
       <TextField size="small" value={input ?? value} slotProps={{ htmlInput: { "aria-label": label } }} onChange={event => { setInput(event.target.value); if (isHexColor(event.target.value)) onChange(event.target.value); }} onBlur={() => setInput(null)} sx={{ flex: 1, minWidth: 0, "& input": { fontFamily: "monospace", fontSize: 12 } }} />
       <Tooltip title="Reset colour"><IconButton aria-label={`Reset ${label} colour`} size="small" onClick={() => { setInput(null); onReset(); }}><RestartAltIcon fontSize="small" /></IconButton></Tooltip>
     </Box>

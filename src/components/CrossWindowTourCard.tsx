@@ -340,7 +340,7 @@ export const CrossWindowTourCard: React.FC<CrossWindowTourCardProps> = ({
                     lineHeight: 1,
                     px: 0.5,
                     py: 0.25,
-                    borderRadius: "2px",
+                    borderRadius: '0px',
                     bgcolor: "action.selected",
                     border: "1px solid",
                     borderColor: "divider",

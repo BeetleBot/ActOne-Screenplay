@@ -1,93 +1,79 @@
 import React from 'react';
 import SvgIcon, { SvgIconProps } from '@mui/material/SvgIcon';
 import type { SxProps, Theme } from '@mui/material/styles';
-import {
-  ClipboardText, PlusCircle, Archive, ArrowCircleDown, ArrowDown, ArrowUp, ArrowLeft, ArrowsLeftRight,
-  ChartBar, BookmarkSimple, Bug, Check, CheckCircle, CaretRight, X,
-  Copy, Scissors, Checks, Download, Trophy,
-  MagnifyingGlass, TextB, TextItalic, ListBullets, TextUnderline,
-  CornersOut, ClockCounterClockwise, Info, CaretDown, Tag,
-  GitMerge, DotsThreeVertical, FilePlus, ArrowSquareOut, User, Play, MusicNote,
-  Circle, ArrowCounterClockwise, FloppyDisk, Stop, TextT, Timer, Faders,
-  Sidebar, MagnifyingGlassPlus, MagnifyingGlassMinus, Camera, CheckSquareOffset,
-  Garage, Command, DotsThree, DotsSix, Pencil,
-  SquaresFour, Rows, FolderSimplePlus,
-  Minus, PaperPlaneRight, Pause, Eye, FilePdf
-} from '@phosphor-icons/react';
-import { createPhosphorIcon, useIconStyle } from "./iconFactory";
-export * from "./WelcomeIcons";
+import * as Coolicons from '@coolicons/react/bulk/sharp';
+import { createCoolicon } from './iconFactory';
+export * from './WelcomeIcons';
 
-type IconProps = SvgIconProps & {
-  sx?: SxProps<Theme>;
-};
+type IconProps = SvgIconProps & { sx?: SxProps<Theme> };
 
-export const EyeIcon = createPhosphorIcon(Eye);
-export const FilePdfIcon = createPhosphorIcon(FilePdf);
-export const AssignmentIcon = createPhosphorIcon(ClipboardText);
-export const AddCircleIcon = createPhosphorIcon(PlusCircle);
-export const ArchiveIcon = createPhosphorIcon(Archive);
-export const ArrowCircleDownIcon = createPhosphorIcon(ArrowCircleDown);
-export const SwapDraftsIcon = createPhosphorIcon(ArrowsLeftRight);
-export const ArrowBackIcon = createPhosphorIcon(ArrowLeft);
-export const ArrowDownwardIcon = createPhosphorIcon(ArrowDown);
-export const ArrowUpwardIcon = createPhosphorIcon(ArrowUp);
-export const BarChartIcon = createPhosphorIcon(ChartBar);
-export const BookmarkIcon = createPhosphorIcon(BookmarkSimple);
-export const BugReportIcon = createPhosphorIcon(Bug);
-export const CheckIcon = createPhosphorIcon(Check);
-export const CheckCircleIcon = createPhosphorIcon(CheckCircle);
-export const ChevronRightIcon = createPhosphorIcon(CaretRight);
-export const CloseIcon = createPhosphorIcon(X);
-export const ContentCopyIcon = createPhosphorIcon(Copy);
-export const ContentCutIcon = createPhosphorIcon(Scissors);
-export const DoneAllIcon = createPhosphorIcon(Checks);
-export const DownloadIcon = createPhosphorIcon(Download);
-export const EmojiEventsIcon = createPhosphorIcon(Trophy);
+export const EyeIcon = createCoolicon(Coolicons.Eye);
+export const FilePdfIcon = createCoolicon(Coolicons.FilePdf);
+export const AssignmentIcon = createCoolicon(Coolicons.Clipboard);
+export const AddCircleIcon = createCoolicon(Coolicons.CirclePlus);
+export const ArchiveIcon = createCoolicon(Coolicons.Archive);
+export const ArrowCircleDownIcon = createCoolicon(Coolicons.CircleArrowDown);
+export const SwapDraftsIcon = createCoolicon(Coolicons.ArrowLeftRight);
+export const ArrowBackIcon = createCoolicon(Coolicons.ArrowLeft);
+export const ArrowDownwardIcon = createCoolicon(Coolicons.ArrowDown);
+export const ArrowUpwardIcon = createCoolicon(Coolicons.ArrowUp);
+export const BarChartIcon = createCoolicon(Coolicons.ChartBarVertical);
+export const BookmarkIcon = createCoolicon(Coolicons.Bookmark);
+export const BugReportIcon = createCoolicon(Coolicons.Bug);
+export const CheckIcon = createCoolicon(Coolicons.Check);
+export const CheckCircleIcon = createCoolicon(Coolicons.CircleCheck);
+export const ChevronRightIcon = createCoolicon(Coolicons.ChevronRight);
+export const CloseIcon = createCoolicon(Coolicons.Close);
+export const ContentCopyIcon = createCoolicon(Coolicons.Copy);
+export const ContentCutIcon = createCoolicon(Coolicons.Scissors);
+export const DoneAllIcon = createCoolicon(Coolicons.CheckAll);
+export const DownloadIcon = createCoolicon(Coolicons.Download);
+export const FindReplaceIcon = createCoolicon(Coolicons.Replace);
+export const FormatBoldIcon = createCoolicon(Coolicons.Bold);
+export const FormatItalicIcon = createCoolicon(Coolicons.Italic);
+export const FormatListBulletedIcon = createCoolicon(Coolicons.ListUnordered);
+export const FormatUnderlinedIcon = createCoolicon(Coolicons.Underline);
+export const FullscreenIcon = createCoolicon(Coolicons.Expand);
+export const HistoryIcon = createCoolicon(Coolicons.History);
+export const InfoOutlinedIcon = createCoolicon(Coolicons.CircleInfo);
+export const KeyboardArrowDownIcon = createCoolicon(Coolicons.ChevronDown);
+export const LocalOfferIcon = createCoolicon(Coolicons.Tag);
+export const MergeTypeIcon = createCoolicon(Coolicons.Merge);
+export const MoreVertIcon = createCoolicon(Coolicons.MoreVertical);
+export const NoteAddIcon = createCoolicon(Coolicons.FilePlusCorner);
+export const OpenInNewIcon = createCoolicon(Coolicons.ExternalLink);
+export const PersonIcon = createCoolicon(Coolicons.User);
+export const PlayArrowIcon = createCoolicon(Coolicons.Play);
+export const MusicNoteIcon = createCoolicon(Coolicons.MusicNote);
+export const RadioButtonUncheckedIcon = createCoolicon(Coolicons.Square);
+export const RestartAltIcon = createCoolicon(Coolicons.Undo);
+export const SaveIcon = createCoolicon(Coolicons.Save);
+export const SearchIcon = createCoolicon(Coolicons.Search);
+export const PauseIcon = createCoolicon(Coolicons.Pause);
+export const StopIcon = createCoolicon(Coolicons.Stop);
+export const TaskAltIcon = createCoolicon(Coolicons.CircleCheck);
+export const TextFieldsIcon = createCoolicon(Coolicons.Text);
+export const TimerIcon = createCoolicon(Coolicons.Timer);
+export const TuneIcon = createCoolicon(Coolicons.Slider2);
+export const ViewSidebarIcon = createCoolicon(Coolicons.PanelLeft);
+export const ZoomInIcon = createCoolicon(Coolicons.ZoomIn);
+export const ZoomOutIcon = createCoolicon(Coolicons.ZoomOut);
+export const CameraIcon = createCoolicon(Coolicons.Camera);
+export const AssignmentAddIcon = createCoolicon(Coolicons.ClipboardPlus);
+export const AddNotesIcon = createCoolicon(Coolicons.NotePlusCorner);
+export const BeenhereIcon = createCoolicon(Coolicons.ListChecklist);
+export const GarageIcon = createCoolicon(Coolicons.Clapperboard);
+export const ViewAgendaIcon = createCoolicon(Coolicons.Rows);
+export const ActionKeyIcon = createCoolicon(Coolicons.Command);
+export const MoreHorizIcon = createCoolicon(Coolicons.MoreHorizontal);
+export const DragHandleIcon = createCoolicon(Coolicons.DragVertical);
+export const EditIcon = createCoolicon(Coolicons.Pencil);
+export const Dashboard2AddIcon = createCoolicon(Coolicons.Grid);
+export const FolderSimplePlusIcon = createCoolicon(Coolicons.FolderPlus);
+export const MinimizeIcon = createCoolicon(Coolicons.Minus);
+export const SendIcon = createCoolicon(Coolicons.PaperPlane);
+export const EmojiEventsIcon = createCoolicon(Coolicons.Trophy);
 export const FileDownloadIcon = DownloadIcon;
-export const FindReplaceIcon = createPhosphorIcon(MagnifyingGlass);
-export const FormatBoldIcon = createPhosphorIcon(TextB);
-export const FormatItalicIcon = createPhosphorIcon(TextItalic);
-export const FormatListBulletedIcon = createPhosphorIcon(ListBullets);
-export const FormatUnderlinedIcon = createPhosphorIcon(TextUnderline);
-export const FullscreenIcon = createPhosphorIcon(CornersOut);
-export const HistoryIcon = createPhosphorIcon(ClockCounterClockwise);
-export const InfoOutlinedIcon = createPhosphorIcon(Info);
-export const KeyboardArrowDownIcon = createPhosphorIcon(CaretDown);
-export const LocalOfferIcon = createPhosphorIcon(Tag);
-export const MergeTypeIcon = createPhosphorIcon(GitMerge);
-export const MoreVertIcon = createPhosphorIcon(DotsThreeVertical);
-export const NoteAddIcon = createPhosphorIcon(FilePlus);
-export const OpenInNewIcon = createPhosphorIcon(ArrowSquareOut);
-export const PersonIcon = createPhosphorIcon(User);
-export const PlayArrowIcon = createPhosphorIcon(Play);
-export const MusicNoteIcon = createPhosphorIcon(MusicNote);
-export const RadioButtonUncheckedIcon = createPhosphorIcon(Circle);
-export const RestartAltIcon = createPhosphorIcon(ArrowCounterClockwise);
-export const SaveIcon = createPhosphorIcon(FloppyDisk);
-export const SearchIcon = createPhosphorIcon(MagnifyingGlass);
-export const PauseIcon = createPhosphorIcon(Pause);
-export const StopIcon = createPhosphorIcon(Stop);
-export const TaskAltIcon = createPhosphorIcon(CheckCircle);
-export const TextFieldsIcon = createPhosphorIcon(TextT);
-export const TimerIcon = createPhosphorIcon(Timer);
-export const TuneIcon = createPhosphorIcon(Faders);
-export const ViewSidebarIcon = createPhosphorIcon(Sidebar);
-export const ZoomInIcon = createPhosphorIcon(MagnifyingGlassPlus);
-export const ZoomOutIcon = createPhosphorIcon(MagnifyingGlassMinus);
-export const CameraIcon = createPhosphorIcon(Camera);
-export const AssignmentAddIcon = createPhosphorIcon(ClipboardText);
-export const AddNotesIcon = createPhosphorIcon(FilePlus);
-export const BeenhereIcon = createPhosphorIcon(CheckSquareOffset);
-export const GarageIcon = createPhosphorIcon(Garage);
-export const ViewAgendaIcon = createPhosphorIcon(Rows);
-export const ActionKeyIcon = createPhosphorIcon(Command);
-export const MoreHorizIcon = createPhosphorIcon(DotsThree);
-export const DragHandleIcon = createPhosphorIcon(DotsSix);
-export const EditIcon = createPhosphorIcon(Pencil);
-export const Dashboard2AddIcon = createPhosphorIcon(SquaresFour);
-export const FolderSimplePlusIcon = createPhosphorIcon(FolderSimplePlus);
-export const MinimizeIcon = createPhosphorIcon(Minus);
-export const SendIcon = createPhosphorIcon(PaperPlaneRight);
 
 /* ── Faceted Geometric Star Icon for UrAI ── */
 export const UrAIIcon: React.FC<IconProps> = (props) => {
@@ -124,10 +110,8 @@ export const PushPinIcon: React.FC<IconProps> = (props) => {
 };
 
 export const DiffViewerIcon: React.FC<IconProps> = (props) => {
-  const iconStyle = useIconStyle();
   const maskId = React.useId();
 
-  if (iconStyle === "fill") {
     return (
       <SvgIcon viewBox="0 0 256 256" {...props}>
         <defs>
@@ -142,42 +126,13 @@ export const DiffViewerIcon: React.FC<IconProps> = (props) => {
         <rect x="24" y="40" width="208" height="176" rx="16" fill="currentColor" mask={`url(#${maskId})`} />
       </SvgIcon>
     );
-  }
 
-  return (
-    <SvgIcon viewBox="0 0 256 256" fill="none" {...props}>
-      {iconStyle === "duotone" && (
-        <path
-          d="M128,40H216a16,16,0,0,1,16,16V200a16,16,0,0,1-16,16H128Z"
-          fill="currentColor"
-          opacity="0.2"
-        />
-      )}
-      <rect
-        x="24"
-        y="40"
-        width="208"
-        height="176"
-        rx="16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="16"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <line x1="128" y1="40" x2="128" y2="216" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
-      <line x1="56" y1="128" x2="100" y2="128" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
-      <line x1="156" y1="128" x2="200" y2="128" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
-      <line x1="178" y1="106" x2="178" y2="150" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
-    </SvgIcon>
-  );
+
 };
 
 export const RevisionIcon: React.FC<IconProps> = (props) => {
-  const iconStyle = useIconStyle();
   const maskId = React.useId();
 
-  if (iconStyle === "fill") {
     return (
       <SvgIcon viewBox="0 0 256 256" {...props}>
         <defs>
@@ -206,52 +161,13 @@ export const RevisionIcon: React.FC<IconProps> = (props) => {
         <rect x="44" y="32" width="168" height="192" rx="16" fill="currentColor" mask={`url(#${maskId})`} />
       </SvgIcon>
     );
-  }
 
-  return (
-    <SvgIcon viewBox="0 0 256 256" fill="none" {...props}>
-      {iconStyle === "duotone" && (
-        <rect x="44" y="32" width="168" height="192" rx="16" fill="currentColor" opacity="0.2" />
-      )}
-      <rect
-        x="44"
-        y="32"
-        width="168"
-        height="192"
-        rx="16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="16"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <line x1="84" y1="88" x2="148" y2="88" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
-      <line x1="84" y1="124" x2="132" y2="124" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
-      <path
-        d="M196,172a32,32,0,1,1-9.37-22.63"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="16"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <polyline
-        points="196 128 196 152 172 152"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="16"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </SvgIcon>
-  );
+
 };
 
 export const BreakdownsIcon: React.FC<IconProps> = (props) => {
-  const iconStyle = useIconStyle();
   const maskId = React.useId();
 
-  if (iconStyle === "fill") {
     return (
       <SvgIcon viewBox="0 0 256 256" {...props}>
         <defs>
@@ -268,42 +184,6 @@ export const BreakdownsIcon: React.FC<IconProps> = (props) => {
         <rect x="28" y="40" width="200" height="176" rx="16" fill="currentColor" mask={`url(#${maskId})`} />
       </SvgIcon>
     );
-  }
 
-  return (
-    <SvgIcon viewBox="0 0 256 256" fill="none" {...props}>
-      {iconStyle === "duotone" && (
-        <>
-          <path
-            d="M28,56A16,16,0,0,1,44,40H212a16,16,0,0,1,16,16V92H28Z"
-            fill="currentColor"
-            opacity="0.2"
-          />
-          <path
-            d="M28,92H92V216H44a16,16,0,0,1-16-16Z"
-            fill="currentColor"
-            opacity="0.2"
-          />
-        </>
-      )}
-      <rect
-        x="28"
-        y="40"
-        width="200"
-        height="176"
-        rx="16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="16"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <line x1="28" y1="92" x2="228" y2="92" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
-      <line x1="92" y1="92" x2="92" y2="216" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
-      <line x1="92" y1="154" x2="228" y2="154" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
-      <line x1="56" y1="66" x2="128" y2="66" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
-      <line x1="120" y1="123" x2="196" y2="123" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
-      <line x1="120" y1="185" x2="180" y2="185" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
-    </SvgIcon>
-  );
+
 };

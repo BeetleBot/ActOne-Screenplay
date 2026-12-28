@@ -137,7 +137,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
               sx: {
                 bgcolor: "background.paper",
                 fontSize: "0.75rem",
-                borderRadius: "20px",
+                borderRadius: '0px',
                 "& fieldset": { border: "none" },
               },
               endAdornment: (
@@ -179,7 +179,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                 </IconButton>
               }
               sx={(theme) => ({
-                borderRadius: "8px",
+                borderRadius: '0px',
                 mb: 0.25,
                 bgcolor: isSelected
                   ? `color-mix(in srgb, ${theme.palette.text.primary} 12%, transparent)`
@@ -198,7 +198,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                   e.currentTarget.closest("ul")?.focus();
                 }}
                 sx={{
-                  borderRadius: "8px",
+                  borderRadius: '0px',
                   py: 0.6,
                   px: 1.25,
                 }}
@@ -227,7 +227,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                     letterSpacing: "0.06em",
                     px: 0.8,
                     py: 0.2,
-                    borderRadius: "4px",
+                    borderRadius: '0px',
                     border: "1px solid",
                     borderColor: "divider",
                     color: "text.secondary",
@@ -288,7 +288,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                     </IconButton>
                   }
                   sx={(theme) => ({
-                    borderRadius: "6px",
+                    borderRadius: '0px',
                     mb: 0.35,
                     opacity: 0.8,
                     bgcolor: `color-mix(in srgb, ${theme.palette.text.primary} 4%, transparent)`,
@@ -297,7 +297,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                     }
                   })}
                 >
-                  <ListItemButton onClick={() => toggleTodo(todo.id)} sx={{ py: 0.8, px: 1.5, borderRadius: "6px" }}>
+                  <ListItemButton onClick={() => toggleTodo(todo.id)} sx={{ py: 0.8, px: 1.5, borderRadius: '0px' }}>
                     <ListItemIcon sx={{ minWidth: 32, color: "text.secondary" }}>
                       <Box
                         component="span"
@@ -325,7 +325,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                         letterSpacing: "0.06em",
                         px: 0.8,
                         py: 0.2,
-                        borderRadius: "4px",
+                        borderRadius: '0px',
                         border: "1px solid",
                         borderColor: "divider",
                         color: "text.secondary",

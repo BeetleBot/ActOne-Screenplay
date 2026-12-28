@@ -152,7 +152,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
     "&::-webkit-scrollbar-track": { background: "transparent" },
     "&::-webkit-scrollbar-thumb": {
       bgcolor: alpha(theme.palette.text.secondary, 0.25),
-      borderRadius: "4px",
+      borderRadius: '0px',
       "&:hover": { bgcolor: alpha(theme.palette.text.secondary, 0.4) },
     },
   };
@@ -164,7 +164,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
       fullWidth
       maxWidth="md"
       disableScrollLock
-      sx={{ "& .MuiDialog-paper": { borderRadius: "12px", overflow: "hidden", maxWidth: 780 } }}
+      sx={{ "& .MuiDialog-paper": { borderRadius: '0px', overflow: "hidden", maxWidth: 780 } }}
     >
       <DialogTitle sx={{ m: 0, p: 0 }}>
         <TitleBar
@@ -247,7 +247,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
                     }}
                     sx={{
                       p: 1.5,
-                      borderRadius: "8px",
+                      borderRadius: '0px',
                       border: "1px solid",
                       borderColor: isSelected ? "primary.main" : "transparent",
                       bgcolor: isSelected
@@ -288,7 +288,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
                             : alpha(theme.palette.text.primary, 0.06),
                           px: 0.75,
                           py: 0.2,
-                          borderRadius: "4px",
+                          borderRadius: '0px',
                           flexShrink: 0,
                         }}
                       >
@@ -354,7 +354,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
                       borderColor: "divider",
                       px: 0.9,
                       py: 0.2,
-                      borderRadius: "4px",
+                      borderRadius: '0px',
                     }}
                   >
                     {selectedStructure.beats.length} {selectedStructure.beats.length === 1 ? "beat" : "beats"}
@@ -395,7 +395,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
                         alignItems: "flex-start",
                         gap: 1.5,
                         p: 1.25,
-                        borderRadius: "8px",
+                        borderRadius: '0px',
                         border: "1px solid",
                         borderColor: alpha(theme.palette.divider, 0.7),
                         bgcolor: alpha(theme.palette.background.default, isDark ? 0.25 : 0.35),
@@ -405,7 +405,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
                         sx={{
                           width: 22,
                           height: 22,
-                          borderRadius: "6px",
+                          borderRadius: '0px',
                           bgcolor: alpha(theme.palette.primary.main, isDark ? 0.18 : 0.1),
                           color: "primary.main",
                           display: "flex",
@@ -480,7 +480,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
                   variant="outlined"
                   onClick={onClose}
                   size="small"
-                  sx={{ fontSize: "0.78rem", borderRadius: "6px", px: 1.75, py: 0.7, textTransform: "none", fontWeight: 600 }}
+                  sx={{ fontSize: "0.78rem", borderRadius: '0px', px: 1.75, py: 0.7, textTransform: "none", fontWeight: 600 }}
                 >
                   Cancel
                 </Button>
@@ -489,7 +489,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
                   onClick={() => importIntoNewScript(selectedStructure)}
                   startIcon={<AddCircleIcon sx={{ fontSize: 15 }} />}
                   size="small"
-                  sx={{ fontSize: "0.78rem", borderRadius: "6px", px: 2, py: 0.7, textTransform: "none", fontWeight: 600 }}
+                  sx={{ fontSize: "0.78rem", borderRadius: '0px', px: 2, py: 0.7, textTransform: "none", fontWeight: 600 }}
                 >
                   Create Script
                 </Button>
@@ -503,7 +503,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
                 startIcon={<RestartAltIcon sx={{ fontSize: 15 }} />}
                 size="small"
                 color="error"
-                sx={{ fontSize: "0.78rem", borderRadius: "6px", px: 1.5, py: 0.7, textTransform: "none", fontWeight: 600 }}
+                sx={{ fontSize: "0.78rem", borderRadius: '0px', px: 1.5, py: 0.7, textTransform: "none", fontWeight: 600 }}
               >
                 Overwrite Screenplay
               </Button>
@@ -513,7 +513,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
                   onClick={handleAppendToEnd}
                   startIcon={<ArrowCircleDownIcon sx={{ fontSize: 15 }} />}
                   size="small"
-                  sx={{ fontSize: "0.78rem", borderRadius: "6px", px: 1.75, py: 0.7, textTransform: "none", fontWeight: 600 }}
+                  sx={{ fontSize: "0.78rem", borderRadius: '0px', px: 1.75, py: 0.7, textTransform: "none", fontWeight: 600 }}
                 >
                   Append to End
                 </Button>
@@ -522,7 +522,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
                   onClick={handleInsertAtCursor}
                   startIcon={<AddCircleIcon sx={{ fontSize: 15 }} />}
                   size="small"
-                  sx={{ fontSize: "0.78rem", borderRadius: "6px", px: 2, py: 0.7, textTransform: "none", fontWeight: 600 }}
+                  sx={{ fontSize: "0.78rem", borderRadius: '0px', px: 2, py: 0.7, textTransform: "none", fontWeight: 600 }}
                 >
                   Insert at Cursor
                 </Button>

@@ -210,7 +210,7 @@ export const SidebarViews = React.memo<SidebarViewProps>(({ activeTab }) => {
               onClick={handleParkSelection}
               disabled={editorView?.state.selection.main.empty}
               startIcon={<AddIcon sx={{ fontSize: 16 }} />}
-              sx={{ borderRadius: "20px", textTransform: "none", fontSize: "0.75rem", fontWeight: 600, px: 1.5, py: 0.5 }}
+              sx={{ borderRadius: '0px', textTransform: "none", fontSize: "0.75rem", fontWeight: 600, px: 1.5, py: 0.5 }}
             >
               Park Selection
             </Button>
@@ -253,7 +253,7 @@ export const SidebarViews = React.memo<SidebarViewProps>(({ activeTab }) => {
                   sx={{
                     cursor: "pointer",
                     position: "relative",
-                    borderRadius: "8px",
+                    borderRadius: '0px',
                     maxHeight: "140px",
                     display: "flex",
                     flexDirection: "column",

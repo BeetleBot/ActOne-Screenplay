@@ -266,7 +266,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
               height: 22,
               px: 1,
               mr: 0.5,
-              borderRadius: "6px",
+              borderRadius: '0px',
               cursor: "pointer",
               bgcolor: (t) => alpha(t.palette.primary.main, 0.15),
               color: "primary.main",
@@ -290,7 +290,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           sx={{
             width: 26,
             height: 26,
-            borderRadius: "6px",
+            borderRadius: '0px',
             color: "text.secondary",
             "&:hover": { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: "text.primary" },
             transition: "var(--motion-interactive)",
@@ -307,7 +307,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           sx={{
             width: 26,
             height: 26,
-            borderRadius: "6px",
+            borderRadius: '0px',
             color: "text.secondary",
             "&:hover": { bgcolor: (t) => alpha(t.palette.error.main, 0.15), color: (t) => t.palette.error.main },
             transition: "var(--motion-interactive)",
@@ -357,7 +357,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           aria-labelledby="welcome-recent-heading"
           className="welcome-recents-pane"
           sx={{
-            borderRadius: "14px",
+            borderRadius: '0px',
             border: (t) => t.palette.mode === "dark" ? "1px solid rgba(255,255,255,0.07)" : "1px solid rgba(0,0,0,0.06)",
             bgcolor: "background.paper",
             boxShadow: (t) => t.palette.mode === "dark"
@@ -507,7 +507,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
               gap: 0.6,
               px: 1,
               py: 0.35,
-              borderRadius: "5px",
+              borderRadius: '0px',
               cursor: "pointer",
               transition: "var(--motion-interactive)",
               color: "text.secondary",
@@ -537,7 +537,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
               gap: 0.5,
               px: 0.9,
               py: 0.35,
-              borderRadius: "5px",
+              borderRadius: '0px',
               border: "1px solid",
               borderColor: "divider",
               bgcolor: "transparent",
@@ -563,7 +563,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
               sx={{
                 p: 0.4,
                 color: "text.secondary",
-                borderRadius: "5px",
+                borderRadius: '0px',
                 "&:hover": { color: "text.primary", bgcolor: (t) => alpha(t.palette.text.primary, 0.06) },
               }}
             >
@@ -579,7 +579,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
               sx={{
                 p: 0.4,
                 color: "text.secondary",
-                borderRadius: "5px",
+                borderRadius: '0px',
                 "&:hover": { color: "text.primary", bgcolor: (t) => alpha(t.palette.text.primary, 0.06) },
               }}
             >
@@ -595,7 +595,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
               sx={{
                 p: 0.4,
                 color: "text.secondary",
-                borderRadius: "5px",
+                borderRadius: '0px',
                 "&:hover": { color: "text.primary", bgcolor: (t) => alpha(t.palette.text.primary, 0.06) },
               }}
             >
@@ -618,7 +618,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
                   bgcolor: "background.paper",
                   border: "1px solid",
                   borderColor: "divider",
-                  borderRadius: "10px",
+                  borderRadius: '0px',
                   backgroundImage: "none",
                 },
               },

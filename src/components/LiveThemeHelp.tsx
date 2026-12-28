@@ -21,9 +21,9 @@ export function LiveThemeHelp() {
       <Typography variant="body2">Choose Auto → Live Theme, then open Theme Manager and select your colour source above the preview on the right. Changes apply to all open windows as soon as the palette is ready.</Typography>
       <Typography variant="subtitle2">Matugen (Linux and Windows)</Typography>
       <Typography variant="body2">Select External file. On Linux, create the file ~/.config/matugen/templates/actone.actheme with the following content.</Typography>
-      <Box component="pre" sx={{ whiteSpace: "pre-wrap", m: 0, p: 1, bgcolor: "action.hover", borderRadius: 1 }}>{template}</Box>
+      <Box component="pre" sx={{ whiteSpace: "pre-wrap", m: 0, p: 1, bgcolor: "action.hover", borderRadius: 0 }}>{template}</Box>
       <Typography variant="body2">Add this section to Matugen's config.toml. On Windows, use absolute paths for the template and %APPDATA%/actone/live.actheme.</Typography>
-      <Box component="pre" sx={{ whiteSpace: "pre-wrap", m: 0, p: 1, bgcolor: "action.hover", borderRadius: 1 }}>{config}</Box>
+      <Box component="pre" sx={{ whiteSpace: "pre-wrap", m: 0, p: 1, bgcolor: "action.hover", borderRadius: 0 }}>{config}</Box>
       <Typography variant="body2">Run matugen image ~/Pictures/wallpaper.jpg on Linux, or use your wallpaper's Windows path. Repeat whenever your wallpaper changes.</Typography>
       <Typography variant="subtitle2">Pywal / Pywal16</Typography>
       <Typography variant="body2">Select Pywal / Pywal16 in Theme Manager. Run wal -i ~/Pictures/wallpaper.jpg. ActOne reads ~/.cache/wal/colors.json (or $XDG_CACHE_HOME/wal/colors.json) automatically. For a nonstandard cache directory, enter the absolute path to colors.json in Theme Manager. Background supplies the workspace and paper, with subtle separation, and color4 supplies the accent.</Typography>

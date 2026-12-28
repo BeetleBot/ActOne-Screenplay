@@ -38,7 +38,7 @@
 .diff-modes {
   display: flex;
   padding: 3px;
-  border-radius: 9px;
+  border-radius: 0;
   background: var(--diff-tint);
 }
 
@@ -49,7 +49,7 @@
   height: 29px;
   min-width: 83px;
   padding: 0 12px;
-  border-radius: 6px;
+  border-radius: 0;
 }
 
 .diff-modes .MuiButtonBase-root[aria-pressed=true] {
@@ -73,7 +73,7 @@
   min-width: 0;
   min-height: 48px;
   padding-right: 9px;
-  border-radius: 10px;
+  border-radius: 0;
   border: 1px solid color-mix(in srgb, var(--text-main) 13%, transparent);
   background: var(--diff-control);
 }
@@ -85,7 +85,7 @@
   align-self: stretch;
   padding: 7px 12px;
   gap: 11px;
-  border-radius: 9px;
+  border-radius: 0;
 }
 .diff-viewer .MuiIconButton-root { color: var(--text-muted); }
 .diff-viewer .MuiIconButton-root:hover { color: var(--text-main); }
@@ -102,7 +102,7 @@
 }
 .diff-active {
   padding: 2px 7px;
-  border-radius: 5px;
+  border-radius: 0;
   font: 550 11px/16px var(--font-ui);
   background: color-mix(in srgb, var(--accent-color) 12%, transparent);
   color: var(--text-main);
@@ -132,7 +132,7 @@
 .diff-removed { color: color-mix(in srgb, #ec4054 63%, var(--text-main)); }
 .diff-actions { padding-block: 12px; border-top: 1px solid var(--border-color); flex-wrap: wrap; }
 .diff-viewer .MuiButton-root { font-size: 13px; min-height: 32px; }
-.diff-viewer .MuiButton-contained { padding: 8px 17px; border-radius: 8px; }
+.diff-viewer .MuiButton-contained { padding: 8px 17px; border-radius: 0; }
 
 .diff-reader, .diff-empty {
   flex: 1;
@@ -159,7 +159,7 @@
 
 .diff-inserted, .diff-deleted {
   background: color-mix(in srgb, var(--ink) 25%, transparent);
-  border-radius: 3px;
+  border-radius: 0;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
@@ -185,7 +185,7 @@
   font: 650 14px/17px var(--font-ui);
   color: var(--change-ink);
   background: color-mix(in srgb, var(--change-ink) 12%, transparent);
-  border-radius: 4px;
+  border-radius: 0;
   width: 17px;
   text-align: center;
   pointer-events: none;
@@ -204,7 +204,7 @@
   left: -8px;
   right: -8px;
   inset-block: -2px;
-  border-radius: 3px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--change-ink, var(--text-editor-action)) 6%, transparent);
   pointer-events: none;
 }
@@ -274,7 +274,7 @@
   gap: 4px;
   padding: 12px;
   text-align: left;
-  border-radius: 8px;
+  border-radius: 0;
   font-size: 13px;
   line-height: 1.45;
 }
@@ -306,7 +306,7 @@
 }
 .diff-decisions p { grid-column: 1 / -1; line-height: 1.5; }
 .diff-decisions p:empty { display: none; }
-.diff-viewer .MuiButton-root { text-transform: none; border-radius: 8px; font-weight: 550; }
+.diff-viewer .MuiButton-root { text-transform: none; border-radius: 0; font-weight: 550; }
 .diff-viewer .MuiButton-root.Mui-disabled {
   background: var(--diff-tint);
   color: var(--text-muted);
@@ -319,12 +319,12 @@
   color: var(--diff-cut);
   text-decoration: line-through solid currentColor 1.5px;
   background: color-mix(in srgb, var(--diff-cut) 12%, transparent);
-  border-radius: 2px;
+  border-radius: 0;
 }
 .diff-line-cut { --change-ink: var(--diff-cut); --change-symbol: "−"; }
 .diff-reader [data-review] { cursor: pointer; }
 .diff-reader { min-width: 0; flex: 1 1 0; }
-.diff-reader .editor-paper { border-radius: 4px; }
+.diff-reader .editor-paper { border-radius: 0; }
 .diff-sources { max-width: 1240px; width: 100%; margin-inline: auto; box-sizing: border-box; }
 .diff-actions { background: var(--bg-app); }
 @container (max-width: 1010px) {

@@ -444,7 +444,7 @@ export const SearchPanel: React.FC = React.memo(() => {
             pl: 1.25,
             pr: 1,
             py: 0.6,
-            borderRadius: "8px",
+            borderRadius: '0px',
             mb: 0.3,
             transition: "var(--motion-interactive)",
             bgcolor: isActive ? "action.selected" : "transparent",
@@ -466,7 +466,7 @@ export const SearchPanel: React.FC = React.memo(() => {
               width: 14,
               height: 14,
               minWidth: 14,
-              borderRadius: "4px",
+              borderRadius: '0px',
               border: "1.5px solid",
               borderColor: isChecked ? "primary.main" : "divider",
               bgcolor: isChecked ? "primary.main" : "transparent",
@@ -500,7 +500,7 @@ export const SearchPanel: React.FC = React.memo(() => {
                     bgcolor: "action.selected",
                     px: 0.6,
                     py: 0.1,
-                    borderRadius: "6px",
+                    borderRadius: '0px',
                     fontSize: "8.5px",
                     fontWeight: 700,
                     color: "text.secondary",
@@ -619,7 +619,7 @@ export const SearchPanel: React.FC = React.memo(() => {
               sx: {
                 bgcolor: "background.paper",
                 fontSize: "0.8rem",
-                borderRadius: "20px",
+                borderRadius: '0px',
                 "& fieldset": { border: "none" },
               },
               startAdornment: (
@@ -686,7 +686,7 @@ export const SearchPanel: React.FC = React.memo(() => {
             <Chip
               label={`${activeIndex < 0 ? "1" : activeIndex + 1} of ${resultRows.length}`}
               size="small"
-              sx={{ height: 22, fontSize: 10, fontWeight: 600, borderRadius: "20px" }}
+              sx={{ height: 22, fontSize: 10, fontWeight: 600, borderRadius: '0px' }}
             />
           )}
           <ToggleButtonGroup
@@ -700,7 +700,7 @@ export const SearchPanel: React.FC = React.memo(() => {
               gap: 0.5,
               "& .MuiToggleButtonGroup-grouped": {
                 border: "none",
-                borderRadius: "20px !important",
+                borderRadius: "0px !important",
                 minWidth: 28,
                 height: 24,
                 fontSize: 10.5,
@@ -754,7 +754,7 @@ export const SearchPanel: React.FC = React.memo(() => {
                   sx: {
                     bgcolor: "background.paper",
                     fontSize: "0.8rem",
-                    borderRadius: "20px",
+                    borderRadius: '0px',
                     "& fieldset": { border: "none" },
                   },
                 },
@@ -774,7 +774,7 @@ export const SearchPanel: React.FC = React.memo(() => {
                       textTransform: "none",
                       py: 0.35,
                       px: 1.25,
-                      borderRadius: "20px",
+                      borderRadius: '0px',
                       fontWeight: 600,
                     }}
                   >
@@ -795,7 +795,7 @@ export const SearchPanel: React.FC = React.memo(() => {
                       textTransform: "none",
                       py: 0.35,
                       px: 1.25,
-                      borderRadius: "20px",
+                      borderRadius: '0px',
                       fontWeight: 600,
                     }}
                   >
@@ -815,7 +815,7 @@ export const SearchPanel: React.FC = React.memo(() => {
                       textTransform: "none",
                       py: 0.35,
                       px: 1.25,
-                      borderRadius: "20px",
+                      borderRadius: '0px',
                       fontWeight: 600,
                     }}
                   >
@@ -910,7 +910,7 @@ function renderHighlightedLine(r: SearchResult) {
       {before}
       <Box
         component="span"
-        sx={{ bgcolor: "warning.main", color: "warning.contrastText", borderRadius: "3px", px: 0.3 }}
+        sx={{ bgcolor: "warning.main", color: "warning.contrastText", borderRadius: '0px', px: 0.3 }}
       >
         {hit}
       </Box>

@@ -42,7 +42,7 @@ function convertMessage(turn: ChatTurn): ThreadMessageLike {
 
 function MarkdownReply({ text }: { text: string }) {
   return (
-    <Box sx={{ whiteSpace: "normal", "& p, & ul, & ol, & pre, & blockquote": { my: 1 }, "& > :first-child": { mt: 0 }, "& > :last-child": { mb: 0 }, "& ul, & ol": { pl: 3 }, "& h1, & h2, & h3, & h4": { fontSize: "1.05em", mt: 1.5, mb: 0.5 }, "& pre": { overflowX: "auto", bgcolor: "action.hover", borderRadius: 1, p: 1 }, "& table": { display: "block", overflowX: "auto", borderCollapse: "collapse" }, "& th, & td": { border: 1, borderColor: "divider", px: 1 }, "& a": { color: "primary.main" } }}>
+    <Box sx={{ whiteSpace: "normal", "& p, & ul, & ol, & pre, & blockquote": { my: 1 }, "& > :first-child": { mt: 0 }, "& > :last-child": { mb: 0 }, "& ul, & ol": { pl: 3 }, "& h1, & h2, & h3, & h4": { fontSize: "1.05em", mt: 1.5, mb: 0.5 }, "& pre": { overflowX: "auto", bgcolor: "action.hover", borderRadius: 0, p: 1 }, "& table": { display: "block", overflowX: "auto", borderCollapse: "collapse" }, "& th, & td": { border: 1, borderColor: "divider", px: 1 }, "& a": { color: "primary.main" } }}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

@@ -150,7 +150,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
             alignItems: 'center',
             justifyContent: 'center',
             flexShrink: 0,
-            borderRadius: '20px',
+            borderRadius: '0px',
             cursor: 'pointer',
             bgcolor: (t) => alpha(t.palette.text.primary, 0.05),
             color: 'text.primary',
@@ -201,7 +201,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  borderRadius: '20px',
+                  borderRadius: '0px',
                   cursor: disabled ? 'default' : 'pointer',
                   color: isActive ? 'primary.contrastText' : 'text.secondary',
                   bgcolor: isActive ? 'primary.main' : 'transparent',
@@ -239,14 +239,14 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
 
       {!isCanvas && <Tooltip title="Export PDF" placement="right">
         <Button aria-label="Export PDF" aria-pressed={!!exportPdfOpen} disabled={hasNoScripts} onClick={onToggleExportPdf}
-          sx={{ minWidth: 36, width: 36, height: 36, borderRadius: '20px', color: exportPdfOpen ? 'primary.contrastText' : 'text.secondary', bgcolor: exportPdfOpen ? 'primary.main' : 'transparent' }}>
+          sx={{ minWidth: 36, width: 36, height: 36, borderRadius: '0px', color: exportPdfOpen ? 'primary.contrastText' : 'text.secondary', bgcolor: exportPdfOpen ? 'primary.main' : 'transparent' }}>
           <FilePdfIcon sx={{ fontSize: 20 }} />
         </Button>
       </Tooltip>}
 
       {!isCanvas && <Tooltip title="Preview" placement="right">
         <Button aria-label="Preview" aria-pressed={!!previewOpen} disabled={hasNoScripts} onClick={onTogglePreview}
-          sx={{ minWidth: 36, width: 36, height: 36, borderRadius: '20px', color: previewOpen ? 'primary.contrastText' : 'text.secondary', bgcolor: previewOpen ? 'primary.main' : 'transparent' }}>
+          sx={{ minWidth: 36, width: 36, height: 36, borderRadius: '0px', color: previewOpen ? 'primary.contrastText' : 'text.secondary', bgcolor: previewOpen ? 'primary.main' : 'transparent' }}>
           <EyeIcon sx={{ fontSize: 20 }} />
         </Button>
       </Tooltip>}
@@ -260,7 +260,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          borderRadius: '20px',
+          borderRadius: '0px',
           cursor: 'pointer',
           color: anchorEl ? 'primary.contrastText' : 'text.secondary',
           bgcolor: anchorEl ? 'primary.main' : 'transparent',

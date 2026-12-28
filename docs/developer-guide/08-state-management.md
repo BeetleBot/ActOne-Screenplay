@@ -52,7 +52,7 @@ Manages UI chrome state and editor preferences:
 | `hideTagsEnabled` | `boolean` | Hide production tag decorations |
 | `lineFocusEnabled` | `boolean` | Focus on active line |
 | `fountainColorsEnabled` | `boolean` | Toggle syntax coloring |
-| `iconStyle` | `'fill' \| 'duotone' \| 'regular'` | Phosphor icon weight |
+| `iconStyle` | `'fill' \| 'duotone' \| 'regular'` | Legacy preference retained for compatibility |
 | `aiStatus` | `string` | UrAI/provider status indicator |
 | `translationState` | `'idle' \| 'running' \| 'paused' \| 'cancelled'` | Scene translation state |
 

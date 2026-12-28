@@ -68,7 +68,7 @@ export const OutlineTag: React.FC<OutlineTagProps> = ({ label, variant = "defaul
         color: isAccent ? "var(--button-color)" : "text.primary",
         px: 0.6,
         py: 0.15,
-        borderRadius: "4px",
+        borderRadius: '0px',
         fontSize: size,
         fontWeight: 700,
         fontFamily: "var(--font-ui)",
@@ -622,7 +622,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
         background: "var(--bg-sidebar)",
         color: "var(--text-main)",
         border: "1px solid var(--border-color)",
-        borderRadius: "6px",
+        borderRadius: '0px',
         font: "12px var(--font-ui)",
         maxWidth: "300px",
         overflow: "hidden",
@@ -943,7 +943,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
                   sx: {
                     bgcolor: "background.paper",
                     fontSize: "0.75rem",
-                    borderRadius: "6px",
+                    borderRadius: '0px',
                     "& fieldset": { border: "none" },
                   },
                   startAdornment: (
@@ -981,7 +981,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
               },
               "&::-webkit-scrollbar-thumb": {
                 bgcolor: "var(--button-color, rgba(120, 120, 120, 0.25))",
-                borderRadius: "9999px",
+                borderRadius: '0px',
                 border: "none",
                 "&:hover": {
                   bgcolor: "primary.main",
@@ -1029,7 +1029,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
                         pl: `${8 + indent}px`,
                         pr: 1,
                         py: heading.level === 1 ? 0.45 : 0.25,
-                        borderRadius: "6px",
+                        borderRadius: '0px',
                         mb: 0.3,
                         border: "1px solid",
                         borderColor: isActive
@@ -1190,7 +1190,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
                 sx: {
                   bgcolor: "background.paper",
                   fontSize: "0.75rem",
-                  borderRadius: "6px",
+                  borderRadius: '0px',
                   "& fieldset": { border: "none" },
                 },
                 startAdornment: (
@@ -1213,7 +1213,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
               border: "1px solid",
               borderColor: activeFilterCount > 0 ? "primary.main" : "divider",
               bgcolor: activeFilterCount > 0 ? "action.selected" : "action.hover",
-              borderRadius: "6px",
+              borderRadius: '0px',
               height: "auto",
               minHeight: 0,
               minWidth: 0,
@@ -1237,7 +1237,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
           onClose={() => setFilterAnchorEl(null)}
           anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
           transformOrigin={{ vertical: "top", horizontal: "right" }}
-          slotProps={{ paper: { sx: { p: 1.5, width: 260, borderRadius: "8px" } } }}
+          slotProps={{ paper: { sx: { p: 1.5, width: 260, borderRadius: '0px' } } }}
         >
           <Typography
             variant="caption"
@@ -1276,7 +1276,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
                       sx={{
                         fontSize: 9.5,
                         height: 20,
-                        borderRadius: "4px",
+                        borderRadius: '0px',
                         fontWeight: isSelected ? 700 : 500,
                         border: "1px solid",
                         borderColor: isSelected ? hex || "primary.main" : "divider",
@@ -1311,7 +1311,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
                         sx={{
                           fontSize: 9.5,
                           height: 20,
-                          borderRadius: "4px",
+                          borderRadius: '0px',
                           fontWeight: isSelected ? 700 : 500,
                           border: "1px solid",
                           borderColor: isSelected ? "primary.main" : "divider",
@@ -1373,7 +1373,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
               p: 1,
               fontSize: "0.75rem",
               textAlign: "center",
-              borderRadius: "6px",
+              borderRadius: '0px',
               border: "1px dashed var(--border-color)",
               bgcolor: dropTarget?.placement === "root" ? "action.selected" : "transparent",
             }}

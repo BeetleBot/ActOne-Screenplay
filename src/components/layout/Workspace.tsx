@@ -237,7 +237,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
           cursor: 'col-resize',
           flexShrink: 0,
           my: 1,
-          borderRadius: '2px',
+          borderRadius: '0px',
           '&:hover': { bgcolor: 'primary.main', opacity: 0.5 },
           transition: isDragging ? "none" : paneHandleTransition,
           "--pane-duration": isSidebarVisible ? "var(--duration-smooth)" : "var(--duration-normal)",
@@ -328,7 +328,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
               <Box
                 sx={{
                   width: '100%',
-                  borderRadius: '12px',
+                  borderRadius: '0px',
                   border: '1px solid',
                   borderColor: 'divider',
                   bgcolor: 'background.paper',
@@ -352,7 +352,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                     p: 1.5,
                     border: '1px solid',
                     borderColor: 'transparent',
-                    borderRadius: '8px',
+                    borderRadius: '0px',
                     bgcolor: 'transparent',
                     color: 'text.primary',
                     cursor: 'pointer',
@@ -370,7 +370,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center', p: 1, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
+                    <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center', p: 1, borderRadius: '0px', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
                       <DescriptionIcon sx={{ fontSize: 20 }} />
                     </Box>
                     <Box>
@@ -386,7 +386,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                     sx={{
                       px: 1,
                       py: 0.35,
-                      borderRadius: '6px',
+                      borderRadius: '0px',
                       fontSize: '0.72rem',
                       fontFamily: '"Courier Prime", monospace',
                       fontWeight: 600,
@@ -416,7 +416,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                     p: 1.5,
                     border: '1px solid',
                     borderColor: 'transparent',
-                    borderRadius: '8px',
+                    borderRadius: '0px',
                     bgcolor: 'transparent',
                     color: 'text.primary',
                     cursor: 'pointer',
@@ -434,7 +434,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center', p: 1, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
+                    <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center', p: 1, borderRadius: '0px', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
                       <MenuBookIcon sx={{ fontSize: 20 }} />
                     </Box>
                     <Box>
@@ -450,7 +450,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                     sx={{
                       px: 1,
                       py: 0.35,
-                      borderRadius: '6px',
+                      borderRadius: '0px',
                       fontSize: '0.72rem',
                       fontFamily: '"Courier Prime", monospace',
                       fontWeight: 600,
@@ -469,12 +469,12 @@ export const Workspace = React.memo<WorkspaceProps>(({
 
                 <Box component="button" type="button" onClick={() => void addScript(undefined, "canvas")}
                   sx={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5,
-                    border: '1px solid', borderColor: 'transparent', borderRadius: '8px', bgcolor: 'transparent',
+                    border: '1px solid', borderColor: 'transparent', borderRadius: '0px', bgcolor: 'transparent',
                     color: 'text.primary', cursor: 'pointer', textAlign: 'left', font: 'inherit', transition: 'var(--motion-interactive)',
                     '&:hover': { bgcolor: 'action.hover', borderColor: 'divider', transform: 'translateY(-1px)' },
                     '&:active': { transform: 'scale(0.99)' } }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center', p: 1, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
+                    <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center', p: 1, borderRadius: '0px', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
                       <DescriptionIcon sx={{ fontSize: 20 }} />
                     </Box>
                     <Box>
@@ -482,7 +482,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                       <Typography sx={{ color: 'text.secondary', fontSize: '0.76rem', lineHeight: 1.3, mt: 0.25 }}>Plan your story with notes, shapes, and pictures</Typography>
                     </Box>
                   </Box>
-                  <Box sx={{ px: 1, py: 0.35, borderRadius: '6px', fontSize: '0.72rem', fontWeight: 600, color: 'text.secondary', bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider', flexShrink: 0 }}>Canvas</Box>
+                  <Box sx={{ px: 1, py: 0.35, borderRadius: '0px', fontSize: '0.72rem', fontWeight: 600, color: 'text.secondary', bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider', flexShrink: 0 }}>Canvas</Box>
                 </Box>
                 {/* Import files */}
                 <Box
@@ -497,7 +497,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                     p: 1.5,
                     border: '1px solid',
                     borderColor: 'transparent',
-                    borderRadius: '8px',
+                    borderRadius: '0px',
                     bgcolor: 'transparent',
                     color: 'text.primary',
                     cursor: 'pointer',
@@ -515,7 +515,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center', p: 1, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
+                    <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center', p: 1, borderRadius: '0px', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
                       <UploadIcon sx={{ fontSize: 20 }} />
                     </Box>
                     <Box>
@@ -531,7 +531,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                     sx={{
                       px: 1,
                       py: 0.35,
-                      borderRadius: '6px',
+                      borderRadius: '0px',
                       fontSize: '0.72rem',
                       fontWeight: 600,
                       color: 'text.secondary',

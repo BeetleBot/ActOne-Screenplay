@@ -103,7 +103,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({ isOpen, onClose 
       slotProps={{
         paper: {
           sx: {
-            borderRadius: '12px',
+            borderRadius: '0px',
             bgcolor: 'background.paper',
             color: 'text.primary',
             backgroundImage: 'none',
@@ -126,7 +126,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({ isOpen, onClose 
               sx={{
                 width: 56,
                 height: 56,
-                borderRadius: '50%',
+                borderRadius: 0,
                 bgcolor: 'success.main',
                 color: 'success.contrastText',
                 display: 'inline-flex',
@@ -152,7 +152,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({ isOpen, onClose 
                 px: 2,
                 py: 1,
                 bgcolor: 'action.hover',
-                borderRadius: '8px',
+                borderRadius: '0px',
                 border: '1px solid',
                 borderColor: 'divider',
                 mb: 3,
@@ -184,7 +184,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({ isOpen, onClose 
                 sx={{
                   width: 36,
                   height: 36,
-                  borderRadius: '8px',
+                  borderRadius: '0px',
                   bgcolor: 'primary.main',
                   color: 'primary.contrastText',
                   display: 'flex',
@@ -251,7 +251,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({ isOpen, onClose 
               sx={{
                 p: 1.5,
                 bgcolor: 'action.hover',
-                borderRadius: '8px',
+                borderRadius: '0px',
                 border: '1px solid',
                 borderColor: 'divider',
               }}

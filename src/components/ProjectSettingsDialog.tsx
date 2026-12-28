@@ -16,12 +16,12 @@ interface ProjectSettingsDialogProps {
   onSave: (details: ProjectDetails) => Promise<void>;
 }
 
-const sectionStyles = { border: "1px solid", borderColor: "divider", borderRadius: "8px", p: 1.5 };
+const sectionStyles = { border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5 };
 const sectionTitleStyles = {
   display: "block", mb: 1.25, color: "text.secondary", fontSize: 10,
   fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase",
 };
-const buttonStyles = { fontSize: 11, textTransform: "none", borderRadius: "6px" };
+const buttonStyles = { fontSize: 11, textTransform: "none", borderRadius: '0px' };
 
 export function ProjectSettingsDialog({ name, initial, onClose, onSave }: ProjectSettingsDialogProps) {
   const [details, setDetails] = useState(initial);
@@ -83,7 +83,7 @@ export function ProjectSettingsDialog({ name, initial, onClose, onSave }: Projec
             <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
               {details.projectThumbnail && (
                 <Box component="img" src={details.projectThumbnail} alt="Project image"
-                  sx={{ width: 48, height: 64, objectFit: "cover", borderRadius: "6px", flexShrink: 0 }} />
+                  sx={{ width: 48, height: 64, objectFit: "cover", borderRadius: '0px', flexShrink: 0 }} />
               )}
               <Stack direction="row" spacing={1}>
                 <Button variant="outlined" size="small" sx={buttonStyles} onClick={() => void chooseImage()} disabled={busy}>

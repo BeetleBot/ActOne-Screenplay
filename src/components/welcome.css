@@ -35,7 +35,7 @@
   flex: none;
   width: 38px;
   height: 38px;
-  border-radius: 11px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--text-main) 7%, var(--bg-app));
   color: var(--text-main);
 }
@@ -86,7 +86,7 @@
   min-width: 0;
   min-height: 0;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 0;
   color: var(--text-main);
   background: var(--welcome-row);
 }
@@ -120,7 +120,7 @@
   gap: 10px;
   padding: 8px;
   padding-right: 26px;
-  border-radius: 11px;
+  border-radius: 0;
   text-align: left;
 }
 
@@ -131,7 +131,7 @@
   flex: none;
   width: 104px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 0;
   color: var(--text-muted);
   background: var(--bg-app);
 }
@@ -204,7 +204,7 @@
   width: 22px;
   height: 22px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: 0;
   color: var(--text-muted);
   opacity: 0;
   transition: opacity var(--duration-fast) var(--ease-glide), background-color var(--duration-fast) var(--ease-glide);
@@ -224,7 +224,7 @@
   gap: 6px 16px;
   padding: 5px;
   border: 1px solid var(--border-color);
-  border-radius: 13px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--text-main) 4%, var(--bg-app));
 }
 
@@ -245,7 +245,7 @@
   gap: 6px;
   appearance: none;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 5px 11px;
   background: color-mix(in srgb, var(--text-main) 5%, var(--bg-app));
   color: var(--text-main);

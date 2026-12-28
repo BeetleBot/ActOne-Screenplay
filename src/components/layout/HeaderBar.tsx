@@ -114,17 +114,17 @@ export const HeaderBar = React.memo(() => {
     >
       <Box sx={{ display: 'flex', alignItems: 'center', height: 46, minHeight: 46, pl: 0, pr: '120px', position: 'relative' }}>
         {/* Tab Track */}
-        <Box 
-          ref={tabsContainerRef} 
-          className="header-tabs-container" 
-          sx={{ 
-            flex: 1, 
-            minWidth: 0, 
-            display: 'flex', 
-            alignItems: 'center', 
-            overflow: 'hidden', 
-            pl: 0, 
-            pr: 0.5, 
+        <Box
+          ref={tabsContainerRef}
+          className="header-tabs-container"
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            display: 'flex',
+            alignItems: 'center',
+            overflow: 'hidden',
+            pl: 0,
+            pr: 0.5,
             gap: 0.75,
           }}
         >
@@ -155,20 +155,20 @@ export const HeaderBar = React.memo(() => {
                   }
                 }}
                 sx={{
-                  display: 'flex', 
-                  alignItems: 'center', 
+                  display: 'flex',
+                  alignItems: 'center',
                   gap: 1,
-                  px: 1.75, 
-                  height: 34, 
+                  px: 1.75,
+                  height: 34,
                   width: 'auto',
-                  minWidth: 140, 
-                  maxWidth: 220, 
-                  borderRadius: '20px',
-                  cursor: 'pointer', 
-                  flexShrink: 0, 
+                  minWidth: 140,
+                  maxWidth: 220,
+                  borderRadius: '0px',
+                  cursor: 'pointer',
+                  flexShrink: 0,
                   userSelect: 'none',
-                  fontSize: "0.82rem", 
-                  fontFamily: 'var(--font-ui, "Inter", sans-serif)', 
+                  fontSize: "0.82rem",
+                  fontFamily: 'var(--font-ui, "Inter", sans-serif)',
                   whiteSpace: 'nowrap',
                   bgcolor: (theme) => isActive ? alpha(theme.palette.text.primary, theme.palette.mode === 'dark' ? 0.12 : 0.08) : 'transparent',
                   color: (theme) => isActive ? theme.palette.text.primary : theme.palette.text.secondary,
@@ -191,12 +191,12 @@ export const HeaderBar = React.memo(() => {
               >
                 <span className="tab-name" style={{ fontFamily: 'var(--font-ui, "Inter", sans-serif)', fontWeight: isActive ? 600 : 500, letterSpacing: "0.005em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{display}</span>
                 {file.isDirty && (
-                  <Box 
-                    sx={{ 
-                      width: 6, height: 6, borderRadius: '50%', 
-                      bgcolor: '#f59e0b', 
+                  <Box
+                    sx={{
+                      width: 6, height: 6, borderRadius: 0,
+                      bgcolor: '#f59e0b',
                       flexShrink: 0,
-                    }} 
+                    }}
                   />
                 )}
                 <IconButton
@@ -211,17 +211,17 @@ export const HeaderBar = React.memo(() => {
                     e.stopPropagation();
                     e.preventDefault();
                   }}
-                  sx={{ 
-                    p: '3px', 
-                    borderRadius: '50%',
-                    opacity: 0.6, 
+                  sx={{
+                    p: '3px',
+                    borderRadius: 0,
+                    opacity: 0.6,
                     color: 'inherit',
-                    '&:hover': { 
+                    '&:hover': {
                       opacity: 1,
                       bgcolor: (t) => alpha(t.palette.error.main, 0.12),
                       color: 'error.main'
-                    }, 
-                    ml: 0.25 
+                    },
+                    ml: 0.25
                   }}
                 >
                   <CloseIcon sx={{ fontSize: 13 }} />
@@ -229,19 +229,19 @@ export const HeaderBar = React.memo(() => {
               </Box>
             );
           })}
-            <IconButton 
-              size="small" 
-              onClick={(e) => { e.stopPropagation(); newFile(); }} 
+            <IconButton
+              size="small"
+              onClick={(e) => { e.stopPropagation(); newFile(); }}
               onMouseDown={(e) => e.stopPropagation()}
-              sx={{ 
+              sx={{
                 width: 32,
                 height: 32,
-                borderRadius: '50%',
+                borderRadius: 0,
                 color: 'text.secondary',
                 bgcolor: (t) => alpha(t.palette.text.primary, 0.05),
                 border: 'none',
-                '&:hover': { 
-                  color: 'primary.main', 
+                '&:hover': {
+                  color: 'primary.main',
                   bgcolor: (t) => alpha(t.palette.primary.main, 0.15),
                 },
                 transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
@@ -264,10 +264,10 @@ export const HeaderBar = React.memo(() => {
           />
 
           {/* Window Controls */}
-          <Box 
-            sx={{ 
-              display: 'flex', 
-              alignItems: 'center', 
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
               gap: 0.5,
               flexShrink: 0,
               position: 'absolute',
@@ -276,7 +276,7 @@ export const HeaderBar = React.memo(() => {
               height: '100%',
               bgcolor: 'inherit',
               zIndex: 11,
-            }} 
+            }}
             onMouseDown={(e) => e.stopPropagation()}
           >
             <IconButton
@@ -284,9 +284,9 @@ export const HeaderBar = React.memo(() => {
               title="Minimize"
               size="small"
               sx={{
-                width: 28, 
-                height: 28, 
-                borderRadius: '6px',
+                width: 28,
+                height: 28,
+                borderRadius: '0px',
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
                 transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
@@ -301,9 +301,9 @@ export const HeaderBar = React.memo(() => {
               title={isMaximized ? "Restore" : "Maximize"}
               size="small"
               sx={{
-                width: 28, 
-                height: 28, 
-                borderRadius: '6px',
+                width: 28,
+                height: 28,
+                borderRadius: '0px',
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
                 transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
@@ -325,9 +325,9 @@ export const HeaderBar = React.memo(() => {
               title="Close"
               size="small"
               sx={{
-                width: 28, 
-                height: 28, 
-                borderRadius: '6px',
+                width: 28,
+                height: 28,
+                borderRadius: '0px',
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (theme) => alpha(theme.palette.error.main, 0.15), color: (theme) => theme.palette.error.main },
                 transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',

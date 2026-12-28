@@ -270,7 +270,7 @@ export function PreviewOverview({
                   aria-label={`${HIGHLIGHT_ELEMENTS[element]} color${colors[element] ? `: ${PASTEL_COLORS.find(color => color.value.toLowerCase() === colors[element]?.toLowerCase())?.name ?? colors[element]}` : ""}`}
                   aria-haspopup="dialog"
                   onClick={event => setPicker({ kind: "element", element, anchor: event.currentTarget, expanded: false })}
-                  sx={{ width: 18, height: 18, borderRadius: "50%", border: "1px solid", borderColor: "divider", bgcolor: colors[element] || "transparent", cursor: "pointer", p: 0, flexShrink: 0, "&:hover": { borderColor: "text.secondary" } }}
+                  sx={{ width: 18, height: 18, borderRadius: 0, border: "1px solid", borderColor: "divider", bgcolor: colors[element] || "transparent", cursor: "pointer", p: 0, flexShrink: 0, "&:hover": { borderColor: "text.secondary" } }}
                 />
               </Box>
             ))}
@@ -290,7 +290,7 @@ export function PreviewOverview({
                       aria-label={`${character} color${color ? `: ${PASTEL_COLORS.find(c => c.value.toLowerCase() === color.toLowerCase())?.name ?? color}` : ""}`}
                       aria-haspopup="dialog"
                       onClick={event => setPicker({ kind: "character", character, anchor: event.currentTarget, expanded: false })}
-                      sx={{ width: 18, height: 18, borderRadius: "50%", border: "1px solid", borderColor: "divider", bgcolor: color || "transparent", cursor: "pointer", p: 0, flexShrink: 0, "&:hover": { borderColor: "text.secondary" } }}
+                      sx={{ width: 18, height: 18, borderRadius: 0, border: "1px solid", borderColor: "divider", bgcolor: color || "transparent", cursor: "pointer", p: 0, flexShrink: 0, "&:hover": { borderColor: "text.secondary" } }}
                     />
                   </Box>
                 );
@@ -316,7 +316,7 @@ export function PreviewOverview({
               aria-label={color.name}
               aria-pressed={!!picker && pickerColor?.toLowerCase() === color.value.toLowerCase()}
               onClick={() => chooseColor(color.value)}
-              sx={{ width: 26, height: 26, p: 0, display: "grid", placeItems: "center", borderRadius: "50%", border: "1px solid rgba(0,0,0,0.15)", bgcolor: color.value, color: "#484848", cursor: "pointer" }}
+              sx={{ width: 26, height: 26, p: 0, display: "grid", placeItems: "center", borderRadius: 0, border: "1px solid rgba(0,0,0,0.15)", bgcolor: color.value, color: "#484848", cursor: "pointer" }}
             >
               {picker && pickerColor?.toLowerCase() === color.value.toLowerCase() && <CheckIcon sx={{ fontSize: 16 }} />}
             </Box>

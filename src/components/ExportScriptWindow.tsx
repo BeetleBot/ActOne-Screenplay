@@ -49,7 +49,7 @@ const OptionRow: React.FC<{
       py: 0.6,
       px: 1,
       cursor: "pointer",
-      borderRadius: "6px",
+      borderRadius: '0px',
       transition: "background-color var(--duration-fast) var(--ease-glide)",
       '&:hover': { bgcolor: "action.hover" },
       userSelect: "none",
@@ -348,13 +348,13 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
             sx={{
               p: "3px",
               gap: "4px",
-              borderRadius: "8px",
+              borderRadius: '0px',
               bgcolor: (t) => alpha(t.palette.text.primary, 0.05),
               border: "1px solid",
               borderColor: "divider",
               "& .MuiToggleButtonGroup-grouped": {
                 border: "none !important",
-                borderRadius: "6px !important",
+                borderRadius: "0px !important",
                 mx: 0,
               },
             }}
@@ -399,7 +399,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
           sx={{
             border: "1px solid",
             borderColor: "divider",
-            borderRadius: "8px",
+            borderRadius: '0px',
             p: 1.5,
             display: "flex",
             alignItems: "center",
@@ -430,7 +430,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
 
         {/* Options Card */}
         {!isProse ? (
-          <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: "8px", p: 1.5 }}>
+          <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5 }}>
             <Typography
               variant="caption"
               sx={{
@@ -462,7 +462,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
             </Typography>
           </Box>
         ) : (
-          <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: "8px", p: 1.5 }}>
+          <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5 }}>
             <Typography
               variant="caption"
               sx={{
@@ -504,7 +504,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
           disabled={isExporting}
           color="inherit"
           size="small"
-          sx={{ fontSize: 12, fontWeight: 600, textTransform: "none", borderRadius: "8px", px: 2 }}
+          sx={{ fontSize: 12, fontWeight: 600, textTransform: "none", borderRadius: '0px', px: 2 }}
         >
           Cancel
         </Button>
@@ -521,7 +521,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
             textTransform: "none",
             px: 2.5,
             py: 0.65,
-            borderRadius: "8px",
+            borderRadius: '0px',
             boxShadow: "none",
             flex: 1,
           }}

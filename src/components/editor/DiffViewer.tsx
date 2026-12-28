@@ -58,7 +58,7 @@ function DraftPicker({ label, draft, sources, activeId, disabled, choose, browse
     </Tooltip>}
     <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}
       slotProps={{ paper: { sx: { mt: .5, width: anchor?.offsetWidth, maxWidth: "80vw", p: .5,
-        "& .MuiMenuItem-root": { borderRadius: 1, fontSize: 13, minHeight: 34, px: 1.25 } } } }}>
+        "& .MuiMenuItem-root": { borderRadius: 0, fontSize: 13, minHeight: 34, px: 1.25 } } } }}>
       {sources.map(s => <MenuItem key={s.id} selected={s.id === draft?.id}
         onClick={() => { choose(s.id); setAnchor(null); }}>
         <Typography noWrap title={s.name} sx={{ flex: 1, fontSize: 13 }}>{s.name}</Typography>
@@ -484,7 +484,7 @@ export function DiffViewer({ data, send }: Props) {
         send({ pair: active, side: editorSide, goTo: editorSide === "original" ? point.originalFrom : point.modifiedFrom })}
         endIcon={<OpenInNewIcon />}>Go to Editor</Button>
     </Box>
-    <Box className="diff-workspace" sx={{ border: "1px solid", borderColor: "divider", borderRadius: "10px", bgcolor: "background.paper", overflow: "hidden", boxShadow: 1 }}>
+    <Box className="diff-workspace" sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', bgcolor: "background.paper", overflow: "hidden", boxShadow: 1 }}>
     {result ? <Reader result={result} mode={mode} index={index} jump={jump} /> :
       <Box className="diff-empty">
         {!valid && <><DescriptionIcon sx={{ fontSize: 32 }} />

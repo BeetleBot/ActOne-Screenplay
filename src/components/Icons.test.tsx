@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { render } from "@testing-library/react";
 import React from "react";
 import { STORAGE_KEYS } from "../constants";
 import {
@@ -24,36 +24,21 @@ describe("Icons", () => {
     });
   }
 
-  describe("custom 3-variant icons", () => {
-    afterEach(() => {
-      cleanup();
-      localStorage.removeItem(STORAGE_KEYS.ICON_STYLE);
-    });
-
-    for (const [label, Icon] of [
-      ["BreakdownsIcon", BreakdownsIcon],
-      ["RevisionIcon", RevisionIcon],
-      ["DiffViewerIcon", DiffViewerIcon],
-    ] as const) {
-      it(`${label} renders Dual Tone (duotone), Solid (fill), and Stroke (regular) variants`, () => {
-        localStorage.setItem(STORAGE_KEYS.ICON_STYLE, "duotone");
-        const duotone = render(React.createElement(Icon));
-        expect(duotone.container.querySelector('[opacity="0.2"]')).toBeTruthy();
-        expect(duotone.container.querySelector('rect[stroke="currentColor"]')).toHaveAttribute("fill", "none");
-        cleanup();
-
-        localStorage.setItem(STORAGE_KEYS.ICON_STYLE, "fill");
-        const fill = render(React.createElement(Icon));
-        expect(fill.container.querySelector("mask")).toBeTruthy();
-        cleanup();
-
-        localStorage.setItem(STORAGE_KEYS.ICON_STYLE, "regular");
-        const regular = render(React.createElement(Icon));
-        expect(regular.container.querySelector("svg")).toBeTruthy();
-        expect(regular.container.querySelector('rect[stroke="currentColor"]')).toHaveAttribute("fill", "none");
-        expect(regular.container.querySelector('[opacity="0.2"]')).toBeNull();
-        expect(regular.container.querySelector("mask")).toBeNull();
-      });
-    }
+  it("uses the same icon drawing regardless of a legacy style preference", () => {
+    localStorage.setItem(STORAGE_KEYS.ICON_STYLE, "regular");
+    const { container, rerender } = render(<SearchIcon />);
+    const original = container.querySelector("svg")?.innerHTML;
+    localStorage.setItem(STORAGE_KEYS.ICON_STYLE, "duotone");
+    rerender(<SearchIcon />);
+    expect(container.querySelector("svg")?.innerHTML).toBe(original);
+    expect(container.querySelector('[fill-opacity="0.4"]')).toBeTruthy();
+    localStorage.removeItem(STORAGE_KEYS.ICON_STYLE);
   });
+
+  for (const Icon of [BreakdownsIcon, RevisionIcon, DiffViewerIcon]) {
+    it("renders the existing custom icon", () => {
+      const { container } = render(React.createElement(Icon));
+      expect(container.querySelector("svg")).toBeTruthy();
+    });
+  }
 });

@@ -169,7 +169,7 @@ export const MarkerView = React.memo(() => {
                 sx: {
                   bgcolor: "background.paper",
                   fontSize: "0.75rem",
-                  borderRadius: "20px",
+                  borderRadius: '0px',
                   "& fieldset": { border: "none" },
                 },
                 startAdornment: (
@@ -195,7 +195,7 @@ export const MarkerView = React.memo(() => {
               border: "1px solid",
               borderColor: activeFilterCount > 0 ? "primary.main" : "divider",
               bgcolor: activeFilterCount > 0 ? "action.selected" : "action.hover",
-              borderRadius: "20px",
+              borderRadius: '0px',
               height: "auto",
               minHeight: 0,
               minWidth: 0,
@@ -216,7 +216,7 @@ export const MarkerView = React.memo(() => {
           onClose={() => setFilterAnchorEl(null)}
           anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
           transformOrigin={{ vertical: "top", horizontal: "right" }}
-          slotProps={{ paper: { sx: { p: 1.5, width: 240, borderRadius: "8px" } } }}
+          slotProps={{ paper: { sx: { p: 1.5, width: 240, borderRadius: '0px' } } }}
         >
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase", display: "block", mb: 1 }}>
             Filter Markers
@@ -235,7 +235,7 @@ export const MarkerView = React.memo(() => {
                   sx={{
                     fontSize: 9.5,
                     height: 20,
-                    borderRadius: "4px",
+                    borderRadius: '0px',
                     fontWeight: selectedColor === null ? 700 : 500,
                     border: "1px solid",
                     borderColor: selectedColor === null ? "primary.main" : "divider",
@@ -260,7 +260,7 @@ export const MarkerView = React.memo(() => {
                       sx={{
                         fontSize: 9.5,
                         height: 20,
-                        borderRadius: "4px",
+                        borderRadius: '0px',
                         fontWeight: isSelected ? 700 : 500,
                         border: "1px solid",
                         borderColor: isSelected ? colorVal : "divider",
@@ -422,7 +422,7 @@ export const MarkerView = React.memo(() => {
                               alignItems: "center",
                               px: 0.8,
                               py: 0.25,
-                              borderRadius: "4px",
+                              borderRadius: '0px',
                               border: "1px solid",
                               borderColor: "divider",
                               bgcolor: "background.paper",

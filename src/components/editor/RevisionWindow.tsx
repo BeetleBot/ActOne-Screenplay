@@ -75,9 +75,9 @@ function usePicker(passes: RevisionGeneration[], busy: boolean) {
         renderValue={() => activePass && <PassLabel pass={activePass} />}
         onChange={e => choose(Number(e.target.value))}
         MenuProps={{ slotProps: { paper: { sx: {
-          mt: .5, border: "1px solid", borderColor: "divider", borderRadius: "10px",
+          mt: .5, border: "1px solid", borderColor: "divider", borderRadius: '0px',
           "& .MuiList-root": { p: .5 },
-          "& .MuiMenuItem-root": { minHeight: 34, px: 1, borderRadius: "6px", fontSize: 13, justifyContent: "space-between" },
+          "& .MuiMenuItem-root": { minHeight: 34, px: 1, borderRadius: '0px', fontSize: 13, justifyContent: "space-between" },
         } } } }}
         className={inline ? "revision-field" : undefined}
         sx={{ "& .MuiSelect-select": { display: "flex", alignItems: "center", px: 1.5, fontWeight: 600,
@@ -95,13 +95,13 @@ function usePicker(passes: RevisionGeneration[], busy: boolean) {
 }
 
 const fieldLabel = { display: "block", color: "text.secondary", fontSize: 12, fontWeight: 500 };
-const card = { border: "1px solid", borderColor: "divider", bgcolor: "background.paper", borderRadius: "12px" };
+const card = { border: "1px solid", borderColor: "divider", bgcolor: "background.paper", borderRadius: '0px' };
 const metric = {
   flex: 1, px: 2, fontSize: 12, color: "text.secondary",
   "& strong": { display: "block", fontSize: 23, lineHeight: 1.25, color: "text.primary", fontWeight: 600 },
 };
 const footer = { justifyContent: "flex-end", gap: 1, px: 2.5, py: 1.5, borderTop: "1px solid", borderColor: "divider",
-  "& .MuiButton-root": { borderRadius: "8px", px: 2, boxShadow: "none" } };
+  "& .MuiButton-root": { borderRadius: '0px', px: 2, boxShadow: "none" } };
 
 function BaselineManager({ data, send, close }: Props & { close: () => void }) {
   const [id, select] = useState("");
@@ -204,7 +204,7 @@ function Review({ data, send, operation }: Props & { operation: Operation }) {
           </Typography>
           <TextField id="revision-copy-name" fullWidth size="small" disabled={busy} value={copyName}
             onChange={e => setCopyName(e.target.value)} onFocus={e => e.target.select()}
-            sx={{ "& .MuiOutlinedInput-root": { bgcolor: "background.default", borderRadius: "8px", fontSize: 14,
+            sx={{ "& .MuiOutlinedInput-root": { bgcolor: "background.default", borderRadius: '0px', fontSize: 14,
               "& input": { px: 1.5, py: 1.25 } } }} />
         </Box>}
       </Box>}
@@ -236,7 +236,7 @@ function Options({ data, send, embedded }: Props) {
       "& .MuiFormControlLabel-root": { mr: 0 }, "& .MuiCheckbox-root": { p: 0.5 } }}>
     {data.comparison && !embedded && <WindowResizeHandles />}
     <TitleBar title={data.comparison ? "Diff Viewer" : "Revisions"} isModal={embedded} onClose={close} />
-    <Box sx={{ minHeight: 0, overflowY: "auto", flex: 1, bgcolor: "background.default", "& .MuiOutlinedInput-root": { borderRadius: "8px", bgcolor: "background.paper", fontSize: 13 }, "& .MuiButton-root": { textTransform: "none" } }}>
+    <Box sx={{ minHeight: 0, overflowY: "auto", flex: 1, bgcolor: "background.default", "& .MuiOutlinedInput-root": { borderRadius: '0px', bgcolor: "background.paper", fontSize: 13 }, "& .MuiButton-root": { textTransform: "none" } }}>
       {error && <Alert severity="error" action={!passes.length && <Button onClick={() => send("retry")}>Retry</Button>}>{error}</Alert>}
       {data.manage && <BaselineManager data={data} send={send} close={back} />}
       {operation ? <Review key={operation} data={data} send={send} operation={operation} /> :
@@ -278,7 +278,7 @@ function Options({ data, send, embedded }: Props) {
             disabled={busy || !passes.length} onChange={() => send("track")} />} />
           {picker("Active Pass", passes.length ? active : 0, id => send({ pass: id }))}
         </Box>
-        {settings && <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", pl: 1.5, borderRadius: 1, bgcolor: "action.hover" }}>
+        {settings && <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", pl: 1.5, borderRadius: 0, bgcolor: "action.hover" }}>
           {(Object.keys(preferences) as (keyof Display)[]).map(k =>
             <FormControlLabel key={k} label={preferences[k]} control={<Checkbox size="small" checked={display[k]}
               onChange={e => send({ option: k, checked: e.target.checked })} />} />)}
@@ -323,14 +323,14 @@ function Options({ data, send, embedded }: Props) {
             {(["previous", "next"] as const).map(dir => {
               const description = dir === "next" ? "Next revision" : "Previous revision";
               return <Tooltip key={dir} title={description}><span><IconButton size="small" aria-label={description}
-                disabled={!data.stops} onClick={() => send(dir)} sx={{ border: "1px solid", borderColor: "divider", borderRadius: 1 }}>
+                disabled={!data.stops} onClick={() => send(dir)} sx={{ border: "1px solid", borderColor: "divider", borderRadius: 0 }}>
                 {dir === "next" ? <ArrowDownwardIcon /> : <ArrowUpwardIcon />}
               </IconButton></span></Tooltip>;
             })}
           </Stack>
         </Stack>
         <Button fullWidth variant="outlined" color="inherit" disabled={busy || !total}
-          onClick={() => choose({ operation: "commit" })} sx={{ borderColor: "divider", borderRadius: 2, py: .85, fontWeight: 600,
+          onClick={() => choose({ operation: "commit" })} sx={{ borderColor: "divider", borderRadius: 0, py: .85, fontWeight: 600,
             "&.Mui-disabled": { bgcolor: "action.disabledBackground", color: "text.disabled", borderColor: "transparent" } }}>
           Commit All
         </Button>

@@ -60,7 +60,7 @@
   --border-radius-lg: 12px;
 }
 .actone-canvas .excalidraw .layer-ui__wrapper .Island {
-  border-radius: 12px;
+  border-radius: 0;
 }
 .actone-canvas .excalidraw .App-bottom-bar .help-icon,
 .actone-canvas .excalidraw .library-button,

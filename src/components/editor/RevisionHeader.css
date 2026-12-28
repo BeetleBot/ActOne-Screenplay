@@ -6,13 +6,13 @@
   gap: 2px;
   padding: 2px;
   background: color-mix(in srgb, var(--text-main) 5%, transparent);
-  border-radius: 10px;
+  border-radius: 0;
 }
 
 .revision-tools .MuiIconButton-root {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: 0;
   color: var(--text-muted);
 }
 
@@ -35,7 +35,7 @@
   min-width: 0;
   min-height: 52px;
   border: 1px solid color-mix(in srgb, var(--text-main) 14%, transparent);
-  border-radius: 11px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--text-main) 3%, var(--bg-app));
 }
 

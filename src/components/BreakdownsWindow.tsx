@@ -47,7 +47,7 @@ function renderBreakdownCell(reportId: string, column: string, value: string, co
           display: "inline-block",
           px: 0.9,
           py: 0.2,
-          borderRadius: 1,
+          borderRadius: 0,
           fontSize: "12px",
           fontWeight: 600,
           fontVariantNumeric: "tabular-nums",
@@ -74,7 +74,7 @@ function renderBreakdownCell(reportId: string, column: string, value: string, co
               height: 22,
               fontSize: "11.5px",
               fontWeight: 500,
-              borderRadius: 1,
+              borderRadius: 0,
               borderColor: "divider",
               "& .MuiChip-label": { px: 0.9 },
             }}
@@ -249,11 +249,11 @@ export function BreakdownsWindow() {
       ) : !report ? (
         <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", p: 3 }}>
           <Box sx={{
-            maxWidth: 380, textAlign: "center", p: 3, borderRadius: 2,
+            maxWidth: 380, textAlign: "center", p: 3, borderRadius: 0,
             border: 1, borderColor: "divider", bgcolor: "background.paper",
           }}>
             <Box sx={{
-              width: 40, height: 40, mx: "auto", mb: 1.5, borderRadius: 2,
+              width: 40, height: 40, mx: "auto", mb: 1.5, borderRadius: 0,
               display: "flex", alignItems: "center", justifyContent: "center",
               bgcolor: "action.selected", color: "primary.main",
             }}>
@@ -274,7 +274,7 @@ export function BreakdownsWindow() {
           }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
               <Box sx={{
-                p: 1, display: "flex", borderRadius: 2,
+                p: 1, display: "flex", borderRadius: 0,
                 bgcolor: "action.selected", color: "primary.main", flexShrink: 0,
               }}>
                 <BreakdownsIcon aria-hidden="true" />
@@ -304,7 +304,7 @@ export function BreakdownsWindow() {
                     onClick={stat.targetId ? () => selectCategory(stat.targetId!) : undefined}
                     sx={{
                       display: "flex", alignItems: "baseline", gap: 0.75,
-                      px: 1.25, py: 0.65, borderRadius: 1.5,
+                      px: 1.25, py: 0.65, borderRadius: 0,
                       border: 1, borderColor: isActive ? "primary.main" : "divider",
                       bgcolor: isActive ? "action.selected" : "background.paper",
                       color: "text.primary",
@@ -386,7 +386,7 @@ export function BreakdownsWindow() {
                           selected={selected}
                           onClick={() => selectCategory(item.id)}
                           sx={{
-                            borderRadius: 1.5,
+                            borderRadius: 0,
                             px: 1.25,
                             py: 0.6,
                             minHeight: 32,
@@ -500,7 +500,7 @@ export function BreakdownsWindow() {
               {hasTagHint && (
                 <Collapse in={showTagHint}>
                   <Box sx={{
-                    px: 1.75, py: 1.25, borderRadius: 2,
+                    px: 1.75, py: 1.25, borderRadius: 0,
                     border: 1, borderColor: "divider", bgcolor: "background.paper",
                     display: "flex", flexDirection: "column", gap: 0.5,
                   }}>
@@ -528,7 +528,7 @@ export function BreakdownsWindow() {
               {/* Breakdown Table */}
               <TableContainer sx={{
                 overflow: "auto", minHeight: 0, flex: 1,
-                border: 1, borderColor: "divider", borderRadius: "12px", bgcolor: "background.paper",
+                border: 1, borderColor: "divider", borderRadius: '0px', bgcolor: "background.paper",
               }}>
                 <Table
                   stickyHeader

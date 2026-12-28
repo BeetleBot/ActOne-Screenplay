@@ -605,7 +605,7 @@
   padding: 4px;
   background: var(--prose-editor-bg-panel, var(--bg-app, #ffffff));
   border: 1px solid var(--prose-editor-border, var(--border-color, rgba(0, 0, 0, 0.12)));
-  border-radius: 6px;
+  border-radius: 0;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   font-size: 0.8125rem;
   color: var(--prose-editor-fg, var(--text-main, #1a1a1a));
@@ -739,7 +739,7 @@
  * to alpha-blend cleanly over whatever theme backdrop is active. */
 .cm-searchMatch {
   background: var(--prose-editor-search-bg, rgba(124, 58, 237, 0.28));
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .cm-searchMatch-selected {

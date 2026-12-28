@@ -96,7 +96,7 @@ export const editorTheme = EditorView.theme({
     color: "var(--editor-text, var(--text-main)) !important",
     backgroundColor: "var(--selection-bg, rgba(128, 128, 128, 0.2))",
     fontWeight: "700",
-    borderRadius: "4px",
+    borderRadius: '0px',
   },
   ".cm-lineNumbers .cm-gutterElement": { color: "var(--text-secondary, #888)", fontSize: "11px", padding: "0 8px", minWidth: "36px", justifyContent: "flex-end !important" },
   ".cm-gutter": {

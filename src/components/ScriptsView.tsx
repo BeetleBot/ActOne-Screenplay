@@ -228,7 +228,7 @@ export const ScriptsView = React.memo(() => {
       padding: "5px 12px",
       background: "var(--button-color, rgb(25, 118, 210))",
       color: "white",
-      borderRadius: "6px",
+      borderRadius: '0px',
       fontSize: "12px",
       fontWeight: "600",
       fontFamily: "var(--font-ui)",
@@ -313,7 +313,7 @@ export const ScriptsView = React.memo(() => {
             position: "absolute",
             inset: 6,
             zIndex: 1000,
-            borderRadius: "12px",
+            borderRadius: '0px',
             border: "2px dashed",
             borderColor: "primary.main",
             bgcolor: (t) => alpha(t.palette.background.paper, 0.94),
@@ -332,7 +332,7 @@ export const ScriptsView = React.memo(() => {
             sx={{
               width: 52,
               height: 52,
-              borderRadius: "50%",
+              borderRadius: 0,
               bgcolor: (t) => alpha(t.palette.primary.main, 0.12),
               color: "primary.main",
               display: "flex",
@@ -370,7 +370,7 @@ export const ScriptsView = React.memo(() => {
                 color: "primary.main",
                 px: 0.8,
                 py: 0.2,
-                borderRadius: "10px",
+                borderRadius: '0px',
                 fontSize: "0.62rem",
                 fontWeight: 600,
                 animation: "actone-pulse var(--duration-breathe) infinite var(--ease-flow)",
@@ -412,7 +412,7 @@ export const ScriptsView = React.memo(() => {
                   sx: {
                     bgcolor: "background.paper",
                     fontSize: "0.75rem",
-                    borderRadius: "20px",
+                    borderRadius: '0px',
                     "& fieldset": { border: "none" },
                   },
                   startAdornment: (
@@ -447,7 +447,7 @@ export const ScriptsView = React.memo(() => {
             },
             "&::-webkit-scrollbar-thumb": {
               bgcolor: "var(--button-color, rgba(120, 120, 120, 0.25))",
-              borderRadius: "9999px",
+              borderRadius: '0px',
               border: "none",
               "&:hover": {
                 bgcolor: "primary.main",
@@ -465,7 +465,7 @@ export const ScriptsView = React.memo(() => {
                 justifyContent: "center",
                 p: 3,
                 m: 2,
-                borderRadius: "12px",
+                borderRadius: '0px',
                 border: "2px dashed",
                 borderColor: "divider",
                 bgcolor: (t) => alpha(t.palette.text.primary, 0.02),
@@ -494,7 +494,7 @@ export const ScriptsView = React.memo(() => {
                 size="small"
                 variant="outlined"
                 sx={{
-                  borderRadius: "20px",
+                  borderRadius: '0px',
                   fontSize: "0.7rem",
                   textTransform: "none",
                   py: 0.25,
@@ -556,7 +556,7 @@ export const ScriptsView = React.memo(() => {
                       }}
                       data-script-index={originalIndex}
                       sx={{
-                        borderRadius: "8px",
+                        borderRadius: '0px',
                         px: 1.25,
                         py: 0.85,
                         minHeight: 40,
@@ -664,7 +664,7 @@ export const ScriptsView = React.memo(() => {
                         label={isCanvasScript(script) ? "CANVAS" : isMarkdown ? "PROSE" : "SCRIPT"}
                         variant={isMarkdown ? "accent" : "default"}
                         size="0.72rem"
-                        sx={{ ml: 1, mr: isTranslating ? 0 : 0.5, py: 0.2, px: 0.8, borderRadius: "5px" }}
+                        sx={{ ml: 1, mr: isTranslating ? 0 : 0.5, py: 0.2, px: 0.8, borderRadius: '0px' }}
                       />
 
                       {/* 4. More Options Context Menu Button */}
@@ -706,7 +706,7 @@ export const ScriptsView = React.memo(() => {
                             py: 0.2,
                             px: 1,
                             minHeight: 22,
-                            borderRadius: "5px",
+                            borderRadius: '0px',
                             bgcolor: "color-mix(in srgb, var(--button-color, #2EAADC) 12%, transparent)",
                             color: "var(--button-color, primary.main)",
                             "&:hover": {
@@ -727,7 +727,7 @@ export const ScriptsView = React.memo(() => {
                   sx={{
                     mb: 1,
                     p: 1.2,
-                    borderRadius: "8px",
+                    borderRadius: '0px',
                     border: "1.5px solid",
                     borderColor: "primary.main",
                     bgcolor: (t) => alpha(t.palette.primary.main, 0.08),
@@ -756,7 +756,7 @@ export const ScriptsView = React.memo(() => {
                       sx={{
                         px: 0.8,
                         py: 0.2,
-                        borderRadius: "5px",
+                        borderRadius: '0px',
                         bgcolor: "primary.main",
                         color: "primary.contrastText",
                         fontSize: "0.62rem",
@@ -786,10 +786,10 @@ export const ScriptsView = React.memo(() => {
                   <LinearProgress
                     sx={{
                       height: 3,
-                      borderRadius: "2px",
+                      borderRadius: '0px',
                       bgcolor: (t) => alpha(t.palette.primary.main, 0.15),
                       "& .MuiLinearProgress-bar": {
-                        borderRadius: "2px",
+                        borderRadius: '0px',
                       },
                     }}
                   />
@@ -802,7 +802,7 @@ export const ScriptsView = React.memo(() => {
                   mb: 1.5,
                   mx: 0.5,
                   p: 1.2,
-                  borderRadius: "8px",
+                  borderRadius: '0px',
                   border: "1.5px dashed",
                   borderColor: "divider",
                   bgcolor: (t) => alpha(t.palette.text.primary, 0.02),

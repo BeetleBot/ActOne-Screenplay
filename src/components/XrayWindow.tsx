@@ -330,7 +330,7 @@ function CharacterEditModal({ charName, profile, onClose, onSave }: CharacterEdi
                 sx={{
                   width: 24,
                   height: 24,
-                  borderRadius: "50%",
+                  borderRadius: 0,
                   bgcolor: c,
                   cursor: "pointer",
                   border: color === c ? "2px solid #fff" : "none",
@@ -352,7 +352,7 @@ function CharacterEditModal({ charName, profile, onClose, onSave }: CharacterEdi
                 justifyContent: "space-between",
                 bgcolor: "action.hover",
                 p: 1,
-                borderRadius: 1,
+                borderRadius: 0,
               }}
             >
               <Typography sx={{ fontSize: 12 }}>

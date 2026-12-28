@@ -187,7 +187,7 @@ export const ThemeManagerWindow: React.FC = () => {
           {/* Left pane */}
           <Box sx={{
             width: "34%", flex: "0 0 34%", minWidth: 300, display: "flex", flexDirection: "column",
-            border: "1px solid", borderColor: "divider", borderRadius: "12px", p: 1.5, minHeight: 0,
+            border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, minHeight: 0,
           }}>
             {showForm ? (
               <Box sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "auto", animation: "actone-fade var(--duration-normal) var(--ease-glide) both" }}>
@@ -197,7 +197,7 @@ export const ThemeManagerWindow: React.FC = () => {
                 <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, mb: 1.5 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 11, color: "text.secondary" }}>THEME NAME</Typography>
                   <TextField size="small" fullWidth slotProps={{ htmlInput: { "aria-label": "Theme name" } }} value={formName} onChange={(e) => setFormName(e.target.value)}
-                    sx={{ "& .MuiOutlinedInput-notchedOutline": { border: "none" }, bgcolor: "action.hover", borderRadius: '6px', "&:hover": { bgcolor: "action.selected" }, "& .MuiOutlinedInput-input": { py: 0.6, px: 1.25, fontSize: 12 } }}
+                    sx={{ "& .MuiOutlinedInput-notchedOutline": { border: "none" }, bgcolor: "action.hover", borderRadius: '0px', "&:hover": { bgcolor: "action.selected" }, "& .MuiOutlinedInput-input": { py: 0.6, px: 1.25, fontSize: 12 } }}
                   />
                 </Box>
                 <Typography variant="caption" sx={{ display: "block", fontWeight: 600, mb: 1, color: "text.secondary", fontSize: "10px", letterSpacing: "0.05em" }}>PRESETS</Typography>
@@ -208,8 +208,8 @@ export const ThemeManagerWindow: React.FC = () => {
                 </Box>
                 <ThemeRecipeEditor key={editingId ?? "new"} colors={form} onChange={colors => { setForm(colors); setFormIsDark(themeIsDark(colors)); }} />
                 <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2.5, position: "sticky", bottom: 0, bgcolor: "background.paper", py: 1 }}>
-                  <Button size="small" variant="outlined" color="inherit" onClick={resetForm} sx={{ borderRadius: '6px', fontSize: 11 }}>Cancel</Button>
-                  <Button size="small" variant="contained" color="primary" onClick={handleSave} disabled={!formName.trim()} sx={{ borderRadius: '6px', fontSize: 11 }}>{editingId ? "Update" : "Save"}</Button>
+                  <Button size="small" variant="outlined" color="inherit" onClick={resetForm} sx={{ borderRadius: '0px', fontSize: 11 }}>Cancel</Button>
+                  <Button size="small" variant="contained" color="primary" onClick={handleSave} disabled={!formName.trim()} sx={{ borderRadius: '0px', fontSize: 11 }}>{editingId ? "Update" : "Save"}</Button>
                 </Box>
               </Box>
             ) : (
@@ -225,11 +225,11 @@ export const ThemeManagerWindow: React.FC = () => {
                         return (
                           <ButtonBase key={t.id} aria-pressed={selected} onClick={() => setTheme(t.id)}
                             sx={{ width: "100%", justifyContent: "flex-start", gap: 1.5, px: 1.25, py: 0.875, mb: 0.25,
-                              borderRadius: "8px", bgcolor: selected ? "action.selected" : "transparent",
+                              borderRadius: '0px', bgcolor: selected ? "action.selected" : "transparent",
                               "&:hover": { bgcolor: selected ? "action.selected" : "action.hover" },
                               "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
                               transition: "var(--motion-interactive)" }}>
-                            <Box sx={{ width: 42, height: 32, borderRadius: "6px", p: "2px", flexShrink: 0, border: "1px solid", borderColor: "divider", boxSizing: "border-box" }}>
+                            <Box sx={{ width: 42, height: 32, borderRadius: '0px', p: "2px", flexShrink: 0, border: "1px solid", borderColor: "divider", boxSizing: "border-box" }}>
                               <ThemeSwatch themeId={t.id} colors={colors} />
                             </Box>
                             <Typography sx={{ flex: 1, textAlign: "left", fontWeight: selected ? 650 : 500, fontSize: 13 }}>{t.name}</Typography>
@@ -243,8 +243,8 @@ export const ThemeManagerWindow: React.FC = () => {
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mt: 2, mb: 1 }}>
                   <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 10, color: "text.secondary", letterSpacing: 0.5, display: "block" }}>CUSTOM THEMES</Typography>
                   <Box sx={{ display: "flex", gap: 0.5 }}>
-                    <Button size="small" startIcon={<UploadIcon sx={{ fontSize: 14 }} />} onClick={handleImportTheme} sx={{ borderRadius: '6px', fontSize: 11 }}>Import</Button>
-                    <Button size="small" startIcon={<AddIcon sx={{ fontSize: 14 }} />} onClick={startCreate} sx={{ borderRadius: '6px', fontSize: 11 }}>Create</Button>
+                    <Button size="small" startIcon={<UploadIcon sx={{ fontSize: 14 }} />} onClick={handleImportTheme} sx={{ borderRadius: '0px', fontSize: 11 }}>Import</Button>
+                    <Button size="small" startIcon={<AddIcon sx={{ fontSize: 14 }} />} onClick={startCreate} sx={{ borderRadius: '0px', fontSize: 11 }}>Create</Button>
                   </Box>
                 </Box>
                 {!customThemes.some(t => t.id !== "live") && (
@@ -253,8 +253,8 @@ export const ThemeManagerWindow: React.FC = () => {
                 {customThemes.filter(t => t.id !== "live").map(ct => {
                   const isActive = themeId === ct.id;
                   return (
-                    <Box key={ct.id} sx={{ display: "flex", alignItems: "center", gap: 1, p: 1, mb: 0.5, borderRadius: '8px', cursor: "pointer", border: "2px solid", borderColor: isActive ? "primary.main" : "transparent", bgcolor: isActive ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" }, transition: "var(--motion-interactive)" }} onClick={() => setTheme(ct.id)}>
-                      <Box sx={{ width: 42, height: 32, borderRadius: "6px", p: "2px", flexShrink: 0, border: "1px solid", borderColor: "divider", boxSizing: "border-box" }}>
+                    <Box key={ct.id} sx={{ display: "flex", alignItems: "center", gap: 1, p: 1, mb: 0.5, borderRadius: '0px', cursor: "pointer", border: "2px solid", borderColor: isActive ? "primary.main" : "transparent", bgcolor: isActive ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" }, transition: "var(--motion-interactive)" }} onClick={() => setTheme(ct.id)}>
+                      <Box sx={{ width: 42, height: 32, borderRadius: '0px', p: "2px", flexShrink: 0, border: "1px solid", borderColor: "divider", boxSizing: "border-box" }}>
                         <ThemeSwatch themeId={ct.id} colors={ct.colors} />
                       </Box>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -262,13 +262,13 @@ export const ThemeManagerWindow: React.FC = () => {
                           {isActive && <CheckIcon sx={{ fontSize: 14, color: "primary.main" }} />}{ct.name}
                         </Typography>
                       </Box>
-                      <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleExportTheme(ct); }} title="Export Theme (.actheme)" sx={{ color: "text.secondary", borderRadius: '6px' }}>
+                      <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleExportTheme(ct); }} title="Export Theme (.actheme)" sx={{ color: "text.secondary", borderRadius: '0px' }}>
                         <DownloadIcon sx={{ fontSize: 16 }} />
                       </IconButton>
-                      <IconButton size="small" onClick={(e) => { e.stopPropagation(); startEdit(ct); }} sx={{ color: "text.secondary", borderRadius: '6px' }}>
+                      <IconButton size="small" onClick={(e) => { e.stopPropagation(); startEdit(ct); }} sx={{ color: "text.secondary", borderRadius: '0px' }}>
                         <Typography variant="caption" sx={{ fontWeight: 700, fontSize: "0.65rem" }}>EDIT</Typography>
                       </IconButton>
-                      <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleDelete(ct.id); }} sx={{ color: "text.secondary", borderRadius: '6px' }}>
+                      <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleDelete(ct.id); }} sx={{ color: "text.secondary", borderRadius: '0px' }}>
                         <DeleteIcon sx={{ fontSize: 15 }} />
                       </IconButton>
                     </Box>
@@ -278,10 +278,10 @@ export const ThemeManagerWindow: React.FC = () => {
             )}
           </Box>
           {/* Right pane: preview */}
-          <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", border: "1px solid", borderColor: "divider", borderRadius: "12px", p: 1.5, minHeight: 0 }}>
+          <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, minHeight: 0 }}>
             {!showForm && themeId === "live" && (
               <Box component="section" aria-label="Live Theme settings" sx={{ flexShrink: 0, maxHeight: "55%", overflow: "auto",
-                p: 1.5, mb: 1.5, bgcolor: "action.hover", borderRadius: "10px", animation: "actone-rise var(--duration-smooth) var(--ease-glide)" }}>
+                p: 1.5, mb: 1.5, bgcolor: "action.hover", borderRadius: '0px', animation: "actone-rise var(--duration-smooth) var(--ease-glide)" }}>
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 2 }}>
                   <Typography variant="subtitle2">Live Theme</Typography>
                   <Typography role="status" variant="caption" color="text.secondary">

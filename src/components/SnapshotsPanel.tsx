@@ -114,7 +114,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
               slotProps={{
                 input: {
                   sx: {
-                    borderRadius: "20px",
+                    borderRadius: '0px',
                     fontSize: "0.8rem",
                     py: 0.3,
                     bgcolor: "background.paper",
@@ -133,7 +133,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
               slotProps={{
                 input: {
                   sx: {
-                    borderRadius: "20px",
+                    borderRadius: '0px',
                     fontSize: "0.8rem",
                     py: 0.3,
                     bgcolor: "background.paper",
@@ -148,13 +148,13 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
               variant="contained"
               startIcon={<AddIcon sx={{ fontSize: 16 }} />}
               onClick={handleCreate}
-              sx={{ borderRadius: "20px", py: 0.75, fontSize: "0.75rem", fontWeight: 600, textTransform: "none" }}
+              sx={{ borderRadius: '0px', py: 0.75, fontSize: "0.75rem", fontWeight: 600, textTransform: "none" }}
             >
               New Snapshot
             </Button>
           </Box>
         ) : (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.2, alignItems: "center", justifyContent: "center", py: 2.5, px: 2, bgcolor: "action.hover", borderRadius: "12px", border: "1px dashed", borderColor: "divider" }}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.2, alignItems: "center", justifyContent: "center", py: 2.5, px: 2, bgcolor: "action.hover", borderRadius: '0px', border: "1px dashed", borderColor: "divider" }}>
             <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", fontSize: "0.75rem" }}>
               Snapshots are currently turned off.
             </Typography>
@@ -162,7 +162,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
               size="small"
               variant="contained"
               onClick={() => updateSettings({ enabled: true })}
-              sx={{ borderRadius: "20px", fontSize: "0.75rem", px: 2.5, py: 0.6, textTransform: "none" }}
+              sx={{ borderRadius: '0px', fontSize: "0.75rem", px: 2.5, py: 0.6, textTransform: "none" }}
             >
               Enable Snapshots
             </Button>
@@ -196,7 +196,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
                       letterSpacing: "0.02em",
                       px: 1.25,
                       py: 0.35,
-                      borderRadius: "20px",
+                      borderRadius: '0px',
                       cursor: "pointer",
                       userSelect: "none",
                       border: "none",

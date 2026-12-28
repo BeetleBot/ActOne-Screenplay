@@ -257,7 +257,7 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
           sx: {
             width: 320,
             maxWidth: "85vw",
-            borderRadius: "12px",
+            borderRadius: '0px',
             overflow: "hidden",
             backgroundColor: theme.palette.background.paper + (isDark ? "e6" : "f2"),
             backdropFilter: "blur(20px)",
@@ -284,7 +284,7 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
           px: 1,
           minHeight: 32,
           border: "none",
-          borderRadius: "7px",
+          borderRadius: '0px',
           bgcolor: isDark ? `${theme.palette.text.primary}12` : `${theme.palette.text.primary}08`,
           "&:focus-within": {
             boxShadow: `0 0 0 2px ${alpha(theme.palette.primary.main, 0.2)}`,
@@ -351,7 +351,7 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
                   py: 0.6,
                   px: 1,
                   my: 0.15,
-                  borderRadius: "6px",
+                  borderRadius: '0px',
                   gap: 1,
                   transition: "var(--motion-interactive)",
                   bgcolor: isSelected
@@ -413,7 +413,7 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
                       fontWeight: 500,
                       px: 0.5,
                       py: 0.1,
-                      borderRadius: "3px",
+                      borderRadius: '0px',
                       bgcolor: alpha(it.badge === "local" ? theme.palette.success.main : theme.palette.info.main, 0.12),
                       color: it.badge === "local" ? "success.main" : "info.main",
                       lineHeight: 1.2,
@@ -471,7 +471,7 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
                 color: theme.palette.text.primary,
                 px: 0.5,
                 py: 0.15,
-                borderRadius: "3px",
+                borderRadius: '0px',
               }}
             >
               ↑↓
@@ -489,7 +489,7 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
                 color: theme.palette.text.primary,
                 px: 0.5,
                 py: 0.15,
-                borderRadius: "3px",
+                borderRadius: '0px',
               }}
             >
               Enter
@@ -507,7 +507,7 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
                 color: theme.palette.text.primary,
                 px: 0.5,
                 py: 0.15,
-                borderRadius: "3px",
+                borderRadius: '0px',
               }}
             >
               Esc

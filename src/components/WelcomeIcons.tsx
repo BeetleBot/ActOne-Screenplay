@@ -1,19 +1,19 @@
 import React from "react";
 import SvgIcon, { type SvgIconProps as IconProps } from "@mui/material/SvgIcon";
-import { Plus, Sparkle, Palette, Trash, FileText, Upload, FolderOpen, Question, BookOpenText, Gear, DiscordLogo } from "@phosphor-icons/react";
-import { createPhosphorIcon } from "./iconFactory";
+import * as Coolicons from '@coolicons/react/bulk/sharp';
+import { createCoolicon } from './iconFactory';
 
-export const AddIcon = createPhosphorIcon(Plus);
-export const AutoAwesomeIcon = createPhosphorIcon(Sparkle);
-export const ColorLensIcon = createPhosphorIcon(Palette);
-export const DeleteIcon = createPhosphorIcon(Trash);
-export const DescriptionIcon = createPhosphorIcon(FileText);
-export const UploadIcon = createPhosphorIcon(Upload);
-export const FolderOpenIcon = createPhosphorIcon(FolderOpen);
-export const HelpOutlinedIcon = createPhosphorIcon(Question);
-export const MenuBookIcon = createPhosphorIcon(BookOpenText);
-export const SettingsIcon = createPhosphorIcon(Gear);
-export const DiscordIcon = createPhosphorIcon(DiscordLogo);
+export const AddIcon = createCoolicon(Coolicons.Plus);
+export const AutoAwesomeIcon = createCoolicon(Coolicons.Sparkles);
+export const ColorLensIcon = createCoolicon(Coolicons.Palette);
+export const DeleteIcon = createCoolicon(Coolicons.Trash);
+export const DescriptionIcon = createCoolicon(Coolicons.FileText);
+export const UploadIcon = createCoolicon(Coolicons.Upload);
+export const FolderOpenIcon = createCoolicon(Coolicons.FolderOpen);
+export const HelpOutlinedIcon = createCoolicon(Coolicons.CircleHelp);
+export const MenuBookIcon = createCoolicon(Coolicons.BookOpen);
+export const SettingsIcon = createCoolicon(Coolicons.Settings);
+export const DiscordIcon = createCoolicon(Coolicons.Discord);
 
 export const SupportHeartIcon: React.FC<IconProps> = (props) => {
   return (

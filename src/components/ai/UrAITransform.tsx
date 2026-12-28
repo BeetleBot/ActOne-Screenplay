@@ -102,7 +102,7 @@ export function useUrAITransform(config: PromptConfig) {
   };
 
   const dialog = status && (
-    <Box sx={{ position: "fixed", zIndex: 1400, left: "50%", bottom: 24, transform: "translateX(-50%)", width: "min(440px, calc(100vw - 32px))", p: 1.25, border: "1px solid", borderColor: "divider", borderRadius: 2, bgcolor: "background.paper", boxShadow: 6 }} role={status.error ? "alert" : "status"}>
+    <Box sx={{ position: "fixed", zIndex: 1400, left: "50%", bottom: 24, transform: "translateX(-50%)", width: "min(440px, calc(100vw - 32px))", p: 1.25, border: "1px solid", borderColor: "divider", borderRadius: 0, bgcolor: "background.paper", boxShadow: 6 }} role={status.error ? "alert" : "status"}>
       <Typography variant="body2" sx={{ fontWeight: 600 }}>
         {status.error ? (status.proposal.operation === "translate" ? "Translation not applied" : "Rephrase not applied") : (status.proposal.operation === "translate" ? `Translating to ${status.proposal.language}…` : "Rephrasing with UrAI…")}
       </Typography>

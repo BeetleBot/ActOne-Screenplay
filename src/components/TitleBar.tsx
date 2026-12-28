@@ -173,7 +173,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
               gap: 0.5,
               height: 26,
               px: 1.25,
-              borderRadius: '6px',
+              borderRadius: '0px',
               cursor: 'pointer',
               bgcolor: (t) => alpha(t.palette.primary.main, 0.15),
               color: 'primary.main',
@@ -200,7 +200,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             sx={{
               width: 28, 
               height: 28, 
-              borderRadius: '6px',
+              borderRadius: '0px',
               color: 'text.secondary',
               '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
               transition: 'var(--motion-interactive)',
@@ -220,7 +220,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             sx={{
               width: 28, 
               height: 28, 
-              borderRadius: '6px',
+              borderRadius: '0px',
               color: 'text.secondary',
               '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
               transition: 'var(--motion-interactive)',
@@ -247,7 +247,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             sx={{
               width: 28, 
               height: 28, 
-              borderRadius: '6px',
+              borderRadius: '0px',
               color: 'text.secondary',
               '&:hover': { bgcolor: (theme) => alpha(theme.palette.error.main, 0.15), color: (theme) => theme.palette.error.main },
               transition: 'var(--motion-interactive)',

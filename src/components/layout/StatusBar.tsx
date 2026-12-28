@@ -321,16 +321,16 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
   const scriptLabel = isBundle && !hasNoScripts ? activeScriptName : fileName;
 
   return (
-    <Box 
+    <Box
       id="status-bar"
       inert={isZenMode}
-      sx={{ 
-        height: isZenMode ? 0 : 30, 
+      sx={{
+        height: isZenMode ? 0 : 30,
         bgcolor: 'transparent',
         color: 'var(--status-ink)',
         borderTop: 'none',
-        display: "flex", 
-        alignItems: "center", 
+        display: "flex",
+        alignItems: "center",
         justifyContent: "space-between",
         containerType: "inline-size",
         gap: 1,
@@ -344,9 +344,9 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
           "& .status-label": { display: "none" },
           "& .status-group": { gap: 0.5 },
         },
-        pl: 1.5, 
-        pr: 0.5, 
-        userSelect: "none", 
+        pl: 1.5,
+        pr: 0.5,
+        userSelect: "none",
         flexShrink: isZenMode ? 1 : 0,
         pointerEvents: isZenMode ? 'none' : 'auto',
         transition: focusTransition,
@@ -364,7 +364,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
           onClick={handleScriptClick}
           sx={{
             fontSize: 11, fontWeight: 600, minWidth: 0, maxWidth: "28cqw",
-            gap: 0.5, px: 1, height: 22, borderRadius: "6px",
+            gap: 0.5, px: 1, height: 22, borderRadius: '0px',
             bgcolor: (t) => alpha(t.palette.text.primary, 0.06),
             "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" },
             "&.Mui-disabled": { pointerEvents: "auto" },
@@ -379,7 +379,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
             aria-label={revisionAction}
             title={tracking ? "Tracking revisions — Pause tracking" : "Revision tracking paused — Resume tracking"}
             onClick={() => openRevisions(activeFileId, documentId, tracking ? "pause" : "resume")}
-            sx={{ gap: 0.5, flexShrink: 0, px: 0.75, height: 24, borderRadius: "6px",
+            sx={{ gap: 0.5, flexShrink: 0, px: 0.75, height: 24, borderRadius: '0px',
               color: "var(--status-ink)", "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" } }}
           >
             <PassDot id={activeRevisions.activeGeneration} size={9} />
@@ -390,9 +390,9 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
           <Box
             id="status-save-status"
             title={saveStatus === "saving" ? "Saving..." : "Saved"}
-            sx={{ 
-              display: "flex", 
-              alignItems: "center", 
+            sx={{
+              display: "flex",
+              alignItems: "center",
               gap: 0.5,
               opacity: 1,
               transition: "opacity var(--duration-fast) var(--ease-flow)",
@@ -400,14 +400,14 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
             }}
           >
             {saveStatus === "saving" && (
-              <Box 
-                sx={{ 
-                  width: 10, 
-                  height: 10, 
+              <Box
+                sx={{
+                  width: 10,
+                  height: 10,
                   border: "1.5px solid",
                   borderColor: "var(--status-accent)",
                   borderTopColor: "transparent",
-                  borderRadius: "50%",
+                  borderRadius: 0,
                   animation: "spin var(--duration-spin) linear infinite",
                 }}
               />
@@ -435,7 +435,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                 minWidth: 0, maxWidth: "40cqw",
                 px: 1,
                 py: 0.2,
-                borderRadius: "4px",
+                borderRadius: '0px',
                 bgcolor: (t) =>
                   /error|fail|credits/i.test(aiStatus)
                     ? alpha(t.palette.error.main, 0.1)
@@ -448,7 +448,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                     width: 8,
                     height: 8,
                     bgcolor: "primary.main",
-                    borderRadius: "1px",
+                    borderRadius: '0px',
                     animation: "actone-pulse var(--duration-breathe) var(--ease-flow) infinite",
                   }}
                 />
@@ -483,7 +483,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                             px: 0.8,
                             py: 0.1,
                             border: "none",
-                            borderRadius: "3px",
+                            borderRadius: '0px',
                             bgcolor: "primary.main",
                             color: "primary.contrastText",
                             lineHeight: 1.4,
@@ -507,7 +507,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                             px: 0.8,
                             py: 0.1,
                             border: "none",
-                            borderRadius: "3px",
+                            borderRadius: '0px',
                             bgcolor: "success.main",
                             color: "success.contrastText",
                             lineHeight: 1.4,
@@ -535,7 +535,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                       px: 0.8,
                       py: 0.1,
                       border: "none",
-                      borderRadius: "3px",
+                      borderRadius: '0px',
                       bgcolor: "error.main",
                       color: "error.contrastText",
                       lineHeight: 1.4,
@@ -551,7 +551,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                         width: 6,
                         height: 6,
                         bgcolor: "#fff",
-                        borderRadius: "1px",
+                        borderRadius: '0px',
                         animation: "actone-pulse var(--duration-breathe) var(--ease-flow) infinite",
                       }}
                     />
@@ -574,13 +574,13 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
               const ext = script.type === "markdown" || script.fileName.toLowerCase().endsWith(".md") ? "md" : "fountain";
               const displayName = script.fileName?.split("/").pop() || `${script.name}.${ext}`;
               return (
-                <MenuItem 
-                  key={script.fileName} 
+                <MenuItem
+                  key={script.fileName}
                   selected={idx === activeScriptIndex}
                   onClick={() => handleScriptSelect(idx)}
                 >
-                  <ListItemText 
-                    primary={displayName} 
+                  <ListItemText
+                    primary={displayName}
                     slotProps={{
                       primary: { sx: { fontWeight: idx === activeScriptIndex ? 700 : 400, fontSize: 13 } },
                     }}
@@ -597,23 +597,23 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
               <Typography
                 id="status-sprint"
                 title={`Sprint: ${sprintDetails.timeStr} / ${sprintDetails.total}m (${sprintDetails.wpm} WPM)`}
-                variant="caption" 
-                sx={{ 
-                  fontSize: 11, 
+                variant="caption"
+                sx={{
+                  fontSize: 11,
                   color: "var(--status-accent)",
-                  fontWeight: 500, 
-                  display: "flex", 
+                  fontWeight: 500,
+                  display: "flex",
                   alignItems: "center",
                   mr: 1,
                   whiteSpace: "nowrap",
                   flexShrink: 0
                 }}
               >
-                <span style={{ 
-                  display: "inline-block", 
-                  width: 6, 
-                  height: 6, 
-                  borderRadius: "50%", 
+                <span style={{
+                  display: "inline-block",
+                  width: 6,
+                  height: 6,
+                  borderRadius: 0,
                   backgroundColor: "var(--status-accent)",
                   marginRight: 6,
                   flexShrink: 0
@@ -657,7 +657,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                 aria-expanded={!!spellMenuAnchorEl}
                 onClick={(e) => setSpellMenuAnchorEl(e.currentTarget)}
                 sx={{ fontSize: 11, color: "var(--status-ink)", opacity: 1, height: 24, px: 0.5,
-                  borderRadius: "6px", "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" } }}
+                  borderRadius: '0px', "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" } }}
                 title={`Spellcheck: ${language} (${spellcheckEnabled ? "On" : "Off"})`}
               >
                 {spellcheckLanguage.toUpperCase()}
@@ -748,7 +748,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                       whiteSpace: "nowrap",
                       px: 1,
                       py: 0.25,
-                      borderRadius: "6px",
+                      borderRadius: '0px',
                       bgcolor: isFiltered
                         ? alpha(t.palette.primary.main, 0.12)
                         : "transparent",
@@ -786,7 +786,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                   slotProps={{
                     paper: {
                       sx: (theme) => ({
-                        borderRadius: "8px",
+                        borderRadius: '0px',
                         boxShadow: `0px 4px 16px ${alpha(theme.palette.common.black, 0.15)}`,
                         border: "1px solid",
                         borderColor: "divider",
@@ -865,7 +865,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                           bgcolor: "action.hover",
                           px: 1,
                           py: 0.5,
-                          borderRadius: "4px",
+                          borderRadius: '0px',
                           border: "1px solid",
                           borderColor: "divider",
                           "& input": { p: 0 }
@@ -904,7 +904,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                           bgcolor: "action.hover",
                           px: 1,
                           py: 0.5,
-                          borderRadius: "4px",
+                          borderRadius: '0px',
                           border: "1px solid",
                           borderColor: "divider",
                           "& input": { p: 0 }
@@ -972,7 +972,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                     aria-haspopup="dialog"
                     aria-expanded={!!statsAnchor}
                     onClick={event => setStatsAnchor(event.currentTarget)}
-                    sx={{ fontSize: 11, height: 24, px: 0.75, gap: 0.5, borderRadius: "6px",
+                    sx={{ fontSize: 11, height: 24, px: 0.75, gap: 0.5, borderRadius: '0px',
                       color: selectionStats ? "var(--status-accent)" : "var(--status-ink)",
                       "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" } }}
                   >
@@ -1015,7 +1015,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                   <Popover open={Boolean(pageAnchor)} anchorEl={pageAnchor} onClose={() => setPageAnchor(null)}
                     disableRestoreFocus anchorOrigin={{ vertical: "top", horizontal: "right" }}
                     transformOrigin={{ vertical: "bottom", horizontal: "right" }}
-                    slotProps={{ paper: { sx: { mt: -1, borderRadius: "8px", border: "1px solid", borderColor: "divider" } } }}>
+                    slotProps={{ paper: { sx: { mt: -1, borderRadius: '0px', border: "1px solid", borderColor: "divider" } } }}>
                     <Box component="form" onSubmit={jumpToPage} sx={{ p: 1.25, width: 190 }}>
                       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
                         <Typography component="label" htmlFor={pageHintId + "-input"} sx={{ fontSize: 12, fontWeight: 600 }}>Go to page</Typography>
@@ -1028,9 +1028,9 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                         slotProps={{ input: { inputMode: "numeric", 'aria-label': "Page number", 'aria-invalid': pageError,
                           'aria-describedby': pageError || isMarkdown ? pageHintId : undefined } }}
                         endAdornment={<Typography component="kbd" aria-hidden="true" sx={{ fontFamily: "inherit", fontSize: 10,
-                          color: "text.secondary", border: "1px solid", borderColor: "divider", borderRadius: "4px", px: 0.6, lineHeight: "18px", whiteSpace: "nowrap" }}>Enter ↵</Typography>}
+                          color: "text.secondary", border: "1px solid", borderColor: "divider", borderRadius: '0px', px: 0.6, lineHeight: "18px", whiteSpace: "nowrap" }}>Enter ↵</Typography>}
                         sx={{ width: "100%", height: 34, px: 1, fontSize: 13, fontVariantNumeric: "tabular-nums", bgcolor: "background.default",
-                          border: "1px solid", borderColor: pageError ? "error.main" : "divider", borderRadius: "6px",
+                          border: "1px solid", borderColor: pageError ? "error.main" : "divider", borderRadius: '0px',
                           '&.Mui-focused': { borderColor: pageError ? "error.main" : "primary.main" },
                           '& input': { minWidth: 0, py: 0.75 } }} />
                       {(pageError || isMarkdown) && <Typography id={pageHintId} role={pageError ? "alert" : undefined}

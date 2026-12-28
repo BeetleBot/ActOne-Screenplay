@@ -87,7 +87,7 @@ export const OutlineRow = React.memo(function OutlineRow({
         }
         sx={{
           alignItems: "flex-start",
-          borderRadius: "6px",
+          borderRadius: '0px',
           px: 0.8,
           py: isSection ? 0.8 : isSynopsis ? 1 : 0.75,
           mt: isSection && node.depth === 0 ? 1 : 0,
@@ -115,7 +115,7 @@ export const OutlineRow = React.memo(function OutlineRow({
               mr: 1,
               mt: 0.1,
               textAlign: "center",
-              borderRadius: "4px",
+              borderRadius: '0px',
               px: 0.5,
               py: 0.1,
               fontSize: fontSizes.number,
@@ -186,7 +186,7 @@ export const OutlineRow = React.memo(function OutlineRow({
                     px: 0.6,
                     py: 0.15,
                     border: "1px solid var(--border-color)",
-                    borderRadius: "4px",
+                    borderRadius: '0px',
                     bgcolor: "action.hover",
                   }}
                 >
@@ -202,7 +202,7 @@ export const OutlineRow = React.memo(function OutlineRow({
                 top: 0,
                 right: 0,
                 px: 0.5,
-                borderRadius: "4px",
+                borderRadius: '0px',
                 bgcolor: "background.paper",
                 fontSize: "0.7rem",
                 color: "text.secondary",

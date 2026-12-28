@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+import { Square, SquareDot } from '@coolicons/react/bulk/sharp';
 import { MotionFade } from "../components/MotionFade";
 import { motion, surfaceTiming, popoverTiming } from "./motion";
 import { compileTheme, themeIsDark, automaticInk, blend, contrastingLine, readableOn, resolveUiColors } from "./paletteEngine";
@@ -388,7 +390,7 @@ const shared: ThemeOptions = {
       },
     },
   },
-  shape: { borderRadius: 6 },
+  shape: { borderRadius: 0 },
   transitions: {
     duration: { shortest: motion.duration.instant, shorter: motion.duration.fast, short: motion.duration.normal, standard: motion.duration.smooth, complex: motion.duration.cinematic, enteringScreen: motion.duration.smooth, leavingScreen: motion.duration.normal },
     easing: { easeInOut: motion.easing.flow, easeOut: motion.easing.glide, easeIn: motion.easing.release, sharp: motion.easing.glide },
@@ -751,7 +753,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
         },
         styleOverrides: {
           root: {
-            borderRadius: 6,
+            borderRadius: 0,
             textTransform: 'none',
             fontWeight: 600,
             transition: 'var(--motion-interactive)',
@@ -808,6 +810,10 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
           disableRipple: true,
           disableTouchRipple: true,
         },
+        styleOverrides: { root: { borderRadius: 0 } },
+      },
+      MuiChip: {
+        styleOverrides: { root: { borderRadius: 0 } },
       },
       MuiToggleButton: {
         defaultProps: {
@@ -833,7 +839,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
         styleOverrides: {
           paper: {
             animation: "actone-float var(--duration-smooth) var(--ease-glide) both",
-            borderRadius: 12,
+            borderRadius: 0,
             outline: 'none',
             border: '1px solid',
             borderColor: c.border,
@@ -844,7 +850,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
       },
       MuiPaper: {
         styleOverrides: {
-          root: { backgroundImage: 'none', borderRadius: 8 },
+          root: { backgroundImage: 'none', borderRadius: 0 },
         },
       },
       MuiPopover: {
@@ -855,7 +861,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             paper: {
               sx: {
                 animation: "actone-popover var(--duration-normal) var(--ease-glide) both",
-                borderRadius: '8px',
+                borderRadius: '0px',
                 border: '1px solid',
                 borderColor: c.border,
                 boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
@@ -879,7 +885,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             paper: {
               sx: {
                 animation: "actone-popover var(--duration-normal) var(--ease-glide) both",
-                borderRadius: '8px',
+                borderRadius: '0px',
                 border: '1px solid',
                 borderColor: c.border,
                 boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
@@ -889,7 +895,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
         },
         styleOverrides: {
           paper: {
-            borderRadius: 8,
+            borderRadius: 0,
             backgroundColor: c.dropdown,
             color: menuInk,
             padding: '4px 0',
@@ -913,7 +919,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             paddingLeft: '10px',
             paddingRight: '10px',
             minHeight: '28px',
-            borderRadius: 6,
+            borderRadius: 0,
             margin: '2px 6px',
             transition: 'background-color var(--duration-instant)',
             '&.Mui-selected': {
@@ -953,7 +959,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
       MuiOutlinedInput: {
         styleOverrides: {
           root: {
-            borderRadius: 6,
+            borderRadius: 0,
             backgroundColor: c.dropdown,
             color: menuInk,
             border: '1px solid',
@@ -993,14 +999,14 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
         defaultProps: {
           MenuProps: {
             slotProps: {
-              paper: { sx: { mt: '2px', borderRadius: '8px' } },
+              paper: { sx: { mt: '2px', borderRadius: '0px' } },
             },
           },
         },
         styleOverrides: {
           root: {
             fontSize: '12px',
-            borderRadius: 6,
+            borderRadius: 0,
             '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
             backgroundColor: c.dropdown,
             '&:hover': { backgroundColor: 'action.hover' },
@@ -1022,7 +1028,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
           paper: {
             backgroundColor: c.dropdown,
             color: menuInk,
-            borderRadius: 8,
+            borderRadius: 0,
           },
         },
       },
@@ -1062,7 +1068,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             color: c.text,
             border: '1px solid',
             borderColor: c.border,
-            borderRadius: 4,
+            borderRadius: 0,
             fontSize: '10px',
             padding: '2px 6px',
             boxShadow: 'none',
@@ -1078,6 +1084,12 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
           },
         },
       },
+      MuiRadio: {
+        defaultProps: {
+          icon: createElement(Square, { size: '1em' }),
+          checkedIcon: createElement(SquareDot, { size: '1em' }),
+        },
+      },
       MuiSwitch: {
         styleOverrides: {
           root: {
@@ -1088,11 +1100,11 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             margin: '4px 8px',
             '&.MuiSwitch-sizeSmall': { width: 36, height: 22, padding: 0 },
             '& .MuiSwitch-switchBase': { padding: 3, width: 22, height: 22, margin: 0, boxSizing: 'border-box' },
-            '& .MuiSwitch-thumb': { width: 16, height: 16, borderRadius: '50%', boxSizing: 'border-box' },
+            '& .MuiSwitch-thumb': { width: 16, height: 16, borderRadius: 0, boxSizing: 'border-box' },
             '& .MuiSwitch-switchBase.Mui-checked': { transform: 'translateX(14px)' },
           },
           track: {
-            borderRadius: 11,
+            borderRadius: 0,
             boxSizing: 'border-box',
             border: '1px solid',
             borderColor: c.border,
@@ -1103,7 +1115,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             boxShadow: '0 1px 2px rgba(0, 0, 0, 0.16)',
             width: 16,
             height: 16,
-            borderRadius: 8,
+            borderRadius: 0,
             backgroundColor: uiMuted,
             transition: 'background-color var(--duration-normal) var(--ease-glide)',
           },

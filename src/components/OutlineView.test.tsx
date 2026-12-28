@@ -275,7 +275,7 @@ describe("Navigator cursor following", () => {
       } as ParsedLine,
     ];
     render(<OutlineView />);
-    expect(screen.getByText("Main investigation")).toHaveStyle({ display: "inline-flex", borderRadius: "4px" });
+    expect(screen.getByText("Main investigation")).toHaveStyle({ display: "inline-flex", borderRadius: "0px" });
     expect(screen.getByText("Pollen trail")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button")[0]);
     fireEvent.click(screen.getByText("Storylines"));

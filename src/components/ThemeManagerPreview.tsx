@@ -38,7 +38,7 @@ export function ThemeManagerPreview({ config, draft }: ThemeManagerPreviewProps)
         <Tab label="UI elements" id="preview-tab-2" aria-controls="preview-panel-2" />
       </Tabs>
       <ThemeProvider theme={previewTheme}>
-        <Box key={view} role="tabpanel" id={`preview-panel-${view}`} aria-labelledby={`preview-tab-${view}`} sx={{ ...vars, flex: 1, minHeight: 0, overflow: "auto", bgcolor: "background.paper", color: "text.primary", border: "1px solid", borderColor: "divider", borderRadius: "12px", isolation: "isolate", animation: "actone-fade var(--duration-normal) var(--ease-glide) both", "& ::selection": { bgcolor: c.selectionBg, color: c.selectionText } }}>
+        <Box key={view} role="tabpanel" id={`preview-panel-${view}`} aria-labelledby={`preview-tab-${view}`} sx={{ ...vars, flex: 1, minHeight: 0, overflow: "auto", bgcolor: "background.paper", color: "text.primary", border: "1px solid", borderColor: "divider", borderRadius: '0px', isolation: "isolate", animation: "actone-fade var(--duration-normal) var(--ease-glide) both", "& ::selection": { bgcolor: c.selectionBg, color: c.selectionText } }}>
           {view === 0 && <Box sx={{ minWidth: 540, height: "100%", minHeight: 480, display: "flex", flexDirection: "column" }}>
             <Box sx={{ height: 46, display: "flex", alignItems: "center", gap: 1, px: 1.5 }}>
               <Typography variant="subtitle2" sx={{ flex: 1 }}>The Next Chapter</Typography>
@@ -46,8 +46,8 @@ export function ThemeManagerPreview({ config, draft }: ThemeManagerPreviewProps)
             </Box>
             <Box sx={{ display: "flex", flex: 1, minHeight: 0 }}>
               <Box sx={{ width: 48, flexShrink: 0, display: "flex", alignItems: "center", flexDirection: "column", gap: 0.5, py: 1 }}>
-                <Box sx={{ width: 36, height: 36, display: "grid", placeItems: "center", borderRadius: "20px", bgcolor: "action.hover", mb: 0.5 }}><Box sx={{ width: 20, height: 20 }}><ThemeLogo variant="solid" /></Box></Box>
-                {[{ Icon: ViewAgendaIcon, title: "Outline" }, { Icon: FolderSimplePlusIcon, title: "Project" }, { Icon: AddNotesIcon, title: "Notepad" }, { Icon: BeenhereIcon, title: "Markers" }, { Icon: AssignmentAddIcon, title: "Tasks" }, { Icon: CameraIcon, title: "Snapshots" }, { Icon: TimerIcon, title: "Sprint" }, { Icon: GarageIcon, title: "Parking" }].map(({ Icon, title }, index) => <Tooltip key={title} title={title}><IconButton aria-label={`${title} preview`} sx={{ width: 36, height: 36, borderRadius: "20px", color: index === 0 ? "primary.main" : "text.secondary", bgcolor: index === 0 ? "action.selected" : undefined }}><Icon sx={{ fontSize: 20 }} /></IconButton></Tooltip>)}
+                <Box sx={{ width: 36, height: 36, display: "grid", placeItems: "center", borderRadius: '0px', bgcolor: "action.hover", mb: 0.5 }}><Box sx={{ width: 20, height: 20 }}><ThemeLogo variant="solid" /></Box></Box>
+                {[{ Icon: ViewAgendaIcon, title: "Outline" }, { Icon: FolderSimplePlusIcon, title: "Project" }, { Icon: AddNotesIcon, title: "Notepad" }, { Icon: BeenhereIcon, title: "Markers" }, { Icon: AssignmentAddIcon, title: "Tasks" }, { Icon: CameraIcon, title: "Snapshots" }, { Icon: TimerIcon, title: "Sprint" }, { Icon: GarageIcon, title: "Parking" }].map(({ Icon, title }, index) => <Tooltip key={title} title={title}><IconButton aria-label={`${title} preview`} sx={{ width: 36, height: 36, borderRadius: '0px', color: index === 0 ? "primary.main" : "text.secondary", bgcolor: index === 0 ? "action.selected" : undefined }}><Icon sx={{ fontSize: 20 }} /></IconButton></Tooltip>)}
                 <Box sx={{ flex: 1 }} /><Tooltip title="Quick settings"><IconButton aria-label="Quick settings preview" sx={{ width: 36, height: 36, color: "text.secondary" }}><MoreHorizIcon sx={{ fontSize: 20 }} /></IconButton></Tooltip>
               </Box>
               <Box sx={{ width: 180, flexShrink: 0, p: 1 }}>
@@ -57,7 +57,7 @@ export function ThemeManagerPreview({ config, draft }: ThemeManagerPreviewProps)
               </Box>
               <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", pr: 1 }}>
                 <Box sx={{ display: "flex", alignItems: "center", minHeight: 40, gap: 1 }}><Chip label="First draft.fountain" size="small" /><Typography variant="caption" color="text.secondary">Notes.md</Typography></Box>
-                <Box sx={{ flex: 1, overflow: "auto", bgcolor: c.editor, borderRadius: "12px", px: 3, py: 4, fontFamily: "var(--font-editor)", fontSize: 14, lineHeight: 1.6, color: c.editorText }}>
+                <Box sx={{ flex: 1, overflow: "auto", bgcolor: c.editor, borderRadius: '0px', px: 3, py: 4, fontFamily: "var(--font-editor)", fontSize: 14, lineHeight: 1.6, color: c.editorText }}>
                   <Box sx={{ fontWeight: 700, mb: 3, color: "var(--text-editor-heading)" }}>{scenes[scene]}</Box>
                   <Box sx={{ mb: 3 }}>Morning light spills across the table. JANE opens her notebook and finds <Box component="span" sx={{ bgcolor: c.selectionBg, color: c.selectionText }}>a letter she never sent.</Box></Box>
                   <Box sx={{ pl: "30%", color: "var(--text-editor-character)" }}>JANE</Box>
