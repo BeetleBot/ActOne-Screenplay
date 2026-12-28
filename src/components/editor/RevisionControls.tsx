@@ -1,6 +1,6 @@
 import { compareScreenplays, planRevisions } from "../../utils/revisionCore";
 import { revisionTransaction } from "../../editor/revisions/state";
-import { sameText, decideChanges, reviewChanges, type Comparison, matchesDraft, verifyExternal, type Draft, type ViewerAction } from "../../editor/revisions/comparison";
+import { sameText, changeKey, decideChanges, reviewChanges, type Comparison, matchesDraft, verifyExternal, type Draft, type ViewerAction } from "../../editor/revisions/comparison";
 import { PinnedRevisions } from "./PinnedRevisions";
 import { RevisionOptions, type OptionsAction, type Operation, type ReviewSettings } from "./RevisionWindow";
 import { reviseSelection } from "../../editor/revisions/selection";
@@ -41,10 +41,15 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
   const ids = passes.map(g => g.id);
   const shown = record.visibleGenerations ?? ids;
 
+  const [viewerSession, setViewerSession] = useState(0);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [cursor, setCursor] = useState<number>();
   const [viewerScriptMode, setViewerScriptMode] = useState(false);
   const [receipt, setReceipt] = useState<Comparison["receipt"]>();
-  function openViewer(originalId?: string, scriptMode = true) {
+  function openViewer(originalId?: string, scriptMode = false, offset?: number) {
+    if (locked.current) return;
+    setViewerSession(previous => previous + 1);
+    setCursor(offset);
     setViewerScriptMode(scriptMode);
     setClickedId(originalId);
     setReceipt(undefined);
@@ -116,7 +121,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
         .catch(() => { setError("Couldn’t update revisions. Select the words and try again."); setPanel("manage"); });
       return;
     }
-    if (pending.panel === "compare") { openViewer(pending.originalId); return; }
+    if (pending.panel === "compare") { openViewer(pending.originalId, !!pending.originalId); return; }
     close();
     setPanel(pending.panel);
   }, [pending, activeFileId, script?.id, ready]);
@@ -168,6 +173,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     if (panel === "previous" || panel === "next") close();
     setError("");
     jumpToMark(view, hit);
+    refresh(n => n + 1);
     requestAnimationFrame(() => {
       if (!view.dom.isConnected) return;
       if ("__TAURI_INTERNALS__" in window) {
@@ -263,10 +269,13 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     return summary?.navigation.filter(m => m.generation === g.id && (!selection ||
       (m.from === m.to ? m.from >= selection.from && m.from < selection.to : m.from < selection.to && m.to > selection.from))).length ?? 0;
   });
+  const baselines = record.baselines ?? (record.baseline === undefined ? [] : [
+    { id: "before-revisions", name: script.name + " (Before revisions)", text: record.baseline },
+  ]);
   function confirm({ pass, destination, scope, copy, copyName }: ReviewSettings) {
     const selected = scope ? range : undefined;
-    const needsCopy = prompt?.operation === "start";
     if (!prompt) return;
+    const needsCopy = prompt.operation === "start" || prompt.operation === "commit";
     let action: RevisionAction;
     switch (prompt.operation) {
       case "start": action = { type: "tracking", enabled: true }; break;
@@ -274,14 +283,13 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       case "convert": action = { type: "convert", generation: pass, target: destination, selection: selected }; break;
       case "remove": action = { type: "remove", generation: pass, selection: selected }; break;
     }
-    const passName = passes.find(g => g.id === pass)?.name ?? "revisions";
+    const passName = passes.find(g => g.id === record.activeGeneration)?.name ?? "Revisions";
     const docText = prompt.snapshot.state.doc.toString();
-    const existingBaselines = prompt.snapshot.revisions.baselines ?? [];
-    const lastBaseline = existingBaselines[existingBaselines.length - 1]?.text;
+    const lastBaseline = baselines.at(-1)?.text;
     const stamp = new Date().toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-    const nextBaselines = prompt.operation === "start" && !prompt.snapshot.revisions.tracking && lastBaseline !== docText
-      ? [...existingBaselines, { id: `baseline-${Date.now()}`, name: `${script?.name ?? "Script"} (Before ${passName} · ${stamp})`, text: docText }]
-      : existingBaselines;
+    const nextBaselines = prompt.operation === "start" && lastBaseline !== docText
+      ? [...baselines, { id: `baseline-${Date.now()}`, name: `${script?.name ?? "Script"} (${record.firstActivatedAt ? passName : "Original"} · ${stamp})`, text: docText }]
+      : baselines;
     const snapshot = prompt.operation === "start" ? {
       ...prompt.snapshot, revisions: {
         ...prompt.snapshot.revisions,
@@ -320,24 +328,19 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       drafts.push(draft);
     }
     // A standalone screenplay can review suggested cuts before a reference is opened.
-    if (drafts.length === 1 && (field?.revisions?.removals.length || receipt?.originalId === "review-cuts")) {
-      drafts.push({ ...drafts[0], id: "review-cuts", name: "Current text", revisions: undefined });
+    if ((drafts.length === 1 || clickedId === "review-cuts") && (field?.revisions?.removals.length || receipt?.originalId === "review-cuts")) {
+      const active = drafts.find(draft => draft.id === script.id);
+      if (active) drafts.push({ ...active, id: "review-cuts", name: "Current text", revisions: undefined });
     }
     return drafts;
   }
-  const comparisonSources = viewerOpen ? (() => {
-    const drafts: Draft[] = projectDrafts();
-    const rev = view ? captureRevision(view)?.revisions : script.revisions;
-    if (rev?.baselines?.length) {
-      for (const b of rev.baselines) {
-        drafts.push({ id: b.id, name: b.name, text: b.text, version: 0 });
-      }
-    } else if (rev?.baseline !== undefined) {
-      drafts.push({ id: "before-revisions", name: `${script.name} (Before revisions)`, text: rev.baseline, version: 0 });
-    }
-    return drafts;
-  })() : [];
-  const defaultOriginal = clickedId ?? comparisonSources.find(source => source.id !== script.id)?.id ?? script.id!;
+  const savedDrafts = viewerOpen ? baselines.slice().reverse().map(b => ({
+    id: b.id, name: b.name, text: b.text, version: 0,
+  })) : [];
+  const comparisonSources = viewerOpen ? [...projectDrafts(), ...savedDrafts] : [];
+  const scriptCompare = viewerScriptMode || !savedDrafts.length;
+  const defaultOriginal = clickedId ?? savedDrafts[0]?.id ??
+    comparisonSources.find(source => source.id !== script.id)?.id ?? script.id!;
   async function applyViewer(command: ViewerAction) {
     if (!view || !script?.id || !activeFileId || locked.current || busy || !viewerOpen) return;
     const snapshot = captureRevision(view);
@@ -345,7 +348,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     const { pair } = command;
     const token = ++version.current;
     const check = () => {
-      const drafts = projectDrafts();
+      const drafts = [...projectDrafts(), ...savedDrafts];
       const available = (source: Draft) => source.path || matchesDraft(drafts.find(s => s.id === source.id), source);
       if (token !== version.current || !snapshot.current() || latest.current.view !== view ||
           pair.target.id !== script.id || pair.target.path || !available(pair.target) || !available(pair.original) || !available(pair.modified)) {
@@ -361,9 +364,9 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       check();
       if ("goTo" in command) {
         const draft = pair[command.side];
-        if (draft.path || command.goTo < 0 || command.goTo > draft.text.length) return;
+        if (draft.path || !Number.isInteger(command.goTo) || command.goTo < 0 || command.goTo > draft.text.length) return;
         if (draft.id !== script.id) {
-          const destination = file?.scripts?.findIndex(s => s.id === draft.id) ?? -1;
+          const destination = latest.current.file?.scripts?.findIndex(s => s.id === draft.id) ?? -1;
           if (destination < 0) return;
           pendingJump.current = { id: draft.id, text: draft.text, offset: command.goTo };
           setActiveScript(destination);
@@ -382,10 +385,13 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
         receipt.originalVersion === pair.original.version && receipt.formatting === pair.formatting ? receipt.accepted : [];
       if ("decision" in command) {
         if (pair.modified.id !== script.id || pair.modified.path || pair.original.id === script.id) return;
+        if (command.decision !== "commit" && command.decision !== "reject") return;
         const chunks = pair.original.id === "review-cuts" ? sameText(pair.modified.text) :
           await compareScreenplays(pair.original.text, pair.modified.text, pair.formatting);
         await verifyExternal(pair);
         check();
+        if (!reviewChanges(chunks, pair.modified, accepted).plan.changes.some(item => item.cut &&
+            changeKey(item, chunks, pair.modified.text) === command.key)) return;
         const next = decideChanges(pair, chunks, accepted, command.decision, command.key, snapshot.revisions);
         if (next.acknowledgeCuts && pair.original.id !== "review-cuts") {
           const after = await compareScreenplays(pair.original.text, next.text, pair.formatting);
@@ -413,14 +419,15 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
           const name = await addScript(draft.name + " (Restored)", "fountain", draft.text, draft.revisions);
           if (!name) throw new Error("Could not restore the selected draft.");
         } else {
-          if (draft.id === script.id) return;
+          if (command.side !== "original" || pair.modified.id !== script.id ||
+              !savedDrafts.some(b => matchesDraft(b, draft))) return;
           if (command.backup && !await duplicateScript(index, script.name + " (Before restore)", false)) {
             throw new Error("Could not create the backup. Replacement stopped.");
           }
           await verifyExternal(pair);
           check();
           const transaction = revisionTransaction(view.state, {
-            target: snapshot.target, text: draft.text, revisions: originalPass(),
+            target: snapshot.target, text: draft.text, revisions: { ...originalPass(), baselines },
             edits: [{ from: 0, to: view.state.doc.length, insert: draft.text }],
             lineCounts: [], navigation: [], fragments: { ranges: [], removals: [], anchors: [] },
           }, true);
@@ -428,7 +435,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
           view.dispatch(transaction);
         }
       } else {
-        if (pair.modified.id !== script.id || pair.modified.path || !passes.some(p => p.id === command.generate)) return;
+        if (pair.original.id === "review-cuts" || pair.modified.id !== script.id || pair.modified.path || !passes.some(p => p.id === command.generate)) return;
         const chunks = await compareScreenplays(pair.original.text, pair.modified.text, pair.formatting);
         const { ranges, anchors } = reviewChanges(chunks, pair.modified, accepted).plan;
         check();
@@ -454,7 +461,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
     }
   }
   const windowData = {
-      title, session: JSON.stringify([activeFileId, script.id]), passes, visible: shown, active: record.activeGeneration,
+      baselines: baselines.map(({ id, name }) => ({ id, name })), title, session: JSON.stringify([activeFileId, script.id]), passes, visible: shown, active: record.activeGeneration,
       tracking: record.tracking, display, single, busy, error, script: script.name,
       dates: record.dates ?? {}, counts: summary?.counts ?? [], total: summary?.total ?? 0, cuts: record.removals.length,
       position: position + 1, stops: stops.length, activated: !!record.firstActivatedAt, operation: prompt?.operation,
@@ -467,7 +474,15 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       if (command === "pin" || command === "expand") { setPinned(command === "pin"); return; }
       if (command === "close") { close(); return; }
       if (command === "retry") { setError(""); setRetry(n => n + 1); return; }
-      if (command === "compare") { openViewer(); return; }
+      if (command === "cuts") {
+        openViewer("review-cuts", true, view.state.selection.main.head);
+        return;
+      }
+      if (command === "manage") { setViewerOpen(false); setPinned(false); setPanel("baselines"); return; }
+      if (command === "compare") {
+        openViewer(undefined, false, pinned ? view.state.selection.main.head : undefined);
+        return;
+      }
       if (typeof command === "object" && "pair" in command) {
         void applyViewer(command);
         return;
@@ -476,6 +491,26 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       if (command === "back") { setPrompt(undefined); setPanel("quick"); setError(""); return; }
       if (command === "track") { track(); return; }
       if (command === "next" || command === "previous") { navigate(command === "next" ? 1 : -1); return; }
+      if ("baseline" in command) {
+        if (busy || locked.current) return;
+        setError("");
+        const name = command.name.trim();
+        if (command.baseline === "compare") {
+          openViewer(command.id);
+        } else if (command.baseline === "save" && name) {
+          const text = view.state.doc.toString();
+          if (baselines.at(-1)?.text === text) {
+            setError("This draft already matches the latest baseline.");
+            return;
+          }
+          settings({ baselines: [...baselines, { id: "baseline-" + crypto.randomUUID(), text, name }] });
+        } else if (command.baseline === "rename" && name) {
+          settings({ baselines: baselines.map(b => b.id === command.id ? { ...b, name } : b) });
+        } else if (command.baseline === "delete") {
+          settings({ baseline: undefined, baselines: baselines.filter(b => b.id !== command.id) });
+        }
+        return;
+      }
       if ("operation" in command) { prepare(command.operation); return; }
       if ("confirm" in command) {
         if (prompt && prompt.operation === command.confirm) confirm(command);
@@ -499,6 +534,7 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       else if ("option" in command) changeDisplay(view, { ...view.state.field(displayField), [command.option]: command.checked });
     };
   const viewerAction = (command: OptionsAction) => {
+    if (command === "manage" && !busy) { handleWindowAction("manage"); return; }
     if (command === "close" || command === "back") {
       if (locked.current === "viewer") { ++version.current; setBusy(false); }
       setViewerOpen(false);
@@ -506,20 +542,16 @@ export function RevisionControls({ view }: { view: EditorView | null }) {
       setReceipt(undefined);
       setError("");
       if (command === "back" && !panel) setPanel("quick");
-    } else if (typeof command === "object" && "goto" in command) {
-      const pos = Math.max(0, Math.min(command.goto, view.state.doc.length));
-      view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "center" }) });
-      view.focus();
-      setViewerOpen(false);
     } else if (typeof command === "object" && "pair" in command) {
       void applyViewer(command);
     } else if (command === "retry") handleWindowAction(command);
   };
   return <>
     {panel && (pinned && !prompt ? <PinnedRevisions editor={view.contentDOM} data={windowData} send={handleWindowAction} /> :
-      <RevisionOptions data={windowData} send={handleWindowAction} />)}
+      <RevisionOptions data={{ ...windowData, manage: panel === "baselines" }} send={handleWindowAction} />)}
     {viewerOpen && <RevisionOptions data={{ ...windowData, title: "Diff Viewer", operation: undefined,
-      comparison: { sources: comparisonSources, originalId: defaultOriginal, modifiedId: script.id!, receipt, scriptCompare: viewerScriptMode } }}
+      session: JSON.stringify([activeFileId, script.id, viewerSession]),
+      comparison: { sources: comparisonSources, originalId: defaultOriginal, modifiedId: script.id!, receipt, scriptCompare, cursor } }}
       send={viewerAction} />}
   </>;
 }

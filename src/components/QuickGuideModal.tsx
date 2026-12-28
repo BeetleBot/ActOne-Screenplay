@@ -251,7 +251,8 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
           {tab === "quick-actions" && (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <Typography variant="body2">
-                Duplicate the screenplay you sent out and edit the copy. Keep a copy of each pass you distribute.
+                Save your screenplay as an ActOne project to keep your revision history.
+                {" "}
                 In the <strong>Command Palette</strong>, choose <strong>Revision Options</strong> to open a small
                 window beside your screenplay. Below the script name, choose the <strong>Active Pass</strong> beside <strong>Track revisions</strong> and switch tracking on.
                 While tracking, the status bar shows <strong>Tracking Revision</strong> with the active pass color. Switching scripts closes Revision Options. Open it again from the Command Palette for the new script.
@@ -270,8 +271,11 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                 Click the colored pass dot in the status bar to pause or resume tracking.
               </Typography>
               <Typography variant="body2">
-                Under <strong>Pass actions</strong> (…), choose <strong>Start Another Pass</strong> to keep an optional
-                copy before switching colors. <strong>Convert Revisions</strong> moves marks to another pass.
+                Under <strong>Pass actions</strong>, choose <strong>Start Next Pass</strong> to save the current wording
+                and choose a new color. ActOne saves a baseline when you start tracking or start a pass if the wording
+                differs from the latest baseline. Changing the active color or resuming tracking skips this step.
+                Choose a duplicate to keep an editable copy with marks. <strong>Convert Revisions</strong> moves marks to another pass.
+                {" "}
                 <strong>Remove Marks</strong> keeps the writing. <strong>Commit Revisions</strong> applies the suggested cuts and
                 clears the marks. Keep a duplicate to preserve both the text and the marks for review.
               </Typography>
@@ -301,22 +305,26 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                 Compare Formatting includes Fountain styling. Switch to Original or Modified for the full text.
               </Typography>
               <Typography variant="body2">
-                Diff Viewer opens maximized. Use Restore in the title bar to resize it. Pick a change in
-                the list or click its highlighted words. With your active script set to Modified,
-                <strong> Commit</strong> keeps an edit and <strong>Don’t Commit</strong> restores the original.
-                For text marked for removal, Commit deletes the words and Don’t Commit keeps them.
-                Each decision updates the editor and refreshes the comparison automatically. Undo in the editor to reverse a decision.
+                In <strong>Baselines</strong>, choose an earlier draft to compare with your current screenplay.
+                Double-click an entry in Changes to jump to it. Use <strong>Save Baseline as New Script</strong>
+                to edit a separate copy. <strong>Revert to Baseline</strong> replaces your current wording,
+                clears marks and pauses tracking. Keep the suggested duplicate to preserve your marked draft.
               </Typography>
               <Typography variant="body2">
-                <strong>Commit All</strong> in Diff Viewer reviews the remaining changes together.
-                In Revision Options it opens the full script confirmation with a duplicate option.
-                Both buttons turn gray when there’s nothing left to review.
+                Open <strong>Manage Baselines</strong> from Pass actions or the Baselines tab.
+                Select Current screenplay, enter a name and choose Save Current Draft. Select a saved draft
+                to rename, compare or delete it. Undo and Redo in the editor keep your saved baselines.
+                Choosing another comparison updates the open viewer. Baselines store the words. A duplicate also keeps the marks.
               </Typography>
               <Typography variant="body2">
-                To mark a rewrite, make the working script active and choose <strong>Generate Revisions</strong>.
-                Select a pass, review the lines and confirm any overlaps. Undo reverses the marks in one step.
-                <strong> Restore as New Script</strong> copies the selected full draft with tracking off.
-                For <strong>Replace Active Script</strong>, review both names and keep a duplicate to preserve your current marks.
+                Choose <strong>Review Suggested Cuts</strong> under Pass actions or <strong>Review Cuts</strong>
+                on the pinned toolbar. Select a suggestion and choose <strong>Accept Cut</strong> to delete the words
+                or <strong>Keep Text</strong> to clear the suggestion. Undo in the editor reverses a decision.
+              </Typography>
+              <Typography variant="body2">
+                In Scripts, set the active script as Modified and choose <strong>Generate Revisions</strong>.
+                Select a pass, check the affected lines and confirm any overlaps. Undo reverses the marks in one step.
+                Switch to Original or Modified before choosing <strong>Save Selected Draft as New Script</strong>.
               </Typography>
               <Box
                 sx={{

@@ -357,6 +357,9 @@ impl ProsePdfExporter {
         let total = blocks.len();
         let mut first_page = true;
 
+        while matches!(blocks.get(block_idx), Some(Block::PageBreak)) {
+            block_idx += 1;
+        }
         while first_page || block_idx < total || !matches!(resid, Residual::None) {
             if !first_page {
                 page_breaks.push(source_lines.get(block_idx).copied().unwrap_or(1));
@@ -391,6 +394,14 @@ impl ProsePdfExporter {
 
             let mut page_full = false;
             while !page_full {
+                if matches!(blocks.get(block_idx), Some(Block::PageBreak)) {
+                    while matches!(blocks.get(block_idx), Some(Block::PageBreak)) {
+                        block_idx += 1;
+                    }
+                    if *ctx.y_position > top {
+                        break;
+                    }
+                }
                 if *ctx.y_position >= max_y {
                     break;
                 }
@@ -829,7 +840,7 @@ impl ProsePdfExporter {
                 *ctx.y_position += 0.7 + self.style().block_gap();
                 Ok(DrawOutcome::Done)
             }
-            Block::RawHtml(_) => Ok(DrawOutcome::Done),
+            Block::PageBreak | Block::RawHtml(_) => Ok(DrawOutcome::Done),
             Block::FootnoteDefinition { .. } => Ok(DrawOutcome::Done),
         }
     }
@@ -899,7 +910,7 @@ impl ProsePdfExporter {
                 Ok(self.measure_table(ctx, header, rows, col_w)? + self.style().block_gap())
             }
             Block::HorizontalRule => Ok(0.7 + self.style().block_gap()),
-            Block::RawHtml(_) => Ok(0.0),
+            Block::PageBreak | Block::RawHtml(_) => Ok(0.0),
             Block::FootnoteDefinition { .. } => Ok(0.0),
         }
     }
@@ -1587,6 +1598,15 @@ mod tests {
         assert_eq!(preview, ordinary);
         assert!(regions.iter().filter(|row| row.line_number == 1).count() > 1);
         assert!(regions.iter().any(|row| row.line_number == 3 && row.right - row.left > 0.1));
+    }
+
+    #[test]
+    fn manual_breaks_map_to_the_next_block_without_empty_pages() {
+        let md = "===\n\nTitle\n===\n\n```\n===\n```\n\n===\n\n====\n\nNext\n\n===";
+        let breaks = ProsePdfExporter::default()
+            .export_with_page_breaks(md, &mut Vec::new())
+            .unwrap();
+        assert_eq!(breaks, vec![14]);
     }
 
     #[test]

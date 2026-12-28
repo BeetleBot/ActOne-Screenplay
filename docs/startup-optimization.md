@@ -64,12 +64,12 @@ Use the existing desktop benchmark as a starting point. Verify that timing begin
 ### Implementation progress
 
 - [x] Split the desktop Welcome root from editor providers and retain the shared theme and settings services.
-- [x] Verify the production Welcome graph after splitting icons and removing the broad MUI vendor rule. The first build measured 644,511 bytes across 11 static JavaScript files, down 63.2% from the original Welcome trace. The graph excludes CodeMirror. Runtime measurements follow below.
+- [x] Verify the production Welcome graph after splitting icons and removing the broad MUI vendor rule. The first build measured 644,511 bytes across 11 static JavaScript files, down 63.2% from the original Welcome trace. The graph excludes CodeMirror. The Windows follow-up results appear below.
 - [x] Check the Welcome component and theme engine suites. The initial targeted run passed all Welcome and theme tests.
 
 ## 2. Give Welcome its own entry point
 
-The current bootstrap loads App for both Welcome and the editor. App mounts the shared provider tree before choosing a screen. Loading MainLayout lazily still leaves editor dependencies reachable from Welcome. [Window routing](../src/main.tsx) · [Application providers](../src/App.tsx)
+The desktop bootstrap now selects WelcomeApp before importing the editor. Welcome mounts shared UI, theme and dialog providers. App owns document, search, sprint and CodeMirror state. Browser editing continues through App. [Window routing](../src/main.tsx) · [Application providers](../src/App.tsx)
 
 | Window | Load on entry | Load on demand |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ The current bootstrap loads App for both Welcome and the editor. App mounts the 
 
 ## 3. Remove every CodeMirror load from Welcome
 
-The inspected bundle contains a static path from App through the SearchContext chunk to the CodeMirror vendor chunk. A separate Tauri effect imports EditorView during listener setup. Both paths need coverage. [Search context](../src/context/SearchContext.tsx) · [Native listener setup](../src/App.tsx)
+The original bundle reached CodeMirror through App and SearchContext. Both that path and the EditorView-dependent listeners now live in the editor root. [Search context](../src/context/SearchContext.tsx) · [Native listener setup](../src/App.tsx)
 
 - [x] Scope EditorContext and ScriptEditorContext to editing. Use type-only imports for types and keep runtime transactions and scrolling inside editor modules. [Editor context](../src/context/EditorContext.tsx) · [Script editor context](../src/context/ScriptEditorContext.tsx)
 - [x] Move EditorView-dependent handlers into the editor lifecycle. Register shared settings handlers independently so Welcome can still receive theme updates.
@@ -92,16 +92,16 @@ The inspected bundle contains a static path from App through the SearchContext c
 ## 4. Reduce shared UI and asset costs
 
 - [x] Audit the shared icon registry. Keep exports centralized, allow unused icons to be removed at build time and measure which icons ship with Welcome. [Icons](../src/components/Icons.tsx)
-- [ ] Compare the current MUI and Emotion manual chunk rule with Vite's automatic splitting. Inspect Data Grid, chat, dialogs and advanced controls. Measure request count, duplicated modules and time to interactive for each build. [Vite configuration](../vite.config.ts)
+- [x] Compare the current MUI and Emotion manual chunk rule with Vite's automatic splitting. Inspect Data Grid, chat, dialogs and advanced controls. Measure request count, duplicated modules and time to interactive for each build. [Vite configuration](../vite.config.ts)
 - [ ] Load the chosen theme and essential UI font weights before first paint. Check actual font requests. Defer screenplay fonts, print styles and feature CSS to their consumers.
-- [ ] Render recent-file names from stored metadata and load visible thumbnails asynchronously. Test missing files, slow storage and a long recent-file list.
+- [x] Render recent-file names from stored metadata and load visible thumbnails asynchronously. Test missing files, slow storage and a long recent-file list.
 
 ## 5. Profile native startup and diagnostics
 
 - [ ] Trace Tauri setup, plugin initialization, filesystem reads, system information requests and window visibility. Identify which operations delay the first usable frame. [Native application setup](../src-tauri/src/lib.rs)
-- [ ] Batch requests where round trips dominate. Overlap independent reads and share process-wide work across windows where safe. Preserve licensing, pending panic recovery and file-open event ordering.
-- [ ] Measure Sentry initialization and report flushing. Evaluate loading the SDK after first paint with early error buffering. Test an immediate startup failure, offline recovery and duplicate reporting across windows. [Sentry initialization](../src/utils/sentry.ts)
-- [ ] Schedule update checks and optional diagnostics after Welcome accepts input. Check whether background work delays an immediate click on New or Open.
+- [x] Batch requests where round trips dominate. Overlap independent reads and share process-wide work across windows where safe. Preserve licensing, pending panic recovery and file-open event ordering.
+- [x] Measure Sentry initialization and report flushing. Evaluate loading the SDK after first paint with early error buffering. Test an immediate startup failure, offline recovery and duplicate reporting across windows. [Sentry initialization](../src/utils/sentry.ts)
+- [x] Schedule update checks and optional diagnostics after Welcome accepts input. Check whether background work delays an immediate click on New or Open.
 
 ## 6. Protect time to first edit
 
@@ -128,3 +128,57 @@ Use decimal KB and count each emitted JavaScript file once per window. Validate 
 Add a production build check that follows static imports from the bootstrap and Welcome entry, counts shared files once and reports the import path for any editor dependency. Add a runtime check for dynamic requests during idle, including CodeMirror, PDF rendering, Canvas and AI libraries. Test provider mounting and file handoff in the normal window flows.
 
 Record the build revision, byte counts, launch timings and first-edit timings after each phase. Set platform-specific regression thresholds from repeated baseline runs. Publish the before-and-after results alongside this plan.
+
+
+## Windows follow-up results � 27 December 2026
+
+The Windows desktop-test build loaded **645,013 bytes of Welcome JavaScript**, a **63.2% reduction** from the original 1,751,446-byte trace. First-edit JavaScript fell from 2,822,199 to **2,031,161 bytes**, a **28.0% reduction**. Welcome used 12 JavaScript files and the editor used 40, with shared files counted once per window.
+
+A separate 30-second idle trace loaded **zero CodeMirror, PDF, Canvas, AI chat or Sentry JavaScript** on Welcome. It requested the four UI font faces used by the screen and deferred screenplay fonts. Native diagnostics refresh memory and CPU identity, and skip process enumeration. Recent-file validation is a single background native request. Thumbnails load asynchronously. Update checks wait 1.5 seconds.
+
+### Timing comparison
+
+The follow-up used the repository's isolated **debug desktop-test** executable with production Vite assets. The rebuilt unpackaged release executable stalled before the frontend loaded. The user approved provisional desktop-test timings. The installed Store package is version 0.8.2, while this checkout builds 0.8.3. The native Store license-check code matches the original baseline source. Successful startup of the licensed 0.8.3 release remains a verification requirement.
+
+| Interval | Original release median / p95 | Desktop-test median / p95 |
+| --- | ---: | ---: |
+| Launch to New Project readiness | 818 / 883 ms | 887 / 925 ms |
+| New Project to first edit | 942 / 1,018 ms | 1,045 / 1,082 ms |
+| Launch to first edit | 1,768 / 1,905 ms | 1,949 / 1,993 ms |
+
+Each follow-up figure summarizes 20 warm launches after a separate warm-up. Timers, polling and automated interactions follow the original methodology. The provisional timings increased by 8.3%, 10.9% and 10.2%, respectively. The native build modes differ, so release launch-time improvement remains unverified. Byte-size improvements are directly measured from each running WebView.
+
+### Verification and budgets
+
+- [x] Production build and TypeScript checks passed.
+- [x] Native cargo check passed.
+- [x] Lint completed with zero errors and existing warnings.
+- [x] The full frontend suite passed 1,571 tests initially. Its two failures were subsequently covered by targeted runs after correcting asynchronous panel assertions and after concurrent revision files became available.
+- [x] The affected Welcome, revision-controls, panel, theme and crash-report suites passed targeted checks.
+- [x] Sentry and crash-report verification passed 15 tests, including one-time SDK initialization, original error frames, early queued reports, failed-send retry and storage-unavailable reporting.
+- [x] Recent-file checks passed tests for immediate cached display, missing paths and unavailable drives.
+- [x] Desktop smoke checks verified theme selection, a first typed character and undo. A final targeted verification passed 26 tests across five suites.
+- [x] Normal npm builds now run a 700,000-byte Welcome budget check. It follows static imports and rejects CodeMirror, Lezer, PDF, Canvas, chat and Sentry dependencies. Run npm run build to regenerate the manifest and execute it.
+- [ ] Verify the licensed release package on Windows and repeat the timing comparison with matching native build modes.
+- [ ] Complete native dialog cancellation, all project handoff paths and custom-theme synchronization across every utility window.
+- [ ] Measure existing small and large projects, restored workspaces, memory and CPU, and reboot-cold launch.
+- [ ] Run Linux WebKitGTK benchmarks in a Linux environment.
+
+The 700 KB Welcome budget passes. The 500 KB stretch goal, 30 KB icon goal, 1.8 MB editor goal, 400 ms warm-launch goal and 40% memory-reduction goal remain open. The measured Welcome icon chunk is about 47 KB. Further splitting requires checking the cost of additional requests against actual editor and Welcome timings.
+
+### Window handoff
+
+Editor readiness now follows its first committed project frame and explicitly shows the editor window before emitting editor:ready. Welcome can then close through its existing handoff listener. A follow-up desktop run verified the native main window is visible at the first-edit checkpoint. The timing table records the earlier isolated 20-run batch. The visibility verification overlapped a targeted test run, so its timings are excluded.
+
+
+### Reproduction
+
+Run npm run build for the production graph and budget check. Build the isolated Windows test application with npm run build:desktop-test, then run:
+
+```powershell
+node tests/desktop/startup.mjs 20 node_modules/.desktop-app/actone.exe
+```
+
+The benchmark opens and closes native windows. It uses a separate WebView2 profile under node_modules/startup-benchmark/profile, writes measurements.jsonl there, inserts one character in an unsaved screenplay and checks native editor visibility. Give the user advance notice before running it. Use matching native build modes and run without concurrent tests or builds for comparable timings.
+
+Work stopped after the measured size improvement at the user's request. Open checkboxes describe the remaining release, platform and feature verification.

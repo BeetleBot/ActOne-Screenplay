@@ -24,6 +24,7 @@ import {
 import { getScriptSwitchToken } from "../editor/useCoreCodeMirror";
 import { Transaction, type EditorState } from "@codemirror/state";
 import { useProseCodeMirror } from "../editor/useProseCodeMirror";
+import { insertProsePageBreak } from "../editor/markdown/page-break";
 import { CoreEditor, type MenuSelectionSnap } from "./editor/CoreEditor";
 import { type ContextMenuItem, type ContextMenuItemDef } from "./ContextMenu";
 import { useUI, useParsedScreenplay, useFileActions, useDocumentText } from "../context";
@@ -323,6 +324,16 @@ export const ProseEditor = React.memo(() => {
         action: () => {
           closeMenu();
           setTableOpen(true);
+        },
+      },
+      {
+        label: "Insert Page Break",
+        action: () => {
+          closeMenu();
+          const view = viewRef.current;
+          if (!view) return;
+          insertProsePageBreak(view);
+          view.focus();
         },
       },
     ];

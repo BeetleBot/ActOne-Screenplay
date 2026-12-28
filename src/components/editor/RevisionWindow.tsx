@@ -5,7 +5,7 @@ import type { Comparison, ViewerAction } from "../../editor/revisions/comparison
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { PassLabel } from "./PassLabel";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Box, Button, ButtonBase, Checkbox, FormControlLabel, IconButton, Menu, MenuItem, Paper, Stack, Switch, Select, TextField, Tooltip, Typography } from "@mui/material";
+import { Dialog, DialogTitle, DialogContent, DialogActions, Alert, Box, Button, ButtonBase, Checkbox, FormControlLabel, IconButton, Menu, MenuItem, Paper, Stack, Switch, Select, TextField, Tooltip, Typography } from "@mui/material";
 import { TitleBar } from "../TitleBar";
 import { DescriptionIcon, PinRevisionWindowIcon, CheckIcon, OpenInNewIcon, ArrowUpwardIcon, ArrowDownwardIcon, MoreHorizIcon, SettingsIcon } from "../Icons";
 import { getCurrentWebviewWindow, WebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -18,6 +18,7 @@ export interface ReviewSettings {
   pass: number; destination: number; scope: boolean; copy: boolean; copyName: string;
 }
 export interface OptionsState {
+  baselines?: { id: string; name: string }[];
   script: string;
   dates: Record<string, string>;
   counts: number[];
@@ -25,6 +26,7 @@ export interface OptionsState {
   cuts: number;
   position: number;
   stops: number;
+  manage?: boolean;
   activated: boolean;
   operation?: Operation;
   hasSelection: boolean;
@@ -42,8 +44,8 @@ export interface OptionsState {
   busy: boolean;
   error: string;
 }
-export type OptionsAction = "pin" | "expand" | "track" | "next" | "previous" | "back" | "compare" | "close" | "retry" |
-  { goto: number } | { operation: Operation } | ViewerAction |
+export type OptionsAction = "cuts" | "manage" | "pin" | "expand" | "track" | "next" | "previous" | "back" | "compare" | "close" | "retry" |
+  { baseline: "save" | "rename" | "delete" | "compare"; id: string; name: string } | { operation: Operation } | ViewerAction |
   { date: string; id: number } | ({ confirm: Operation } & ReviewSettings) |
   { pass: number } | { single: boolean } | { option: keyof Display; checked: boolean } | { generation: number; checked: boolean } | { all: boolean };
 type Message = { session: string; action: OptionsAction };
@@ -101,6 +103,49 @@ const metric = {
 const footer = { justifyContent: "flex-end", gap: 1, px: 2.5, py: 1.5, borderTop: "1px solid", borderColor: "divider",
   "& .MuiButton-root": { borderRadius: "8px", px: 2, boxShadow: "none" } };
 
+function BaselineManager({ data, send, close }: Props & { close: () => void }) {
+  const [id, select] = useState("");
+  const [name, rename] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const current = data.baselines?.find(b => b.id === id);
+  const submit = (baseline: "save" | "rename" | "delete" | "compare") => {
+    send({ baseline, id, name });
+    if (baseline === "compare") close();
+    setDeleting(false);
+    select("");
+    rename("");
+  };
+  return <Dialog open fullWidth onClose={close}>
+    <DialogTitle>Manage Baselines</DialogTitle>
+    <DialogContent>
+      <Stack sx={{ gap: 1.5, pt: 1 }}>
+        {data.error && <Alert severity="error">{data.error}</Alert>}
+        <TextField select label="Saved draft" value={current?.id ?? ""} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+          onChange={event => {
+            const draft = data.baselines?.find(b => b.id === event.target.value);
+            select(draft?.id ?? "");
+            rename(draft?.name ?? "");
+            setDeleting(false);
+          }}>
+          <MenuItem value="">Current screenplay</MenuItem>
+          {data.baselines?.slice().reverse().map(b => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
+        </TextField>
+        <TextField label="Baseline name" value={name} onChange={event => rename(event.target.value)} />
+        {current && <Button disabled={data.busy} onClick={() => submit("compare")}>Compare, save a copy or revert</Button>}
+        {current && <Button color="error" disabled={data.busy} onClick={() => deleting ? submit("delete") : setDeleting(true)}>
+          {deleting ? "Confirm deletion of " + current.name : "Delete Baseline"}
+        </Button>}
+      </Stack>
+    </DialogContent>
+    <DialogActions>
+      <Button onClick={close}>Close</Button>
+      <Button disabled={data.busy || !name.trim()} onClick={() => submit(current ? "rename" : "save")}>
+        {current ? "Rename" : "Save Current Draft"}
+      </Button>
+    </DialogActions>
+  </Dialog>;
+}
+
 function Review({ data, send, operation }: Props & { operation: Operation }) {
   const { passes, busy, total, cuts, script, hasSelection, active, activated, selectedCounts, allCounts } = data;
   const [pass, setPass] = useState(operation === "start" && activated ? Math.min(8, active + 1) : active);
@@ -122,7 +167,7 @@ function Review({ data, send, operation }: Props & { operation: Operation }) {
           sx={{ fontSize: 21, fontWeight: 650, lineHeight: 1.25, letterSpacing: "-.025em" }}>{titles[operation]}</Typography>
       </Box>
       {operation === "start" && <>
-        <Typography variant="body2">Tracking will mark new edits in this screenplay. Keep a duplicate to save the current draft in Scripts.</Typography>
+        <Typography variant="body2">ActOne saves the current wording as a baseline if it has changed. Choose a color for new edits. A duplicate also keeps your marks in Scripts.</Typography>
         {picker("Revision pass", pass, setPass)}
       </>}
       {operation === "commit" && <>
@@ -180,7 +225,7 @@ function Options({ data, send, embedded }: Props) {
   const { title, passes, tracking, active, visible, display, single, busy, error, total, operation, counts, dates } = data;
   const picker = usePicker(passes, busy);
   const all = passes.length > 0 && passes.every(g => visible.includes(g.id));
-  const back = () => send(operation ? "back" : "close");
+  const back = () => send(operation || data.manage ? "back" : "close");
   const close = () => embedded ? send("close") : void getCurrentWebviewWindow().close();
   const columns = "30px minmax(118px,1fr) 119px 36px";
   const choose = (action: OptionsAction) => { setMenu(null); send(action); };
@@ -193,6 +238,7 @@ function Options({ data, send, embedded }: Props) {
     <TitleBar title={data.comparison ? "Diff Viewer" : "Revisions"} isModal={embedded} onClose={close} />
     <Box sx={{ minHeight: 0, overflowY: "auto", flex: 1, bgcolor: "background.default", "& .MuiOutlinedInput-root": { borderRadius: "8px", bgcolor: "background.paper", fontSize: 13 }, "& .MuiButton-root": { textTransform: "none" } }}>
       {error && <Alert severity="error" action={!passes.length && <Button onClick={() => send("retry")}>Retry</Button>}>{error}</Alert>}
+      {data.manage && <BaselineManager data={data} send={send} close={back} />}
       {operation ? <Review key={operation} data={data} send={send} operation={operation} /> :
       data.comparison ? <DiffViewer data={data} send={send} /> : <Stack sx={{ px: 2.25, py: 1.75, gap: 1.5, minHeight: "100%", boxSizing: "border-box" }}>
         <Stack direction="row" sx={{ alignItems: "center", gap: 1.25 }}>
@@ -219,9 +265,11 @@ function Options({ data, send, embedded }: Props) {
           </Tooltip>
           </Box>
           <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
-            <MenuItem onClick={() => choose({ operation: "start" })}>Start Another Pass</MenuItem>
+            {!!data.cuts && <MenuItem onClick={() => choose("cuts")}>Review Suggested Cuts</MenuItem>}
+            <MenuItem onClick={() => choose({ operation: "start" })}>Start Next Pass</MenuItem>
             {(["convert","remove","commit"] as const).map(op =>
               <MenuItem disabled={!total} key={op} onClick={() => choose({ operation: op })}>{titles[op]}</MenuItem>)}
+            <MenuItem onClick={() => choose("manage")}>Manage Baselines</MenuItem>
             <MenuItem divider onClick={() => choose("compare")}>Open Diff Viewer</MenuItem>
           </Menu>
         </Stack>

@@ -388,8 +388,23 @@
  * rule is drawn through the center of the line via a pseudo-element.
  * The line keeps its natural line-height so height stays stable
  * between active and inactive states (active shows the raw chars). */
-.cm-line.cm-prose-hr {
+.cm-line.cm-prose-hr,
+.cm-line.cm-prose-page-break {
   position: relative;
+}
+
+.cm-line.cm-prose-page-break::after {
+  content: "Page break";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8em;
+  opacity: 0.65;
+  background: linear-gradient(currentColor, currentColor) left center / calc(50% - 6ch) 1px no-repeat,
+              linear-gradient(currentColor, currentColor) right center / calc(50% - 6ch) 1px no-repeat;
+  pointer-events: none;
 }
 
 .cm-line.cm-prose-hr::after {

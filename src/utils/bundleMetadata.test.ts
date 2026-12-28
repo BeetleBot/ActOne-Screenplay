@@ -56,11 +56,16 @@ describe("project compatibility", () => {
     const original = { ...draft("original", 1), revisions: undefined };
     const blue = draft("blue", 1);
     const pink = draft("pink", 2);
+    pink.revisions!.baselines = [
+      { id: "baseline-a", name: "Original", text: "First draft" },
+      { id: "baseline-b", name: "Blue", text: "Blue draft" },
+    ];
     pink.content += " new";
     pink.revisions!.removals = [{ from: 9, to: 10, generation: 2 }];
     const reopened = unpackActoneBundle(packActoneBundle([original, blue, pink], {}));
     const copy = unpackActoneBundle(await packActoneBundleAsync(reopened.scripts, reopened.settings));
     expect(copy.compatibilityIssue).toBeUndefined();
+    expect(copy.scripts[2].revisions?.baselines).toEqual(pink.revisions!.baselines);
     expect(copy.scripts.map(s => s.id)).toEqual(["original", "blue", "pink"]);
     const jobs = copy.scripts.map(s => screenplaySource(s, s.content));
     expect(jobs[0].pdfRevisions).toBeNull();
@@ -72,6 +77,10 @@ describe("project compatibility", () => {
   it("preserves independent mixed-project marks across Save As and removal", () => {
     const blue = draft("blue", 1);
     const pink = draft("pink", 2);
+    pink.revisions!.baselines = [
+      { id: "baseline-a", name: "Original", text: "First draft" },
+      { id: "baseline-b", name: "Blue", text: "Blue draft" },
+    ];
     const clean = { ...draft("plain", 3), revisions: undefined };
     const prose = { ...clean, id: "prose", type: "markdown" as const, fileName: "files/Notes.md" };
     const canvas = { ...clean, id: "board", type: "canvas" as const, fileName: "files/Board.excalidraw",

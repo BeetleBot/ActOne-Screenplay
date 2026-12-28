@@ -405,11 +405,13 @@ fn commit_resets_pass_filters_but_preserves_unrelated_options() {
     data["firstActivatedAt"] = json!("2026-03-10T10:00:00Z");
     data["pdfOptions"] = json!({"headerGeneration":1});
     data["extension"] = json!({"keep":true});
+    let history = json!([{"id":"baseline-a","name":"Blue","text":"Earlier wording"}]);
+    data["baselines"] = history.clone();
     let committed = apply("abcdefgh", data, json!({"type":"commit"}));
     assert_eq!(committed.text, "abcdef");
     assert_eq!(
         json!(committed.revisions.options),
-        json!({"extension":{"keep":true}})
+        json!({"extension":{"keep":true},"baselines":history})
     );
 }
 

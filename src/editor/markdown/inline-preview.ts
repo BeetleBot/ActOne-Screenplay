@@ -535,6 +535,14 @@ function buildInlineDecorations(view: EditorView): DecorationSet {
 
       // Tables and standalone imported images are rendered by prose-media.ts.
 
+      if (node.name === 'Paragraph' && node.node.parent?.name === 'Document') {
+        const line = doc.lineAt(node.from);
+        if (node.to <= line.to && /^={3,}$/.test(line.text.trim()) && !activeLines.has(line.number)) {
+          ranges.push(Decoration.line({ class: 'cm-prose-page-break' }).range(line.from));
+          pushReplace(ranges, doc, line.from, line.to);
+        }
+      }
+
       if (node.name === 'HorizontalRule') {
         // CommonMark HR: a line of `***`, `---`, or `___` (3+, any
         // spacing between). On inactive lines we hide the characters

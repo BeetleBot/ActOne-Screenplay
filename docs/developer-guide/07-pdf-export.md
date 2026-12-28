@@ -185,6 +185,8 @@ In Flatpak, opening a project or choosing Save As calls `prepare_project_path` b
 
 ## Prose export styles
 
+The prose parser maps a top-level Markdown paragraph consisting of three or more equals signs to `Block::PageBreak`. The pagination loop consumes consecutive markers and records the next block's source line. Leading and trailing markers produce no extra pages. Setext headings and code blocks retain their Markdown meaning. Markdown export preserves the literal marker.
+
 `src/constants/proseExportStyles.ts` defines the five prose export choices; `src-tauri/src/pdf/prose/styles.rs` owns their rendering metrics. Keep IDs synchronized. Classic (Literata) is the UI/exporter default; Manuscript uses Courier Prime, Treatment uses Source Serif 4, Modern uses Inter, and Literary uses EB Garamond. Styles set the body size, side margins, line leading, heading sizes, and main-heading alignment. Measurement and rendering share those metrics, including residual blocks that cross pages.
 
 `export_prose_pdf` and `generate_prose_pdf_bytes` accept optional `proseStyle` and use the same exporter. A selected preset supplies its own font rather than inheriting the screenplay editor font. Invalid IDs fall back to Classic metrics. Paper size, script fallbacks, and watermarks remain independent.

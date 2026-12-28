@@ -63,6 +63,7 @@ export default defineConfig(({ command, mode }) => ({
     },
   },
   build: {
+    manifest: true,
     sourcemap: uploadSourceMaps(command, mode) ? "hidden" : false,
     chunkSizeWarningLimit: 600,
     rollupOptions: {

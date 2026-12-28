@@ -51,11 +51,11 @@ function DraftPicker({ label, draft, sources, activeId, disabled, choose, browse
       {draft?.id === activeId && <span className="diff-active">Active</span>}
       <KeyboardArrowDownIcon sx={{ fontSize: 15, color: "text.secondary" }} />
     </ButtonBase>
-    <Tooltip title={"Open external " + label.toLowerCase() + " draft"}>
+    {label !== "Baseline" && <Tooltip title={"Open external " + label.toLowerCase() + " draft"}>
       <span><IconButton size="small" disabled={disabled} aria-label={"Open external " + label} onClick={browse}>
         <FolderOpenIcon sx={{ fontSize: 19 }} />
       </IconButton></span>
-    </Tooltip>
+    </Tooltip>}
     <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}
       slotProps={{ paper: { sx: { mt: .5, width: anchor?.offsetWidth, maxWidth: "80vw", p: .5,
         "& .MuiMenuItem-root": { borderRadius: 1, fontSize: 13, minHeight: 34, px: 1.25 } } } }}>
@@ -239,13 +239,13 @@ export function DiffViewer({ data, send }: Props) {
   const comparison = data.comparison!;
   const [originalId, setOriginal] = useState(comparison.originalId === comparison.modifiedId ? "" : comparison.originalId);
   const [modifiedId, setModified] = useState(comparison.modifiedId);
-  const [formatting] = useState(false);
+  const [formatting, setFormatting] = useState(false);
   const [external, setExternal] = useState<Draft[]>([]);
   const [mode, setMode] = useState<"compare" | Side>("compare");
   const [result, setResult] = useState<Result>();
   const [index, jump] = useState(0);
   const [error, setError] = useState("");
-  const [review, setReview] = useState<"all" | "generate" | "replace" | "new">();
+  const [review, setReview] = useState<"generate" | "replace" | "new">();
   const [generation, setGeneration] = useState(data.active);
   const [confirmed, confirm] = useState(false);
   const [backup, setBackup] = useState(true);
@@ -265,12 +265,18 @@ export function DiffViewer({ data, send }: Props) {
   const stale = !data.busy && !refreshing && !!active && (!matchesDraft(original, active.original) || !matchesDraft(modified, active.modified) ||
     !matchesDraft(target, active.target));
   const valid = original && modified && original.id !== modified.id && (original.id !== "review-cuts" || modified.id === target.id);
-  const disabled = !result || refreshing || stale || !!error || data.busy || opening;
+  const disabled = !result || !valid || refreshing || stale || !!error || data.busy || opening;
   const plan = result?.plan;
   const changes = plan?.changes ?? [];
   const change = changes[index];
   const side = mode === "original" ? "original" : "modified";
   const selected = active?.[side];
+  const saved = (draft: Draft) => data.baselines?.some(b => b.id === draft.id);
+  const baselineMode = !!original && saved(original);
+  const restoreSide = baselineMode ? "original" : side;
+  const source = active?.[restoreSide];
+  const editorSide = baselineMode ? "modified" : side;
+  const initialCursor = useRef(comparison.cursor);
   const preview = useMemo(() => plan && active && previewMarks(plan, active.modified, generation), [plan, active, generation]);
   const overlaps = preview?.conflicts.length ?? 0;
   const editable = modified?.id === target.id && !modified.path;
@@ -294,7 +300,22 @@ export function DiffViewer({ data, send }: Props) {
       if (cancelled) return;
       const reviewed = reviewChanges(chunks, modified, approved?.accepted);
       setResult({ pair, ...reviewed, serial: receiptVersion });
-      jump(Math.min(approved?.next ?? 0, Math.max(0, reviewed.plan.changes.length - 1)));
+      const cursor = initialCursor.current;
+      initialCursor.current = undefined;
+      let next = approved?.next ?? 0;
+      if (cursor !== undefined && modified.id === target.id) {
+        let distance = Infinity;
+        for (const item of reviewed.plan.changes) {
+          const from = item.cut?.from ?? chunks[item.start].modifiedFrom;
+          const to = item.cut?.to ?? chunks[item.end].modifiedTo;
+          const gap = Math.max(from - cursor, cursor - to, 0);
+          if (gap < distance) {
+            distance = gap;
+            next = item.index;
+          }
+        }
+      }
+      jump(Math.min(next, Math.max(0, reviewed.plan.changes.length - 1)));
     }).catch(reason => { if (!cancelled) setError(String(reason)); });
     return () => { cancelled = true; };
     // The serial changes only on an owner-approved decision. Other editor
@@ -341,7 +362,7 @@ export function DiffViewer({ data, send }: Props) {
   }
   const copyLabel = side === "original" ? "Copy Original" : "Copy Modified";
   const picking = data.busy || opening;
-  function decide(decision: "commit" | "reject" | "all") {
+  function decide(decision: "commit" | "reject") {
     if (!active || !change || !result || disabled || !editable) return;
     send({ pair: active, decision, key: changeKey(change, result.chunks, active.modified.text) });
   }
@@ -358,9 +379,19 @@ export function DiffViewer({ data, send }: Props) {
     list.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: "nearest" });
   }, [index, result, mode]);
   const [diffScope, setDiffScope] = useState<"baselines" | "scripts">(comparison.scriptCompare ? "scripts" : "baselines");
-  const visibleSources = diffScope === "baselines"
-    ? sources.filter(d => d.id.startsWith("baseline-") || d.id === "before-revisions" || !!d.path)
-    : sources.filter(d => !d.id.startsWith("baseline-") && d.id !== "before-revisions");
+  const visibleSources = sources.filter(d => !!saved(d) === (diffScope === "baselines"));
+  function goToChange(i: number) {
+    if (!active || disabled || !changes[i]) return;
+    const item = changes[i];
+    const chunk = result.chunks[item.start];
+    if (mode === "original" && !baselineMode && !active.original.path && active.original.id !== "review-cuts") {
+      send({ pair: active, side: "original", goTo: chunk.originalFrom });
+    } else if (!active.modified.path) {
+      send({ pair: active, side: "modified", goTo: item.cut?.from ?? chunk.modifiedFrom });
+    } else if (!active.original.path && !saved(active.original)) {
+      send({ pair: active, side: "original", goTo: chunk.originalFrom });
+    }
+  }
   return <Stack className="diff-viewer">
     <Box className="diff-header" sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
       <Stack direction="row" sx={{ alignItems: "center", gap: 1.5 }}>
@@ -371,11 +402,11 @@ export function DiffViewer({ data, send }: Props) {
             onClick={() => {
               setDiffScope(scope);
               if (scope === "baselines") {
-                const firstBaseline = sources.find(d => d.id.startsWith("baseline-") || d.id === "before-revisions" || !!d.path);
+                const firstBaseline = sources.find(saved);
                 setOriginal(firstBaseline?.id ?? "");
                 setModified(target.id);
               } else {
-                const firstScript = sources.find(d => !d.id.startsWith("baseline-") && d.id !== "before-revisions" && d.id !== target.id && d.id !== "review-cuts");
+                const firstScript = sources.find(d => !saved(d) && d.id !== target.id);
                 setOriginal(firstScript?.id ?? "");
                 setModified(target.id);
               }
@@ -395,7 +426,7 @@ export function DiffViewer({ data, send }: Props) {
       <Box className="diff-modes" role="group" aria-label="Screenplay view" sx={{ justifySelf: "end" }}>
         {(["compare", "original", "modified"] as const).map(key =>
           <ButtonBase key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>
-            {key === "compare" ? "Compare" : key === "original" ? (diffScope === "scripts" ? "Original" : "Baseline") : "Modified"}
+            {key === "compare" ? "Compare" : key === "original" ? (diffScope === "scripts" ? "Original" : "Baseline") : diffScope === "scripts" ? "Modified" : "Current"}
           </ButtonBase>)}
       </Box>
     </Box>
@@ -442,20 +473,22 @@ export function DiffViewer({ data, send }: Props) {
         <span className="diff-removed">−{plan.deleted} {plan.deleted === 1 ? "word" : "words"}</span>
       </Box>}
       <Box sx={{ flex: 1 }} />
+      <FormControlLabel label="Compare Formatting" control={<Checkbox size="small" checked={formatting}
+        disabled={picking} onChange={event => setFormatting(event.target.checked)} />} />
       {selected && <Tooltip title={copyLabel}>
         <span><IconButton size="small" disabled={disabled} aria-label={copyLabel} onClick={() => copyDraft(selected)}>
           {copied === selected ? <CheckIcon sx={{ fontSize: 17 }} /> : <ContentCopyIcon sx={{ fontSize: 17 }} />}
         </IconButton></span>
       </Tooltip>}
-      <Button color="inherit" size="small" disabled={disabled || !point || !!selected?.path || selected?.id === "review-cuts"} onClick={() => active && point &&
-        send({ pair: active, side, goTo: side === "original" ? point.originalFrom : point.modifiedFrom })}
+      <Button color="inherit" size="small" disabled={disabled || !point || !!active?.[editorSide].path || active?.[editorSide].id === "review-cuts"} onClick={() => active && point &&
+        send({ pair: active, side: editorSide, goTo: editorSide === "original" ? point.originalFrom : point.modifiedFrom })}
         endIcon={<OpenInNewIcon />}>Go to Editor</Button>
     </Box>
     <Box className="diff-workspace" sx={{ border: "1px solid", borderColor: "divider", borderRadius: "10px", bgcolor: "background.paper", overflow: "hidden", boxShadow: 1 }}>
     {result ? <Reader result={result} mode={mode} index={index} jump={jump} /> :
       <Box className="diff-empty">
         {!valid && <><DescriptionIcon sx={{ fontSize: 32 }} />
-          <Typography variant="body2">{sources.length === 1 ? "Open an earlier draft to compare with your active script." : "Select a different original or modified screenplay."}</Typography></>}
+          <Typography variant="body2">{diffScope === "baselines" ? "Save your current draft in Manage Baselines to compare it after editing." : sources.length === 1 ? "Open an earlier draft to compare with your active script." : "Select a different original or modified screenplay."}</Typography></>}
       </Box>}
     {mode === "compare" && <Box component="aside" className="diff-review" aria-label="Review changes">
       <Box className="diff-review-head">
@@ -464,10 +497,7 @@ export function DiffViewer({ data, send }: Props) {
       <Box ref={list} className="diff-list">
         {snippets.map(({ before, after }, i) => <ButtonBase key={i} className="diff-entry"
           aria-current={index === i} onClick={() => jump(i)}
-          onDoubleClick={() => {
-            const c = changes[i];
-            if (c) send({ goto: c.cut?.from ?? c.offset ?? 0 });
-          }}>
+          onDoubleClick={() => goToChange(i)}>
           <span className="diff-kind">{changes[i].cut ? "Marked for removal" : !before ? "Insertion" : !after ? "Deletion" : "Replacement"}</span>
           {before && <span className="diff-before">{before.trim() || "Line break"}</span>}
           {after && <span className="diff-after">{after.trim() || "Line break"}</span>}
@@ -480,14 +510,22 @@ export function DiffViewer({ data, send }: Props) {
       To mark {modified.name}, open it in the editor and compare again with that script active.
     </Typography>}
     <Box className="diff-actions">
-      <Button color="inherit" startIcon={<NoteAddIcon />} disabled={disabled || selected?.id === "review-cuts"} onClick={() => show("new")}>Save Baseline as New Script</Button>
-      {selected && selected.id !== "review-cuts" && selected.id !== target.id && <Button color="inherit" disabled={disabled} onClick={() => show("replace")}>Revert Script to Baseline</Button>}
+      {diffScope === "baselines" && <Button onClick={() => send("manage")}>Manage Baselines</Button>}
+      <Button color="inherit" startIcon={<NoteAddIcon />} disabled={disabled || !source || source.id === "review-cuts"} onClick={() => show("new")}>
+        {diffScope === "baselines" ? "Save Baseline as New Script" : "Save Selected Draft as New Script"}
+      </Button>
+      {diffScope === "baselines" && <Button color="inherit" disabled={disabled || !baselineMode} onClick={() => show("replace")}>Revert to Baseline</Button>}
+      {diffScope === "scripts" && <Button disabled={disabled || original?.id === "review-cuts" || !editable || !plan || (!plan.ranges.length && !plan.anchors.length) || !data.passes.length}
+        onClick={() => show("generate")}>Generate Revisions</Button>}
+      {change?.cut && editable && <>
+        <Button disabled={disabled} onClick={() => decide("reject")}>Keep Text</Button>
+        <Button disabled={disabled} onClick={() => decide("commit")}>Accept Cut</Button>
+      </>}
     </Box>
     <Dialog open={!!review} onClose={() => show(undefined)} fullWidth maxWidth="sm">
-      <DialogTitle>{review === "all" ? "Commit All" : review === "generate" ? "Generate Revisions" : review === "replace" ? "Replace Active Script" : "Restore as New Script"}</DialogTitle>
+      <DialogTitle>{review === "generate" ? "Generate Revisions" : review === "replace" ? "Replace Active Script" : "Save as New Script"}</DialogTitle>
       <DialogContent>
-        {review === "all" ? <Typography>Keep all remaining edits and delete all suggested cuts in {modified?.name}? Undo in the editor reverses this review in one step.</Typography> :
-        review === "generate" && preview && plan ? <Stack sx={{ gap: 1.5 }}>
+        {review === "generate" && preview && plan ? <Stack sx={{ gap: 1.5 }}>
           <Typography>Mark changes in {modified?.name}</Typography>
           <TextField select label="Revision pass" size="small" value={generation}
             onChange={event => { setGeneration(Number(event.target.value)); confirm(false); }}>
@@ -498,22 +536,21 @@ export function DiffViewer({ data, send }: Props) {
           {!!overlaps && <FormControlLabel label="Replace overlapping marks, including removal suggestions"
             control={<Checkbox checked={confirmed} onChange={e => confirm(e.target.checked)} />} />}
         </Stack> : review === "replace" ? <>
-          <Typography>Replace {target.name} with {selected?.name}? This clears all current marks and turns off tracking.</Typography>
+          <Typography>Replace {target.name} with {source?.name}? This clears all current marks and turns off tracking.</Typography>
           <FormControlLabel label="Duplicate the active script first" control={<Checkbox checked={backup} onChange={e => setBackup(e.target.checked)} />} />
           <FormControlLabel label={"Confirm replacement of " + target.name} control={<Checkbox checked={confirmed} onChange={e => confirm(e.target.checked)} />} />
-        </> : <Typography>Create an independent copy of {selected?.name} with tracking off.</Typography>}
+        </> : <Typography>Create an independent copy of {source?.name} with tracking off.</Typography>}
         {stale && <Alert severity="warning">A draft changed. Cancel and refresh.</Alert>}
       </DialogContent>
       <DialogActions>
         <Button onClick={() => show(undefined)}>Cancel</Button>
-        <Button variant="contained" disabled={disabled || (!confirmed && (review === "replace" || review === "generate" && !!overlaps))}
+        <Button variant="contained" disabled={disabled || (review === "generate" && !editable) || (!confirmed && (review === "replace" || review === "generate" && !!overlaps))}
           onClick={() => {
             if (!active || !review) return;
-            if (review === "all") decide("all");
-            else if (review === "generate") send({ pair: active, generate: generation, replaceConflicts: confirmed });
-            else send({ pair: active, restore: review, side, backup });
+            if (review === "generate") send({ pair: active, generate: generation, replaceConflicts: confirmed });
+            else send({ pair: active, restore: review, side: restoreSide, backup });
             show(undefined);
-          }}>{review === "all" ? "Commit All Changes" : review === "generate" ? "Apply Marks" : review === "replace" ? "Replace Active Script" : "Create Script"}</Button>
+          }}>{review === "generate" ? "Apply Marks" : review === "replace" ? "Replace Active Script" : "Create Script"}</Button>
       </DialogActions>
     </Dialog>
   </Stack>;
