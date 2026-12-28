@@ -328,7 +328,8 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
         height: isZenMode ? 0 : 30,
         bgcolor: 'transparent',
         color: 'var(--status-ink)',
-        borderTop: 'none',
+        borderTop: '1px solid color-mix(in srgb, var(--status-ink) 14%, transparent)',
+        boxShadow: 'inset 0 1px color-mix(in srgb, var(--status-ink) 4%, transparent)',
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
@@ -336,6 +337,24 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
         gap: 1,
         whiteSpace: "nowrap",
         fontVariantNumeric: "tabular-nums",
+        "& .status-control": {
+          borderRadius: 0,
+          border: "1px solid color-mix(in srgb, var(--status-ink) 18%, transparent)",
+          backgroundColor: "color-mix(in srgb, var(--status-ink) 5%, transparent)",
+          boxShadow: "inset 0 1px color-mix(in srgb, var(--status-ink) 7%, transparent), 0 1px 1px color-mix(in srgb, var(--status-ink) 10%, transparent)",
+          transition: "background-color var(--duration-fast), border-color var(--duration-fast), box-shadow var(--duration-fast)",
+          "&:hover, &.Mui-focusVisible, &:focus-visible": {
+            backgroundColor: "color-mix(in srgb, var(--status-ink) 11%, transparent)",
+            borderColor: "color-mix(in srgb, var(--status-ink) 35%, transparent)",
+          },
+          "&:active": {
+            boxShadow: "inset 0 1px 3px color-mix(in srgb, var(--status-ink) 20%, transparent)",
+          },
+        },
+        "& .status-control.status-filtered": {
+          borderColor: "var(--status-accent)",
+          backgroundColor: "color-mix(in srgb, var(--status-accent) 12%, transparent)",
+        },
         "& .status-detail": { display: "none" },
         "@container (min-width: 850px)": {
           "& .status-detail": { display: "inline" },
@@ -359,6 +378,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, flex: 1 }}>
         <ButtonBase
           id="status-file-name"
+          className="status-control"
           disabled={!isBundle || hasNoScripts || !scripts.length}
           title={isBundle && !hasNoScripts ? scriptLabel + " (" + fileName + ")" : fileName}
           onClick={handleScriptClick}
@@ -376,6 +396,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
 
         {showTracking && activeRevisions && (
           <ButtonBase
+            className="status-control"
             aria-label={revisionAction}
             title={tracking ? "Tracking revisions — Pause tracking" : "Revision tracking paused — Resume tracking"}
             onClick={() => openRevisions(activeFileId, documentId, tracking ? "pause" : "resume")}
@@ -653,6 +674,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                 <>
               <ButtonBase
                 id="status-spellcheck"
+                className="status-control"
                 aria-haspopup="menu"
                 aria-expanded={!!spellMenuAnchorEl}
                 onClick={(e) => setSpellMenuAnchorEl(e.currentTarget)}
@@ -733,6 +755,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
               {isTimelineActive && (
                 <ButtonBase
                   id="status-timeline-options"
+                  className={timelineFilter.type === "default" ? "status-control" : "status-control status-filtered"}
                   aria-haspopup="menu" aria-expanded={!!timelineMenuAnchor} aria-label={filterLabel}
                   onClick={handleTimelineMenuOpen}
                   sx={(t) => {
@@ -968,6 +991,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                 <>
                   <ButtonBase
                     id="status-words"
+                    className="status-control"
                     aria-label={`Document statistics, ${wordCount} ${selectionStats ? "selected " : ""}words`}
                     aria-haspopup="dialog"
                     aria-expanded={!!statsAnchor}
@@ -1003,11 +1027,11 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                   {!isPreview && (
                     <>
                       <Typography
-                        id="status-page" component="button" type="button" variant="caption"
+                        id="status-page" className="status-control" component="button" type="button" variant="caption"
                     title="Jump to page" aria-label={`Jump to page, current page ${stats.currentPage} of ${stats.pages}`}
                     disabled={!editorView}
                     onClick={event => { setPageInput(String(currentPage)); setPageError(false); setPageAnchor(event.currentTarget); }}
-                    sx={{ fontSize: 11, color: "var(--status-ink)", whiteSpace: "nowrap", background: "none", border: 0, p: 0,
+                    sx={{ fontSize: 11, color: "var(--status-ink)", whiteSpace: "nowrap", height: 24, px: 0.75, display: "inline-flex", alignItems: "center",
                       cursor: "pointer", "&:hover": { color: "text.primary" }, "&:focus-visible": { outline: "2px solid", outlineColor: "var(--status-accent)" } }}
                   >
                     <span className="status-label">Page </span><strong>{stats.currentPage} / {stats.pages}</strong>

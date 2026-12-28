@@ -109,6 +109,13 @@ vi.mock("../../utils/scriptMode", () => ({
 }));
 
 describe("StatusBar Timeline Filter Integration", () => {
+  it("presents the footer actions as square tactile controls", () => {
+    const { container } = render(<StatusBar />);
+    for (const selector of ["#status-file-name", "#status-spellcheck", "#status-timeline-options", "#status-words", "#status-page"]) {
+      expect(container.querySelector(selector)).toHaveClass("status-control");
+    }
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockShowTimeline = true;
