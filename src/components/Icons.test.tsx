@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import React from "react";
+import * as Coolicons from "@coolicons/react/bulk/sharp";
 import { STORAGE_KEYS } from "../constants";
 import {
   AddIcon, CloseIcon, SearchIcon, SaveIcon, SettingsIcon,
   DeleteIcon, ZoomInIcon, ZoomOutIcon, HelpOutlinedIcon,
   KeyboardArrowDownIcon, MoreVertIcon, BookmarkIcon,
-  BreakdownsIcon, RevisionIcon, DiffViewerIcon,
+  BreakdownsIcon, RevisionIcon, DiffViewerIcon, GarageIcon, UrAIIcon, PinRevisionWindowIcon, PushPinIcon, SupportHeartIcon,
 } from "./Icons";
 
 const icons = [
@@ -35,10 +36,21 @@ describe("Icons", () => {
     localStorage.removeItem(STORAGE_KEYS.ICON_STYLE);
   });
 
-  for (const Icon of [BreakdownsIcon, RevisionIcon, DiffViewerIcon]) {
-    it("renders the existing custom icon", () => {
-      const { container } = render(React.createElement(Icon));
-      expect(container.querySelector("svg")).toBeTruthy();
-    });
-  }
+  it.each([
+    [GarageIcon, Coolicons.Inbox],
+    [UrAIIcon, Coolicons.Sparkle],
+    [PinRevisionWindowIcon, Coolicons.Pin],
+    [PushPinIcon, Coolicons.Pin],
+    [DiffViewerIcon, Coolicons.GitCompare],
+    [RevisionIcon, Coolicons.FileClockCorner],
+    [BreakdownsIcon, Coolicons.LayoutBoard],
+    [SupportHeartIcon, Coolicons.HeartHandshake],
+  ])("uses the selected coolicon drawing", (Icon, Source) => {
+    const icon = render(React.createElement(Icon));
+    const source = render(React.createElement(Source));
+    const iconPaths = [...icon.container.querySelectorAll("path")].map((path) => path.getAttribute("d"));
+    const sourcePaths = [...source.container.querySelectorAll("path")].map((path) => path.getAttribute("d"));
+    expect(iconPaths.length).toBeGreaterThan(0);
+    expect(iconPaths).toEqual(sourcePaths);
+  });
 });

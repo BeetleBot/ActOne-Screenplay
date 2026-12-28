@@ -37,7 +37,7 @@ export function PinnedRevisions({ editor, data, send }: Props) {
     <Tooltip title={title}>
       <span>
         <IconButton aria-label={title} size="small" disabled={disabled || data.busy}
-          onClick={() => send(action)} sx={{ borderRadius: '0px', "& svg": { fontSize: 17 } }}>
+          onClick={() => send(action)} sx={{ "& svg": { fontSize: 17 } }}>
           {icon}
         </IconButton>
       </span>
@@ -49,7 +49,7 @@ export function PinnedRevisions({ editor, data, send }: Props) {
   if (hidden) {
     return <Portal container={host}>
       <Button size="small" variant="outlined" onClick={() => setHidden(false)}
-        sx={{ position: "absolute", right: 16, top: 12, zIndex: 10, borderRadius: '0px',
+        sx={{ position: "absolute", right: 16, top: 12, zIndex: 10,
           bgcolor: "background.paper", textTransform: "none", fontSize: 12, fontWeight: 600 }}>
         Revisions
       </Button>
@@ -64,7 +64,7 @@ export function PinnedRevisions({ editor, data, send }: Props) {
         "&:hover, &:focus-within": { opacity: 1 },
         "@media (prefers-reduced-motion: reduce)": { transition: "none" },
         width: "fit-content", maxWidth: "calc(100% - 32px)", border: "1px solid", borderColor: "divider",
-        borderRadius: '0px', overflow: "hidden", fontSize: 13 }}>
+        overflow: "hidden", fontSize: 13 }}>
       <Stack direction="row" sx={{ alignItems: "center", px: 1, py: .625, gap: .5 }}>
         <Stack direction="row" title={pass?.name} aria-label={pass?.name}
           sx={{ pl: .5, mr: 1, flex: 1, minWidth: 0, alignItems: "center", gap: .875 }}>
@@ -79,7 +79,7 @@ export function PinnedRevisions({ editor, data, send }: Props) {
         <Tooltip title="Hide">
           <span>
             <IconButton aria-label="Hide" size="small" onClick={() => setHidden(true)}
-              sx={{ borderRadius: '0px', "& svg": { fontSize: 17 } }}>
+              sx={{ "& svg": { fontSize: 17 } }}>
               <MinimizeIcon />
             </IconButton>
           </span>

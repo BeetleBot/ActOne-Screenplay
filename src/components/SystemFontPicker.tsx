@@ -60,7 +60,7 @@ export const SystemFontPicker: React.FC<SystemFontPickerProps> = ({
         <Typography variant="h6" component="span" sx={{ fontWeight: 600, fontSize: 14, textTransform: 'capitalize' }}>
           Choose {script} Font
         </Typography>
-        <IconButton aria-label="close" onClick={onClose} sx={{ color: "text.secondary", borderRadius: '0px' }}>
+        <IconButton aria-label="close" onClick={onClose} sx={{ color: "text.secondary"}}>
           <CloseIcon sx={{ fontSize: 16 }} />
         </IconButton>
       </DialogTitle>
@@ -88,7 +88,7 @@ export const SystemFontPicker: React.FC<SystemFontPickerProps> = ({
                 onSelect(font);
                 onClose();
               }}
-              sx={{ borderRadius: '0px', py: 0.4, minHeight: 32, mb: 0.3 }}
+              sx={{ py: 0.4, minHeight: 32, mb: 0.3 }}
             >
               <ListItemText
                 primary={font}

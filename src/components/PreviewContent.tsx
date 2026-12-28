@@ -530,7 +530,6 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                                   alignItems: "center",
                                   justifyContent: "center",
                                   cursor: "pointer",
-                                  borderRadius: 0,
                                   border: "1px solid",
                                   borderColor: on ? "primary.main" : "divider",
                                   bgcolor: on ? "primary.main" : "background.default",
@@ -636,7 +635,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                                   logger.error("export", "select_watermark_image failed", e);
                                 }
                               }}
-                              sx={{ fontSize: 12, borderRadius: 0, textTransform: "none", flexShrink: 0 }}
+                              sx={{ fontSize: 12, textTransform: "none", flexShrink: 0 }}
                             >
                               Browse
                             </Button>
@@ -685,7 +684,6 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                 textTransform: "none",
                 px: 3,
                 py: 0.65,
-                borderRadius: '0px',
                 boxShadow: "none",
                 flex: 1,
                 whiteSpace: "nowrap",

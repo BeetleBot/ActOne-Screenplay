@@ -1,6 +1,6 @@
 # ActOne Screenplay — Design System
 
-Canvas documents embed the upstream hand-drawn editor in the existing workspace, using the product name Canvas. Keep its editing controls and drawing appearance; ActOne provides project save, import/export, offline fonts, and surrounding app chrome. AI generation tools are hidden. Canvas uses its own pan/zoom and omits screenplay timeline and page statistics.
+Canvas documents embed the upstream hand-drawn editor in the existing workspace, using the product name Canvas. Keep its editing controls and drawing appearance; its toolbar, zoom, history and help controls use square corners; ActOne provides project save, import/export, offline fonts, and surrounding app chrome. AI generation tools are hidden. Canvas uses its own pan/zoom and omits screenplay timeline and page statistics.
 
 > **For agents:** this is the canonical design reference. `src/theme/muiTheme.ts` + `src/index.css` are the runtime sources of truth; this doc is their human-readable synthesis. Keep them in sync.
 
@@ -19,7 +19,7 @@ Canvas documents embed the upstream hand-drawn editor in the existing workspace,
 - **Scale:** Menus 12–12.5px, captions/tooltips 11px, headings 13px/700, dialog titles 11px 700 uppercase.
 
 ### Corners
-Interface surfaces, buttons, inputs, tabs, menus, badges, and selection controls use square corners. Outline visibility options use outlined squares with a small inset square for selected items. Activity bar hover surfaces and page-size buttons are square. Keep existing spacing and surface colors. Loading indicators retain their circular motion. Sliders use square thumbs and focus highlights, square-ended rails, and rectangular value labels.
+Interface surfaces, buttons, inputs, tabs, menus, badges, and selection controls use square corners. Checkboxes and menu options use thin square outlines with a smaller inset square for selected items and a dash for mixed values. Toolbar buttons and segmented controls use the footer’s inset shadow on press. X-Ray charts and exported bars use straight ends. Activity bar hover surfaces and page-size buttons are square. Keep existing spacing and surface colors. Loading indicators retain their circular motion. Sliders use square thumbs and focus highlights, square-ended rails, and rectangular value labels.
 
 ### Shadows
 `src/index.css:23`
@@ -74,8 +74,7 @@ Theme pickers and the Theme Manager share minimal colour compositions with a sid
 - A scrollable dependency table and a narrow product-information panel use the active theme’s surfaces, text, and borders. The table gives each major library a readable name, a link, its role in ActOne, and a right-aligned version.
 
 ### MainLayout (`src/components/layout/MainLayout.tsx:36`)
-- Seamless, borderless chrome frame (`background.paper`) wrapping `ActivityBar`, `HeaderBar`, `Workspace`, and `StatusBar`.
-- `ActivityBar` (transparent, `46px`, `borderRight: none`) and `StatusBar` (transparent, `30px`, `borderTop: none`) sit flush within the outer layout surface.
+- The main window uses a seamless frame around the activity bar, tab bar, workspace and footer, with an 8px right-hand gutter that collapses in Zen mode.
 - `HeaderBar` (`46px`, `pl: 0`) aligns document tabs flush with the editor canvas top-left corner.
 - Editor canvas container (`.editor-container`) sits as an extruded card with square corners and `background.default` surface.
 
@@ -113,15 +112,15 @@ Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and
 
 ### Timeline precision
 
-- Scene, section and sequence segments use absolute start/end positions on the same source-line axis as markers and the playhead. Do not use flex shrink, physical borders or external segment margins to allocate space: these distort long timelines. Paint scene gutters and borders inside a pseudo-element instead.
+- Scene, section and sequence segments use absolute start/end positions on the same source-line axis as markers and the playhead. Do not use flex shrink, physical borders or external segment margins to allocate space: these distort long timelines. Paint scene gutters, borders and tactile highlights inside a pseudo-element instead. The timeline uses subtle inset highlights and pressed feedback matching the status bar while preserving scene fills and text contrast.
 - A click targets the segment's exact source heading. A drag maps the pointer against the full zoomed track rectangle. Playhead movement is immediate, without position easing. Navigator selection must not override the current editor scene.
 - Map navigation and cursor positions between the parsed snapshot and the live editor document while parsing is pending.
 
-- **Buttons:** `borderRadius 6`, `contained` solid chosen accent with automatically contrasting text, `outlined` `1px solid border`, `hover color-mix(accent 8%, transparent)`. Disable ripple (`MuiButtonBase:518`).
-- **Dialogs:** `12px` `1px solid border` `0 16px 40px -8px rgba(0,0,0,0.25)` (`muiTheme.ts:609`).
-- **Paper/Popover/Menu:** `8px` `1px solid border` `0 8px 24px rgba(0,0,0,0.12)`; MenuItem `12px/5-7px 10px margin 2px 6px 6px`.
-- **Inputs:** `6px` `bg dropdown` `1px solid border`, focus `1px inset accent`.
-- **Tooltips:** `1000ms` delay arrow (`muiTheme.ts:351`), popovers sorted with `8px`.
+- **Buttons:** `borderRadius 0`, `contained` solid chosen accent with automatically contrasting text, `outlined` `1px solid border`, `hover color-mix(accent 8%, transparent)`. Disable ripple (`MuiButtonBase:518`).
+- **Dialogs:** `1px solid border` `0 16px 40px -8px rgba(0,0,0,0.25)` (`muiTheme.ts:609`).
+- **Paper/Popover/Menu:** `1px solid border` `0 8px 24px rgba(0,0,0,0.12)`; MenuItem `12px/5-7px 10px margin 2px 6px 6px`.
+- **Inputs:** `bg dropdown` `1px solid border`, focus `1px inset accent`.
+- **Tooltips:** App-rendered tooltip surfaces have square corners and use the theme tooltip colours. Native tooltips follow the host system appearance.
 
 ## 6. Editor Specifics
 
@@ -154,9 +153,9 @@ Switches use a slim 36 × 22px track, 16px thumb and 3px inset for both normal a
 
 The timeline is interface chrome: its root explicitly uses `--bg-timeline` and `--timeline-ink`, independent of its writing-surface parent. The timeline is rendered in MainLayout’s footer above StatusBar, outside the editor container. Its surface matches the status-bar/interface-panel surface exactly, with independently contrasting lines and labels. Scene pills use opaque scene/accent fills with automatically contrasting numbers; filtered items use an opaque neutral fill. Paper colour changes must not recolour the timeline.
 
-Status-bar controls use compact square surfaces with subtle borders, inset highlights, and pressed feedback. Status-bar labels and icons use `--status-ink`; accents and saved/error indicators use surface-adjusted status tokens with at least 4.5:1 contrast against footer chrome. Do not dim language controls using opacity or use raw accent/success colours for footer text. Menus and popovers retain their own surface palettes.
+Status-bar controls use subtle square backgrounds, with a stronger tint on hover, keyboard focus and press. Status-bar labels and icons use `--status-ink`; accents and saved/error indicators use surface-adjusted status tokens with at least 4.5:1 contrast against footer chrome. Do not dim language controls using opacity or use raw accent/success colours for footer text. Menus and popovers retain their own surface palettes.
 
-Shared interactive colours are surface-aware: MUI primary controls use a readable adaptation of the chosen accent against the panel surface; paired primary foregrounds are computed independently. The chosen accent is preserved for solid contained-button fills and editor syntax. Secondary UI labels and CSS muted tokens receive contrast correction, including legacy alpha colours composited against the actual surface. Menus/inputs resolve their own foreground and focus colour, and tooltips use an explicit foreground/background pair. Outline menu checkmarks inherit menu ink; selected colour chips derive their ink from the actual chip fill. Do not apply extra opacity to secondary labels or useful drag/add affordances.
+Shared interactive colours are surface-aware: MUI primary controls use a readable adaptation of the chosen accent against the panel surface; paired primary foregrounds are computed independently. The chosen accent is preserved for solid contained-button fills and editor syntax. Secondary UI labels and CSS muted tokens receive contrast correction, including legacy alpha colours composited against the actual surface. Menus/inputs resolve their own foreground and focus colour, and tooltips use an explicit foreground/background pair. Outline menu selection indicators use the theme accent; selected colour chips derive their ink from the actual chip fill. Do not apply extra opacity to secondary labels or useful drag/add affordances.
 
 Document tabs are flat: active and inactive tabs use no box shadow. Active tabs retain their square shape and theme surface highlight.
 

@@ -7,7 +7,7 @@ import { alpha } from "@mui/material/styles";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
-import { CloseIcon, AddIcon } from "../Icons";
+import { CloseIcon, AddIcon, MinimizeIcon, MaximizeWindowIcon, RestoreWindowIcon } from "../Icons";
 import { logger } from "../../utils/logger";
 import { ContextMenu, type ContextMenuItem } from "../ContextMenu";
 
@@ -100,7 +100,7 @@ export const HeaderBar = React.memo(() => {
       sx={{
         bgcolor: 'transparent',
         color: (theme) => theme.palette.text.secondary,
-        borderBottom: 'none',
+        boxSizing: 'border-box',
         height: isZenMode ? 0 : 46,
         minHeight: isZenMode ? 0 : 46,
         zIndex: 10,
@@ -163,7 +163,6 @@ export const HeaderBar = React.memo(() => {
                   width: 'auto',
                   minWidth: 140,
                   maxWidth: 220,
-                  borderRadius: '0px',
                   cursor: 'pointer',
                   flexShrink: 0,
                   userSelect: 'none',
@@ -193,7 +192,7 @@ export const HeaderBar = React.memo(() => {
                 {file.isDirty && (
                   <Box
                     sx={{
-                      width: 6, height: 6, borderRadius: 0,
+                      width: 6, height: 6,
                       bgcolor: '#f59e0b',
                       flexShrink: 0,
                     }}
@@ -213,7 +212,6 @@ export const HeaderBar = React.memo(() => {
                   }}
                   sx={{
                     p: '3px',
-                    borderRadius: 0,
                     opacity: 0.6,
                     color: 'inherit',
                     '&:hover': {
@@ -236,7 +234,6 @@ export const HeaderBar = React.memo(() => {
               sx={{
                 width: 32,
                 height: 32,
-                borderRadius: 0,
                 color: 'text.secondary',
                 bgcolor: (t) => alpha(t.palette.text.primary, 0.05),
                 border: 'none',
@@ -286,15 +283,12 @@ export const HeaderBar = React.memo(() => {
               sx={{
                 width: 28,
                 height: 28,
-                borderRadius: '0px',
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
                 transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
               }}
             >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M2 6H10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-              </svg>
+              <MinimizeIcon sx={{ fontSize: 14 }} aria-hidden="true" />
             </IconButton>
             <IconButton
               onClick={handleMaximize}
@@ -303,21 +297,15 @@ export const HeaderBar = React.memo(() => {
               sx={{
                 width: 28,
                 height: 28,
-                borderRadius: '0px',
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
                 transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
               }}
             >
               {isMaximized ? (
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                  <path d="M4 2H10V8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M2 4H8V10H2V4Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-                </svg>
+                <RestoreWindowIcon sx={{ fontSize: 14 }} aria-hidden="true" />
               ) : (
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                  <rect x="1.5" y="1.5" width="9" height="9" rx="1" stroke="currentColor" strokeWidth="1.3" />
-                </svg>
+                <MaximizeWindowIcon sx={{ fontSize: 14 }} aria-hidden="true" />
               )}
             </IconButton>
             <IconButton
@@ -327,15 +315,12 @@ export const HeaderBar = React.memo(() => {
               sx={{
                 width: 28,
                 height: 28,
-                borderRadius: '0px',
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (theme) => alpha(theme.palette.error.main, 0.15), color: (theme) => theme.palette.error.main },
                 transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
               }}
             >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M2 2L10 10M10 2L2 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
+              <CloseIcon sx={{ fontSize: 14 }} aria-hidden="true" />
             </IconButton>
           </Box>
         </Box>

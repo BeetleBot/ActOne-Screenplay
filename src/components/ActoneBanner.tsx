@@ -1,6 +1,5 @@
 import React from "react";
 import { Alert, AlertTitle, Button } from "@mui/material";
-import { PILL_RADIUS } from "../constants";
 
 interface ActoneBannerProps {
   message?: string;
@@ -10,7 +9,7 @@ interface ActoneBannerProps {
 export const ActoneBanner: React.FC<ActoneBannerProps> = ({ message, saveFileAs }) => (
   <Alert
     severity="warning"
-    sx={{ mb: 2, borderRadius: '0px' }}
+    sx={{ mb: 2}}
     action={
       saveFileAs && (
         <Button
@@ -18,7 +17,7 @@ export const ActoneBanner: React.FC<ActoneBannerProps> = ({ message, saveFileAs 
           size="small"
           variant="contained"
           onClick={() => saveFileAs()}
-          sx={{ fontWeight: 600, textTransform: "none", borderRadius: PILL_RADIUS }}
+          sx={{ fontWeight: 600, textTransform: "none" }}
         >
           Save as .actone
         </Button>

@@ -1,8 +1,9 @@
+import { SelectionIndicator } from "./SelectionIndicator";
 import { motionScrollBehavior } from "../theme/motion";
 import React, { useState, useCallback } from "react";
 import { useFile, useEditor } from "../context";
 import { ActoneBanner } from "./ActoneBanner";
-import { RadioButtonUncheckedIcon, CheckCircleIcon, KeyboardArrowDownIcon, AddIcon, CloseIcon, InfoOutlinedIcon } from "./Icons";
+import { KeyboardArrowDownIcon, AddIcon, CloseIcon, InfoOutlinedIcon } from "./Icons";
 import { getPerScriptSettingArray, updatePerScriptSetting } from "../utils/perScriptSettings";
 
 import {
@@ -198,7 +199,6 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                   e.currentTarget.closest("ul")?.focus();
                 }}
                 sx={{
-                  borderRadius: '0px',
                   py: 0.6,
                   px: 1.25,
                 }}
@@ -213,7 +213,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                       ".MuiListItemButton-root:hover &": { opacity: 1 }
                     }}
                   >
-                    <RadioButtonUncheckedIcon sx={{ fontSize: 16 }} />
+                    <SelectionIndicator />
                   </Box>
                 </ListItemIcon>
                 <ListItemText
@@ -227,7 +227,6 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                     letterSpacing: "0.06em",
                     px: 0.8,
                     py: 0.2,
-                    borderRadius: '0px',
                     border: "1px solid",
                     borderColor: "divider",
                     color: "text.secondary",
@@ -297,7 +296,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                     }
                   })}
                 >
-                  <ListItemButton onClick={() => toggleTodo(todo.id)} sx={{ py: 0.8, px: 1.5, borderRadius: '0px' }}>
+                  <ListItemButton onClick={() => toggleTodo(todo.id)} sx={{ py: 0.8, px: 1.5}}>
                     <ListItemIcon sx={{ minWidth: 32, color: "text.secondary" }}>
                       <Box
                         component="span"
@@ -307,7 +306,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                           ".MuiListItemButton-root:hover &": { opacity: 1 }
                         }}
                       >
-                        <CheckCircleIcon sx={{ fontSize: 16 }} />
+                        <SelectionIndicator checked />
                       </Box>
                     </ListItemIcon>
                     <ListItemText
@@ -325,7 +324,6 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                         letterSpacing: "0.06em",
                         px: 0.8,
                         py: 0.2,
-                        borderRadius: '0px',
                         border: "1px solid",
                         borderColor: "divider",
                         color: "text.secondary",

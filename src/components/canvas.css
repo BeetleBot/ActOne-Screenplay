@@ -33,15 +33,15 @@
   --button-gray-3: color-mix(in srgb, var(--text-main) 12%, var(--bg-sidebar));
   --island-bg-color: var(--bg-sidebar);
   --popup-bg-color: var(--bg-sidebar);
-  --border-radius-md: var(--radius-sm);
-  --border-radius-lg: var(--radius-lg);
+  --border-radius-md: var(--radius);
+  --border-radius-lg: var(--radius);
   color: var(--text-main);
 }
 .excalidraw.excalidraw :is(.Island, .dropdown-menu-container) {
   background: var(--bg-sidebar);
   color: var(--text-main);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   box-shadow: var(--shadow-md);
 }
 .excalidraw.excalidraw :is(.App-toolbar, .layer-ui__wrapper, .Modal) :is(button, input, select, label, legend, h2, h3) {
@@ -49,7 +49,7 @@
 }
 .excalidraw.excalidraw .dropdown-menu-item {
   color: var(--text-main);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   font-size: 12px;
 }
 .excalidraw.excalidraw .dropdown-menu-item:hover {
@@ -57,7 +57,7 @@
 }
 .actone-canvas .excalidraw {
   --font-family: var(--font-ui);
-  --border-radius-lg: 12px;
+  --border-radius-lg: 0;
 }
 .actone-canvas .excalidraw .layer-ui__wrapper .Island {
   border-radius: 0;
@@ -95,7 +95,7 @@
   --Switch-active-background: var(--accent-color);
   width: 40px;
   height: 20px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
 }
 /* The native input is a hit target, not an opaque field over the thumb. */
 .excalidraw .Modal .Switch input {
@@ -103,7 +103,7 @@
   border: 0;
   padding: 0;
   min-height: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
 }
 /* The upstream overflow menu places generation entries after the laser tool. */
 .actone-canvas .App-toolbar__extra-tools-dropdown [data-testid="toolbar-laser"] ~ * {
@@ -131,7 +131,7 @@
 .excalidraw .Modal .Island {
   background: var(--bg-sidebar);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   box-shadow: var(--shadow-floating);
 }
 .excalidraw .Modal .Dialog__title {
@@ -149,7 +149,7 @@
 }
 .excalidraw .Modal :is(button, input, select, textarea) {
   font-family: var(--font-ui);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
 }
 .excalidraw .Modal :is(input, select, textarea) {
   background: var(--bg-app);
@@ -162,7 +162,7 @@
 }
 .excalidraw .Modal .Dialog__close {
   color: var(--text-muted);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
 }
 .excalidraw .Modal .Dialog__close:hover {
   background: color-mix(in srgb, var(--text-main) 8%, transparent);
@@ -207,7 +207,7 @@
   width: 100%;
   padding: 8px 10px;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   background: var(--bg-app);
   color: var(--text-main);
 }
@@ -222,7 +222,7 @@
   background: var(--bg-app);
   color: var(--text-main);
   border: 1px solid color-mix(in srgb, var(--text-main) 18%, transparent);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   min-height: 32px;
   font-weight: 600;
 }
@@ -242,4 +242,10 @@
   .excalidraw.excalidraw .ImageExportModal__settings {
     min-width: 0;
   }
+}
+
+
+/* Keep Canvas toolbar and bottom controls aligned with ActOne's square chrome. */
+.excalidraw.excalidraw :is(.App-bottom-bar, .App-menu_bottom, .layer-ui__wrapper__footer) :is(.Island, button, .ToolIcon, .ToolIcon__icon, .help-icon) {
+  border-radius: 0;
 }

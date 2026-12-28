@@ -9,7 +9,7 @@ interface ColorChoiceProps { label: string; description: string; value: string; 
 
 function ColorChoice({ label, description, value, onChange, onReset }: ColorChoiceProps) {
   const [input, setInput] = useState<string | null>(null);
-  return <Box sx={{ p: 1.5, border: "1px solid", borderColor: "divider", borderRadius: '0px' }}>
+  return <Box sx={{ p: 1.5, border: "1px solid", borderColor: "divider"}}>
     <Typography variant="subtitle2">{label}</Typography>
     <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>{description}</Typography>
     <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>

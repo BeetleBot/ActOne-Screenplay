@@ -251,7 +251,7 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
 
       <DialogContent dividers sx={{ px: 2, py: 1.5, maxHeight: "65vh" }}>
         {activeTab === 0 && (
-          <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '0px', p: 1.5 }}>
+          <Box sx={{ border: '1px solid', borderColor: 'divider', p: 1.5 }}>
             <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 10, color: 'text.secondary', letterSpacing: 0.5, mb: 1.25, display: 'block' }}>
               METADATA FIELDS
             </Typography>
@@ -282,7 +282,7 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
         )}
 
         {activeTab === 1 && (
-          <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '0px', p: 1.5 }}>
+          <Box sx={{ border: '1px solid', borderColor: 'divider', p: 1.5 }}>
             <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 10, color: 'text.secondary', letterSpacing: 0.5, mb: 1.25, display: 'block' }}>
               RAW FOUNTAIN SYNTAX
             </Typography>
@@ -299,7 +299,6 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
                 sx={{
                   '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
                   bgcolor: 'action.hover',
-                  borderRadius: '0px',
                 }}
                 slotProps={{
                   input: {
@@ -325,15 +324,15 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
             setFountainText("");
           }}
           color="error"
-          sx={{ fontSize: 11, fontWeight: 600, textTransform: "none", borderRadius: '0px', px: 1.75 }}
+          sx={{ fontSize: 11, fontWeight: 600, textTransform: "none", px: 1.75 }}
         >
           Clear Title Page
         </Button>
         <Box sx={{ display: "flex", gap: 1 }}>
-          <Button size="small" onClick={onClose} sx={{ fontSize: 11, fontWeight: 600, textTransform: "none", borderRadius: '0px', px: 1.75 }}>
+          <Button size="small" onClick={onClose} sx={{ fontSize: 11, fontWeight: 600, textTransform: "none", px: 1.75 }}>
             Cancel
           </Button>
-          <Button size="small" variant="contained" onClick={handleApply} sx={{ fontSize: 11, fontWeight: 600, textTransform: "none", borderRadius: '0px', px: 2 }}>
+          <Button size="small" variant="contained" onClick={handleApply} sx={{ fontSize: 11, fontWeight: 600, textTransform: "none", px: 2 }}>
             Apply Changes
           </Button>
         </Box>

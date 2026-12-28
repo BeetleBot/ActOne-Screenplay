@@ -1,5 +1,6 @@
+import { SelectionIndicator } from "../components/SelectionIndicator";
 import { createElement } from 'react';
-import { Square, SquareDot } from '@coolicons/react/bulk/sharp';
+import { ChevronDown, CircleCheck, CircleClose, CircleInfo, CircleWarning, Close } from '@coolicons/react/bulk/sharp';
 import { MotionFade } from "../components/MotionFade";
 import { motion, surfaceTiming, popoverTiming } from "./motion";
 import { compileTheme, themeIsDark, automaticInk, blend, contrastingLine, readableOn, resolveUiColors } from "./paletteEngine";
@@ -813,6 +814,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
         styleOverrides: { root: { borderRadius: 0 } },
       },
       MuiChip: {
+        defaultProps: { deleteIcon: createElement(Close, { size: "1em" }) },
         styleOverrides: { root: { borderRadius: 0 } },
       },
       MuiToggleButton: {
@@ -875,7 +877,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
       },
       MuiTooltip: {
         defaultProps: { arrow: true, enterDelay: 0, leaveDelay: 0 },
-        styleOverrides: { tooltip: { backgroundColor: tooltipBackground, color: automaticInk(tooltipBackground) }, arrow: { color: tooltipBackground } },
+        styleOverrides: { tooltip: { backgroundColor: tooltipBackground, color: automaticInk(tooltipBackground), borderRadius: 0 }, arrow: { color: tooltipBackground } },
       },
       MuiMenu: {
         defaultProps: {
@@ -995,8 +997,16 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
           },
         },
       },
+      MuiCheckbox: {
+        defaultProps: {
+          icon: createElement(SelectionIndicator),
+          checkedIcon: createElement(SelectionIndicator, { checked: true }),
+          indeterminateIcon: createElement(SelectionIndicator, { indeterminate: true }),
+        },
+      },
       MuiSelect: {
         defaultProps: {
+          IconComponent: ChevronDown,
           MenuProps: {
             slotProps: {
               paper: { sx: { mt: '2px', borderRadius: '0px' } },
@@ -1023,7 +1033,22 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
           },
         },
       },
+      MuiAlert: {
+        defaultProps: {
+          iconMapping: {
+            success: createElement(CircleCheck, { size: "1em" }),
+            info: createElement(CircleInfo, { size: "1em" }),
+            warning: createElement(CircleWarning, { size: "1em" }),
+            error: createElement(CircleClose, { size: "1em" }),
+          },
+          slots: { closeIcon: Close },
+        },
+      },
       MuiAutocomplete: {
+        defaultProps: {
+          clearIcon: createElement(Close, { size: "1em" }),
+          popupIcon: createElement(ChevronDown, { size: "1em" }),
+        },
         styleOverrides: {
           paper: {
             backgroundColor: c.dropdown,
@@ -1089,8 +1114,8 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
       },
       MuiRadio: {
         defaultProps: {
-          icon: createElement(Square, { size: '1em' }),
-          checkedIcon: createElement(SquareDot, { size: '1em' }),
+          icon: createElement(SelectionIndicator),
+          checkedIcon: createElement(SelectionIndicator, { checked: true }),
         },
       },
       MuiSwitch: {

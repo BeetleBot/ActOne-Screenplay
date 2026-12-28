@@ -148,13 +148,13 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
               variant="contained"
               startIcon={<AddIcon sx={{ fontSize: 16 }} />}
               onClick={handleCreate}
-              sx={{ borderRadius: '0px', py: 0.75, fontSize: "0.75rem", fontWeight: 600, textTransform: "none" }}
+              sx={{ py: 0.75, fontSize: "0.75rem", fontWeight: 600, textTransform: "none" }}
             >
               New Snapshot
             </Button>
           </Box>
         ) : (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.2, alignItems: "center", justifyContent: "center", py: 2.5, px: 2, bgcolor: "action.hover", borderRadius: '0px', border: "1px dashed", borderColor: "divider" }}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.2, alignItems: "center", justifyContent: "center", py: 2.5, px: 2, bgcolor: "action.hover", border: "1px dashed", borderColor: "divider" }}>
             <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", fontSize: "0.75rem" }}>
               Snapshots are currently turned off.
             </Typography>
@@ -162,7 +162,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
               size="small"
               variant="contained"
               onClick={() => updateSettings({ enabled: true })}
-              sx={{ borderRadius: '0px', fontSize: "0.75rem", px: 2.5, py: 0.6, textTransform: "none" }}
+              sx={{ fontSize: "0.75rem", px: 2.5, py: 0.6, textTransform: "none" }}
             >
               Enable Snapshots
             </Button>
@@ -245,7 +245,6 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
                           setContextMenu({ x: e.clientX, y: e.clientY, info });
                         }}
                         sx={{
-                          borderRadius: "8px 8px 0 0",
                           mb: 0,
                           px: 1,
                           py: 0.45,
@@ -305,7 +304,6 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
                         sx={{
                           mb: 0.5,
                           p: "5px 8px",
-                          borderRadius: "0 0 8px 8px",
                           border: "1px solid",
                           borderColor: "color-mix(in srgb, var(--text-main) 10%, transparent)",
                           borderTop: "none",

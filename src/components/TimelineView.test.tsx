@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -400,4 +401,13 @@ describe("TimelineView", () => {
     expect(segment).toBeInTheDocument();
     expect(segment).not.toHaveClass("colored");
   });
+});
+
+it("keeps tactile scene decoration inside the segment", () => {
+  const timelineStyles = readFileSync("src/index.css", "utf8");
+  const sceneSurface = timelineStyles.match(/\.timeline-segment\.scene-segment::before\s*\{([^}]+)\}/)?.[1];
+  expect(sceneSurface).toContain("inset: 0 min(1px, 10%)");
+  expect(sceneSurface).toContain("background: var(--seg-bg, var(--timeline-pill))");
+  expect(sceneSurface).toContain("inset 0 1px");
+  expect(sceneSurface).toContain("pointer-events: none");
 });

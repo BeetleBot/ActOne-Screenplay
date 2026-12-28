@@ -132,14 +132,14 @@ export function PreviewOverview({
               p: 0.25,
               gap: 0.25,
               bgcolor: theme => alpha(theme.palette.text.primary, 0.05),
-              borderRadius: "var(--radius-sm)",
+              borderRadius: "var(--radius)",
               "& .MuiToggleButtonGroup-grouped": {
                 m: 0,
                 px: 0.85,
                 py: 0.35,
                 minHeight: 24,
                 border: "none",
-                borderRadius: "var(--radius-xs) !important",
+                borderRadius: "var(--radius) !important",
                 color: "text.secondary",
                 "&.Mui-selected": {
                   color: "primary.main",
@@ -166,9 +166,9 @@ export function PreviewOverview({
           }}
           sx={{
             display: "flex", p: 0.25, gap: 0.25,
-            bgcolor: theme => alpha(theme.palette.text.primary, 0.06), borderRadius: "var(--radius-sm)",
+            bgcolor: theme => alpha(theme.palette.text.primary, 0.06), borderRadius: "var(--radius)",
             "& .MuiToggleButtonGroup-grouped": {
-              flex: 1, m: 0, py: 0.35, px: 0.5, border: 0, borderRadius: "var(--radius-xs) !important",
+              flex: 1, m: 0, py: 0.35, px: 0.5, border: 0, borderRadius: "var(--radius) !important",
               fontSize: 12, fontWeight: 500, textTransform: "none", whiteSpace: "nowrap", color: "text.secondary",
               "&.Mui-selected": { bgcolor: "background.paper", color: "text.primary", boxShadow: "var(--shadow-sm)" },
               "&.Mui-selected:hover": { bgcolor: "background.paper" },
@@ -270,7 +270,7 @@ export function PreviewOverview({
                   aria-label={`${HIGHLIGHT_ELEMENTS[element]} color${colors[element] ? `: ${PASTEL_COLORS.find(color => color.value.toLowerCase() === colors[element]?.toLowerCase())?.name ?? colors[element]}` : ""}`}
                   aria-haspopup="dialog"
                   onClick={event => setPicker({ kind: "element", element, anchor: event.currentTarget, expanded: false })}
-                  sx={{ width: 18, height: 18, borderRadius: 0, border: "1px solid", borderColor: "divider", bgcolor: colors[element] || "transparent", cursor: "pointer", p: 0, flexShrink: 0, "&:hover": { borderColor: "text.secondary" } }}
+                  sx={{ width: 18, height: 18, border: "1px solid", borderColor: "divider", bgcolor: colors[element] || "transparent", cursor: "pointer", p: 0, flexShrink: 0, "&:hover": { borderColor: "text.secondary" } }}
                 />
               </Box>
             ))}
@@ -290,7 +290,7 @@ export function PreviewOverview({
                       aria-label={`${character} color${color ? `: ${PASTEL_COLORS.find(c => c.value.toLowerCase() === color.toLowerCase())?.name ?? color}` : ""}`}
                       aria-haspopup="dialog"
                       onClick={event => setPicker({ kind: "character", character, anchor: event.currentTarget, expanded: false })}
-                      sx={{ width: 18, height: 18, borderRadius: 0, border: "1px solid", borderColor: "divider", bgcolor: color || "transparent", cursor: "pointer", p: 0, flexShrink: 0, "&:hover": { borderColor: "text.secondary" } }}
+                      sx={{ width: 18, height: 18, border: "1px solid", borderColor: "divider", bgcolor: color || "transparent", cursor: "pointer", p: 0, flexShrink: 0, "&:hover": { borderColor: "text.secondary" } }}
                     />
                   </Box>
                 );
@@ -316,7 +316,7 @@ export function PreviewOverview({
               aria-label={color.name}
               aria-pressed={!!picker && pickerColor?.toLowerCase() === color.value.toLowerCase()}
               onClick={() => chooseColor(color.value)}
-              sx={{ width: 26, height: 26, p: 0, display: "grid", placeItems: "center", borderRadius: 0, border: "1px solid rgba(0,0,0,0.15)", bgcolor: color.value, color: "#484848", cursor: "pointer" }}
+              sx={{ width: 26, height: 26, p: 0, display: "grid", placeItems: "center", border: "1px solid rgba(0,0,0,0.15)", bgcolor: color.value, color: "#484848", cursor: "pointer" }}
             >
               {picker && pickerColor?.toLowerCase() === color.value.toLowerCase() && <CheckIcon sx={{ fontSize: 16 }} />}
             </Box>
@@ -339,7 +339,7 @@ export function PreviewOverview({
             aria-label="Custom color picker"
             value={pickerColor ?? "#F6E9A9"}
             onChange={event => applyColor(event.target.value)}
-            sx={{ width: 32, height: 26, p: 0, border: 0, bgcolor: "transparent", cursor: "pointer", flexShrink: 0, "&::-webkit-color-swatch": { borderRadius: "var(--radius-xs)", border: "1px solid rgba(0,0,0,0.15)" } }}
+            sx={{ width: 32, height: 26, p: 0, border: 0, bgcolor: "transparent", cursor: "pointer", flexShrink: 0, "&::-webkit-color-swatch": { borderRadius: "var(--radius)", border: "1px solid rgba(0,0,0,0.15)" } }}
           />
         </Box>
         <Button fullWidth size="small" onClick={() => chooseColor()} sx={{ mt: 1, fontSize: 11, textTransform: "none" }}>Remove Highlighting</Button>

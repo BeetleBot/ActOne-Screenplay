@@ -1,3 +1,4 @@
+import { SelectionIndicator } from "../SelectionIndicator";
 import { WindowResizeHandles } from "../WindowResizeHandles";
 import { DiffViewer } from "./DiffViewer";
 import "./RevisionHeader.css";
@@ -7,7 +8,7 @@ import { PassLabel } from "./PassLabel";
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogTitle, DialogContent, DialogActions, Alert, Box, Button, ButtonBase, Checkbox, FormControlLabel, IconButton, Menu, MenuItem, Paper, Stack, Switch, Select, TextField, Tooltip, Typography } from "@mui/material";
 import { TitleBar } from "../TitleBar";
-import { DescriptionIcon, PinRevisionWindowIcon, CheckIcon, OpenInNewIcon, ArrowUpwardIcon, ArrowDownwardIcon, MoreHorizIcon, SettingsIcon } from "../Icons";
+import { DescriptionIcon, PinRevisionWindowIcon, OpenInNewIcon, ArrowUpwardIcon, ArrowDownwardIcon, MoreHorizIcon, SettingsIcon } from "../Icons";
 import { getCurrentWebviewWindow, WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { emitTo } from "@tauri-apps/api/event";
 import type { RevisionGeneration } from "../../utils/revisionCore";
@@ -85,7 +86,7 @@ function usePicker(passes: RevisionGeneration[], busy: boolean) {
         {passes.filter(g => g.id !== exclude).map(g =>
           <MenuItem key={g.id} value={g.id}>
             <PassLabel pass={g} />
-            {selected === g.id && <CheckIcon sx={{ fontSize: 16, ml: 1 }} />}
+            <SelectionIndicator checked={selected === g.id} fontSize="small" />
           </MenuItem>)}
       </Select>
     </Stack>;
@@ -232,7 +233,7 @@ function Options({ data, send, embedded }: Props) {
   return <Paper tabIndex={-1} role="dialog" aria-label={title} elevation={embedded ? 6 : 0}
     onKeyDown={e => { if (e.key === "Escape" && !e.defaultPrevented && !menu && !busy) back(); }}
     sx={{ display: "flex", flexDirection: "column", height: "100%", width: "100%", overflow: "hidden",
-      borderRadius: embedded ? 2 : 0, fontSize: 13, "& .MuiFormControlLabel-label": { fontSize: 13 },
+      fontSize: 13, "& .MuiFormControlLabel-label": { fontSize: 13 },
       "& .MuiFormControlLabel-root": { mr: 0 }, "& .MuiCheckbox-root": { p: 0.5 } }}>
     {data.comparison && !embedded && <WindowResizeHandles />}
     <TitleBar title={data.comparison ? "Diff Viewer" : "Revisions"} isModal={embedded} onClose={close} />
@@ -278,7 +279,7 @@ function Options({ data, send, embedded }: Props) {
             disabled={busy || !passes.length} onChange={() => send("track")} />} />
           {picker("Active Pass", passes.length ? active : 0, id => send({ pass: id }))}
         </Box>
-        {settings && <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", pl: 1.5, borderRadius: 0, bgcolor: "action.hover" }}>
+        {settings && <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", pl: 1.5, bgcolor: "action.hover" }}>
           {(Object.keys(preferences) as (keyof Display)[]).map(k =>
             <FormControlLabel key={k} label={preferences[k]} control={<Checkbox size="small" checked={display[k]}
               onChange={e => send({ option: k, checked: e.target.checked })} />} />)}
@@ -323,14 +324,14 @@ function Options({ data, send, embedded }: Props) {
             {(["previous", "next"] as const).map(dir => {
               const description = dir === "next" ? "Next revision" : "Previous revision";
               return <Tooltip key={dir} title={description}><span><IconButton size="small" aria-label={description}
-                disabled={!data.stops} onClick={() => send(dir)} sx={{ border: "1px solid", borderColor: "divider", borderRadius: 0 }}>
+                disabled={!data.stops} onClick={() => send(dir)} sx={{ border: "1px solid", borderColor: "divider"}}>
                 {dir === "next" ? <ArrowDownwardIcon /> : <ArrowUpwardIcon />}
               </IconButton></span></Tooltip>;
             })}
           </Stack>
         </Stack>
         <Button fullWidth variant="outlined" color="inherit" disabled={busy || !total}
-          onClick={() => choose({ operation: "commit" })} sx={{ borderColor: "divider", borderRadius: 0, py: .85, fontWeight: 600,
+          onClick={() => choose({ operation: "commit" })} sx={{ borderColor: "divider", py: .85, fontWeight: 600,
             "&.Mui-disabled": { bgcolor: "action.disabledBackground", color: "text.disabled", borderColor: "transparent" } }}>
           Commit All
         </Button>

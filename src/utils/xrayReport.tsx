@@ -77,7 +77,7 @@ export function buildXrayReport(
             [`${Math.floor(report.seconds / 60)}:${String(report.seconds % 60).padStart(2, "0")}`, "EST. READING"],
           ].map(([value, label], i) => (
             <g key={label} transform={`translate(${48 + i * 190} 200)`}>
-              <rect width={174} height={84} rx={8} fill={colors.dialogue} opacity={0.06} />
+              <rect width={174} height={84} fill={colors.dialogue} opacity={0.06} />
               <text
                 x={16}
                 y={38}
@@ -273,8 +273,8 @@ export function renderXrayPrintPage(page: XrayPrintPage, title: string, index: n
       fontFamily="Arial, sans-serif"
     >
       <rect width={840} height={1188} fill={palette.background.paper} />
-      <rect x={48} y={42} width={26} height={4} rx={2} fill={colors.dialogue} />
-      <rect x={78} y={42} width={16} height={4} rx={2} fill={colors.action} />
+      <rect x={48} y={42} width={26} height={4} fill={colors.dialogue} />
+      <rect x={78} y={42} width={16} height={4} fill={colors.action} />
       <text x={108} y={48} fill={colors.muted} fontSize={10} letterSpacing={2}>
         ACTONE / X-RAY STORY ATLAS
       </text>

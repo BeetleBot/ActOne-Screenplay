@@ -109,10 +109,13 @@ vi.mock("../../utils/scriptMode", () => ({
 }));
 
 describe("StatusBar Timeline Filter Integration", () => {
-  it("presents the footer actions as square tactile controls", () => {
+  it("keeps footer actions borderless with a soft background", () => {
     const { container } = render(<StatusBar />);
     for (const selector of ["#status-file-name", "#status-spellcheck", "#status-timeline-options", "#status-words", "#status-page"]) {
+      const style = getComputedStyle(container.querySelector(selector)!);
       expect(container.querySelector(selector)).toHaveClass("status-control");
+      expect(style.borderTopStyle).toBe("none");
+      expect(style.boxShadow).toBe("none");
     }
   });
 
@@ -229,7 +232,8 @@ describe("StatusBar Timeline Filter Integration", () => {
     fireEvent.click(trigger);
 
     expect(screen.getByText("Display Options")).toBeInTheDocument();
-    expect(screen.getByText("Section Lines")).toBeInTheDocument();
+    const sections = screen.getByRole("menuitemcheckbox", { name: "Section Lines" });
+    expect(sections).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText("Scene Numbers")).toBeInTheDocument();
     expect(screen.getByText("Scene Colors")).toBeInTheDocument();
   });

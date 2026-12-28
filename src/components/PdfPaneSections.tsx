@@ -18,7 +18,7 @@ const sectionSx = {
   bgcolor: "background.paper",
   border: "1px solid",
   borderColor: "divider",
-  borderRadius: "var(--radius-md)",
+  borderRadius: "var(--radius)",
 } as const;
 
 export const pdfPaneTitleSx = {
@@ -38,7 +38,7 @@ export const pdfPaneFieldLabelSx = {
 
 export const pdfPaneSelectSx = {
   fontSize: 12.5,
-  borderRadius: "var(--radius-sm)",
+  borderRadius: "var(--radius)",
   bgcolor: "background.default",
 } as const;
 
@@ -82,7 +82,7 @@ export function PdfPaneAccordion({ title, summary, children }: PdfPaneAccordionP
     <Accordion
       disableGutters
       elevation={0}
-      sx={{ ...sectionSx, borderRadius: "var(--radius-md) !important", "&:before": { display: "none" } }}
+      sx={{ ...sectionSx, borderRadius: "var(--radius) !important", "&:before": { display: "none" } }}
     >
       <AccordionSummary
         expandIcon={<KeyboardArrowDownIcon sx={{ fontSize: 15, color: "text.secondary" }} />}
@@ -109,7 +109,7 @@ interface PdfPaneCheckboxProps {
 
 export function PdfPaneCheckbox({ label, checked, onChange }: PdfPaneCheckboxProps) {
   return (
-    <Box component="label" sx={{ ...pdfPaneRowSx, cursor: "pointer", borderRadius: "var(--radius-xs)", "&:hover": { bgcolor: "action.hover" } }}>
+    <Box component="label" sx={{ ...pdfPaneRowSx, cursor: "pointer", borderRadius: "var(--radius)", "&:hover": { bgcolor: "action.hover" } }}>
       <Typography component="span" sx={pdfPaneRowLabelSx}>{label}</Typography>
       <Checkbox size="small" checked={checked} onChange={event => onChange(event.target.checked)} sx={{ p: 0.25, "& .MuiSvgIcon-root": { fontSize: 18 } }} />
     </Box>

@@ -1,3 +1,4 @@
+import { SelectionIndicator } from "../SelectionIndicator";
 import { openRevisions } from "../../editor/revisions/management";
 import { PassDot } from "../editor/PassLabel";
 import { focusTransition } from "../../theme/motion";
@@ -12,7 +13,7 @@ import { Box, ButtonBase, Typography, Menu, MenuItem, ListItemText, InputBase, D
 import { alpha } from "@mui/material/styles";
 
 import { useEditor, useCursor } from "../../context";
-import { DownloadIcon, PauseIcon, PlayArrowIcon, CheckIcon, ViewAgendaIcon, KeyboardArrowDownIcon } from "../Icons";
+import { DownloadIcon, PauseIcon, PlayArrowIcon, CheckIcon, ViewAgendaIcon, KeyboardArrowDownIcon, ChevronRightIcon, ArrowBackIcon } from "../Icons";
 import { useProsePagination } from "../../hooks/useDocumentPagination";
 import { useStoreUpdateCheck } from "../../hooks";
 import { useModalWindows } from "../../hooks/useModalWindows";
@@ -316,7 +317,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
     setAnchorEl(null);
   };
 
-  if (scripts[activeScriptIndex]?.type === "canvas") return <Box id="status-bar" inert={isZenMode} sx={{ transition: focusTransition, opacity: isZenMode ? 0 : 1, overflow: "hidden", height: isZenMode ? 0 : 30, px: 2, display: "flex", alignItems: "center", gap: 2, fontSize: 11, color: "text.secondary" }}><span>{activeScriptName} / Canvas</span><span>{saveStatus === "saving" ? "Saving..." : saveStatus === "saved" ? "Saved" : ""}</span></Box>;
+  if (scripts[activeScriptIndex]?.type === "canvas") return <Box id="status-bar" inert={isZenMode} sx={{ transition: focusTransition, opacity: isZenMode ? 0 : 1, overflow: "hidden", height: isZenMode ? 0 : 30, boxSizing: "border-box", px: 2, display: "flex", alignItems: "center", gap: 2, fontSize: 11, color: "text.secondary" }}><span>{activeScriptName} / Canvas</span><span>{saveStatus === "saving" ? "Saving..." : saveStatus === "saved" ? "Saved" : ""}</span></Box>;
   const fileName = filePath ? filePath.split(/[/\\]/).pop() || "Untitled" : "Untitled";
   const scriptLabel = isBundle && !hasNoScripts ? activeScriptName : fileName;
 
@@ -328,8 +329,6 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
         height: isZenMode ? 0 : 30,
         bgcolor: 'transparent',
         color: 'var(--status-ink)',
-        borderTop: '1px solid color-mix(in srgb, var(--status-ink) 14%, transparent)',
-        boxShadow: 'inset 0 1px color-mix(in srgb, var(--status-ink) 4%, transparent)',
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
@@ -338,22 +337,19 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
         whiteSpace: "nowrap",
         fontVariantNumeric: "tabular-nums",
         "& .status-control": {
-          borderRadius: 0,
-          border: "1px solid color-mix(in srgb, var(--status-ink) 18%, transparent)",
+          border: "none",
+          boxShadow: "none",
           backgroundColor: "color-mix(in srgb, var(--status-ink) 5%, transparent)",
-          boxShadow: "inset 0 1px color-mix(in srgb, var(--status-ink) 7%, transparent), 0 1px 1px color-mix(in srgb, var(--status-ink) 10%, transparent)",
-          transition: "background-color var(--duration-fast), border-color var(--duration-fast), box-shadow var(--duration-fast)",
+          transition: "background-color var(--duration-fast), color var(--duration-fast)",
           "&:hover, &.Mui-focusVisible, &:focus-visible": {
-            backgroundColor: "color-mix(in srgb, var(--status-ink) 11%, transparent)",
-            borderColor: "color-mix(in srgb, var(--status-ink) 35%, transparent)",
+            backgroundColor: "color-mix(in srgb, var(--status-ink) 8%, transparent)",
           },
-          "&:active": {
-            boxShadow: "inset 0 1px 3px color-mix(in srgb, var(--status-ink) 20%, transparent)",
+          "&:active, &[aria-expanded=true]": {
+            backgroundColor: "color-mix(in srgb, var(--status-ink) 12%, transparent)",
           },
         },
         "& .status-control.status-filtered": {
-          borderColor: "var(--status-accent)",
-          backgroundColor: "color-mix(in srgb, var(--status-accent) 12%, transparent)",
+          color: "var(--status-accent)",
         },
         "& .status-detail": { display: "none" },
         "@container (min-width: 850px)": {
@@ -384,8 +380,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
           onClick={handleScriptClick}
           sx={{
             fontSize: 11, fontWeight: 600, minWidth: 0, maxWidth: "28cqw",
-            gap: 0.5, px: 1, height: 22, borderRadius: '0px',
-            bgcolor: (t) => alpha(t.palette.text.primary, 0.06),
+            gap: 0.5, px: 1, height: 22,
             "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" },
             "&.Mui-disabled": { pointerEvents: "auto" },
           }}
@@ -400,7 +395,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
             aria-label={revisionAction}
             title={tracking ? "Tracking revisions — Pause tracking" : "Revision tracking paused — Resume tracking"}
             onClick={() => openRevisions(activeFileId, documentId, tracking ? "pause" : "resume")}
-            sx={{ gap: 0.5, flexShrink: 0, px: 0.75, height: 24, borderRadius: '0px',
+            sx={{ gap: 0.5, flexShrink: 0, px: 0.75, height: 24,
               color: "var(--status-ink)", "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" } }}
           >
             <PassDot id={activeRevisions.activeGeneration} size={9} />
@@ -428,15 +423,12 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                   border: "1.5px solid",
                   borderColor: "var(--status-accent)",
                   borderTopColor: "transparent",
-                  borderRadius: 0,
                   animation: "spin var(--duration-spin) linear infinite",
                 }}
               />
             )}
             {saveStatus === "saved" && (
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                <path d="M2 5L4.5 7.5L8.5 2.5" stroke="var(--status-success)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <CheckIcon sx={{ fontSize: 10, color: "var(--status-success)" }} />
             )}
             <Typography className="status-detail" variant="caption" sx={{ fontSize: 10, color: saveStatus === "saved" ? "var(--status-success)" : "var(--status-ink)", fontWeight: 500 }}>
               {saveStatus === "saving" ? "Saving..." : "Saved"}
@@ -456,7 +448,6 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                 minWidth: 0, maxWidth: "40cqw",
                 px: 1,
                 py: 0.2,
-                borderRadius: '0px',
                 bgcolor: (t) =>
                   /error|fail|credits/i.test(aiStatus)
                     ? alpha(t.palette.error.main, 0.1)
@@ -469,7 +460,6 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                     width: 8,
                     height: 8,
                     bgcolor: "primary.main",
-                    borderRadius: '0px',
                     animation: "actone-pulse var(--duration-breathe) var(--ease-flow) infinite",
                   }}
                 />
@@ -501,10 +491,12 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                             cursor: "pointer",
                             fontSize: 10,
                             fontWeight: 700,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 0.5,
                             px: 0.8,
                             py: 0.1,
                             border: "none",
-                            borderRadius: '0px',
                             bgcolor: "primary.main",
                             color: "primary.contrastText",
                             lineHeight: 1.4,
@@ -512,7 +504,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                           }}
                           title="Pause Translation"
                         >
-                          ⏸ Pause
+                          <PauseIcon sx={{ fontSize: 12 }} /> Pause
                         </Box>
                       ) : (
                         <Box
@@ -525,10 +517,12 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                             cursor: "pointer",
                             fontSize: 10,
                             fontWeight: 700,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 0.5,
                             px: 0.8,
                             py: 0.1,
                             border: "none",
-                            borderRadius: '0px',
                             bgcolor: "success.main",
                             color: "success.contrastText",
                             lineHeight: 1.4,
@@ -536,7 +530,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                           }}
                           title="Resume Translation"
                         >
-                          ▶ Resume
+                          <PlayArrowIcon sx={{ fontSize: 12 }} /> Resume
                         </Box>
                       )}
                     </>
@@ -556,7 +550,6 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                       px: 0.8,
                       py: 0.1,
                       border: "none",
-                      borderRadius: '0px',
                       bgcolor: "error.main",
                       color: "error.contrastText",
                       lineHeight: 1.4,
@@ -572,7 +565,6 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                         width: 6,
                         height: 6,
                         bgcolor: "#fff",
-                        borderRadius: '0px',
                         animation: "actone-pulse var(--duration-breathe) var(--ease-flow) infinite",
                       }}
                     />
@@ -679,7 +671,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                 aria-expanded={!!spellMenuAnchorEl}
                 onClick={(e) => setSpellMenuAnchorEl(e.currentTarget)}
                 sx={{ fontSize: 11, color: "var(--status-ink)", opacity: 1, height: 24, px: 0.5,
-                  borderRadius: '0px', "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" } }}
+                  "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" } }}
                 title={`Spellcheck: ${language} (${spellcheckEnabled ? "On" : "Off"})`}
               >
                 {spellcheckLanguage.toUpperCase()}
@@ -724,7 +716,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                     }}
                   >
                     <ListItemText
-                      primary={`${lang.name} ${lang.code === spellcheckLanguage ? "✓" : ""}`}
+                      primary={lang.name}
                       slotProps={{
                         primary: {
                           sx: {
@@ -734,6 +726,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                         },
                       }}
                     />
+                    <SelectionIndicator checked={lang.code === spellcheckLanguage} fontSize="small" />
                   </MenuItem>
                 ))}
                 <Box sx={{ borderBottom: 1, borderColor: "divider", my: 0.5 }} />
@@ -758,37 +751,9 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                   className={timelineFilter.type === "default" ? "status-control" : "status-control status-filtered"}
                   aria-haspopup="menu" aria-expanded={!!timelineMenuAnchor} aria-label={filterLabel}
                   onClick={handleTimelineMenuOpen}
-                  sx={(t) => {
-                    const isFiltered = timelineFilter.type !== "default";
-                    return {
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 0.6,
-                      cursor: "pointer",
-                      color: isFiltered ? "var(--status-accent)" : "var(--status-ink)",
-                      fontSize: 11,
-                      fontWeight: 600,
-                      whiteSpace: "nowrap",
-                      px: 1,
-                      py: 0.25,
-                      borderRadius: '0px',
-                      bgcolor: isFiltered
-                        ? alpha(t.palette.primary.main, 0.12)
-                        : "transparent",
-                      border: "1px solid",
-                      borderColor: isFiltered
-                        ? alpha(t.palette.primary.main, 0.3)
-                        : "transparent",
-                      transition: "var(--motion-interactive)",
-                      "&:hover": {
-                        color: "var(--status-accent)",
-                        bgcolor: alpha(t.palette.primary.main, 0.08),
-                        borderColor: alpha(t.palette.primary.main, 0.2),
-                      },
-                      "&:active": {
-                        transform: "scale(0.97)",
-                      },
-                    };
+                  sx={{
+                    gap: 0.6, px: 1, height: 24, color: "var(--status-ink)",
+                    fontSize: 11, fontWeight: 600,
                   }}
                   title={filterLabel}
                 >
@@ -827,17 +792,17 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                         Display Options
                       </Typography>
                     </Box>,
-                    <MenuItem key="toggle-sections" onClick={(e) => { e.stopPropagation(); setTimelineShowSections(!timelineShowSections); }}>
+                    <MenuItem key="toggle-sections" role="menuitemcheckbox" aria-checked={timelineShowSections} onClick={(e) => { e.stopPropagation(); setTimelineShowSections(!timelineShowSections); }}>
                       <ListItemText primary="Section Lines" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                      {timelineShowSections && <CheckIcon sx={{ fontSize: 14, ml: 'auto', color: 'primary.main' }} />}
+                      <SelectionIndicator checked={timelineShowSections} fontSize="small" />
                     </MenuItem>,
-                    <MenuItem key="toggle-scene-numbers" onClick={(e) => { e.stopPropagation(); setTimelineShowSceneNumbers(!timelineShowSceneNumbers); }}>
+                    <MenuItem key="toggle-scene-numbers" role="menuitemcheckbox" aria-checked={timelineShowSceneNumbers} onClick={(e) => { e.stopPropagation(); setTimelineShowSceneNumbers(!timelineShowSceneNumbers); }}>
                       <ListItemText primary="Scene Numbers" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                      {timelineShowSceneNumbers && <CheckIcon sx={{ fontSize: 14, ml: 'auto', color: 'primary.main' }} />}
+                      <SelectionIndicator checked={timelineShowSceneNumbers} fontSize="small" />
                     </MenuItem>,
-                    <MenuItem key="toggle-scene-colors" onClick={(e) => { e.stopPropagation(); setTimelineShowSceneColors(!timelineShowSceneColors); }}>
+                    <MenuItem key="toggle-scene-colors" role="menuitemcheckbox" aria-checked={timelineShowSceneColors} onClick={(e) => { e.stopPropagation(); setTimelineShowSceneColors(!timelineShowSceneColors); }}>
                       <ListItemText primary="Scene Colors" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                      {timelineShowSceneColors && <CheckIcon sx={{ fontSize: 14, ml: 'auto', color: 'primary.main' }} />}
+                      <SelectionIndicator checked={timelineShowSceneColors} fontSize="small" />
                     </MenuItem>,
                     <Divider key="options-divider" sx={{ my: 0.5 }} />,
                     <Box key="filters-header" sx={{ px: 2, pt: 0.5, pb: 0.5 }}>
@@ -847,33 +812,33 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                     </Box>,
                     <MenuItem key="default" onClick={() => selectFilter('default')}>
                       <ListItemText primary="Default (All Scenes)" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                      {timelineFilter.type === 'default' && <CheckIcon sx={{ fontSize: 14, ml: 'auto', color: 'primary.main' }} />}
+                      <SelectionIndicator checked={timelineFilter.type === 'default'} fontSize="small" />
                     </MenuItem>,
                     <MenuItem key="characters" onClick={() => setMenuView('characters')}>
                       <ListItemText primary="Characters" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                      <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>▶</Typography>
+                      <ChevronRightIcon sx={{ ml: "auto", fontSize: 14, color: "text.secondary" }} />
                     </MenuItem>,
                     <MenuItem key="locations" onClick={() => setMenuView('locations')}>
                       <ListItemText primary="Locations" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                      <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>▶</Typography>
+                      <ChevronRightIcon sx={{ ml: "auto", fontSize: 14, color: "text.secondary" }} />
                     </MenuItem>,
                     <MenuItem key="times" onClick={() => setMenuView('times')}>
                       <ListItemText primary="Time of Day" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                      <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>▶</Typography>
+                      <ChevronRightIcon sx={{ ml: "auto", fontSize: 14, color: "text.secondary" }} />
                     </MenuItem>,
                     <MenuItem key="settings" onClick={() => setMenuView('settings')}>
                       <ListItemText primary="Setting (INT/EXT)" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                      <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>▶</Typography>
+                      <ChevronRightIcon sx={{ ml: "auto", fontSize: 14, color: "text.secondary" }} />
                     </MenuItem>,
                     <MenuItem key="markers" onClick={() => selectFilter('marker')}>
                       <ListItemText primary="Markers" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                      {timelineFilter.type === 'marker' && <CheckIcon sx={{ fontSize: 14, ml: 'auto', color: 'primary.main' }} />}
+                      <SelectionIndicator checked={timelineFilter.type === 'marker'} fontSize="small" />
                     </MenuItem>
                   ]}
 
                   {menuView === 'characters' && [
                     <MenuItem key="back" onClick={() => { setMenuView('main'); setCharSearchQuery(""); }} sx={{ borderBottom: "1px solid", borderColor: "divider" }}>
-                      <ListItemText primary="◀ Back" slotProps={{ primary: { sx: { fontWeight: 600, fontSize: 12 } } }} />
+                      <ListItemText primary={<><ArrowBackIcon sx={{ fontSize: 14, verticalAlign: "middle", mr: 0.5 }} />Back</>} slotProps={{ primary: { sx: { fontWeight: 600, fontSize: 12 } } }} />
                     </MenuItem>,
                     <Box key="search-char-box" sx={{ px: 1.5, py: 1, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center" }}>
                       <InputBase
@@ -888,7 +853,6 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                           bgcolor: "action.hover",
                           px: 1,
                           py: 0.5,
-                          borderRadius: '0px',
                           border: "1px solid",
                           borderColor: "divider",
                           "& input": { p: 0 }
@@ -903,7 +867,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                         return (
                           <MenuItem key={char} onClick={() => toggleFilterValue('character', char)} selected={isSel}>
                             <ListItemText primary={char} slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                            {isSel && <CheckIcon sx={{ fontSize: 14, ml: 'auto', color: 'primary.main' }} />}
+                            <SelectionIndicator checked={isSel} fontSize="small" />
                           </MenuItem>
                         );
                       })
@@ -912,7 +876,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
 
                   {menuView === 'locations' && [
                     <MenuItem key="back" onClick={() => { setMenuView('main'); setLocSearchQuery(""); }} sx={{ borderBottom: "1px solid", borderColor: "divider" }}>
-                      <ListItemText primary="◀ Back" slotProps={{ primary: { sx: { fontWeight: 600, fontSize: 12 } } }} />
+                      <ListItemText primary={<><ArrowBackIcon sx={{ fontSize: 14, verticalAlign: "middle", mr: 0.5 }} />Back</>} slotProps={{ primary: { sx: { fontWeight: 600, fontSize: 12 } } }} />
                     </MenuItem>,
                     <Box key="search-loc-box" sx={{ px: 1.5, py: 1, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center" }}>
                       <InputBase
@@ -927,7 +891,6 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                           bgcolor: "action.hover",
                           px: 1,
                           py: 0.5,
-                          borderRadius: '0px',
                           border: "1px solid",
                           borderColor: "divider",
                           "& input": { p: 0 }
@@ -942,7 +905,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                         return (
                           <MenuItem key={loc} onClick={() => toggleFilterValue('location', loc)} selected={isSel}>
                             <ListItemText primary={loc} slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                            {isSel && <CheckIcon sx={{ fontSize: 14, ml: 'auto', color: 'primary.main' }} />}
+                            <SelectionIndicator checked={isSel} fontSize="small" />
                           </MenuItem>
                         );
                       })
@@ -951,7 +914,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
 
                   {menuView === 'times' && [
                     <MenuItem key="back" onClick={() => setMenuView('main')} sx={{ borderBottom: "1px solid", borderColor: "divider" }}>
-                      <ListItemText primary="◀ Back" slotProps={{ primary: { sx: { fontWeight: 600, fontSize: 12 } } }} />
+                      <ListItemText primary={<><ArrowBackIcon sx={{ fontSize: 14, verticalAlign: "middle", mr: 0.5 }} />Back</>} slotProps={{ primary: { sx: { fontWeight: 600, fontSize: 12 } } }} />
                     </MenuItem>,
                     parsedTokens.times.length === 0 ? (
                       <MenuItem key="empty" disabled><ListItemText primary="No times found" slotProps={{ primary: { sx: { fontSize: 12 } } }} /></MenuItem>
@@ -961,7 +924,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                         return (
                           <MenuItem key={t} onClick={() => toggleFilterValue('time', t)} selected={isSel}>
                             <ListItemText primary={t} slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                            {isSel && <CheckIcon sx={{ fontSize: 14, ml: 'auto', color: 'primary.main' }} />}
+                            <SelectionIndicator checked={isSel} fontSize="small" />
                           </MenuItem>
                         );
                       })
@@ -970,15 +933,15 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
 
                   {menuView === 'settings' && [
                     <MenuItem key="back" onClick={() => setMenuView('main')} sx={{ borderBottom: "1px solid", borderColor: "divider" }}>
-                      <ListItemText primary="◀ Back" slotProps={{ primary: { sx: { fontWeight: 600, fontSize: 12 } } }} />
+                      <ListItemText primary={<><ArrowBackIcon sx={{ fontSize: 14, verticalAlign: "middle", mr: 0.5 }} />Back</>} slotProps={{ primary: { sx: { fontWeight: 600, fontSize: 12 } } }} />
                     </MenuItem>,
                     <MenuItem key="int" onClick={() => toggleFilterValue('setting', 'INT')} selected={timelineFilter.type === 'setting' && timelineFilter.values.includes('INT')}>
                       <ListItemText primary="INT (Interior)" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                      {timelineFilter.type === 'setting' && timelineFilter.values.includes('INT') && <CheckIcon sx={{ fontSize: 14, ml: 'auto', color: 'primary.main' }} />}
+                      <SelectionIndicator checked={timelineFilter.type === 'setting' && timelineFilter.values.includes('INT')} fontSize="small" />
                     </MenuItem>,
                     <MenuItem key="ext" onClick={() => toggleFilterValue('setting', 'EXT')} selected={timelineFilter.type === 'setting' && timelineFilter.values.includes('EXT')}>
                       <ListItemText primary="EXT (Exterior)" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
-                      {timelineFilter.type === 'setting' && timelineFilter.values.includes('EXT') && <CheckIcon sx={{ fontSize: 14, ml: 'auto', color: 'primary.main' }} />}
+                      <SelectionIndicator checked={timelineFilter.type === 'setting' && timelineFilter.values.includes('EXT')} fontSize="small" />
                     </MenuItem>
                   ]}
                 </Menu>
@@ -996,7 +959,7 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                     aria-haspopup="dialog"
                     aria-expanded={!!statsAnchor}
                     onClick={event => setStatsAnchor(event.currentTarget)}
-                    sx={{ fontSize: 11, height: 24, px: 0.75, gap: 0.5, borderRadius: '0px',
+                    sx={{ fontSize: 11, height: 24, px: 0.75, gap: 0.5,
                       color: selectionStats ? "var(--status-accent)" : "var(--status-ink)",
                       "&:hover, &.Mui-focusVisible": { bgcolor: "action.selected" } }}
                   >
@@ -1031,10 +994,10 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                     title="Jump to page" aria-label={`Jump to page, current page ${stats.currentPage} of ${stats.pages}`}
                     disabled={!editorView}
                     onClick={event => { setPageInput(String(currentPage)); setPageError(false); setPageAnchor(event.currentTarget); }}
-                    sx={{ fontSize: 11, color: "var(--status-ink)", whiteSpace: "nowrap", height: 24, px: 0.75, display: "inline-flex", alignItems: "center",
+                    sx={{ fontSize: 11, color: "var(--status-ink)", whiteSpace: "nowrap", height: 24, px: 0.75, display: "inline-flex", alignItems: "center", gap: 0.5,
                       cursor: "pointer", "&:hover": { color: "text.primary" }, "&:focus-visible": { outline: "2px solid", outlineColor: "var(--status-accent)" } }}
                   >
-                    <span className="status-label">Page </span><strong>{stats.currentPage} / {stats.pages}</strong>
+                    <span className="status-label">Page</span><strong>{stats.currentPage} / {stats.pages}</strong>
                   </Typography>
                   <Popover open={Boolean(pageAnchor)} anchorEl={pageAnchor} onClose={() => setPageAnchor(null)}
                     disableRestoreFocus anchorOrigin={{ vertical: "top", horizontal: "right" }}
@@ -1052,9 +1015,9 @@ export const StatusBar = React.memo(({ previewOpen = false }: { previewOpen?: bo
                         slotProps={{ input: { inputMode: "numeric", 'aria-label': "Page number", 'aria-invalid': pageError,
                           'aria-describedby': pageError || isMarkdown ? pageHintId : undefined } }}
                         endAdornment={<Typography component="kbd" aria-hidden="true" sx={{ fontFamily: "inherit", fontSize: 10,
-                          color: "text.secondary", border: "1px solid", borderColor: "divider", borderRadius: '0px', px: 0.6, lineHeight: "18px", whiteSpace: "nowrap" }}>Enter ↵</Typography>}
+                          color: "text.secondary", border: "1px solid", borderColor: "divider", px: 0.6, lineHeight: "18px", whiteSpace: "nowrap" }}>Enter ↵</Typography>}
                         sx={{ width: "100%", height: 34, px: 1, fontSize: 13, fontVariantNumeric: "tabular-nums", bgcolor: "background.default",
-                          border: "1px solid", borderColor: pageError ? "error.main" : "divider", borderRadius: '0px',
+                          border: "1px solid", borderColor: pageError ? "error.main" : "divider",
                           '&.Mui-focused': { borderColor: pageError ? "error.main" : "primary.main" },
                           '& input': { minWidth: 0, py: 0.75 } }} />
                       {(pageError || isMarkdown) && <Typography id={pageHintId} role={pageError ? "alert" : undefined}

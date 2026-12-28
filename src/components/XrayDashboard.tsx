@@ -65,7 +65,7 @@ function Panel({
   }, []);
   const charts = [ConnectionChart, DonutChart, PresenceChart, RankedBars, RhythmChart, SceneRowsChart];
   return (
-    <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 0, minWidth: 0, overflow: "hidden", flexShrink: 0 }}>
+    <Paper variant="outlined" sx={{ p: 1.25, minWidth: 0, overflow: "hidden", flexShrink: 0 }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 0.75 }}>
         <Box>
           <Typography sx={{ fontSize: 11, fontWeight: 700 }}>{title}</Typography>
@@ -128,7 +128,7 @@ function Legend({ colors }: { colors: ChartColors }) {
         ["Action", colors.action],
       ].map(([label, color]) => (
         <Box key={label} sx={{ display: "flex", alignItems: "center", gap: 0.6 }}>
-          <Box sx={{ width: 7, height: 7, bgcolor: color, borderRadius: 0 }} />
+          <Box sx={{ width: 7, height: 7, bgcolor: color}} />
           <Typography variant="caption" color="text.secondary">
             {label}
           </Typography>
@@ -276,7 +276,7 @@ export function XrayDashboard({
             [report.words.toLocaleString(), "BODY WORDS"],
             [`${Math.floor(report.seconds / 60)}:${String(report.seconds % 60).padStart(2, "0")}`, "EST. READING"],
           ].map(([value, label], index) => (
-            <Box key={label} sx={{ px: 1.5, py: 0.75, bgcolor: "background.paper", borderRadius: 0 }}>
+            <Box key={label} sx={{ px: 1.5, py: 0.75, bgcolor: "background.paper"}}>
               <Typography
                 sx={{
                   fontSize: { xs: 19, sm: 21 },

@@ -1,3 +1,5 @@
+import expandIcon from "../assets/coolicons/chevron-right.svg?raw";
+import collapseIcon from "../assets/coolicons/chevron-down.svg?raw";
 import { EditorState } from "@codemirror/state";
 import { foldService, codeFolding, foldEffect, unfoldEffect, foldedRanges, foldKeymap } from "@codemirror/language";
 import { EditorView, Decoration, DecorationSet, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view";
@@ -84,7 +86,8 @@ class FoldToggleWidget extends WidgetType {
     btn.setAttribute("aria-label", this.isFolded ? "Expand" : "Collapse");
     btn.setAttribute("role", "button");
     btn.tabIndex = -1;
-    btn.innerHTML = `<svg viewBox="0 0 24 24" class="cm-fold-svg"><path d="${this.isFolded ? "M9 5l7 7-7 7" : "M19 9l-7 7-7-7"}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    btn.innerHTML = this.isFolded ? expandIcon : collapseIcon;
+    btn.querySelector("svg")?.classList.add("cm-fold-svg");
 
     btn.onmousedown = (e) => {
       e.preventDefault();

@@ -1,3 +1,4 @@
+import { SelectionIndicator } from "../SelectionIndicator";
 import { focusTransition } from "../../theme/motion";
 import React, { useState, useCallback } from "react";
 import { useUI, useWorkspaceMetadata, useTheme } from "../../context";
@@ -14,7 +15,7 @@ import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import { alpha } from "@mui/material/styles";
 import {
-  FolderSimplePlusIcon, CheckIcon, SettingsIcon, TimerIcon,
+  FolderSimplePlusIcon, SettingsIcon, TimerIcon,
   KeyboardArrowDownIcon, CameraIcon,
   ViewAgendaIcon, AddNotesIcon, BeenhereIcon, AssignmentAddIcon,
   GarageIcon, MoreHorizIcon, EyeIcon, FilePdfIcon,
@@ -113,7 +114,7 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
         display: 'flex', flexDirection: 'column',
         alignItems: 'center',
         bgcolor: 'transparent',
-        borderRight: 'none',
+        boxSizing: 'border-box',
         flexShrink: 0,
         pointerEvents: isZenMode ? 'none' : 'auto',
         transition: focusTransition,
@@ -335,10 +336,10 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
 
         {!collapsedSections.has('editor') && (
           <>
-            <MenuItem onClick={() => setTypewriterMode(!typewriterMode)} dense sx={{ py: 0.25, px: 1.5 }}>
+            <MenuItem role="menuitemcheckbox" aria-checked={typewriterMode} onClick={() => setTypewriterMode(!typewriterMode)} dense sx={{ py: 0.25, px: 1.5 }}>
               <ListItemIcon sx={{ minWidth: 28 }}>
                 <Box sx={{ width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {typewriterMode ? <CheckIcon sx={{ fontSize: 16, color: 'primary.main' }} /> : null}
+                  <SelectionIndicator checked={typewriterMode} fontSize="small" />
                 </Box>
               </ListItemIcon>
               <ListItemText primary={<Typography variant="body2" sx={{ fontSize: '0.8rem' }}>Typewriter Mode</Typography>} />
@@ -346,19 +347,19 @@ export const ActivityBar = React.memo<ActivityBarProps>(({
 
             {!isProse && (
               <>
-                <MenuItem onClick={() => setHideSyntaxEnabled(!hideSyntaxEnabled)} dense sx={{ py: 0.25, px: 1.5 }}>
+                <MenuItem role="menuitemcheckbox" aria-checked={hideSyntaxEnabled} onClick={() => setHideSyntaxEnabled(!hideSyntaxEnabled)} dense sx={{ py: 0.25, px: 1.5 }}>
                   <ListItemIcon sx={{ minWidth: 28 }}>
                     <Box sx={{ width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      {hideSyntaxEnabled ? <CheckIcon sx={{ fontSize: 16, color: 'primary.main' }} /> : null}
+                      <SelectionIndicator checked={hideSyntaxEnabled} fontSize="small" />
                     </Box>
                   </ListItemIcon>
                   <ListItemText primary={<Typography variant="body2" sx={{ fontSize: '0.8rem' }}>Hide Fountain Markup</Typography>} />
                 </MenuItem>
 
-                <MenuItem onClick={() => setFountainColorsEnabled(!fountainColorsEnabled)} dense sx={{ py: 0.25, px: 1.5 }}>
+                <MenuItem role="menuitemcheckbox" aria-checked={fountainColorsEnabled} onClick={() => setFountainColorsEnabled(!fountainColorsEnabled)} dense sx={{ py: 0.25, px: 1.5 }}>
                   <ListItemIcon sx={{ minWidth: 28 }}>
                     <Box sx={{ width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      {fountainColorsEnabled ? <CheckIcon sx={{ fontSize: 16, color: 'primary.main' }} /> : null}
+                      <SelectionIndicator checked={fountainColorsEnabled} fontSize="small" />
                     </Box>
                   </ListItemIcon>
                   <ListItemText primary={<Typography variant="body2" sx={{ fontSize: '0.8rem' }}>Syntax Colors</Typography>} />

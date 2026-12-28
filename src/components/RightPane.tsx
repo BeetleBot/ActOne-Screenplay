@@ -112,7 +112,6 @@ export const RightPane: React.FC<RightPaneProps> = ({
             right: 6,
             zIndex: 2,
             opacity: 0.6,
-            borderRadius: '0px',
             "&:hover": { opacity: 1 },
           }}
         >

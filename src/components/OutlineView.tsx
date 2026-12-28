@@ -1,3 +1,4 @@
+import { SelectionIndicator } from "./SelectionIndicator";
 import { motionScrollBehavior } from "../theme/motion";
 import { automaticInk, isHexColor } from "../theme/paletteEngine";
 import { revealVirtualRow } from "./revealVirtualRow";
@@ -1137,29 +1138,11 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
             <MenuItem
               key={label}
               role="menuitemcheckbox"
+              sx={{ gap: 1 }}
               aria-checked={checked}
               onClick={() => setChecked((previous) => !previous)}
             >
-              <Box
-                component="span"
-                aria-hidden="true"
-                sx={{
-                  width: 12,
-                  height: 12,
-                  mr: 1,
-                  flexShrink: 0,
-                  display: "grid",
-                  placeItems: "center",
-                  border: "1px solid",
-                  borderColor: checked ? "primary.main" : "text.secondary",
-                  "&::after": {
-                    content: '""',
-                    width: 6,
-                    height: 6,
-                    bgcolor: checked ? "primary.main" : "transparent",
-                  },
-                }}
-              />
+              <SelectionIndicator checked={checked} fontSize="small" />
               {label}
             </MenuItem>
           ))}

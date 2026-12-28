@@ -149,7 +149,6 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
               gap: 1,
               px: 1.5,
               py: 0.6,
-              borderRadius: '0px',
               bgcolor: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)",
               border: `1px solid ${isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"}`,
               width: 260,
@@ -187,7 +186,6 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                   key={category.title}
                   sx={{
                     p: 2,
-                    borderRadius: '0px',
                     bgcolor: isDark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.02)",
                     border: `1px solid ${isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)"}`,
                   }}
@@ -231,7 +229,6 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                                 fontSize: "0.75rem",
                                 fontWeight: 600,
                                 fontFamily: "monospace",
-                                borderRadius: '0px',
                                 bgcolor: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)",
                                 color: "text.primary",
                                 border: `1px solid ${isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)"}`,
@@ -329,7 +326,6 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
               <Box
                 sx={{
                   p: 2,
-                  borderRadius: '0px',
                   bgcolor: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.02)",
                   border: `1px solid ${isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)"}`,
                 }}
@@ -344,7 +340,6 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                   key={item.prefix}
                   sx={{
                     p: 2,
-                    borderRadius: '0px',
                     bgcolor: isDark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.02)",
                     border: `1px solid ${isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)"}`,
                     display: "flex",
@@ -364,7 +359,6 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                         fontSize: "0.8rem",
                         fontWeight: 700,
                         fontFamily: "monospace",
-                        borderRadius: '0px',
                         bgcolor: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
                         color: "text.primary",
                         border: `1px solid ${isDark ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.15)"}`,
@@ -376,7 +370,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                     {item.description}
                   </Typography>
 
-                  <Box sx={{ p: 1.2, borderRadius: '0px', bgcolor: isDark ? "#0d1117" : "#f6f8fa", border: `1px solid ${isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)"}`, display: "flex", alignItems: "center", gap: 1 }}>
+                  <Box sx={{ p: 1.2, bgcolor: isDark ? "#0d1117" : "#f6f8fa", border: `1px solid ${isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)"}`, display: "flex", alignItems: "center", gap: 1 }}>
                     <Typography variant="caption" sx={{ fontWeight: 700, textTransform: "uppercase", color: "text.secondary", fontSize: "0.72rem" }}>
                       Example:
                     </Typography>
@@ -397,7 +391,6 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                   key={item.name}
                   sx={{
                     p: 2,
-                    borderRadius: '0px',
                     bgcolor: isDark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.02)",
                     border: `1px solid ${isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)"}`,
                     display: "flex",
@@ -415,12 +408,12 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
 
                   <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: item.autoSyntax && item.forcedSyntax ? "1fr 1fr" : "1fr" }, gap: 1.5 }}>
                     {item.autoSyntax && (
-                      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75, p: 1.5, borderRadius: '0px', bgcolor: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.03)", border: `1px solid ${isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)"}` }}>
+                      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75, p: 1.5, bgcolor: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.03)", border: `1px solid ${isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)"}` }}>
                         <Typography sx={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", color: "text.secondary", letterSpacing: 0.5 }}>
                           Auto Finding ({item.autoSyntax})
                         </Typography>
                         {item.autoExample && (
-                          <Box sx={{ p: 1, borderRadius: '0px', bgcolor: isDark ? "#0d1117" : "#f6f8fa", fontFamily: "monospace", fontSize: "0.8rem", color: isDark ? "#e6edf3" : "#24292f", whiteSpace: "pre-wrap" }}>
+                          <Box sx={{ p: 1, bgcolor: isDark ? "#0d1117" : "#f6f8fa", fontFamily: "monospace", fontSize: "0.8rem", color: isDark ? "#e6edf3" : "#24292f", whiteSpace: "pre-wrap" }}>
                             {item.autoExample}
                           </Box>
                         )}
@@ -428,12 +421,12 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                     )}
 
                     {item.forcedSyntax && (
-                      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75, p: 1.5, borderRadius: '0px', bgcolor: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.03)", border: `1px solid ${isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)"}` }}>
+                      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75, p: 1.5, bgcolor: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.03)", border: `1px solid ${isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)"}` }}>
                         <Typography sx={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", color: muiTheme.palette.primary.main, letterSpacing: 0.5 }}>
                           {item.autoSyntax ? "Force Syntax" : "Syntax"} ({item.forcedSyntax})
                         </Typography>
                         {item.forcedExample && (
-                          <Box sx={{ p: 1, borderRadius: '0px', bgcolor: isDark ? "#0d1117" : "#f6f8fa", fontFamily: "monospace", fontSize: "0.8rem", color: isDark ? "#e6edf3" : "#24292f", whiteSpace: "pre-wrap" }}>
+                          <Box sx={{ p: 1, bgcolor: isDark ? "#0d1117" : "#f6f8fa", fontFamily: "monospace", fontSize: "0.8rem", color: isDark ? "#e6edf3" : "#24292f", whiteSpace: "pre-wrap" }}>
                             {item.forcedExample}
                           </Box>
                         )}
@@ -473,7 +466,6 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
             startIcon={<MenuBookIcon />}
             onClick={handleOpenWiki}
             sx={{
-              borderRadius: '0px',
               textTransform: "none",
               fontWeight: 600,
               px: 2,

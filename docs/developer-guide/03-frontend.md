@@ -178,7 +178,7 @@ To ensure a smooth user experience on low-spec computers when searching massive 
 
 ## Icon system
 
-Shared interface icons use the Bulk Sharp entry of `@coolicons/react`. The `createCoolicon` adapter in `src/components/iconFactory.tsx` integrates each icon with MUI's `SvgIcon` and its sizing and color props. Existing custom marks remain in `Icons.tsx` and `WelcomeIcons.tsx`. Coolicons is MIT licensed, and its license is included with the dependency.
+Shared interface icons use the Bulk Sharp entry of `@coolicons/react`. The `createCoolicon` adapter in `src/components/iconFactory.tsx` integrates each icon with MUI's `SvgIcon` and its sizing and color props. Icon components are centralized in `Icons.tsx` and `WelcomeIcons.tsx`. The ActOne logo is retained separately. SVGs used by CodeMirror are in `src/assets/coolicons` with their MIT license. Coolicons is MIT licensed, and its license is included with the dependency.
 
 ## Multi-Tab File Management
 

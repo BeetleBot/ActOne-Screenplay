@@ -96,9 +96,9 @@ function ChatMessage({ onSource }: { onSource: (source: UrAISceneRef) => void })
   const sourceText = useAuiState((state) => state.message.metadata.custom.sourceText);
   const user = role === "user";
   return (
-    <Box className="urai-chat-message" sx={{ alignSelf: user ? "flex-end" : "stretch", maxWidth: user ? "85%" : "100%", px: user ? 1.25 : 1.5, py: user ? 0.75 : 1.25, borderRadius: user ? "var(--radius-lg)" : "var(--radius-md)", bgcolor: user ? "action.selected" : "action.hover", whiteSpace: "pre-wrap", overflowWrap: "anywhere", typography: "body2", lineHeight: 1.65 }}>
+    <Box className="urai-chat-message" sx={{ alignSelf: user ? "flex-end" : "stretch", maxWidth: user ? "85%" : "100%", px: user ? 1.25 : 1.5, py: user ? 0.75 : 1.25, bgcolor: user ? "action.selected" : "action.hover", whiteSpace: "pre-wrap", overflowWrap: "anywhere", typography: "body2", lineHeight: 1.65 }}>
       {!user && (
-        <Typography component="span" variant="caption" color="text.secondary" sx={{ display: "inline-flex", alignItems: "center", px: 0.75, mb: 1, border: 1, borderColor: "divider", borderRadius: "var(--radius-xs)", bgcolor: "action.hover", fontWeight: 600, fontSize: 11, lineHeight: "18px" }}>
+        <Typography component="span" variant="caption" color="text.secondary" sx={{ display: "inline-flex", alignItems: "center", px: 0.75, mb: 1, border: 1, borderColor: "divider", bgcolor: "action.hover", fontWeight: 600, fontSize: 11, lineHeight: "18px" }}>
           UrAI
         </Typography>
       )}
@@ -211,7 +211,7 @@ export function UrAIChatPane() {
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <Box component={ThreadPrimitive.Root} sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, pl: 2, pr: 5, height: 40, flexShrink: 0, borderBottom: 1, borderColor: "divider", "& .MuiIconButton-root": { width: 28, height: 28, borderRadius: "var(--radius-sm)", color: "text.secondary" } }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, pl: 2, pr: 5, height: 40, flexShrink: 0, borderBottom: 1, borderColor: "divider", "& .MuiIconButton-root": { width: 28, height: 28, borderRadius: "var(--radius)", color: "text.secondary" } }}>
           <Typography variant="subtitle2" sx={{ flex: 1, minWidth: 0, fontWeight: 700, opacity: 0.8, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }} noWrap>UrAI Chat</Typography>
           <Tooltip title="History"><span><IconButton size="small" aria-label="History" aria-haspopup="menu" aria-expanded={Boolean(menu)} disabled={!chat.ready} onClick={(event) => setMenu(event.currentTarget)}><HistoryIcon sx={{ fontSize: 16 }} /></IconButton></span></Tooltip>
           <Tooltip title="New chat"><span><IconButton size="small" aria-label="New chat" disabled={!chat.ready} onClick={() => { setPending(undefined); chat.newSession(); }}><AddIcon sx={{ fontSize: 16 }} /></IconButton></span></Tooltip>
@@ -285,8 +285,8 @@ export function UrAIChatPane() {
         {chat.error && chat.turns.some((turn) => turn.role === "user") && (
           <Button disabled={chat.streaming} onClick={chat.retry}>Retry</Button>
         )}
-        <Paper variant="outlined" sx={{ width: "calc(100% - 32px)", maxWidth: 640, mx: "auto", mt: 0.75, mb: 1.5, borderRadius: "var(--radius-md)", bgcolor: "background.default", "&:focus-within": { borderColor: "primary.main" } }}>
-        <Box component={ComposerPrimitive.Root} sx={{ display: "flex", alignItems: "end", gap: 0.75, px: 1, pt: 0.75, "& textarea": { flex: 1, minWidth: 0, maxHeight: "8rem", resize: "none", typography: "body2", color: "text.primary", bgcolor: "transparent", border: 0, outline: 0, p: 0.75 }, "& button": { bgcolor: "action.selected", width: 28, height: 28, borderRadius: "var(--radius-sm)" } }}>
+        <Paper variant="outlined" sx={{ width: "calc(100% - 32px)", maxWidth: 640, mx: "auto", mt: 0.75, mb: 1.5, bgcolor: "background.default", "&:focus-within": { borderColor: "primary.main" } }}>
+        <Box component={ComposerPrimitive.Root} sx={{ display: "flex", alignItems: "end", gap: 0.75, px: 1, pt: 0.75, "& textarea": { flex: 1, minWidth: 0, maxHeight: "8rem", resize: "none", typography: "body2", color: "text.primary", bgcolor: "transparent", border: 0, outline: 0, p: 0.75 }, "& button": { bgcolor: "action.selected", width: 28, height: 28, borderRadius: "var(--radius)" } }}>
           <ComposerPrimitive.Input aria-label="Message UrAI" placeholder="Message UrAI…" disabled={!canSend} />
           {chat.streaming ? (
             <Tooltip title="Stop"><IconButton size="small" color="primary" aria-label="Stop" component={ComposerPrimitive.Cancel}><StopIcon /></IconButton></Tooltip>

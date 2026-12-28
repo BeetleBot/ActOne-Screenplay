@@ -1,3 +1,4 @@
+import { SelectionIndicator } from "./SelectionIndicator";
 import { activateConfiguredApi, reportCredentialError } from "../hooks/usePromptConfig";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
@@ -19,7 +20,7 @@ import { useApiList } from "../hooks/useApiList";
 import { STORAGE_KEYS } from "../constants";
 import { useModalWindows } from "../hooks/useModalWindows";
 import { useUI, useEditor } from "../context";
-import { CheckIcon, SettingsIcon, AutoAwesomeIcon, CloseIcon, UrAIIcon, SearchIcon } from "./Icons";
+import { SettingsIcon, AutoAwesomeIcon, CloseIcon, UrAIIcon, SearchIcon } from "./Icons";
 
 interface AiModelPaletteProps {
   isOpen: boolean;
@@ -284,7 +285,6 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
           px: 1,
           minHeight: 32,
           border: "none",
-          borderRadius: '0px',
           bgcolor: isDark ? `${theme.palette.text.primary}12` : `${theme.palette.text.primary}08`,
           "&:focus-within": {
             boxShadow: `0 0 0 2px ${alpha(theme.palette.primary.main, 0.2)}`,
@@ -351,7 +351,6 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
                   py: 0.6,
                   px: 1,
                   my: 0.15,
-                  borderRadius: '0px',
                   gap: 1,
                   transition: "var(--motion-interactive)",
                   bgcolor: isSelected
@@ -413,7 +412,6 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
                       fontWeight: 500,
                       px: 0.5,
                       py: 0.1,
-                      borderRadius: '0px',
                       bgcolor: alpha(it.badge === "local" ? theme.palette.success.main : theme.palette.info.main, 0.12),
                       color: it.badge === "local" ? "success.main" : "info.main",
                       lineHeight: 1.2,
@@ -424,16 +422,7 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
                   </Typography>
                 )}
 
-                {it.active && it.id !== "disable" && (
-                  <CheckIcon
-                    sx={{
-                      fontSize: 13,
-                      color: "primary.main",
-                      flexShrink: 0,
-                      ml: 0.2,
-                    }}
-                  />
-                )}
+                {it.id !== "disable" && <SelectionIndicator checked={it.active} fontSize="small" />}
               </ListItemButton>
             );
           })}
@@ -471,7 +460,6 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
                 color: theme.palette.text.primary,
                 px: 0.5,
                 py: 0.15,
-                borderRadius: '0px',
               }}
             >
               ↑↓
@@ -489,7 +477,6 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
                 color: theme.palette.text.primary,
                 px: 0.5,
                 py: 0.15,
-                borderRadius: '0px',
               }}
             >
               Enter
@@ -507,7 +494,6 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
                 color: theme.palette.text.primary,
                 px: 0.5,
                 py: 0.15,
-                borderRadius: '0px',
               }}
             >
               Esc

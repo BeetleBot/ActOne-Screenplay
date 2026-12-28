@@ -253,7 +253,6 @@ export function CharacterRenamePane({ request }: { request: CharacterRenameReque
           pl: 0.8,
           pr: 1,
           py: 0.6,
-          borderRadius: '0px',
           mb: 0.3,
           alignItems: "flex-start",
           transition: "var(--motion-interactive)",
@@ -271,7 +270,7 @@ export function CharacterRenamePane({ request }: { request: CharacterRenameReque
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.6, flexWrap: "wrap" }}>
             <Typography
               variant="caption"
-              sx={{ bgcolor: "action.selected", borderRadius: '0px', px: 0.6, fontSize: "9px", fontWeight: 700 }}
+              sx={{ bgcolor: "action.selected", px: 0.6, fontSize: "9px", fontWeight: 700 }}
             >
               Line {occurrence.line}
             </Typography>
@@ -311,7 +310,7 @@ export function CharacterRenamePane({ request }: { request: CharacterRenameReque
             {before}
             <Box
               component="span"
-              sx={{ bgcolor: "warning.main", color: "warning.contrastText", borderRadius: '0px', px: 0.3 }}
+              sx={{ bgcolor: "warning.main", color: "warning.contrastText", px: 0.3 }}
             >
               {occurrence.text}
             </Box>
@@ -338,7 +337,6 @@ export function CharacterRenamePane({ request }: { request: CharacterRenameReque
                 sx={{
                   bgcolor: "action.selected",
                   color: "primary.main",
-                  borderRadius: '0px',
                   fontWeight: 700,
                   px: 0.3,
                 }}
@@ -448,7 +446,7 @@ export function CharacterRenamePane({ request }: { request: CharacterRenameReque
             <Chip
               size="small"
               label={`${activeIndex < 0 ? 1 : activeIndex + 1} of ${occurrences.length}`}
-              sx={{ height: 22, fontSize: 10, fontWeight: 600, borderRadius: '0px' }}
+              sx={{ height: 22, fontSize: 10, fontWeight: 600}}
             />
           )}
           <Tooltip title="Previous occurrence">
@@ -557,7 +555,6 @@ export function CharacterRenamePane({ request }: { request: CharacterRenameReque
             textTransform: "none",
             py: 0.35,
             px: 1.25,
-            borderRadius: '0px',
             fontWeight: 600,
           }}
         >

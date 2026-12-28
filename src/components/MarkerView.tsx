@@ -2,7 +2,6 @@ import { motionScrollBehavior } from "../theme/motion";
 import { automaticInk, isHexColor } from "../theme/paletteEngine";
 import React, { useState, useMemo } from "react";
 import { useFile, useEditor } from "../context";
-import { PILL_RADIUS } from "../constants";
 import { LineType, ParsedLine } from "../parser";
 import { getSceneTitle } from "../utils/text";
 import { SearchIcon, CloseIcon, InfoOutlinedIcon, TuneIcon } from "./Icons";
@@ -151,7 +150,7 @@ export const MarkerView = React.memo(() => {
           <Chip
             label={`${filteredMarkers.length} markers`}
             size="small"
-            sx={{ height: 18, fontSize: 10, fontWeight: 600, borderRadius: PILL_RADIUS }}
+            sx={{ height: 18, fontSize: 10, fontWeight: 600 }}
           />
         </Box>
       </Box>
@@ -195,7 +194,6 @@ export const MarkerView = React.memo(() => {
               border: "1px solid",
               borderColor: activeFilterCount > 0 ? "primary.main" : "divider",
               bgcolor: activeFilterCount > 0 ? "action.selected" : "action.hover",
-              borderRadius: '0px',
               height: "auto",
               minHeight: 0,
               minWidth: 0,
@@ -235,7 +233,6 @@ export const MarkerView = React.memo(() => {
                   sx={{
                     fontSize: 9.5,
                     height: 20,
-                    borderRadius: '0px',
                     fontWeight: selectedColor === null ? 700 : 500,
                     border: "1px solid",
                     borderColor: selectedColor === null ? "primary.main" : "divider",
@@ -260,7 +257,6 @@ export const MarkerView = React.memo(() => {
                       sx={{
                         fontSize: 9.5,
                         height: 20,
-                        borderRadius: '0px',
                         fontWeight: isSelected ? 700 : 500,
                         border: "1px solid",
                         borderColor: isSelected ? colorVal : "divider",
@@ -319,7 +315,6 @@ export const MarkerView = React.memo(() => {
                   sx={{
                     py: 0.4,
                     px: 0.8,
-                    borderRadius: hasSubCardContent ? "6px 6px 0 0" : "6px",
                     mb: hasSubCardContent ? 0 : 0.4,
                     border: "1px solid",
                     borderColor: isSelected
@@ -386,7 +381,6 @@ export const MarkerView = React.memo(() => {
                     sx={{
                       mb: 0.4,
                       p: "5px 8px",
-                      borderRadius: "0 0 6px 6px",
                       border: "1px solid",
                       borderColor: "color-mix(in srgb, var(--text-main) 10%, transparent)",
                       borderTop: "none",
@@ -422,7 +416,6 @@ export const MarkerView = React.memo(() => {
                               alignItems: "center",
                               px: 0.8,
                               py: 0.25,
-                              borderRadius: '0px',
                               border: "1px solid",
                               borderColor: "divider",
                               bgcolor: "background.paper",

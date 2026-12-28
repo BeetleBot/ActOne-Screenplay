@@ -83,7 +83,7 @@ export function ProjectSettingsDialog({ name, initial, onClose, onSave }: Projec
             <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
               {details.projectThumbnail && (
                 <Box component="img" src={details.projectThumbnail} alt="Project image"
-                  sx={{ width: 48, height: 64, objectFit: "cover", borderRadius: '0px', flexShrink: 0 }} />
+                  sx={{ width: 48, height: 64, objectFit: "cover", flexShrink: 0 }} />
               )}
               <Stack direction="row" spacing={1}>
                 <Button variant="outlined" size="small" sx={buttonStyles} onClick={() => void chooseImage()} disabled={busy}>

@@ -85,21 +85,10 @@ ActOne uses `@material/material-color-utilities` for color science — HCT (Hue,
 
 ## Design System — Arc / Craft (Warm Tactile Studio)
 
-The full visual language is authoritative in `DESIGN.md` (Option B: "Arc / Craft" — Warm, Tactile, Literary Craft Studio). Key tokens are implemented in `src/index.css` (`--radius-*`, `--shadow-*`, `--duration-*`) and `src/constants.ts` / `src/theme/muiTheme.ts`.
+The full visual language is authoritative in `DESIGN.md` (Option B: "Arc / Craft" — Warm, Tactile, Literary Craft Studio). Key tokens are implemented in `src/index.css` (`--radius`, `--shadow-*`, `--duration-*`) and `src/constants.ts` / `src/theme/muiTheme.ts`.
 
-### 1. Rounded Capsule Scale
-All user-facing surfaces use a harmonious radius scale — **not** sharp `0px` corners:
-
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--radius-xs` | 0px | status dots, KBD keycaps, tag chips |
-| `--radius-sm` | 0px | buttons, inputs, dropdown items, scene cards |
-| `--radius-md` | 0px | tab capsules, dock items, banner cards |
-| `--radius-lg` | 0px | floating sidebars, tool containers, modal papers |
-| `--radius-xl` | 0px | welcome dialog, large floating canvases |
-| `--radius-pill` | 0px | status pills, search bars, active count capsules |
-
-Global `shape.borderRadius` is `6` (MUI default). Papers default to `8px`, dialogs to `12px`, menus/popovers to `8px`. Pill search inputs and tab capsules use `20px`/`9999px`. Only the simulated manuscript page edges remain sharp.
+### 1. Square corners
+MUI surfaces inherit `shape.borderRadius` from the shared theme. CSS surfaces use `--radius` in `src/index.css`. Both are zero. Keep overrides for components with their own corner defaults, including sliders and tooltips. Shared selection controls use `SelectionIndicator` for unchecked, checked and mixed states.
 
 ### 2. Dual-Layer Ambient Shadows
 No single-layer harsh black drops. Light theme uses dual-layer diffusion (`--shadow-xs/sm/md/lg/floating` + `--shadow-page`); dark theme uses deeper ambient variants. Active tab pills, scene cards, and dialogs float with subtle depth.
@@ -108,7 +97,7 @@ No single-layer harsh black drops. Light theme uses dual-layer diffusion (`--sha
 `--duration-fast 0.12s` / `--duration-normal 0.20s` / `--duration-slow 0.28s` with `--easing-snappy` and `--easing-spring` curves. Cards lift on hover (`translateY(-1px)` + `--shadow-sm`), press scales to `0.98` / `0.92` for tactile bounce.
 
 ### 4. Minimal Pill Scrollbars
-Thin `6px` capsule thumbs (`border-radius: 9999px`, `background-clip: padding-box`, `scrollbar-width: thin`) with soft hover, not blocky 10px bars.
+Thin `6px` square-ended thumbs (`border-radius: 0`, `background-clip: padding-box`, `scrollbar-width: thin`) with soft hover, not blocky 10px bars.
 
 ### 5. Input & Button Styling
-Outlined inputs have soft `6px` radius, paper backgrounds, and focus within `0 0 0 2px accent-mix` ring. Primary actions are pill contained buttons (`20px` radius); secondary are outlined pills. Contained buttons use the accent gradient with polished top-edge highlight; hover/active states use alpha-tinted feedback.
+Inputs and buttons have square corners. Contained buttons use the accent gradient with polished top-edge highlight; hover/active states use alpha-tinted feedback.

@@ -313,7 +313,6 @@ export const ScriptsView = React.memo(() => {
             position: "absolute",
             inset: 6,
             zIndex: 1000,
-            borderRadius: '0px',
             border: "2px dashed",
             borderColor: "primary.main",
             bgcolor: (t) => alpha(t.palette.background.paper, 0.94),
@@ -332,7 +331,6 @@ export const ScriptsView = React.memo(() => {
             sx={{
               width: 52,
               height: 52,
-              borderRadius: 0,
               bgcolor: (t) => alpha(t.palette.primary.main, 0.12),
               color: "primary.main",
               display: "flex",
@@ -370,7 +368,6 @@ export const ScriptsView = React.memo(() => {
                 color: "primary.main",
                 px: 0.8,
                 py: 0.2,
-                borderRadius: '0px',
                 fontSize: "0.62rem",
                 fontWeight: 600,
                 animation: "actone-pulse var(--duration-breathe) infinite var(--ease-flow)",
@@ -465,7 +462,6 @@ export const ScriptsView = React.memo(() => {
                 justifyContent: "center",
                 p: 3,
                 m: 2,
-                borderRadius: '0px',
                 border: "2px dashed",
                 borderColor: "divider",
                 bgcolor: (t) => alpha(t.palette.text.primary, 0.02),
@@ -494,7 +490,6 @@ export const ScriptsView = React.memo(() => {
                 size="small"
                 variant="outlined"
                 sx={{
-                  borderRadius: '0px',
                   fontSize: "0.7rem",
                   textTransform: "none",
                   py: 0.25,
@@ -556,7 +551,6 @@ export const ScriptsView = React.memo(() => {
                       }}
                       data-script-index={originalIndex}
                       sx={{
-                        borderRadius: '0px',
                         px: 1.25,
                         py: 0.85,
                         minHeight: 40,
@@ -706,7 +700,6 @@ export const ScriptsView = React.memo(() => {
                             py: 0.2,
                             px: 1,
                             minHeight: 22,
-                            borderRadius: '0px',
                             bgcolor: "color-mix(in srgb, var(--button-color, #2EAADC) 12%, transparent)",
                             color: "var(--button-color, primary.main)",
                             "&:hover": {
@@ -727,7 +720,6 @@ export const ScriptsView = React.memo(() => {
                   sx={{
                     mb: 1,
                     p: 1.2,
-                    borderRadius: '0px',
                     border: "1.5px solid",
                     borderColor: "primary.main",
                     bgcolor: (t) => alpha(t.palette.primary.main, 0.08),
@@ -756,7 +748,6 @@ export const ScriptsView = React.memo(() => {
                       sx={{
                         px: 0.8,
                         py: 0.2,
-                        borderRadius: '0px',
                         bgcolor: "primary.main",
                         color: "primary.contrastText",
                         fontSize: "0.62rem",
@@ -802,7 +793,6 @@ export const ScriptsView = React.memo(() => {
                   mb: 1.5,
                   mx: 0.5,
                   p: 1.2,
-                  borderRadius: '0px',
                   border: "1.5px dashed",
                   borderColor: "divider",
                   bgcolor: (t) => alpha(t.palette.text.primary, 0.02),

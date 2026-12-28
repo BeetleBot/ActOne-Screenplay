@@ -147,7 +147,7 @@ export const CustomModalProvider: React.FC<{ children: React.ReactNode }> = ({ c
               variant={btn.variant || "outlined"}
               color={btn.color || "primary"}
               size="small"
-              sx={{ borderRadius: '0px', fontSize: "0.78rem", px: 2 }}
+              sx={{ fontSize: "0.78rem", px: 2 }}
             >
               {btn.label}
             </Button>
@@ -223,7 +223,7 @@ export const CustomModalProvider: React.FC<{ children: React.ReactNode }> = ({ c
             variant="text"
             color="inherit"
             size="small"
-            sx={{ borderRadius: '0px', fontSize: "0.78rem", px: 2, fontWeight: 500, color: "text.secondary" }}
+            sx={{ fontSize: "0.78rem", px: 2, fontWeight: 500, color: "text.secondary" }}
           >
             Cancel
           </Button>
@@ -233,7 +233,6 @@ export const CustomModalProvider: React.FC<{ children: React.ReactNode }> = ({ c
             color="primary"
             size="small"
             sx={{
-              borderRadius: '0px',
               fontSize: "0.78rem",
               px: 2.5,
               fontWeight: 600,

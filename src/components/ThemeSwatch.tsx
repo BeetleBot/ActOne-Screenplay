@@ -29,7 +29,7 @@ export function ThemeSwatch({ themeId, colors }: ThemeSwatchProps) {
       backgroundImage: "linear-gradient(145deg, #f3a67d 0%, #efd37a 20%, #79cf9e 38%, #67c5db 54%, #7989e4 70%, #b98cdb 85%, #e991b6 100%)",
     }}>
       <Box component="span" sx={{
-        display: "grid", placeItems: "center", width: 18, height: 18, borderRadius: 0,
+        display: "grid", placeItems: "center", width: 18, height: 18,
         color: "#292638", bgcolor: "rgba(255,255,255,.78)", boxShadow: "0 1px 3px rgba(0,0,0,.16)",
       }}>
         <AutoAwesomeIcon sx={{ fontSize: 12 }} />
@@ -44,7 +44,7 @@ export function ThemeSwatch({ themeId, colors }: ThemeSwatchProps) {
       {[[adaptive.splitLightBg, adaptive.splitLightDot], [adaptive.splitDarkBg, adaptive.splitDarkDot]].map(([background, accent], index) => (
         <Box component="span" key={index} sx={{ bgcolor: background, display: "grid", placeItems: "center" }}>
           <Box component="span" sx={{
-            width: 8, height: 8, borderRadius: 0, bgcolor: accent,
+            width: 8, height: 8, bgcolor: accent,
             boxShadow: `0 0 0 1px color-mix(in srgb, ${automaticInk(background)} 25%, transparent)`,
           }} />
         </Box>
@@ -61,7 +61,7 @@ export function ThemeSwatch({ themeId, colors }: ThemeSwatchProps) {
     }} />
     <Box component="span" sx={{
       position: "absolute", left: "67.5%", top: "50%", transform: "translate(-50%, -50%)",
-      width: "36%", aspectRatio: "1", maxHeight: "65%", borderRadius: 0, bgcolor: colors.accent,
+      width: "36%", aspectRatio: "1", maxHeight: "65%", bgcolor: colors.accent,
       boxShadow: `0 0 0 1px color-mix(in srgb, ${automaticInk(colors.editor)} 16%, transparent)`,
     }} />
   </Box>;
@@ -71,7 +71,7 @@ export function ThemeSwatchButton({ name, themeId, colors, selected, onSelect }:
   return <Tooltip title={name} placement="top">
     <ButtonBase aria-label={name} aria-pressed={selected} onClick={onSelect} sx={{
       position: "relative", width: 36, height: 32, flex: "0 0 36px", p: "2px", boxSizing: "border-box",
-      borderRadius: '0px', border: "1px solid", borderColor: selected ? "primary.main" : "divider",
+      border: "1px solid", borderColor: selected ? "primary.main" : "divider",
       bgcolor: selected ? "action.selected" : "background.paper",
       boxShadow: (theme) => selected ? `0 0 0 1px ${theme.palette.primary.main}` : "0 1px 2px rgba(0,0,0,.06)",
       "&:hover": { borderColor: "primary.main", transform: "translateY(-1px)" },

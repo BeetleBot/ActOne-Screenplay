@@ -149,7 +149,6 @@ const PdfPage = memo(function PdfPage({ document, pageNumber, width, ratio, fitP
                   width: `${(row.right - row.left) * 100}%`,
                   height: `${(row.bottom - row.top) * 100}%`,
                   bgcolor: color,
-                  borderRadius: "var(--radius-xs)",
                 }}
               />
             ))}
@@ -177,7 +176,6 @@ const PdfPage = memo(function PdfPage({ document, pageNumber, width, ratio, fitP
                   width: `${(row.right - row.left) * 100}%`,
                   height: `${(row.bottom - row.top) * 100}%`,
                   bgcolor: color,
-                  borderRadius: "var(--radius-xs)",
                 }}
               />
             ))}
@@ -201,7 +199,6 @@ const PdfPage = memo(function PdfPage({ document, pageNumber, width, ratio, fitP
                 width: `${(line.right - line.left) * 100}%`,
                 height: `${(line.bottom - line.top) * 100}%`,
                 bgcolor: "rgb(85, 91, 100)",
-                borderRadius: "var(--radius-xs)",
               }}
             />
           ))}
@@ -238,7 +235,6 @@ const PdfPage = memo(function PdfPage({ document, pageNumber, width, ratio, fitP
               border: 0,
               p: 0,
               bgcolor: "transparent",
-              borderRadius: "var(--radius-xs)",
               cursor: "pointer",
               "&:focus-visible": {
                 outline: "1px solid rgba(85, 91, 100, 0.32)",

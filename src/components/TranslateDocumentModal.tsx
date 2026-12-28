@@ -381,7 +381,7 @@ export const TranslateDocumentModal: React.FC = () => {
         {mode === "setup" ? (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, pt: 0.5 }}>
             {setupError && (
-              <Box sx={{ p: 1.5, bgcolor: (t) => alpha(t.palette.error.main, 0.1), border: "1px solid", borderColor: "error.main", color: "error.main", borderRadius: '0px', fontSize: "0.85rem" }}>
+              <Box sx={{ p: 1.5, bgcolor: (t) => alpha(t.palette.error.main, 0.1), border: "1px solid", borderColor: "error.main", color: "error.main", fontSize: "0.85rem" }}>
                 {setupError}
               </Box>
             )}
@@ -477,7 +477,6 @@ export const TranslateDocumentModal: React.FC = () => {
             <Box
               sx={{
                 p: 1,
-                borderRadius: '0px',
                 bgcolor: (t) => alpha(t.palette.primary.main, 0.04),
                 border: "1px solid",
                 borderColor: (t) => alpha(t.palette.primary.main, 0.15),
@@ -492,7 +491,7 @@ export const TranslateDocumentModal: React.FC = () => {
           <>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
               <Box sx={{
-                width: 44, height: 44, borderRadius: 0,
+                width: 44, height: 44,
                 bgcolor: (t) => alpha(t.palette.primary.main, 0.15),
                 display: "flex", alignItems: "center", justifyContent: "center",
                 color: "primary.main",
@@ -520,7 +519,6 @@ export const TranslateDocumentModal: React.FC = () => {
 
             <Paper elevation={0} sx={{
               p: isFinished ? 4 : 2.5,
-              borderRadius: '0px',
               bgcolor: (t) => alpha(t.palette.background.default, 0.65),
               border: "1px solid",
               borderColor: (translationState === "running" || job?.state === "running") ? (t) => alpha(t.palette.primary.main, 0.3) : "divider",
@@ -532,7 +530,7 @@ export const TranslateDocumentModal: React.FC = () => {
               {isFinished ? (
                 <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
                   <Box sx={{
-                    width: 48, height: 48, borderRadius: 0,
+                    width: 48, height: 48,
                     bgcolor: (t) => alpha(job?.failedScenes ? t.palette.warning.main : t.palette.primary.main, 0.1),
                     color: job?.failedScenes ? "warning.main" : "primary.main",
                     display: "flex", alignItems: "center", justifyContent: "center",
@@ -587,7 +585,6 @@ export const TranslateDocumentModal: React.FC = () => {
                           sx={{
                             width: 8,
                             height: 8,
-                            borderRadius: 0,
                             flexShrink: 0,
                             bgcolor: isPaused ? "warning.main" : isWaiting ? "warning.main" : isPreflight ? "info.main" : "primary.main",
                             animation: (translationState === "running" || job?.state === "running") ? "actone-breathe var(--duration-breathe) infinite var(--ease-flow)" : "none",
@@ -636,7 +633,6 @@ export const TranslateDocumentModal: React.FC = () => {
             {!isFinished && job?.latestPreview && (
               <Box sx={{
                 p: 1.5,
-                borderRadius: '0px',
                 bgcolor: (t) => alpha(t.palette.background.default, 0.45),
                 border: "1px solid",
                 borderColor: "divider",

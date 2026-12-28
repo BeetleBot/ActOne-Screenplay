@@ -911,7 +911,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
                         py: 0.8,
                         px: 1.5,
                         my: 0.25,
-                        borderRadius: '0px',
                         gap: 1.2,
                         transition: "var(--motion-interactive)",
                         "&.Mui-selected": {
@@ -940,7 +939,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
                                   color: isSelected ? "#fff" : "text.secondary",
                                   px: 0.7,
                                   py: 0.1,
-                                  borderRadius: '0px',
                                   fontSize: "0.72rem",
                                   fontWeight: 700,
                                   fontFamily: "monospace",
@@ -978,7 +976,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
                               label={tag}
                               size="small"
                               variant="outlined"
-                              sx={{ fontSize: 9, height: 17, fontFamily: "monospace", opacity: 0.8, borderRadius: '0px', borderColor: "divider" }}
+                              sx={{ fontSize: 9, height: 17, fontFamily: "monospace", opacity: 0.8, borderColor: "divider" }}
                             />
                           ))}
                         </Box>
@@ -996,7 +994,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
                                 fontFamily: "monospace",
                                 fontWeight: 700,
                                 opacity: 0.9,
-                                borderRadius: '0px',
                                 borderColor: "divider",
                                 bgcolor: isDark ? "rgba(255, 255, 255, 0.04)" : "rgba(0, 0, 0, 0.04)",
                                 color: "text.secondary",
@@ -1013,7 +1010,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
                                 height: 18,
                                 fontFamily: "monospace",
                                 opacity: 0.85,
-                                borderRadius: '0px',
                                 borderColor: "divider",
                               }}
                             />
@@ -1034,13 +1030,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
       <Box sx={{ px: 2, py: 1, display: "flex", justifyContent: "space-between", alignItems: "center", bgcolor: isDark ? `${theme.palette.background.default}66` : "action.hover", color: theme.palette.text.secondary }}>
         <Box sx={{ display: "flex", gap: 1.5 }}>
           <Typography variant="caption" color="text.secondary">
-            <Typography variant="caption" component="span" sx={{ fontFamily: "monospace", fontWeight: 700, bgcolor: isDark ? `${theme.palette.text.primary}1a` : "action.selected", color: theme.palette.text.primary, px: 0.6, py: 0.2, borderRadius: '0px' }}>↑↓</Typography> navigate
+            <Typography variant="caption" component="span" sx={{ fontFamily: "monospace", fontWeight: 700, bgcolor: isDark ? `${theme.palette.text.primary}1a` : "action.selected", color: theme.palette.text.primary, px: 0.6, py: 0.2}}>↑↓</Typography> navigate
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            <Typography variant="caption" component="span" sx={{ fontFamily: "monospace", fontWeight: 700, bgcolor: isDark ? `${theme.palette.text.primary}1a` : "action.selected", color: theme.palette.text.primary, px: 0.6, py: 0.2, borderRadius: '0px' }}>Enter</Typography> run
+            <Typography variant="caption" component="span" sx={{ fontFamily: "monospace", fontWeight: 700, bgcolor: isDark ? `${theme.palette.text.primary}1a` : "action.selected", color: theme.palette.text.primary, px: 0.6, py: 0.2}}>Enter</Typography> run
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            <Typography variant="caption" component="span" sx={{ fontFamily: "monospace", fontWeight: 700, bgcolor: isDark ? `${theme.palette.text.primary}1a` : "action.selected", color: theme.palette.text.primary, px: 0.6, py: 0.2, borderRadius: '0px' }}>Esc</Typography> {viewMode !== "commands" ? "back" : "close"}
+            <Typography variant="caption" component="span" sx={{ fontFamily: "monospace", fontWeight: 700, bgcolor: isDark ? `${theme.palette.text.primary}1a` : "action.selected", color: theme.palette.text.primary, px: 0.6, py: 0.2}}>Esc</Typography> {viewMode !== "commands" ? "back" : "close"}
           </Typography>
         </Box>
         <Typography variant="caption" sx={{ fontWeight: 600, opacity: 0.7 }}>

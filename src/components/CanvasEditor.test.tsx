@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { act, render, waitFor, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPendingEditorEdits } from "../editor/pendingEdits";
@@ -240,4 +241,11 @@ describe("Canvas image optimization", () => {
     expect(mock.addFiles).not.toHaveBeenCalled();
     view.unmount();
   });
+});
+
+
+it("uses square corners for Canvas footer controls", () => {
+  const styles = readFileSync("src/components/canvas.css", "utf8");
+  expect(styles).toMatch(/\.actone-canvas \.excalidraw\s*\{[^}]*--border-radius-lg:\s*0/s);
+  expect(styles).toMatch(/\.App-menu_bottom[^}]*border-radius:\s*0/s);
 });

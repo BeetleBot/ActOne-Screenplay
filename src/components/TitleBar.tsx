@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Box, Typography, IconButton } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { getTauriWindow } from "../utils";
-import { DownloadIcon } from "./Icons";
+import { DownloadIcon, MinimizeIcon, MaximizeWindowIcon, RestoreWindowIcon, CloseIcon } from "./Icons";
 
 interface TitleBarProps {
   title: string;
@@ -116,8 +116,6 @@ export const TitleBar: React.FC<TitleBarProps> = ({
         flexShrink: 0,
         borderBottom: "none",
         bgcolor: "transparent",
-        borderTopLeftRadius: isModal ? 'inherit' : 0,
-        borderTopRightRadius: isModal ? 'inherit' : 0,
         position: 'relative',
         pr: `${controlsWidth}px`,
         cursor: "default",
@@ -173,7 +171,6 @@ export const TitleBar: React.FC<TitleBarProps> = ({
               gap: 0.5,
               height: 26,
               px: 1.25,
-              borderRadius: '0px',
               cursor: 'pointer',
               bgcolor: (t) => alpha(t.palette.primary.main, 0.15),
               color: 'primary.main',
@@ -200,15 +197,12 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             sx={{
               width: 28, 
               height: 28, 
-              borderRadius: '0px',
               color: 'text.secondary',
               '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
               transition: 'var(--motion-interactive)',
             }}
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ pointerEvents: "none" }}>
-              <path d="M2 6H10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-            </svg>
+            <MinimizeIcon sx={{ fontSize: 14 }} aria-hidden="true" />
           </IconButton>
         )}
         
@@ -220,21 +214,15 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             sx={{
               width: 28, 
               height: 28, 
-              borderRadius: '0px',
               color: 'text.secondary',
               '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
               transition: 'var(--motion-interactive)',
             }}
           >
             {isMaximized ? (
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ pointerEvents: "none" }}>
-                <path d="M4 2H10V8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M2 4H8V10H2V4Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-              </svg>
+              <RestoreWindowIcon sx={{ fontSize: 14 }} aria-hidden="true" />
             ) : (
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ pointerEvents: "none" }}>
-                <rect x="1.5" y="1.5" width="9" height="9" rx="1" stroke="currentColor" strokeWidth="1.3" />
-              </svg>
+              <MaximizeWindowIcon sx={{ fontSize: 14 }} aria-hidden="true" />
             )}
           </IconButton>
         )}
@@ -247,15 +235,12 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             sx={{
               width: 28, 
               height: 28, 
-              borderRadius: '0px',
               color: 'text.secondary',
               '&:hover': { bgcolor: (theme) => alpha(theme.palette.error.main, 0.15), color: (theme) => theme.palette.error.main },
               transition: 'var(--motion-interactive)',
             }}
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ pointerEvents: "none" }}>
-              <path d="M2 2L10 10M10 2L2 10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-            </svg>
+            <CloseIcon sx={{ fontSize: 14 }} aria-hidden="true" />
           </IconButton>
         )}
       </Box>

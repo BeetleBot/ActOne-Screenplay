@@ -484,7 +484,7 @@ export function DiffViewer({ data, send }: Props) {
         send({ pair: active, side: editorSide, goTo: editorSide === "original" ? point.originalFrom : point.modifiedFrom })}
         endIcon={<OpenInNewIcon />}>Go to Editor</Button>
     </Box>
-    <Box className="diff-workspace" sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', bgcolor: "background.paper", overflow: "hidden", boxShadow: 1 }}>
+    <Box className="diff-workspace" sx={{ border: "1px solid", borderColor: "divider", bgcolor: "background.paper", overflow: "hidden", boxShadow: 1 }}>
     {result ? <Reader result={result} mode={mode} index={index} jump={jump} /> :
       <Box className="diff-empty">
         {!valid && <><DescriptionIcon sx={{ fontSize: 32 }} />

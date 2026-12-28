@@ -70,7 +70,6 @@ export const FixFormattingModal: React.FC<FixFormattingModalProps> = ({
             bgcolor: "action.hover",
             border: "1px solid",
             borderColor: "divider",
-            borderRadius: '0px',
           }}
         >
           <Box
@@ -83,7 +82,6 @@ export const FixFormattingModal: React.FC<FixFormattingModalProps> = ({
               alignItems: "center",
               justifyContent: "center",
               flexShrink: 0,
-              borderRadius: '0px',
             }}
           >
             <CheckIcon sx={{ fontSize: 24 }} />
@@ -104,7 +102,6 @@ export const FixFormattingModal: React.FC<FixFormattingModalProps> = ({
           <Box
             sx={{
               bgcolor: "background.paper",
-              borderRadius: '0px',
               display: "flex",
               flexDirection: "column",
               border: "1px solid",
@@ -149,7 +146,6 @@ export const FixFormattingModal: React.FC<FixFormattingModalProps> = ({
             size="small"
             onClick={onClose}
             sx={{
-              borderRadius: '0px',
               textTransform: "none",
               fontWeight: 600,
               fontSize: '0.75rem',

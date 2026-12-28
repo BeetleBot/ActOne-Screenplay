@@ -891,7 +891,7 @@ export const SettingsWindow: React.FC = () => {
         <Box sx={{ flex: 1, overflow: "auto", px: 2, py: 1.5 }}>
           {activeTab === 0 && (
             <Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -922,7 +922,7 @@ export const SettingsWindow: React.FC = () => {
                   </Select>
                 </Box>
               </Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -976,7 +976,7 @@ export const SettingsWindow: React.FC = () => {
                   </Select>
                 )}
               </Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mt: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mt: 1.5 }}>
                 <Button
                   variant="outlined"
                   fullWidth
@@ -993,7 +993,6 @@ export const SettingsWindow: React.FC = () => {
                     fontSize: "11px",
                     fontWeight: 500,
                     textTransform: "none",
-                    borderRadius: '0px',
                     mb: 1,
                     color: "text.primary",
                     borderColor: "divider",
@@ -1011,7 +1010,7 @@ export const SettingsWindow: React.FC = () => {
                   fullWidth
                   size="small"
                   onClick={() => setResetDialogOpen(true)}
-                  sx={{ fontSize: "11px", textTransform: "none", borderRadius: '0px' }}
+                  sx={{ fontSize: "11px", textTransform: "none"}}
                 >
                   Reset All Settings to Default
                 </Button>
@@ -1020,7 +1019,7 @@ export const SettingsWindow: React.FC = () => {
           )}
           {activeTab === 1 && (
             <Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -1049,7 +1048,7 @@ export const SettingsWindow: React.FC = () => {
                   <MenuItem value="courier-prime-sans">Courier Prime Sans</MenuItem>
                 </Select>
               </Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -1086,7 +1085,7 @@ export const SettingsWindow: React.FC = () => {
                   aria-label="Editor Zoom"
                 />
               </Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -1208,7 +1207,7 @@ export const SettingsWindow: React.FC = () => {
                   <Box sx={{ flex: 1 }} />
                 </Box>
               </Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -1292,7 +1291,7 @@ export const SettingsWindow: React.FC = () => {
           )}
           {activeTab === 2 && (
             <Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -1328,7 +1327,7 @@ export const SettingsWindow: React.FC = () => {
                 />
               </Box>
 
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -1377,14 +1376,14 @@ export const SettingsWindow: React.FC = () => {
                     variant="outlined"
                     onClick={() => setDownloadDialogOpen(true)}
                     disabled={!spellcheckEnabled}
-                    sx={{ fontSize: "11px", textTransform: "none", borderRadius: '0px', py: 0.3 }}
+                    sx={{ fontSize: "11px", textTransform: "none", py: 0.3 }}
                   >
                     Download More Languages
                   </Button>
                 </Box>
               </Box>
 
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
                   <Typography
                     variant="caption"
@@ -1403,7 +1402,6 @@ export const SettingsWindow: React.FC = () => {
                         justifyContent: "space-between",
                         p: 1,
                         bgcolor: "action.hover",
-                        borderRadius: '0px',
                       }}
                     >
                       <Box>
@@ -1431,7 +1429,7 @@ export const SettingsWindow: React.FC = () => {
                 </Box>
               </Box>
 
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5 }}>
                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.5 }}>
                   <Typography
                     variant="caption"
@@ -1450,7 +1448,7 @@ export const SettingsWindow: React.FC = () => {
                   color="error"
                   onClick={() => setClearWordsDialogOpen(true)}
                   disabled={customWordsCount === 0}
-                  sx={{ fontSize: "11px", textTransform: "none", borderRadius: '0px' }}
+                  sx={{ fontSize: "11px", textTransform: "none"}}
                 >
                   Clear Custom Words
                 </Button>
@@ -1459,7 +1457,7 @@ export const SettingsWindow: React.FC = () => {
           )}
           {activeTab === 3 && (
             <Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -1497,7 +1495,7 @@ export const SettingsWindow: React.FC = () => {
 
               {snapshotsEnabled && (
                 <>
-                  <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+                  <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                     <Typography
                       variant="caption"
                       sx={{
@@ -1541,7 +1539,7 @@ export const SettingsWindow: React.FC = () => {
                             logger.error("settingsWindow", "Failed to select snapshot directory", err);
                           }
                         }}
-                        sx={{ fontSize: "11px", textTransform: "none", borderRadius: '0px', whiteSpace: "nowrap" }}
+                        sx={{ fontSize: "11px", textTransform: "none", whiteSpace: "nowrap" }}
                       >
                         Browse...
                       </Button>
@@ -1554,14 +1552,14 @@ export const SettingsWindow: React.FC = () => {
                           localStorage.removeItem(STORAGE_KEYS.SNAPSHOT_CUSTOM_PATH);
                           emitUpdate(STORAGE_KEYS.SNAPSHOT_CUSTOM_PATH, "");
                         }}
-                        sx={{ mt: 0.5, fontSize: "11px", textTransform: "none", borderRadius: '0px' }}
+                        sx={{ mt: 0.5, fontSize: "11px", textTransform: "none"}}
                       >
                         Reset to Default
                       </Button>
                     )}
                   </Box>
 
-                  <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5 }}>
+                  <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5 }}>
                     <Typography
                       variant="body2"
                       color="text.secondary"
@@ -1584,13 +1582,13 @@ export const SettingsWindow: React.FC = () => {
                           logger.error("settingsWindow", "Failed to open snapshots folder", e);
                         }
                       }}
-                      sx={{ mt: 0.5, fontSize: "11px", textTransform: "none", borderRadius: '0px' }}
+                      sx={{ mt: 0.5, fontSize: "11px", textTransform: "none"}}
                     >
                       Open Snapshots Folder
                     </Button>
                   </Box>
 
-                  <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5 }}>
+                  <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5 }}>
                     <Typography
                       variant="caption"
                       sx={{
@@ -1734,7 +1732,6 @@ export const SettingsWindow: React.FC = () => {
                   sx={{
                     border: "1px solid",
                     borderColor: "error.main",
-                    borderRadius: '0px',
                     p: 2,
                     mb: 1.5,
                     bgcolor: "error.dark",
@@ -1749,7 +1746,7 @@ export const SettingsWindow: React.FC = () => {
                   </Typography>
                 </Box>
               ) : null}
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -1790,7 +1787,7 @@ export const SettingsWindow: React.FC = () => {
                     <Button
                       size="small"
                       variant="outlined"
-                      sx={{ fontSize: 10, borderRadius: '0px' }}
+                      sx={{ fontSize: 10}}
                       onClick={() => setShowModelsPanel(true)}
                     >
                       Configure Providers
@@ -1801,7 +1798,6 @@ export const SettingsWindow: React.FC = () => {
                   sx={{
                     mt: 1.25,
                     p: 1.25,
-                    borderRadius: '0px',
                     bgcolor: "action.hover",
                     border: "1px solid",
                     borderColor: "divider",
@@ -1830,7 +1826,7 @@ export const SettingsWindow: React.FC = () => {
                   </Typography>
                 </Box>
               </Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -1923,7 +1919,7 @@ export const SettingsWindow: React.FC = () => {
                   </Typography>
                 </Box>
               </Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -1954,7 +1950,7 @@ export const SettingsWindow: React.FC = () => {
                   renderValue={(selected) => (
                     <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.3 }}>
                       {(selected as string[]).map((v) => (
-                        <Chip key={v} label={v} size="small" sx={{ borderRadius: '0px', fontSize: 10, height: 20 }} />
+                        <Chip key={v} label={v} size="small" sx={{ fontSize: 10, height: 20 }} />
                       ))}
                     </Box>
                   )}
@@ -1991,13 +1987,13 @@ export const SettingsWindow: React.FC = () => {
                   ))}
                 </Select>
               </Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5, mb: 1.5 }}>
+              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Button
                   variant="outlined"
                   fullWidth
                   size="small"
                   onClick={() => setCustomInstructionsOpen(true)}
-                  sx={{ fontSize: "11px", textTransform: "none", borderRadius: '0px' }}
+                  sx={{ fontSize: "11px", textTransform: "none"}}
                 >
                   Custom Instructions
                 </Button>
@@ -2006,7 +2002,6 @@ export const SettingsWindow: React.FC = () => {
                 sx={{
                   border: "1px solid",
                   borderColor: "divider",
-                  borderRadius: '0px',
                   p: 1.5,
                   mt: 1.5,
                   bgcolor: "action.hover",
@@ -2085,7 +2080,7 @@ export const SettingsWindow: React.FC = () => {
                       REPHRASE PRESETS
                     </Typography>
                     {promptRephrasePresets.map((preset, i) => (
-                      <Box key={i} sx={{ mb: 1.5, p: 1, borderRadius: '0px', bgcolor: "action.hover" }}>
+                      <Box key={i} sx={{ mb: 1.5, p: 1, bgcolor: "action.hover" }}>
                         <Box sx={{ display: "flex", gap: 1, alignItems: "center", mb: 1 }}>
                           <TextField
                             size="small"
@@ -2137,7 +2132,7 @@ export const SettingsWindow: React.FC = () => {
                         setPromptRephrasePresets(next);
                         localStorage.setItem(STORAGE_KEYS.PROMPT_REPHRASE_PRESETS, JSON.stringify(next));
                       }}
-                      sx={{ fontSize: 11, borderRadius: '0px' }}
+                      sx={{ fontSize: 11}}
                     >
                       Add Preset
                     </Button>
@@ -2177,7 +2172,7 @@ export const SettingsWindow: React.FC = () => {
                   <Button
                     onClick={() => setCustomInstructionsOpen(false)}
                     size="small"
-                    sx={{ fontSize: "11px", textTransform: "none", borderRadius: '0px' }}
+                    sx={{ fontSize: "11px", textTransform: "none"}}
                   >
                     Done
                   </Button>
@@ -2238,7 +2233,6 @@ export const SettingsWindow: React.FC = () => {
                             sx={{
                               width: 8,
                               height: 8,
-                              borderRadius: 0,
                               bgcolor: providerStatus ? "success.main" : "error.main",
                               flexShrink: 0,
                             }}
@@ -2345,7 +2339,6 @@ export const SettingsWindow: React.FC = () => {
                               sx={{
                                 border: "1.5px solid",
                                 borderColor: isActive ? "primary.main" : "divider",
-                                borderRadius: '0px',
                                 p: 1.5,
                                 mb: 1.5,
                                 bgcolor: isActive ? (t) => alpha(t.palette.primary.main, 0.08) : "background.paper",
@@ -2381,7 +2374,6 @@ export const SettingsWindow: React.FC = () => {
                                         fontWeight: 700,
                                         textTransform: "uppercase",
                                         letterSpacing: 0.5,
-                                        borderRadius: '0px',
                                         flexShrink: 0,
                                       }}
                                     />
@@ -2523,7 +2515,6 @@ export const SettingsWindow: React.FC = () => {
                                         bgcolor: (t) => alpha(t.palette.text.primary, 0.06),
                                         px: 0.8,
                                         py: 0.15,
-                                        borderRadius: '0px',
                                         display: "inline-block",
                                       }}
                                     >
@@ -2546,7 +2537,7 @@ export const SettingsWindow: React.FC = () => {
                         variant="contained"
                         startIcon={<AddIcon />}
                         onClick={addApi}
-                        sx={{ fontSize: 11, fontWeight: 600, borderRadius: '0px', mt: 1, textTransform: "none" }}
+                        sx={{ fontSize: 11, fontWeight: 600, mt: 1, textTransform: "none" }}
                       >
                         Add API
                       </Button>
@@ -2603,7 +2594,6 @@ export const SettingsWindow: React.FC = () => {
                       p: 1,
                       border: "1px solid",
                       borderColor: "divider",
-                      borderRadius: '0px',
                     }}
                   >
                     <Box>
@@ -2623,7 +2613,7 @@ export const SettingsWindow: React.FC = () => {
                           variant="contained"
                           disabled={isDownloading}
                           onClick={() => handleDownloadLanguage(lang.code)}
-                          sx={{ fontSize: "11px", textTransform: "none", borderRadius: '0px', py: 0.3 }}
+                          sx={{ fontSize: "11px", textTransform: "none", py: 0.3 }}
                         >
                           {isDownloading ? <CircularProgress size={14} sx={{ color: "inherit" }} /> : "Download"}
                         </Button>
@@ -2638,7 +2628,7 @@ export const SettingsWindow: React.FC = () => {
           <Button
             onClick={() => setDownloadDialogOpen(false)}
             size="small"
-            sx={{ fontSize: "11px", textTransform: "none", borderRadius: '0px' }}
+            sx={{ fontSize: "11px", textTransform: "none"}}
           >
             Done
           </Button>
@@ -2663,7 +2653,7 @@ export const SettingsWindow: React.FC = () => {
           <Button
             onClick={() => setClearWordsDialogOpen(false)}
             size="small"
-            sx={{ fontSize: "11px", textTransform: "none", borderRadius: '0px' }}
+            sx={{ fontSize: "11px", textTransform: "none"}}
           >
             Cancel
           </Button>
@@ -2672,7 +2662,7 @@ export const SettingsWindow: React.FC = () => {
             variant="contained"
             color="error"
             size="small"
-            sx={{ fontSize: "11px", textTransform: "none", borderRadius: '0px' }}
+            sx={{ fontSize: "11px", textTransform: "none"}}
           >
             Clear All
           </Button>
@@ -2695,7 +2685,7 @@ export const SettingsWindow: React.FC = () => {
           <Button
             onClick={() => setResetDialogOpen(false)}
             size="small"
-            sx={{ fontSize: "11px", textTransform: "none", borderRadius: '0px' }}
+            sx={{ fontSize: "11px", textTransform: "none"}}
           >
             Cancel
           </Button>
@@ -2704,7 +2694,7 @@ export const SettingsWindow: React.FC = () => {
             variant="contained"
             color="error"
             size="small"
-            sx={{ fontSize: "11px", textTransform: "none", borderRadius: '0px' }}
+            sx={{ fontSize: "11px", textTransform: "none"}}
           >
             Reset
           </Button>

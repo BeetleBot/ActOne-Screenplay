@@ -193,7 +193,6 @@ export const CrossWindowTourCard: React.FC<CrossWindowTourCardProps> = ({
                   y={targetRect.y - 6}
                   width={targetRect.width + 12}
                   height={targetRect.height + 12}
-                  rx={6}
                   fill="black"
                 />
               )}
@@ -232,7 +231,6 @@ export const CrossWindowTourCard: React.FC<CrossWindowTourCardProps> = ({
         style={cardStyle}
         sx={{
           pointerEvents: "auto",
-          borderRadius: 0,
           border: "1px solid",
           borderColor: "primary.main",
           background: (theme) => theme.palette.background.paper,
@@ -290,7 +288,6 @@ export const CrossWindowTourCard: React.FC<CrossWindowTourCardProps> = ({
                   borderColor: (t) => taskComplete ? alpha(t.palette.success.main, 0.4) : alpha(t.palette.primary.main, 0.4),
                   px: 2,
                   py: 1.5,
-                  borderRadius: 0,
                 }}
               >
                 <Typography variant="caption" sx={{ fontWeight: 800, color: taskComplete ? "success.main" : "primary.main", display: "block", mb: 0.5, letterSpacing: "0.05em", textTransform: "uppercase" }}>
@@ -309,7 +306,7 @@ export const CrossWindowTourCard: React.FC<CrossWindowTourCardProps> = ({
             </Typography>
             <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
               {onBack && (
-                <Button variant="outlined" size="small" onClick={onBack} sx={{ borderRadius: 0, fontSize: 11, textTransform: "none", py: 0.5, px: 1.25, minWidth: 0 }}>
+                <Button variant="outlined" size="small" onClick={onBack} sx={{ fontSize: 11, textTransform: "none", py: 0.5, px: 1.25, minWidth: 0 }}>
                   Back
                 </Button>
               )}
@@ -319,7 +316,6 @@ export const CrossWindowTourCard: React.FC<CrossWindowTourCardProps> = ({
                 disabled={!taskComplete}
                 onClick={onNext}
                 sx={{
-                  borderRadius: 0,
                   fontSize: 11,
                   textTransform: "none",
                   py: 0.4,
@@ -340,7 +336,6 @@ export const CrossWindowTourCard: React.FC<CrossWindowTourCardProps> = ({
                     lineHeight: 1,
                     px: 0.5,
                     py: 0.25,
-                    borderRadius: '0px',
                     bgcolor: "action.selected",
                     border: "1px solid",
                     borderColor: "divider",

@@ -31,7 +31,7 @@ function LayoutWithPreviewState() {
   return <MainLayout isSidebarOpen={false} setIsSidebarOpen={vi.fn()} onOpenSettingsModal={vi.fn()} onOpenPalette={vi.fn()} previewOpen={previewOpen} onTogglePreview={() => setPreviewOpen(open => !open)} />;
 }
 const mount = () => render(<LayoutWithPreviewState />);
-it("shares a footer with StatusBar outside the rounded editor", () => {
+it("shares a footer with StatusBar outside the editor", () => {
   mount();
   const footer = screen.getByRole("contentinfo");
   expect(footer).toContainElement(screen.getByTestId("timeline"));
@@ -55,4 +55,17 @@ it.each([false, true])("toggles the embedded preview in prose mode %s", isProse 
   fireEvent.click(screen.getByRole("button", { name: "Preview" }));
   expect(screen.getByText("Editor")).toBeInTheDocument();
   expect(exitPreview).toHaveBeenCalledOnce();
+});
+
+it.each([false, true])("keeps the workspace frame aligned in Zen mode %s", isZenMode => {
+  state.isZenMode = isZenMode;
+  mount();
+  const frame = screen.getByTestId("workspace-frame");
+  expect(frame).toContainElement(screen.getByRole("contentinfo"));
+  const editor = screen.getByText("Editor");
+  expect(frame).toContainElement(editor);
+  const gutter = editor.parentElement!.nextElementSibling!;
+  expect(gutter).toHaveStyle({ width: isZenMode ? "0px" : "8px" });
+  expect(getComputedStyle(gutter).borderRightStyle).toBe("none");
+  expect(getComputedStyle(frame).borderRightStyle).toBe("none");
 });

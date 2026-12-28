@@ -149,7 +149,6 @@ export function RhythmChart({
               y={top + chartH - actionH}
               width={barW}
               height={Math.max(s.words ? 0 : 2, actionH)}
-              rx={2}
               fill={colors.action}
             />
             <rect
@@ -157,7 +156,6 @@ export function RhythmChart({
               y={top + chartH - actionH - dialogueH}
               width={barW}
               height={dialogueH}
-              rx={2}
               fill={colors.dialogue}
             />
             {(scenes.length <= 30 || index % Math.ceil(scenes.length / 20) === 0 || index === scenes.length - 1) && (
@@ -270,13 +268,12 @@ export function RankedBars({
           <text x={0} y={i * rowH + 21} fontSize={11} fill={colors.text}>
             {short(d.label, Math.floor(labelW / 7))}
           </text>
-          <rect x={labelW} y={i * rowH + 8} width={plotW} height={17} rx={4} fill={colors.grid} opacity={0.5} />
+          <rect x={labelW} y={i * rowH + 8} width={plotW} height={17} fill={colors.grid} opacity={0.5} />
           <rect
             x={labelW}
             y={i * rowH + 8}
             width={(d.value / max) * plotW}
             height={17}
-            rx={4}
             fill={i % 2 ? colors.action : colors.dialogue}
           />
           <text x={width - 2} y={i * rowH + 21} textAnchor="end" fontSize={11} fill={colors.text}>
@@ -346,7 +343,6 @@ export function PresenceChart({
                   y={20 + row * rowH}
                   width={Math.max(1, cellW - 3)}
                   height={21}
-                  rx={3}
                   fill={colors.grid}
                   opacity={0.45}
                 />
@@ -356,7 +352,6 @@ export function PresenceChart({
                     y={20 + row * rowH}
                     width={Math.max(1, cellW - 3)}
                     height={21}
-                    rx={3}
                     fill={colors.dialogue}
                     opacity={0.22 + 0.78 * Math.sqrt(words / max)}
                   />
@@ -420,7 +415,6 @@ export function ConnectionChart({
                   y={top + i * cell + 1}
                   width={cell - 3}
                   height={cell - 3}
-                  rx={4}
                   fill={colors.grid}
                   opacity={0.4}
                 />
@@ -430,7 +424,6 @@ export function ConnectionChart({
                     y={top + i * cell + 1}
                     width={cell - 3}
                     height={cell - 3}
-                    rx={4}
                     fill={colors.action}
                     opacity={0.2 + (0.5 * value) / max}
                   />
@@ -492,13 +485,12 @@ export function SceneRowsChart({
           <text x={0} y={45 + i * 40} fill={colors.text} fontSize={11}>
             {s.number}. {short(s.heading, Math.floor(plotX / 6.5) - 5)}
           </text>
-          <rect x={plotX} y={32 + i * 40} width={plotW} height={16} rx={3} fill={colors.grid} opacity={0.35} />
+          <rect x={plotX} y={32 + i * 40} width={plotW} height={16} fill={colors.grid} opacity={0.35} />
           <rect
             x={plotX}
             y={32 + i * 40}
             width={(s.dialogueWords / max) * plotW}
             height={16}
-            rx={2}
             fill={colors.dialogue}
           />
           <rect
@@ -506,7 +498,6 @@ export function SceneRowsChart({
             y={32 + i * 40}
             width={(s.actionWords / max) * plotW}
             height={16}
-            rx={2}
             fill={colors.action}
           />
           <text x={width - 2} y={44 + i * 40} textAnchor="end" fill={colors.text} fontSize={10}>

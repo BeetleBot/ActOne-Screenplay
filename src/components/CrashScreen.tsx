@@ -1,3 +1,4 @@
+import { ContentCopyIcon } from "./Icons";
 import { useEffect, useState } from "react";
 import { Box, Typography, Button, IconButton, Tooltip } from "@mui/material";
 import type { ErrorReport } from "../utils/errorReport";
@@ -6,11 +7,7 @@ import { copyToClipboard } from "../utils/clipboard";
 import { CRASH_REPORT_WINDOW_KEY } from "../constants/reporting";
 
 
-const CopyIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
-  </svg>
-);
+const CopyIcon = () => <ContentCopyIcon sx={{ fontSize: 13 }} aria-hidden="true" />;
 async function invokeTauri(command: string, args?: Record<string, unknown>): Promise<void> {
   try {
     if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
@@ -193,7 +190,6 @@ export function CrashScreen({ report }: { report: ErrorReport }) {
             sx={{
               px: 0.85,
               py: 0.25,
-              borderRadius: '0px',
               bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(244, 67, 54, 0.14)" : "rgba(211, 47, 47, 0.08)"),
               border: "1px solid",
               borderColor: "error.main",
@@ -207,7 +203,7 @@ export function CrashScreen({ report }: { report: ErrorReport }) {
             {report.code}
           </Box>
           <Tooltip title={copiedRef ? "Copied!" : "Copy Error Reference"}>
-            <IconButton size="small" onClick={() => void copyRef()} sx={{ borderRadius: '0px', p: 0.5, color: "text.secondary", "&:hover": { color: "text.primary" } }}>
+            <IconButton size="small" onClick={() => void copyRef()} sx={{ p: 0.5, color: "text.secondary", "&:hover": { color: "text.primary" } }}>
               <CopyIcon />
             </IconButton>
           </Tooltip>
@@ -229,7 +225,6 @@ export function CrashScreen({ report }: { report: ErrorReport }) {
         <Box
           sx={{
             p: 1.25,
-            borderRadius: '0px',
             bgcolor: "action.hover",
             border: "1px solid",
             borderColor: "divider",
@@ -246,7 +241,6 @@ export function CrashScreen({ report }: { report: ErrorReport }) {
           <Box
             sx={{
               p: 1.25,
-              borderRadius: '0px',
               bgcolor: "action.hover",
               border: "1px solid",
               borderColor: "divider",
@@ -269,7 +263,7 @@ export function CrashScreen({ report }: { report: ErrorReport }) {
               <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 10.5, color: "text.secondary", textTransform: "uppercase", letterSpacing: 0.5 }}>
                 Technical Stack Trace
               </Typography>
-              <Button size="small" variant="outlined" color="inherit" onClick={() => setShowTrace((prev) => !prev)} sx={{ borderRadius: '0px', fontSize: 10, py: 0.1, px: 1, textTransform: "none", minWidth: 0 }}>
+              <Button size="small" variant="outlined" color="inherit" onClick={() => setShowTrace((prev) => !prev)} sx={{ fontSize: 10, py: 0.1, px: 1, textTransform: "none", minWidth: 0 }}>
                 {showTrace ? "Hide Trace" : "Show Trace"}
               </Button>
             </Box>
@@ -278,7 +272,6 @@ export function CrashScreen({ report }: { report: ErrorReport }) {
               <Box
                 sx={{
                   position: "relative",
-                  borderRadius: '0px',
                   bgcolor: "action.hover",
                   border: "1px solid",
                   borderColor: "divider",
@@ -294,7 +287,6 @@ export function CrashScreen({ report }: { report: ErrorReport }) {
                       top: 6,
                       right: 6,
                       p: 0.5,
-                      borderRadius: '0px',
                       bgcolor: "background.paper",
                       border: "1px solid",
                       borderColor: "divider",
@@ -354,15 +346,15 @@ export function CrashScreen({ report }: { report: ErrorReport }) {
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <Box sx={{ display: "flex", gap: 1 }}>
             {showPrimary && (
-              <Button size="small" variant="contained" color="primary" onClick={() => void primaryAction()} sx={{ borderRadius: '0px', fontSize: 11, px: 1.75, py: 0.5 }}>
+              <Button size="small" variant="contained" color="primary" onClick={() => void primaryAction()} sx={{ fontSize: 11, px: 1.75, py: 0.5 }}>
                 {primaryLabel}
               </Button>
             )}
-            <Button size="small" variant="outlined" color="inherit" onClick={() => void copy()} sx={{ borderRadius: '0px', fontSize: 11, px: 1.75, py: 0.5 }}>
+            <Button size="small" variant="outlined" color="inherit" onClick={() => void copy()} sx={{ fontSize: 11, px: 1.75, py: 0.5 }}>
               {copied ? "Copied" : "Copy Details"}
             </Button>
           </Box>
-          <Button size="small" color="inherit" onClick={() => void closeCrashWindow()} sx={{ borderRadius: '0px', fontSize: 11, color: "text.secondary" }}>
+          <Button size="small" color="inherit" onClick={() => void closeCrashWindow()} sx={{ fontSize: 11, color: "text.secondary" }}>
             Dismiss
           </Button>
         </Box>

@@ -1,6 +1,6 @@
 import { RevisionControls } from "../editor/RevisionControls";
 import Collapse from "@mui/material/Collapse";
-import { focusTransition, motion } from "../../theme/motion";
+import { motion } from "../../theme/motion";
 import React from "react";
 import Box from "@mui/material/Box";
 import { useEditor, useUI, useWorkspaceMetadata } from "../../context";
@@ -74,7 +74,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
           onToggleExportPdf={onToggleExportPdf}
         />
       </ErrorBoundary>
-      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+      <Box data-testid="workspace-frame" sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, overflow: 'hidden' }}>
         {activeScriptId && !isProse && !hasNoScripts && <ErrorBoundary name="revisions"><RevisionControls view={editorView} /></ErrorBoundary>}
         <ErrorBoundary name="header"><HeaderBar /></ErrorBoundary>
         <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
@@ -93,12 +93,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
             sx={{
               width: isZenMode ? 0 : 8,
               minWidth: isZenMode ? 0 : 8,
-              maxWidth: isZenMode ? 0 : 8,
               flexShrink: 0,
-              bgcolor: 'transparent',
-              overflow: 'hidden',
-              pointerEvents: 'none',
-              transition: focusTransition,
+              pointerEvents: "none",
             }}
           />
         </Box>
