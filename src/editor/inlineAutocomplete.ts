@@ -44,7 +44,7 @@ class GhostTextWidget extends WidgetType {
 interface SuggestionData {
   ghostText: string;
   pos: number;
-  type: "character" | "location" | "time" | "extension" | "marker";
+  type: "character" | "location" | "name" | "time" | "extension" | "marker";
   from?: number;
   to?: number;
   acceptText: string;
@@ -304,6 +304,22 @@ function applyMarker(view: EditorView, from: number, to: number, insert: string)
   return true;
 }
 
+function actionNames(state: EditorState, pos: number, types: number[]) {
+  const line = state.doc.lineAt(pos);
+  if (pos !== line.to || types[line.number - 1] !== LINE_ACTION) return [];
+  const word = line.text.match(/(?:^|[^\p{L}\p{N}_@])([\p{Lu}][\p{L}'’-]{2,})$/u)?.[1];
+  if (!word || !/\p{Ll}/u.test(word)) return [];
+  const prefix = word.toUpperCase();
+  const names = [...state.field(cachedCharactersField, false) ?? []]
+    .filter(name => name.startsWith(prefix) && name.length > prefix.length);
+  if (!names.length) return [];
+  const { recentSpeakers } = getSceneSpeakerContext(state, types, line.number);
+  return prioritizeCharacters(names, null, recentSpeakers).map(name => {
+    const suffix = name.slice(prefix.length).toLowerCase().replace(/[ '-]\p{L}/gu, part => part.toUpperCase());
+    return { label: word + suffix, apply: suffix };
+  });
+}
+
 function computeSuggestion(state: EditorState): SuggestionData | null {
   const { head } = state.selection.main;
   if (!state.selection.main.empty) return null;
@@ -385,6 +401,8 @@ function computeSuggestion(state: EditorState): SuggestionData | null {
   }
 
   if (type === LINE_ACTION) {
+    const name = actionNames(state, head, types)[0];
+    if (name) return { ghostText: name.apply, pos: head, type: "name", acceptText: name.apply };
     const hasForceMarker = trimmed.startsWith("@");
     const prefix = hasForceMarker ? trimmed.substring(1).trimStart() : trimmed;
     if (!hasForceMarker && (!/^[A-Z][A-Z\s.'-]*$/.test(prefix) || prefix.length < 2)) return null;
@@ -434,7 +452,7 @@ function acceptSuggestion(view: EditorView, sug: SuggestionData): boolean {
     return true;
   }
 
-  if (sug.type === "location" || sug.type === "time") {
+  if (sug.type === "name" || sug.type === "location" || sug.type === "time") {
     const insert = sug.acceptText + (sug.type === "location" ? " - " : "");
     view.dispatch({
       changes: { from: sug.pos, to: sug.pos, insert },
@@ -545,6 +563,8 @@ export function fountainCompletionSource(context: CompletionContext): Completion
   }
 
   if (type === LINE_ACTION) {
+    const names = actionNames(state, pos, types);
+    if (names.length) return { from: pos, options: names, filter: false };
     const hasForceMarker = trimmed.startsWith("@");
     const prefix = hasForceMarker ? trimmed.substring(1).trimStart() : trimmed;
     if (!hasForceMarker && (!/^[A-Z][A-Z\s.'-]*$/.test(prefix) || prefix.length < 2)) return null;

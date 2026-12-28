@@ -358,3 +358,19 @@ it("keeps room names when completing locations with scene metadata", () => {
   const doc = "INT. HOUSE - KITCHEN - DAY #3# [[red]]\n\nINT. HOUSE - K";
   expect(testComputeSuggestion(stateWithContent(doc, 3, 14))?.ghostText).toBe("ITCHEN");
 });
+
+it("appends only the character suffix in action and ignores lowercase and short words", () => {
+  const doc = "RAJESH\nHello.\n\nMaya sees ";
+  for (const word of ["rajes", "Ra", "Raj"]) {
+    const state = stateWithContent(doc + word, 4, 10 + word.length);
+    expect(testComputeSuggestion(state)?.ghostText).toBe(word === "Raj" ? "esh" : undefined);
+  }
+  const view = new EditorView({ state: EditorState.create({ doc, extensions: [...testExtensions, ghostSuggestionField, ghostSuggestionKeymap()] }) });
+  try {
+    view.dispatch({ changes: { from: doc.length, insert: "Raj" }, selection: { anchor: doc.length + 3 } });
+    runScopeHandlers(view, new KeyboardEvent("keydown", { key: "Tab" }), "editor");
+    expect(view.state.doc.toString()).toBe(doc + "Rajesh");
+  } finally {
+    view.destroy();
+  }
+});
