@@ -109,7 +109,11 @@ export function CanvasEditor() {
       .then((data) => {
         if (!cancelled) {
           seenImages.current = new Set(Object.keys(data.files || {}));
-          setInitialData({ ...data, scrollToContent: true });
+          setInitialData({
+            ...data,
+            appState: { ...(data.appState ?? {}), gridModeEnabled: true },
+            scrollToContent: true,
+          });
         }
       })
       .catch(() => {

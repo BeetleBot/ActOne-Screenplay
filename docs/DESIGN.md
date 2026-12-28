@@ -1,6 +1,6 @@
 # ActOne Screenplay — Design System
 
-Canvas documents embed the upstream hand-drawn editor in the existing workspace, using the product name Canvas. Keep its editing controls and drawing appearance; its toolbar, zoom, history and help controls use square corners; ActOne provides project save, import/export, offline fonts, and surrounding app chrome. AI generation tools are hidden. Canvas uses its own pan/zoom and omits screenplay timeline and page statistics.
+Canvas documents embed the upstream hand-drawn editor in the existing workspace, using the product name Canvas. Keep its editing controls and drawing appearance; its toolbar, zoom, history and help controls use square corners; ActOne provides project save, import/export, offline fonts, and surrounding app chrome. The background grid is enabled when a canvas loads, beneath the drawing, and the Excalidraw context menu uses ActOne's dropdown surface, square corners, compact rows, accent hover and separators while retaining its native actions and shortcuts. AI generation tools are hidden. Canvas uses its own pan/zoom and omits screenplay timeline and page statistics.
 
 > **For agents:** this is the canonical design reference. `src/theme/muiTheme.ts` + `src/index.css` are the runtime sources of truth; this doc is their human-readable synthesis. Keep them in sync.
 

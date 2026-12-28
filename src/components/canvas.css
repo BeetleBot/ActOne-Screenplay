@@ -249,3 +249,60 @@
 .excalidraw.excalidraw :is(.App-bottom-bar, .App-menu_bottom, .layer-ui__wrapper__footer) :is(.Island, button, .ToolIcon, .ToolIcon__icon, .help-icon) {
   border-radius: 0;
 }
+
+/* Excalidraw's native menu keeps its actions and shortcuts; its chrome follows ActOne's ContextMenu. */
+.excalidraw.excalidraw .context-menu {
+  min-width: 190px;
+  max-width: min(320px, calc(100vw - 16px));
+  margin: 0;
+  padding: 4px 0;
+  background: var(--bg-dropdown);
+  color: var(--dropdown-text);
+  border: 1px solid var(--border-color);
+  border-radius: 0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  scrollbar-width: thin;
+}
+.excalidraw.excalidraw .context-menu button {
+  color: inherit;
+}
+.excalidraw.excalidraw .context-menu-item {
+  min-width: 0;
+  min-height: 28px;
+  margin: 2px 0;
+  padding: 5px 10px 5px 22px;
+  border-radius: 0;
+  color: var(--dropdown-text);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.5;
+  transition: background-color var(--duration-instant, 80ms);
+}
+.excalidraw.excalidraw .context-menu-item .context-menu-item__label {
+  color: inherit;
+  margin-inline-end: 16px;
+}
+.excalidraw.excalidraw .context-menu-item.checkmark::before {
+  left: 7px;
+}
+.excalidraw.excalidraw .context-menu-item .context-menu-item__shortcut {
+  opacity: 0.55;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+}
+.excalidraw.excalidraw .context-menu-item:hover,
+.excalidraw.excalidraw .context-menu-item:focus-visible {
+  background-color: color-mix(in srgb, var(--accent-color) 20%, var(--bg-dropdown));
+  color: var(--dropdown-text);
+}
+.excalidraw.excalidraw.theme--dark .context-menu-item:hover,
+.excalidraw.excalidraw.theme--dark .context-menu-item:focus-visible {
+  background-color: color-mix(in srgb, var(--accent-color) 32%, var(--bg-dropdown));
+}
+.excalidraw.excalidraw .context-menu-item-separator {
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+}

@@ -27,7 +27,10 @@ There are no document-switch caches for parsed results, native page breaks, or
 CodeMirror states. Each visit builds a fresh editor; cursor and scroll positions
 still restore through `editorPosition`, while undo history resets on switching.
 After a screenplay is parsed, `FileContext` connects `useDocumentPagination` to the native `get_page_breaks` command. Page counts and page jumps use the export engine's orphan/widow, dialogue, dual-dialogue and transition rules. Parser page estimates remain the immediate fallback while layout is pending, when native layout fails, and in browser-only sessions. Canvas views remount and validate drawing data;
-the save bridge serializes only after a drawing/settings change.
+the save bridge serializes only after a drawing/settings change. Loading a canvas enables Excalidraw's background grid
+while preserving the saved view background and other drawing settings. Its native context menu keeps Excalidraw's
+actions and shortcuts but uses the same dropdown surface, square corners, compact rows, accent hover and separators as
+ActOne's `ContextMenu`.
 
 Pagination debounces changes by 200 ms and serializes native work, coalescing queued revisions to the newest one. Identity includes project, script index/filename, source text, paper, font, element formats, script fonts and automatic character continuations. Results are accepted only for that revision; switching to prose/canvas, editing, disabling or unmounting invalidates pending results. A native empty break list means one page, and repeated source-line breaks remain intact for paragraphs spanning multiple PDF pages. `FileContext` overlays current native breaks on its public parsed document and pagination subscription; it does not write layout into parser state, so later parser/settings updates cannot overwrite valid native results.
 

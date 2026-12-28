@@ -17,6 +17,9 @@ const mock = vi.hoisted(() => ({
   files: {},
   elements: [],
   state: {},
+  initialData: null as {
+    appState?: { gridModeEnabled?: boolean; viewBackgroundColor?: string };
+  } | null,
 }));
 vi.mock("../utils/proseAssets", () => ({ optimizeProseImage: vi.fn() }));
 vi.mock("../context", () => ({
@@ -31,11 +34,14 @@ vi.mock("@excalidraw/excalidraw", async () => {
     Excalidraw: ({
       onChange,
       excalidrawAPI,
+      initialData,
     }: {
       onChange: typeof mock.change;
       excalidrawAPI: (api: { updateScene: typeof mock.updateScene }) => void;
+      initialData: typeof mock.initialData;
     }) => {
       mock.change = onChange;
+      mock.initialData = initialData;
       React.useEffect(() => {
         onChange?.(mock.elements, mock.state, mock.files);
       }, [onChange]);
@@ -52,7 +58,11 @@ vi.mock("@excalidraw/excalidraw", async () => {
     },
     MainMenu: Object.assign(Empty, { Item: Empty, DefaultItems: { SaveAsImage: Empty, ClearCanvas: Empty } }),
     WelcomeScreen: Object.assign(Empty, { Center: Object.assign(Empty, { Heading: Empty }) }),
-    loadFromBlob: async () => ({ elements: [], appState: {}, files: {} }),
+    loadFromBlob: async () => ({
+      elements: [],
+      appState: { gridModeEnabled: false, viewBackgroundColor: "#fafafa" },
+      files: {},
+    }),
     CaptureUpdateAction: { NEVER: "NEVER" },
     newElementWith: (element: object, changes: object) => ({ ...element, ...changes }),
     getSceneVersion: (elements: unknown[]) => elements.length,
@@ -63,6 +73,12 @@ vi.mock("@excalidraw/excalidraw", async () => {
   };
 });
 describe("Canvas save bridge", () => {
+  it("shows the background grid without discarding saved canvas settings", async () => {
+    const view = render(<CanvasEditor />);
+    await waitFor(() => expect(mock.initialData?.appState?.gridModeEnabled).toBe(true));
+    expect(mock.initialData?.appState?.viewBackgroundColor).toBe("#fafafa");
+    view.unmount();
+  });
   it("shows an embedded logo while drawing data is loading", async () => {
     const view = render(<CanvasEditor />);
     expect(view.getByRole("status", { name: "Loading canvas" })).toHaveClass(
@@ -94,6 +110,7 @@ describe("Canvas save bridge", () => {
     view.unmount();
   });
   beforeEach(() => {
+    mock.initialData = null;
     mock.setText.mockClear();
     mock.serialize.mockClear();
     mock.apiReady.mockClear();
@@ -248,4 +265,19 @@ it("uses square corners for Canvas footer controls", () => {
   const styles = readFileSync("src/components/canvas.css", "utf8");
   expect(styles).toMatch(/\.actone-canvas \.excalidraw\s*\{[^}]*--border-radius-lg:\s*0/s);
   expect(styles).toMatch(/\.App-menu_bottom[^}]*border-radius:\s*0/s);
+});
+
+it("styles the Canvas context menu with ActOne's menu surface and hover treatment", () => {
+  const styles = readFileSync("src/components/canvas.css", "utf8");
+  const menu = styles.match(/\.excalidraw\.excalidraw \.context-menu\s*\{[^}]*\}/s)?.[0] ?? "";
+  const item = styles.match(/\.excalidraw\.excalidraw \.context-menu-item\s*\{[^}]*\}/s)?.[0] ?? "";
+  expect(menu).toContain("background: var(--bg-dropdown)");
+  expect(menu).toContain("color: var(--dropdown-text)");
+  expect(menu).toContain("border: 1px solid var(--border-color)");
+  expect(menu).toMatch(/border-radius:\s*0/);
+  expect(menu).toContain("box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16)");
+  expect(item).toContain("min-height: 28px");
+  expect(item).toContain("font-size: 12px");
+  expect(styles).toMatch(/\.context-menu-item:hover,[^{]*\.context-menu-item:focus-visible\s*\{[^}]*background-color: color-mix\(in srgb, var\(--accent-color\) 20%, var\(--bg-dropdown\)\)/s);
+  expect(styles).toMatch(/\.context-menu-item-separator\s*\{[^}]*border-top: 1px solid var\(--border-color\)/s);
 });
