@@ -51,6 +51,8 @@ Canvas images are binary asset entries. Stored Canvas JSON references `actoneAss
 
 Single-document and multiple-document metadata shapes preserve existing compatibility rules. Packing filters orphaned keys for genders, todos, parking and notepad in keyed multi-document metadata. Existing rename/delete UI helpers cover notepad, todos, parking, genders and characterProfiles; productionTags is not implicitly migrated by those helpers.
 
+Opening and saving use the same inclusive limits of 512 MiB for the complete file, 4,096 entries, 128 MiB for any individual unpacked entry, and 512 MiB for all unpacked contents. Count metadata and assets as well as documents. Check the final file size including the ACT1 signature before atomic replacement. A rejected save leaves the existing file intact and the edits open.
+
 Duplicate or reserved document archive paths are rejected before the destination is written. Entries are decoded in memory and never extracted to filesystem paths. Arbitrary unknown ZIP entries were not round-tripped by the previous codec and are not newly promised by this migration.
 
 ## Document identities and compatibility

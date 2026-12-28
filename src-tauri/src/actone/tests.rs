@@ -171,7 +171,7 @@ fn archive_limits_reject_excessive_input_files_entries_and_output() {
     let error = unpack_with_limits(
         &empty,
         None,
-        UnpackLimits {
+        ArchiveLimits {
             archive_bytes: 4,
             ..Default::default()
         },
@@ -188,7 +188,7 @@ fn archive_limits_reject_excessive_input_files_entries_and_output() {
     let error = unpack_with_limits(
         &archive,
         None,
-        UnpackLimits {
+        ArchiveLimits {
             entries: 2,
             ..Default::default()
         },
@@ -203,7 +203,7 @@ fn archive_limits_reject_excessive_input_files_entries_and_output() {
     let error = unpack_with_limits(
         &archive,
         None,
-        UnpackLimits {
+        ArchiveLimits {
             entry_bytes: 512,
             ..Default::default()
         },
@@ -220,13 +220,51 @@ fn archive_limits_reject_excessive_input_files_entries_and_output() {
     let error = unpack_with_limits(
         &archive,
         None,
-        UnpackLimits {
+        ArchiveLimits {
             total_bytes: 1000,
             ..Default::default()
         },
     )
     .unwrap_err();
     assert!(error.contains("total unpacked"), "{error}");
+}
+
+#[test]
+fn save_enforces_reader_limits_before_replacing_the_previous_project() {
+    let path = std::env::temp_dir().join(format!("actone-limits-{}.actone", std::process::id()));
+    let mut script: ScriptInfo = serde_json::from_value(json!({
+        "name": "Draft", "fileName": "files/Draft.fountain", "content": "Original", "id": "draft"
+    })).unwrap();
+    let settings = Map::new();
+    save(&path, std::slice::from_ref(&script), &settings).unwrap();
+    let original = std::fs::read(&path).unwrap();
+    script.content = "A".repeat(4096);
+    let scripts = [script];
+    let packed = pack(&scripts, &settings).unwrap();
+    let mut zip = ZipArchive::new(Cursor::new(&packed[4..])).unwrap();
+    let exact = ArchiveLimits {
+        archive_bytes: packed.len() as u64,
+        entries: zip.len(),
+        entry_bytes: 4096,
+        total_bytes: (0..zip.len()).map(|i| zip.by_index(i).unwrap().size()).sum(),
+    };
+    for (limits, reason) in [
+        (ArchiveLimits { entries: exact.entries - 1, ..exact }, "entries"),
+        (ArchiveLimits { entry_bytes: exact.entry_bytes - 1, ..exact }, "per-entry"),
+        (ArchiveLimits { total_bytes: exact.total_bytes - 1, ..exact }, "total unpacked"),
+        (ArchiveLimits { archive_bytes: exact.archive_bytes - 1, ..exact }, "project file exceeds"),
+    ] {
+        let error = save_with_limits(&path, &scripts, &settings, limits).unwrap_err();
+        assert!(error.contains(reason), "{error}");
+        assert!(error.contains("Export Script"), "{error}");
+        assert!(error.contains("Check each exported copy"), "{error}");
+        assert_eq!(std::fs::read(&path).unwrap(), original);
+    }
+    save_with_limits(&path, &scripts, &settings, exact).unwrap();
+    let saved = std::fs::read(&path).unwrap();
+    let reopened = unpack_with_limits(&saved, None, exact).unwrap();
+    assert_eq!(reopened.scripts[0].content, scripts[0].content);
+    std::fs::remove_file(path).unwrap();
 }
 
 #[test]

@@ -68,14 +68,14 @@ const MAX_ENTRY_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_UNPACKED_BYTES: u64 = 512 * 1024 * 1024;
 
 #[derive(Clone, Copy)]
-struct UnpackLimits {
+struct ArchiveLimits {
     archive_bytes: u64,
     entries: usize,
     entry_bytes: u64,
     total_bytes: u64,
 }
 
-impl Default for UnpackLimits {
+impl Default for ArchiveLimits {
     fn default() -> Self {
         Self {
             archive_bytes: MAX_ARCHIVE_BYTES,
@@ -83,6 +83,28 @@ impl Default for UnpackLimits {
             entry_bytes: MAX_ENTRY_BYTES,
             total_bytes: MAX_UNPACKED_BYTES,
         }
+    }
+}
+
+impl ArchiveLimits {
+    fn check_count(&self, count: usize) -> Result<(), String> {
+        if count > self.entries {
+            return Err(format!(
+                "ActOne project contains {count} entries; the safety limit is {}.",
+                self.entries
+            ));
+        }
+        Ok(())
+    }
+
+    fn check_entry(&self, name: &str, size: u64, remaining: u64) -> Result<(), String> {
+        if size > self.entry_bytes {
+            return Err(entry_too_large(name, self));
+        }
+        if size > remaining {
+            return Err(total_too_large(self));
+        }
+        Ok(())
     }
 }
 
@@ -94,21 +116,21 @@ fn size_label(bytes: u64) -> String {
     }
 }
 
-fn archive_too_large(limits: &UnpackLimits) -> String {
+fn archive_too_large(limits: &ArchiveLimits) -> String {
     format!(
         "ActOne project file exceeds the {} safety limit.",
         size_label(limits.archive_bytes)
     )
 }
 
-fn entry_too_large(name: &str, limits: &UnpackLimits) -> String {
+fn entry_too_large(name: &str, limits: &ArchiveLimits) -> String {
     format!(
         "ActOne project entry {name:?} exceeds the {} per-entry safety limit.",
         size_label(limits.entry_bytes)
     )
 }
 
-fn total_too_large(limits: &UnpackLimits) -> String {
+fn total_too_large(limits: &ArchiveLimits) -> String {
     format!(
         "ActOne project contents exceed the {} total unpacked safety limit.",
         size_label(limits.total_bytes)
@@ -147,13 +169,13 @@ fn distribute(scripts: &[ScriptInfo], v: &Value) -> Value {
 
 /// Archives are decoded in memory only; entry paths are never extracted to disk.
 pub fn unpack(bytes: &[u8], bundle_name: Option<&str>) -> Result<Bundle, String> {
-    unpack_with_limits(bytes, bundle_name, UnpackLimits::default())
+    unpack_with_limits(bytes, bundle_name, ArchiveLimits::default())
 }
 
 fn unpack_with_limits(
     bytes: &[u8],
     bundle_name: Option<&str>,
-    limits: UnpackLimits,
+    limits: ArchiveLimits,
 ) -> Result<Bundle, String> {
     if bytes.len() as u64 > limits.archive_bytes {
         return Err(archive_too_large(&limits));
@@ -167,24 +189,13 @@ fn unpack_with_limits(
     let mut entries = Entries::new();
     let mut order = Vec::new();
     let mut duplicate_record = false;
-    if zip.len() > limits.entries {
-        return Err(format!(
-            "ActOne project contains {} entries; the safety limit is {}.",
-            zip.len(),
-            limits.entries
-        ));
-    }
+    limits.check_count(zip.len())?;
     let mut remaining_bytes = limits.total_bytes;
     for i in 0..zip.len() {
         let file = zip.by_index(i).map_err(|e| e.to_string())?;
         let name = file.name().to_owned();
         let declared_bytes = file.size();
-        if declared_bytes > limits.entry_bytes {
-            return Err(entry_too_large(&name, &limits));
-        }
-        if declared_bytes > remaining_bytes {
-            return Err(total_too_large(&limits));
-        }
+        limits.check_entry(&name, declared_bytes, remaining_bytes)?;
         // The declared size is untrusted. Also cap the bytes actually produced by
         // decompression, so a forged header cannot bypass the limit.
         let read_limit = remaining_bytes.min(limits.entry_bytes);
@@ -492,6 +503,24 @@ fn restore_canvas(content: &str, entries: &Entries) -> Result<String, String> {
 }
 
 pub fn pack(scripts: &[ScriptInfo], settings: &Map<String, Value>) -> Result<Vec<u8>, String> {
+    pack_with_limits(scripts, settings, ArchiveLimits::default())
+}
+
+fn save_limit_message(reason: String, advice: &str) -> String {
+    format!(
+        "{reason}\n\n\
+         Hold the credits! Keep this window open until you’ve saved your edits.\n\n\
+         {advice}\n\n\
+         Give a few drafts their own spin-offs with Export Script (Ctrl+Shift+P). \
+         Check each exported copy before cutting the original from this project. Then try saving again."
+    )
+}
+
+fn pack_with_limits(
+    scripts: &[ScriptInfo],
+    settings: &Map<String, Value>,
+    limits: ArchiveLimits,
+) -> Result<Vec<u8>, String> {
     let mut rest = settings.clone();
     for k in [
         "genders",
@@ -613,6 +642,30 @@ pub fn pack(scripts: &[ScriptInfo], settings: &Map<String, Value>) -> Result<Vec
         let content = pack_canvas(script, &mut entries)?;
         entries.insert(script.file_name.clone(), content.into_bytes());
     }
+    // Count the actual stored documents, metadata and extracted assets before compression.
+    limits.check_count(entries.len()).map_err(|reason| {
+        save_limit_message(
+            reason,
+            "Trim the cast. Remove unused images or move a few scripts into a second project.",
+        )
+    })?;
+    let mut remaining = limits.total_bytes;
+    for (name, bytes) in &entries {
+        let size = bytes.len() as u64;
+        limits.check_entry(name, size, remaining).map_err(|reason| {
+            let advice = if size <= limits.entry_bytes {
+                "Your project is ready for an intermission. Shrink large images or split the project into two parts."
+            } else if name.starts_with("revisions/") {
+                "Thin out the draft pile. Save the baselines you want to keep as separate scripts before deleting them."
+            } else if name.starts_with("assets/") {
+                "That image is upstaging the lead. Replace it with a smaller copy or remove it."
+            } else {
+                "The item named above needs a tighter edit. Reduce its size or split it into smaller parts."
+            };
+            save_limit_message(reason, advice)
+        })?;
+        remaining -= size;
+    }
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     for (name, bytes) in entries {
         writer
@@ -626,6 +679,13 @@ pub fn pack(scripts: &[ScriptInfo], settings: &Map<String, Value>) -> Result<Vec
     let zipped = writer.finish().map_err(|e| e.to_string())?.into_inner();
     let mut result = b"ACT1".to_vec();
     result.extend(zipped);
+    // Include the ACT1 signature and ZIP directory in the on-disk limit.
+    if result.len() as u64 > limits.archive_bytes {
+        return Err(save_limit_message(
+            archive_too_large(&limits),
+            "Time for a tighter cut. Shrink large images or give Act Two its own project.",
+        ));
+    }
     Ok(result)
 }
 
@@ -635,7 +695,7 @@ pub async fn read_actone_bundle(
     bundle_name: Option<String>,
 ) -> Result<Bundle, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let limits = UnpackLimits::default();
+        let limits = ArchiveLimits::default();
         let file = std::fs::File::open(std::path::Path::new(&path))
             .map_err(|e| e.to_string())?;
         let mut bytes = Vec::new();
@@ -686,7 +746,16 @@ pub fn save(
     scripts: &[ScriptInfo],
     settings: &Map<String, Value>,
 ) -> Result<(), String> {
-    let bytes = pack(scripts, settings)?;
+    save_with_limits(path, scripts, settings, ArchiveLimits::default())
+}
+
+fn save_with_limits(
+    path: &std::path::Path,
+    scripts: &[ScriptInfo],
+    settings: &Map<String, Value>,
+    limits: ArchiveLimits,
+) -> Result<(), String> {
+    let bytes = pack_with_limits(scripts, settings, limits)?;
     crate::write_file_atomically(path, bytes)
 }
 

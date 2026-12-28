@@ -248,6 +248,11 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
           {tab === "quick-actions" && (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <Typography variant="body2">
+                If a project exceeds a save limit, keep it open. Use <strong>Export Script</strong> (Ctrl+Shift+P)
+                to save individual drafts. Open each exported copy and check it before removing the original from the project.
+                You can also remove unused images or replace large images with smaller copies. Try saving again.
+              </Typography>
+              <Typography variant="body2">
                 Save your screenplay as an ActOne project to keep your revision history.
                 {" "}
                 In the <strong>Command Palette</strong>, choose <strong>Revision Options</strong> to open a small
