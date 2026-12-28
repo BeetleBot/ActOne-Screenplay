@@ -346,3 +346,10 @@ describe("screenplay tag autocomplete", () => {
     }
   });
 });
+
+it("completes script times before defaults after a heading separator", () => {
+  const doc = "INT. ROOM - DAYS LATER #2#\n\nEXT. PARK - ";
+  const state = stateWithContent(doc, 3, 12);
+  expect(testComputeSuggestion(state)?.ghostText).toBe("DAYS LATER");
+  expect(fountainCompletionSource(new CompletionContext(state, doc.length, true))?.options.map(o => o.label)).toContain("NIGHT");
+});

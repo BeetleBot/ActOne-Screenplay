@@ -92,6 +92,7 @@ Located at `src/editor/fountainSyntax.ts` (~480 lines). Implements a custom `Sta
 Located at `src/editor/inlineAutocomplete.ts` (~430 lines). Provides ghost-text autocomplete for:
 
 - Character names (from character list + document)
+- Heading times use parsed script values before defaults after a spaced dash.
 - Location extensions (INT./EXT.)
 - Scene/section names
 - Transition keywords

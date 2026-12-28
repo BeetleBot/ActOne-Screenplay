@@ -1,4 +1,4 @@
-import { SUPPORTED_COLORS } from "../parser/FountainParser";
+import { parseSceneHeading, SUPPORTED_COLORS } from "../parser/FountainParser";
 import { productionCategories } from "../parser/breakdownNotes";
 import { StateField, EditorState } from "@codemirror/state";
 import { Decoration } from "@codemirror/view";
@@ -44,7 +44,7 @@ class GhostTextWidget extends WidgetType {
 interface SuggestionData {
   ghostText: string;
   pos: number;
-  type: "character" | "location" | "extension" | "marker";
+  type: "character" | "location" | "time" | "extension" | "marker";
   from?: number;
   to?: number;
   acceptText: string;
@@ -174,27 +174,40 @@ export function prioritizeCharacters(
   return result;
 }
 
-function extractLocations(state: EditorState, types: number[], excludeLine?: number): Set<string> {
-  const locs = new Set<string>();
+interface HeadingEntry {
+  line: number;
+  location: string | null;
+  timeOfDay: string | null;
+}
+
+function extractLocations(state: EditorState, types: number[]): HeadingEntry[] {
+  const headings: HeadingEntry[] = [];
   for (let i = 1; i <= state.doc.lines; i++) {
-    if (i === excludeLine) continue;
-    if (types[i - 1] === LINE_HEADING) {
-      const lineText = state.doc.line(i).text;
-      let clean = lineText.trim();
-      clean = clean.replace(/^\./, "").trim();
-      clean = clean.replace(/\[\[.*?\]\]/g, "").trim();
-      clean = clean.replace(/#([^#\s]+)#/g, "").trim();
-      const settingMatch = clean.match(/^(INT\/EXT|EXT\/INT|INT|EXT|I\/E|E\/I)\b\.?\s*/i);
-      if (settingMatch) {
-        clean = clean.substring(settingMatch[0].length).trim();
-      }
-      const parts = clean.split(/\s+-\s+/);
-      if (parts.length > 0 && parts[0].trim()) {
-        locs.add(parts[0].trim().toUpperCase());
-      }
-    }
+    if (types[i - 1] !== LINE_HEADING) continue;
+    const { location, timeOfDay } = parseSceneHeading(state.doc.line(i).text);
+    headings.push({ line: i, location: location?.split(/\s+-\s+/)[0] ?? null, timeOfDay });
   }
-  return locs;
+  return headings;
+}
+
+function headingChoices(state: EditorState, line: number, input: string) {
+  const headings = state.field(cachedLocationsField, false) ?? [];
+  const separator = /\s+-\s+(?!.*\s+-\s+)/.exec(input);
+  const times = new Set<string>();
+  const locations = new Set<string>();
+  for (const entry of headings) {
+    if (entry.line === line) continue;
+    if (entry.timeOfDay) times.add(entry.timeOfDay);
+    if (entry.location) locations.add(entry.location);
+  }
+  if (separator) {
+    const prefix = input.slice(separator.index + separator[0].length).toUpperCase();
+    for (const time of ["DAY", "NIGHT", "CONTINUOUS", "LATER", "SAME TIME", "MOMENTS LATER", "DAWN", "DUSK"]) times.add(time);
+    return { type: "time" as const, prefix, values: [...times].filter(t => t.startsWith(prefix) && t !== prefix) };
+  }
+  const prefix = (parseSceneHeading(input).location ?? "").toUpperCase();
+  const values = [...locations].filter(l => prefix && l.startsWith(prefix) && l !== prefix);
+  return { type: "location" as const, prefix, values: values.sort((a, b) => a.length - b.length) };
 }
 
 export const cachedCharactersField = StateField.define<Set<string>>({
@@ -225,31 +238,21 @@ export const cachedCharactersField = StateField.define<Set<string>>({
   },
 });
 
-export const cachedLocationsField = StateField.define<Set<string>>({
+export const cachedLocationsField = StateField.define<HeadingEntry[]>({
   create(state) {
-    const types = state.field(lineTypesField, false);
-    return types ? extractLocations(state, types) : new Set();
+    return extractLocations(state, state.field(lineTypesField));
   },
   update(value, tr) {
     if (!tr.docChanged) return value;
-    const types = tr.state.field(lineTypesField, false);
-    if (!types) return value;
-
-    let headingLineChanged = false;
-    tr.changes.iterChangedRanges((_fromA, _toA, fromB, toB) => {
-      if (headingLineChanged) return;
-      const startLine = tr.state.doc.lineAt(fromB).number;
-      const endLine = tr.state.doc.lineAt(Math.min(toB, tr.state.doc.length)).number;
-      for (let l = startLine; l <= endLine; l++) {
-        if (types[l - 1] === LINE_HEADING) {
-          headingLineChanged = true;
-          break;
-        }
-      }
+    const types = tr.state.field(lineTypesField);
+    let changed = tr.state.doc.lines !== tr.startState.doc.lines;
+    tr.changes.iterChangedRanges((from, _end, start, end) => {
+      const first = tr.state.doc.lineAt(start).number;
+      const last = tr.state.doc.lineAt(end).number;
+      changed ||= types.slice(first - 1, last).includes(LINE_HEADING) ||
+        tr.startState.field(lineTypesField)[tr.startState.doc.lineAt(from).number - 1] === LINE_HEADING;
     });
-
-    if (!headingLineChanged && value.size > 0) return value;
-    return extractLocations(tr.state, types);
+    return changed ? extractLocations(tr.state, types) : value;
   },
 });
 
@@ -372,30 +375,10 @@ function computeSuggestion(state: EditorState): SuggestionData | null {
   }
 
   if (type === LINE_HEADING) {
-    let input = trimmed;
-    input = input.replace(/^\./, "").trim();
-    const settingMatch = input.match(/^(INT\/EXT|EXT\/INT|INT|EXT|I\/E|E\/I)\b\.?\s*/i);
-    if (settingMatch) {
-      input = input.substring(settingMatch[0].length).trim();
-    }
-    if (/\s+-\s+/.test(input)) return null;
-    const typedLoc = input.trim().toUpperCase();
-    if (!typedLoc) return null;
-
-    const locs = state.field(cachedLocationsField, false) || new Set<string>();
-    let best: string | null = null;
-    for (const l of locs) {
-      if (l.startsWith(typedLoc) && l.length > typedLoc.length) {
-        if (!best || l.length < best.length) {
-          best = l;
-        }
-      }
-    }
-    if (best) {
-      const suffix = best.substring(typedLoc.length);
-      return { ghostText: suffix, pos: head, type: "location", acceptText: suffix };
-    }
-    return null;
+    const { type, prefix, values } = headingChoices(state, line.number, text);
+    if (!values.length) return null;
+    const suffix = values[0].slice(prefix.length);
+    return { ghostText: suffix, pos: head, type, acceptText: suffix };
   }
 
   if (type === LINE_ACTION) {
@@ -448,10 +431,11 @@ function acceptSuggestion(view: EditorView, sug: SuggestionData): boolean {
     return true;
   }
 
-  if (sug.type === "location") {
+  if (sug.type === "location" || sug.type === "time") {
+    const insert = sug.acceptText + (sug.type === "location" ? " - " : "");
     view.dispatch({
-      changes: { from: sug.pos, to: sug.pos, insert: sug.acceptText + " - " },
-      selection: { anchor: sug.pos + sug.acceptText.length + 3 },
+      changes: { from: sug.pos, to: sug.pos, insert },
+      selection: { anchor: sug.pos + insert.length },
     });
     return true;
   }
@@ -550,33 +534,12 @@ export function fountainCompletionSource(context: CompletionContext): Completion
   }
 
   if (type === LINE_HEADING) {
-    let input = trimmed;
-    input = input.replace(/^\./, "").trim();
-    const settingMatch = input.match(/^(INT\/EXT|EXT\/INT|INT|EXT|I\/E|E\/I)\b\.?\s*/i);
-    if (settingMatch) {
-      input = input.substring(settingMatch[0].length).trim();
-    }
-    if (/\s+-\s+/.test(input)) return null;
-    const typedLoc = input.trim().toUpperCase();
-    if (!typedLoc) return null;
-
-    const locs = state.field(cachedLocationsField, false) || new Set<string>();
-    const options = [...locs]
-      .filter(l => l.startsWith(typedLoc))
-      .sort()
-      .map(l => {
-        const suffix = l.substring(typedLoc.length);
-        return {
-          label: l,
-          apply: (view: EditorView) => {
-            view.dispatch({
-              changes: { from: pos, to: pos, insert: suffix + " - " },
-              selection: { anchor: pos + suffix.length + 3 },
-            });
-          },
-        };
-      });
-    return options.length > 0 ? { from: pos, options } : null;
+    const { type, prefix, values } = headingChoices(state, line.number, line.text);
+    const options = values.map(label => ({
+      label,
+      apply: label.slice(prefix.length) + (type === "location" ? " - " : ""),
+    }));
+    return options.length ? { from: pos, options, filter: false } : null;
   }
 
   if (type === LINE_ACTION) {
