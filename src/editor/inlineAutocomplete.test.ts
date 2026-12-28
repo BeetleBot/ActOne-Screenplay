@@ -382,3 +382,13 @@ it("orders locations by preceding use, then future appearances", () => {
   expect(fountainCompletionSource(new CompletionContext(state, state.selection.main.head, true))?.options.map(o => o.label))
     .toEqual(["BANK HALL", "BAR", "BAY"]);
 });
+
+it("offers custom cue extensions once alongside defaults and skips acting directions", () => {
+  const doc = "MAYA (IN TAMIL)\n(quietly)\nYes.\n\nRAJ (IN TAMIL)\nOkay.\n\nMAYA (";
+  const state = stateWithContent(doc, 8, 6);
+  const labels = fountainCompletionSource(new CompletionContext(state, doc.length, true))?.options.map(o => o.label);
+  expect(labels?.filter(l => l === "(IN TAMIL)")).toHaveLength(1);
+  expect(labels).toContain("(V.O.)");
+  expect(labels).not.toContain("(QUIETLY)");
+  expect(testComputeSuggestion(stateWithContent(doc + "IN T", 8, 10))?.ghostText).toBe("AMIL)");
+});

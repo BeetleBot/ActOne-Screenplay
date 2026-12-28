@@ -82,6 +82,18 @@ const CHARACTER_EXTENSIONS = [
   "(SINGING)",
 ];
 
+function characterExtensions(state: EditorState, types: number[]) {
+  const extensions = new Set(CHARACTER_EXTENSIONS);
+  for (let i = 0; i < types.length; i++) {
+    if (types[i] !== LINE_CHARACTER && types[i] !== LINE_DUAL_CHARACTER) continue;
+    for (const match of state.doc.line(i + 1).text.matchAll(/\(([^()]+)\)/g)) {
+      const name = match[1].trim().toUpperCase();
+      if (name) extensions.add("(" + name + ")");
+    }
+  }
+  return [...extensions];
+}
+
 function extractCharacters(state: EditorState, types: number[], excludeLine?: number): Set<string> {
   const chars = new Set<string>();
   for (let i = 1; i <= state.doc.lines; i++) {
@@ -359,7 +371,7 @@ function computeSuggestion(state: EditorState): SuggestionData | null {
       if (!afterParen.includes(")")) {
         const typed = afterParen.toUpperCase();
         let best: string | null = null;
-        for (const ext of CHARACTER_EXTENSIONS) {
+        for (const ext of characterExtensions(state, types)) {
           const inner = ext.slice(1, -1);
           if (inner.startsWith(typed) && inner.length > typed.length) {
             best = ext;
@@ -514,9 +526,8 @@ export function fountainCompletionSource(context: CompletionContext): Completion
       const afterParen = trimmed.substring(parenIndex + 1);
       if (!afterParen.includes(")")) {
         const typed = afterParen.toUpperCase();
-        const options = CHARACTER_EXTENSIONS
+        const options = characterExtensions(state, types)
           .filter(ext => ext.slice(1, -1).startsWith(typed))
-          .reverse()
           .map(ext => ({
             label: ext,
             apply: (view: EditorView) => {

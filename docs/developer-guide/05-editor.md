@@ -98,6 +98,7 @@ Located at `src/editor/inlineAutocomplete.ts` (~430 lines). Provides ghost-text 
 - Location completion retains all parsed location segments before the final time.
 - Action completions append a suffix to capitalized words of three or more letters, ranking scene speakers first.
 - Heading choices rank the nearest preceding occurrence first, followed by later locations in script order.
+- Cue extensions combine built-ins with unique parenthesized text from character and dual cues in this script.
 - Location extensions (INT./EXT.)
 - Scene/section names
 - Transition keywords
