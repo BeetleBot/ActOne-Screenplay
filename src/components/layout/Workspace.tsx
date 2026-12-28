@@ -254,11 +254,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
           flexDirection: 'column',
           position: 'relative',
           bgcolor: 'var(--bg-editor-wrapper)',
-          borderTopLeftRadius: isZenMode ? 0 : '12px',
-          borderBottomLeftRadius: isZenMode ? 0 : '12px',
-          borderTopRightRadius: isZenMode ? 0 : '12px',
-          borderBottomRightRadius: isZenMode ? 0 : '12px',
-          transition: 'border-radius var(--duration-smooth) var(--ease-glide)',
+          borderRadius: 0,
         }}
       >
 

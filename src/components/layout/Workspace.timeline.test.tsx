@@ -41,6 +41,11 @@ vi.mock("../TimelineView", () => ({ TimelineView: () => <div data-testid="timeli
 import { Workspace } from "./Workspace";
 
 describe("editor timeline placement", () => {
+  it("keeps the editor container square", () => {
+    const { container } = render(<Workspace isSidebarOpen />);
+    expect(container.querySelector(".editor-container")).toHaveStyle({ borderRadius: "0" });
+  });
+
   it("keeps navigator content at its full width throughout a closing transition", () => {
     vi.useFakeTimers();
     const view = render(<Workspace isSidebarOpen />);
