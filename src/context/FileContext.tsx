@@ -1,7 +1,7 @@
 import { useRecentFiles, type RecentFile } from "../hooks/useRecentFiles";
 export type { RecentFile } from "../hooks/useRecentFiles";
 import { activationTimestamp, newerProject, newerProjectMessage } from "../utils/bundleMetadata";
-import { BROWSER_SCREENPLAY_ACCEPT, getImportFileAccept, type ScriptImportFormat } from "../utils/importFormats";
+import type { ScriptImportFormat } from "../utils/importFormats";
 import { getImportNotice } from "../utils/importNotice";
 import { type ProjectDetails } from "../utils/projectThumbnail";
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
@@ -11,10 +11,8 @@ import { parseScreenplayAsync } from "../utils/asyncParser";
 
 import { invoke } from "@tauri-apps/api/core";
 import { useUI } from "./UIContext";
-import { unpackActoneBundle, packActoneBundleAsync } from "../utils";
 import { readProject, saveProject } from "../utils/fileCore";
 import type { ScriptInfo } from "../utils";
-import { parseScriptFileToFountain } from "../utils/text";
 import { isNonScreenplay, isProseScript, isCanvasScript, isActonePath } from "../utils/scriptMode";
 import { migrateSettingsKey, removeSettingsKey } from "../utils/perScriptSettings";
 import { logger } from "../utils/logger";
@@ -121,9 +119,13 @@ export const useFile = () => {
   return context;
 };
 
-function saveFailure(reason: unknown) {
+function failureDetail(reason: unknown) {
   const detail = reason instanceof Error ? reason.message : typeof reason === "string" ? reason : "";
-  return detail.trim() || "ActOne could not finish the save. Your edits are still open.";
+  return detail.trim();
+}
+
+function saveFailure(reason: unknown) {
+  return failureDetail(reason) || "ActOne could not finish the save. Your edits are still open.";
 }
 
 const sanitizeFileName = (name: string): string => {
@@ -693,7 +695,8 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const openFilePath = async (path: string) => {
     flushPendingEditorEdits();
-    if (isTauri && isActonePath(path)) {
+    if (!isTauri) return;
+    if (isActonePath(path)) {
       try {
         path = await invoke<string | null>("prepare_project_path", { path }) ?? path;
       } catch (error) {
@@ -720,16 +723,12 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       try {
         let content = "";
-        if (isTauri) {
-          if (isPdf) {
-            content = await invoke<string>("parse_pdf_to_fountain", { path });
-          } else if (isFadeIn) {
-            content = await invoke<string>("import_script_content", { path });
-          } else {
-            content = await invoke<string>((isMarkdown || isCanvas) ? "read_file_content" : "import_script_content", { path });
-          }
+        if (isPdf) {
+          content = await invoke<string>("parse_pdf_to_fountain", { path });
+        } else if (isFadeIn) {
+          content = await invoke<string>("import_script_content", { path });
         } else {
-          throw new Error("Cannot open direct path in web mode");
+          content = await invoke<string>((isMarkdown || isCanvas) ? "read_file_content" : "import_script_content", { path });
         }
 
         if (isMarkdown || isCanvas) {
@@ -796,7 +795,6 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const bundleName = path.split(/[/\\]/).pop()?.replace(/\.(actone|zip|actone\.zip)$/i, "") || "Untitled";
 
     try {
-      if (!isTauri) throw new Error("Cannot open direct path in web mode");
       const bundle = await readProject(path, bundleName);
       scripts = await inspectProject(bundle);
       settings = bundle.settings;
@@ -806,7 +804,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       removeFromRecent(path);
       await confirm({
         title: "Error Opening File",
-        message: "Could not open file: " + path,
+        message: `Could not open this ActOne project. ${failureDetail(e) || "It may be damaged or use an unsupported format."}`,
         buttons: [{ value: "ok", label: "OK", variant: "contained" }]
       });
       return;
@@ -878,41 +876,16 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const openFile = async () => {
+    if (!isTauri) return;
     let res: { path: string; content: string; settings?: Record<string, unknown>; compatibilityIssue?: string; scripts?: ScriptInfo[] } | null = null;
-    if (isTauri) {
-      try {
-        res = await invoke<{ path: string; content: string } | null>("open_file_dialog");
-      } catch (e) {
-        logger.error("file", "Open file dialog failed", e);
-      }
-    } else {
-      res = await new Promise<{ path: string; content: string; settings?: Record<string, unknown>; compatibilityIssue?: string; scripts?: ScriptInfo[] } | null>((resolve) => {
-        const input = document.createElement("input");
-        input.type = "file";
-        input.accept = ".actone,.zip";
-        input.onchange = async () => {
-          const file = input.files?.[0];
-          if (!file) {
-            resolve(null);
-            return;
-          }
-          if (isActonePath(file.name)) {
-            const arrayBuffer = await file.arrayBuffer();
-            const bundleName = file.name.replace(/\.(actone|zip|actone\.zip)$/i, "");
-            const bundle = unpackActoneBundle(new Uint8Array(arrayBuffer), bundleName);
-            const scripts = await inspectProject(bundle);
-            resolve({ path: file.name, content: scripts[0]?.content || "", settings: bundle.settings, scripts, compatibilityIssue: bundle.compatibilityIssue });
-          } else {
-            const content = await file.text();
-            resolve({ path: file.name, content });
-          }
-        };
-        input.click();
-      });
+    try {
+      res = await invoke<{ path: string; content: string } | null>("open_file_dialog");
+    } catch (e) {
+      logger.error("file", "Open file dialog failed", e);
     }
 
     if (res) {
-      if (isTauri && isActonePath(res.path)) {
+      if (isActonePath(res.path)) {
         try {
           res.path = await invoke<string | null>("prepare_project_path", { path: res.path }) ?? res.path;
         } catch (error) {
@@ -939,24 +912,20 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const bundleName = res.path.split(/[/\\]/).pop()?.replace(/\.(actone|zip|actone\.zip)$/i, "") || "Untitled";
 
       if (isActone) {
-        if (isTauri) {
-          try {
-            const bundle = await readProject(res.path, bundleName);
-            scripts = await inspectProject(bundle);
-            content = bundle.scripts[0]?.content || "";
-            settings = bundle.settings;
-            compatibilityIssue = bundle.compatibilityIssue;
-          } catch (e) {
-            logger.error("file", "Failed to read actone bundle", e);
-            await confirm({
-              title: "Error Reading Bundle",
-              message: "Could not read actone bundle binary",
-              buttons: [{ value: "ok", label: "OK", variant: "contained" }]
-            });
-            return;
-          }
-        } else {
-          scripts = res.scripts ?? [];
+        try {
+          const bundle = await readProject(res.path, bundleName);
+          scripts = await inspectProject(bundle);
+          content = bundle.scripts[0]?.content || "";
+          settings = bundle.settings;
+          compatibilityIssue = bundle.compatibilityIssue;
+        } catch (e) {
+          logger.error("file", "Failed to read actone bundle", e);
+          await confirm({
+            title: "Error Reading Bundle",
+            message: `Could not open this ActOne project. ${failureDetail(e) || "It may be damaged or use an unsupported format."}`,
+            buttons: [{ value: "ok", label: "OK", variant: "contained" }]
+          });
+          return;
         }
       } else {
         scripts = [{
@@ -968,7 +937,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }];
       }
 
-      if (isTauri) addToRecent(normalizedPath, settings);
+      addToRecent(normalizedPath, settings);
       const restoredScriptIndex = rememberedDocumentIndex(normalizedPath, scripts);
       const activeScript = scripts[restoredScriptIndex] || { name: "Untitled", fileName: "files/Untitled.fountain", content: "", savedContent: "" };
       content = activeScript.content;
@@ -1077,110 +1046,59 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const normalizedPath = currentActive.filePath;
     const isCurrentActiveTab = currentId === (activeFileIdRef.current || activeFileId);
 
+    if (!isTauri) return;
     setSaveStatus("saving");
     if (isActone) {
       const updatedScripts = projectScriptsForSave(currentActive);
 
-      if (isTauri) {
-        if (isCurrentActiveTab) setIsSaving(true);
-        setFiles(prev => prev.map(f => f.id === currentId ? { ...f, isSaving: true } : f));
-        try {
-          await saveActoneFile(normalizedPath, updatedScripts, currentActive.parsedDoc.settings);
-          if ("projectThumbnail" in currentActive.parsedDoc.settings) addToRecent(normalizedPath, currentActive.parsedDoc.settings);
-          filesRef.current = filesRef.current.map(f => f.id === currentId ? acknowledgeSavedFile(f, currentActive, updatedScripts) : f);
-          setFiles(prev => prev.map(f => f.id === currentId ? {
-            ...acknowledgeSavedFile(f, currentActive, updatedScripts),
-            filePath: normalizedPath,
-          } : f));
-          if (isCurrentActiveTab) {
-            setFilePath(normalizedPath);
-            triggerSaveStatusSaved();
-          }
-          onWritten?.();
-        } catch (e) {
-          logger.error("file", "Save actone file failed", e);
-          setSaveStatus("idle");
-          await confirm({
-            title: "Save Failed",
-            message: "Could not save " + normalizedPath + ". " + saveFailure(e),
-            buttons: [{ value: "ok", label: "OK", variant: "contained", color: "error" }]
-          });
-        } finally {
-          if (isCurrentActiveTab) setIsSaving(false);
-          filesRef.current = filesRef.current.map(f => f.id === currentId ? { ...f, isSaving: false } : f);
-          setFiles(prev => prev.map(f => f.id === currentId ? { ...f, isSaving: false } : f));
+      if (isCurrentActiveTab) setIsSaving(true);
+      setFiles(prev => prev.map(f => f.id === currentId ? { ...f, isSaving: true } : f));
+      try {
+        await saveActoneFile(normalizedPath, updatedScripts, currentActive.parsedDoc.settings);
+        if ("projectThumbnail" in currentActive.parsedDoc.settings) addToRecent(normalizedPath, currentActive.parsedDoc.settings);
+        filesRef.current = filesRef.current.map(f => f.id === currentId ? acknowledgeSavedFile(f, currentActive, updatedScripts) : f);
+        setFiles(prev => prev.map(f => f.id === currentId ? {
+          ...acknowledgeSavedFile(f, currentActive, updatedScripts),
+          filePath: normalizedPath,
+        } : f));
+        if (isCurrentActiveTab) {
+          setFilePath(normalizedPath);
+          triggerSaveStatusSaved();
         }
-      } else {
-        try {
-          const zipped = await packActoneBundleAsync(updatedScripts, currentActive.parsedDoc.settings);
-          const blob = new Blob([zipped], { type: "application/zip" });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = normalizedPath;
-          link.click();
-          URL.revokeObjectURL(url);
-          filesRef.current = filesRef.current.map(f => f.id === currentId ? acknowledgeSavedFile(f, currentActive, updatedScripts) : f);
-          setFiles(prev => prev.map(f => f.id === currentId ? {
-            ...acknowledgeSavedFile(f, currentActive, updatedScripts),
-            filePath: normalizedPath,
-          } : f));
-          if (isCurrentActiveTab) triggerSaveStatusSaved();
-          onWritten?.();
-        } catch (e) {
-          logger.error("file", "Save actone file failed (browser)", e);
-          setSaveStatus("idle");
-          await confirm({
-            title: "Save Failed",
-            message: "Could not generate or download ActOne bundle.",
-            buttons: [{ value: "ok", label: "OK", variant: "contained", color: "error" }]
-          });
-        }
+        onWritten?.();
+      } catch (e) {
+        logger.error("file", "Save actone file failed", e);
+        setSaveStatus("idle");
+        await confirm({
+          title: "Save Failed",
+          message: "Could not save " + normalizedPath + ". " + saveFailure(e),
+          buttons: [{ value: "ok", label: "OK", variant: "contained", color: "error" }]
+        });
+      } finally {
+        if (isCurrentActiveTab) setIsSaving(false);
+        filesRef.current = filesRef.current.map(f => f.id === currentId ? { ...f, isSaving: false } : f);
+        setFiles(prev => prev.map(f => f.id === currentId ? { ...f, isSaving: false } : f));
       }
     } else {
-      if (isTauri) {
-        if (isCurrentActiveTab) setIsSaving(true);
-        setFiles(prev => prev.map(f => f.id === currentId ? { ...f, isSaving: true } : f));
-        try {
-          await invoke("save_file_content", { path: currentActive.filePath, content: cleanTextToSave });
-          filesRef.current = filesRef.current.map(f => f.id === currentId ? acknowledgeSavedFile(f, currentActive) : f);
-          setFiles(prev => prev.map(f => f.id === currentId ? acknowledgeSavedFile(f, currentActive) : f));
-          if (isCurrentActiveTab) triggerSaveStatusSaved();
-        } catch (e) {
-          logger.error("file", "Save file content failed", e);
-          setSaveStatus("idle");
-          await confirm({
-            title: "Save Failed",
-            message: `Could not save Fountain script to: ${currentActive.filePath}. Please verify permission and storage space.`,
-            buttons: [{ value: "ok", label: "OK", variant: "contained", color: "error" }]
-          });
-        } finally {
-          if (isCurrentActiveTab) setIsSaving(false);
-          filesRef.current = filesRef.current.map(f => f.id === currentId ? { ...f, isSaving: false } : f);
-          setFiles(prev => prev.map(f => f.id === currentId ? { ...f, isSaving: false } : f));
-        }
-      } else {
-        try {
-          const blob = new Blob([cleanTextToSave], { type: "text/plain;charset=utf-8" });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          const normalizedPlainPath = currentActive.filePath.toLowerCase().endsWith(".fountain") ? currentActive.filePath.replace(/\.fountain$/i, ".fountain") : `${currentActive.filePath}.fountain`;
-          link.download = normalizedPlainPath;
-          link.click();
-          URL.revokeObjectURL(url);
-          filesRef.current = filesRef.current.map(f => f.id === currentId ? acknowledgeSavedFile(f, currentActive) : f);
-          setFiles(prev => prev.map(f => f.id === currentId ? acknowledgeSavedFile(f, currentActive) : f));
-          if (isCurrentActiveTab) triggerSaveStatusSaved();
-        } catch (e) {
-          logger.error("file", "Save file failed (browser)", e);
-          setSaveStatus("idle");
-          await confirm({
-            title: "Save Failed",
-            message: "Could not generate or download Fountain script.",
-            buttons: [{ value: "ok", label: "OK", variant: "contained", color: "error" }]
-          });
-        }
+      if (isCurrentActiveTab) setIsSaving(true);
+      setFiles(prev => prev.map(f => f.id === currentId ? { ...f, isSaving: true } : f));
+      try {
+        await invoke("save_file_content", { path: currentActive.filePath, content: cleanTextToSave });
+        filesRef.current = filesRef.current.map(f => f.id === currentId ? acknowledgeSavedFile(f, currentActive) : f);
+        setFiles(prev => prev.map(f => f.id === currentId ? acknowledgeSavedFile(f, currentActive) : f));
+        if (isCurrentActiveTab) triggerSaveStatusSaved();
+      } catch (e) {
+        logger.error("file", "Save file content failed", e);
+        setSaveStatus("idle");
+        await confirm({
+          title: "Save Failed",
+          message: `Could not save Fountain script to: ${currentActive.filePath}. Please verify permission and storage space.`,
+          buttons: [{ value: "ok", label: "OK", variant: "contained", color: "error" }]
+        });
+      } finally {
+        if (isCurrentActiveTab) setIsSaving(false);
+        filesRef.current = filesRef.current.map(f => f.id === currentId ? { ...f, isSaving: false } : f);
+        setFiles(prev => prev.map(f => f.id === currentId ? { ...f, isSaving: false } : f));
       }
     }
   };
@@ -1196,133 +1114,61 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const cleanTextToSave = currentActive.rawText;
     const defaultName = suggestedName || currentActive.scripts?.[currentActive.activeScriptIndex ?? 0]?.name || "Untitled";
 
+    if (!isTauri) return null;
     setSaveStatus("saving");
-    if (isTauri) {
-      try {
-        const path = await invoke<string | null>("save_file_dialog", {
-          content: cleanTextToSave,
-          defaultName: defaultName,
-          projectOnly: projectOnly || !!currentActive.protectedSourcePath,
-        });
-        if (path) {
-          const isActone = path.toLowerCase().endsWith(".actone");
-          const normalizedPath = await invoke<string | null>("prepare_project_path", { path }) ?? path;
-          const finalScripts = isActone ? projectScriptsForSave(currentActive) : undefined;
-          if (currentActive.protectedSourcePath && sameFilePath(normalizedPath, currentActive.protectedSourcePath)) {
-            setSaveStatus("idle");
-            await confirm({
-              title: "Save a Copy",
-              message: "Choose a different filename to preserve the original project.",
-              buttons: [{ value: "ok", label: "OK", variant: "contained" }],
-            });
-            return null;
-          }
-          if (finalScripts) await saveActoneFile(normalizedPath, finalScripts, currentActive.parsedDoc.settings);
-          filesRef.current = filesRef.current.map(f => f.id === currentId ? {
-            ...acknowledgeSavedFile(f, currentActive, isActone ? finalScripts : undefined),
-            filePath: normalizedPath,
-            activeScriptIndex: finalScripts?.length ? (f.activeScriptIndex ?? 0) : undefined,
-          } : f);
-          setFiles(prev => prev.map(f => f.id === currentId ? {
-            ...acknowledgeSavedFile(f, currentActive, isActone ? finalScripts : undefined),
-            filePath: normalizedPath,
-            activeScriptIndex: finalScripts?.length ? (f.activeScriptIndex ?? 0) : undefined,
-          } : f));
-          if (activeFileIdRef.current === currentId) {
-            setFilePath(normalizedPath);
-            const latest = filesRef.current.find(f => f.id === currentId) ?? currentActive;
-            setScriptsState(isActone ? acknowledgeSavedFile(latest, currentActive, finalScripts).scripts ?? [] : []);
-            setActiveScriptIndexState(isActone ? (latest.activeScriptIndex ?? 0) : 0);
-          }
-          addToRecent(normalizedPath, isActone ? currentActive.parsedDoc.settings : undefined);
-          triggerSaveStatusSaved();
-          return normalizedPath;
-        } else {
-          setSaveStatus("idle");
-        }
-      } catch (e) {
-        logger.error("file", "Save file dialog failed", e);
-        setSaveStatus("idle");
-        await confirm({
-          title: "Save Failed",
-          message: saveFailure(e),
-          buttons: [{ value: "ok", label: "OK", variant: "contained", color: "error" }]
-        });
-      }
-    } else {
-      const filename = await prompt({
-        title: "Save As",
-        message: "Enter a name for your project:",
-        defaultValue: defaultName.replace(/\.actone$/i, "")
+    try {
+      const path = await invoke<string | null>("save_file_dialog", {
+        content: cleanTextToSave,
+        defaultName: defaultName,
+        projectOnly: projectOnly || !!currentActive.protectedSourcePath,
       });
-      if (filename) {
-        let isActone = filename.toLowerCase().endsWith(".actone");
-        let finalName = filename;
-        if ((projectOnly && !isActone) || !filename.includes(".")) {
-          finalName = filename + ".actone";
-          isActone = true;
-        } else {
-          if (isActone) {
-            finalName = filename.replace(/\.actone$/i, ".actone");
-          } else {
-            finalName = filename.toLowerCase().endsWith(".fountain") ? filename.replace(/\.fountain$/i, ".fountain") : `${filename}.fountain`;
-          }
-        }
-
-        try {
-          if (isActone) {
-            const finalScripts = projectScriptsForSave(currentActive);
-            const zipped = await packActoneBundleAsync(finalScripts, currentActive.parsedDoc.settings);
-            const blob = new Blob([zipped], { type: "application/zip" });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = finalName;
-            link.click();
-            URL.revokeObjectURL(url);
-            setFiles(prev => prev.map(f => f.id === currentId ? {
-              ...acknowledgeSavedFile(f, currentActive, finalScripts),
-              filePath: finalName,
-              activeScriptIndex: finalScripts.length ? (f.activeScriptIndex ?? 0) : undefined,
-            } : f));
-            setScriptsState(finalScripts);
-            setActiveScriptIndexState(currentActive.activeScriptIndex ?? 0);
-            triggerSaveStatusSaved();
-          } else {
-            const blob = new Blob([cleanTextToSave], { type: "text/plain;charset=utf-8" });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = finalName;
-            link.click();
-            URL.revokeObjectURL(url);
-            setFiles(prev => prev.map(f => f.id === currentId ? {
-              ...acknowledgeSavedFile(f, currentActive),
-              filePath: finalName,
-              activeScriptIndex: undefined,
-            } : f));
-            setScriptsState([]);
-            setActiveScriptIndexState(0);
-            triggerSaveStatusSaved();
-          }
-
-          setFilePath(finalName);
-          return finalName;
-        } catch (e) {
-          logger.error("file", "Save file as failed (browser)", e);
+      if (path) {
+        const isActone = path.toLowerCase().endsWith(".actone");
+        const normalizedPath = await invoke<string | null>("prepare_project_path", { path }) ?? path;
+        const finalScripts = isActone ? projectScriptsForSave(currentActive) : undefined;
+        if (currentActive.protectedSourcePath && sameFilePath(normalizedPath, currentActive.protectedSourcePath)) {
           setSaveStatus("idle");
           await confirm({
-            title: "Save Failed",
-            message: "Could not generate or download file.",
-            buttons: [{ value: "ok", label: "OK", variant: "contained", color: "error" }]
+            title: "Save a Copy",
+            message: "Choose a different filename to preserve the original project.",
+            buttons: [{ value: "ok", label: "OK", variant: "contained" }],
           });
+          return null;
         }
+        if (finalScripts) await saveActoneFile(normalizedPath, finalScripts, currentActive.parsedDoc.settings);
+        filesRef.current = filesRef.current.map(f => f.id === currentId ? {
+          ...acknowledgeSavedFile(f, currentActive, isActone ? finalScripts : undefined),
+          filePath: normalizedPath,
+          activeScriptIndex: finalScripts?.length ? (f.activeScriptIndex ?? 0) : undefined,
+        } : f);
+        setFiles(prev => prev.map(f => f.id === currentId ? {
+          ...acknowledgeSavedFile(f, currentActive, isActone ? finalScripts : undefined),
+          filePath: normalizedPath,
+          activeScriptIndex: finalScripts?.length ? (f.activeScriptIndex ?? 0) : undefined,
+        } : f));
+        if (activeFileIdRef.current === currentId) {
+          setFilePath(normalizedPath);
+          const latest = filesRef.current.find(f => f.id === currentId) ?? currentActive;
+          setScriptsState(isActone ? acknowledgeSavedFile(latest, currentActive, finalScripts).scripts ?? [] : []);
+          setActiveScriptIndexState(isActone ? (latest.activeScriptIndex ?? 0) : 0);
+        }
+        addToRecent(normalizedPath, isActone ? currentActive.parsedDoc.settings : undefined);
+        triggerSaveStatusSaved();
+        return normalizedPath;
       } else {
         setSaveStatus("idle");
       }
+    } catch (e) {
+      logger.error("file", "Save file dialog failed", e);
+      setSaveStatus("idle");
+      await confirm({
+        title: "Save Failed",
+        message: saveFailure(e),
+        buttons: [{ value: "ok", label: "OK", variant: "contained", color: "error" }]
+      });
     }
     return null;
-  }, [confirm, prompt, isTauri, files, activeFileId]);
+  }, [confirm, isTauri, files, activeFileId]);
 
   // Target by identity across renames and moves. A save dialog can outlive the
   // document that requested it, so recheck the source before attaching marks.
@@ -1810,68 +1656,38 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const importScript = useCallback(async (type?: ScriptImportFormat): Promise<string | null> => {
     const file = files.find(f => f.id === activeFileId);
     if (!file || !file.scripts) return null;
+    if (!isTauri) return null;
 
-    let fileName = "";
+    let fileName: string;
     let content: string | null = "";
-    let importedPath = "";
+    let importedPath: string;
     let documentType = type;
 
-    if (isTauri) {
-      try {
-        const result = await invoke<{ path: string; name?: string; extension?: string } | null>("import_script_dialog", type ? { format: type } : undefined);
-        if (!result || !result.path) return null;
-        fileName = result.name || result.path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|scrite|docx|pdf|md|markdown|excalidraw)$/i, "") || "Imported";
-        importedPath = result.path;
-        if (/\.m(?:d|arkdown)$/i.test(importedPath)) documentType = "markdown";
-        
-        setImportingScriptName(fileName);
+    try {
+      const result = await invoke<{ path: string; name?: string; extension?: string } | null>("import_script_dialog", type ? { format: type } : undefined);
+      if (!result || !result.path) return null;
+      fileName = result.name || result.path.split(/[/\\]/).pop()?.replace(/\.(fountain|txt|fdx|fadein|scrite|docx|pdf|md|markdown|excalidraw)$/i, "") || "Imported";
+      importedPath = result.path;
+      if (/\.m(?:d|arkdown)$/i.test(importedPath)) documentType = "markdown";
 
-        if (importedPath.toLowerCase().endsWith(".pdf")) {
-          content = await invoke<string>("parse_pdf_to_fountain", { path: result.path });
-        } else if (result.path.toLowerCase().endsWith(".fadein") || result.path.toLowerCase().endsWith(".scrite") || result.path.toLowerCase().endsWith(".docx")) {
-          content = await invoke<string>("import_script_content", { path: result.path });
-        } else {
-          content = await invoke<string>((documentType === "markdown" || documentType === "canvas") ? "read_file_content" : "import_script_content", { path: result.path });
-        }
-      } catch (e) {
-        logger.error("file", "Import script dialog failed", e);
-        setImportingScriptName(null);
-        await confirm({
-          title: "Import Failed",
-          message: "This file could not be read. It may be damaged or use an unsupported format. Your project has not been changed.",
-          buttons: [{ value: "ok", label: "OK", variant: "contained" }],
-        });
-        return null;
+      setImportingScriptName(fileName);
+
+      if (importedPath.toLowerCase().endsWith(".pdf")) {
+        content = await invoke<string>("parse_pdf_to_fountain", { path: result.path });
+      } else if (result.path.toLowerCase().endsWith(".fadein") || result.path.toLowerCase().endsWith(".scrite") || result.path.toLowerCase().endsWith(".docx")) {
+        content = await invoke<string>("import_script_content", { path: result.path });
+      } else {
+        content = await invoke<string>((documentType === "markdown" || documentType === "canvas") ? "read_file_content" : "import_script_content", { path: result.path });
       }
-    } else {
-      content = await new Promise<string | null>((resolve) => {
-        const input = document.createElement("input");
-        input.type = "file";
-        input.accept = type ? getImportFileAccept(type) : `${BROWSER_SCREENPLAY_ACCEPT},.md,.markdown`;
-        input.oncancel = () => resolve(null);
-        input.onchange = async () => {
-          const f = input.files?.[0];
-          if (!f) { resolve(null); return; }
-          if (/\.m(?:d|arkdown)$/i.test(f.name)) documentType = "markdown";
-          importedPath = f.name;
-          fileName = f.name.replace(/\.(fountain|txt|fdx|fadein|scrite|docx|pdf|md|markdown|excalidraw)$/i, "");
-          setImportingScriptName(fileName);
-          if (f.name.toLowerCase().endsWith(".pdf")) {
-            resolve(null);
-          } else if (f.name.toLowerCase().endsWith(".fadein") || f.name.toLowerCase().endsWith(".scrite")) {
-            const buf = await f.arrayBuffer();
-            resolve(parseScriptFileToFountain(f.name, new Uint8Array(buf)));
-          } else {
-            const text = await f.text();
-            resolve((documentType === "markdown" || documentType === "canvas") ? text : parseScriptFileToFountain(f.name, text));
-          }
-        };
-        input.click();
+    } catch (e) {
+      logger.error("file", "Import script dialog failed", e);
+      setImportingScriptName(null);
+      await confirm({
+        title: "Import Failed",
+        message: "This file could not be read. It may be damaged or use an unsupported format. Your project has not been changed.",
+        buttons: [{ value: "ok", label: "OK", variant: "contained" }],
       });
-      if (content === null) {
-        setImportingScriptName(null);
-        return null;
-      }
+      return null;
     }
 
     try {

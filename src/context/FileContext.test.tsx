@@ -978,3 +978,26 @@ describe("native saves preserve edits made during a write", () => {
     },
   );
 });
+
+describe("desktop-only file flows", () => {
+  it("does not fall back to browser file pickers or downloads without the desktop runtime", async () => {
+    vi.clearAllMocks();
+    delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+    const { result } = renderHook(() => useFile(), { wrapper });
+    await act(async () => { result.current.newFile("Draft"); });
+
+    const createElement = vi.spyOn(document, "createElement");
+    let savedPath: string | null = "not-called";
+    await act(async () => {
+      await result.current.openFile();
+      savedPath = await result.current.saveFileAs();
+      await result.current.importScript();
+    });
+
+    expect(createElement).not.toHaveBeenCalledWith("input");
+    expect(invoke).not.toHaveBeenCalled();
+    expect(savedPath).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    createElement.mockRestore();
+  });
+});

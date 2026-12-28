@@ -62,6 +62,59 @@ struct ManifestEntry {
 }
 type Entries = BTreeMap<String, Vec<u8>>;
 
+const MAX_ARCHIVE_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_ARCHIVE_ENTRIES: usize = 4_096;
+const MAX_ENTRY_BYTES: u64 = 128 * 1024 * 1024;
+const MAX_UNPACKED_BYTES: u64 = 512 * 1024 * 1024;
+
+#[derive(Clone, Copy)]
+struct UnpackLimits {
+    archive_bytes: u64,
+    entries: usize,
+    entry_bytes: u64,
+    total_bytes: u64,
+}
+
+impl Default for UnpackLimits {
+    fn default() -> Self {
+        Self {
+            archive_bytes: MAX_ARCHIVE_BYTES,
+            entries: MAX_ARCHIVE_ENTRIES,
+            entry_bytes: MAX_ENTRY_BYTES,
+            total_bytes: MAX_UNPACKED_BYTES,
+        }
+    }
+}
+
+fn size_label(bytes: u64) -> String {
+    if bytes >= 1024 * 1024 && bytes % (1024 * 1024) == 0 {
+        format!("{} MiB", bytes / (1024 * 1024))
+    } else {
+        format!("{bytes} bytes")
+    }
+}
+
+fn archive_too_large(limits: &UnpackLimits) -> String {
+    format!(
+        "ActOne project file exceeds the {} safety limit.",
+        size_label(limits.archive_bytes)
+    )
+}
+
+fn entry_too_large(name: &str, limits: &UnpackLimits) -> String {
+    format!(
+        "ActOne project entry {name:?} exceeds the {} per-entry safety limit.",
+        size_label(limits.entry_bytes)
+    )
+}
+
+fn total_too_large(limits: &UnpackLimits) -> String {
+    format!(
+        "ActOne project contents exceed the {} total unpacked safety limit.",
+        size_label(limits.total_bytes)
+    )
+}
+
 fn truthy(v: &Value) -> bool {
     match v {
         Value::Null => false,
@@ -94,6 +147,17 @@ fn distribute(scripts: &[ScriptInfo], v: &Value) -> Value {
 
 /// Archives are decoded in memory only; entry paths are never extracted to disk.
 pub fn unpack(bytes: &[u8], bundle_name: Option<&str>) -> Result<Bundle, String> {
+    unpack_with_limits(bytes, bundle_name, UnpackLimits::default())
+}
+
+fn unpack_with_limits(
+    bytes: &[u8],
+    bundle_name: Option<&str>,
+    limits: UnpackLimits,
+) -> Result<Bundle, String> {
+    if bytes.len() as u64 > limits.archive_bytes {
+        return Err(archive_too_large(&limits));
+    }
     let bytes = bytes
         .strip_prefix(b"ACT1")
         .or_else(|| bytes.strip_suffix(b"ACT1"))
@@ -103,11 +167,38 @@ pub fn unpack(bytes: &[u8], bundle_name: Option<&str>) -> Result<Bundle, String>
     let mut entries = Entries::new();
     let mut order = Vec::new();
     let mut duplicate_record = false;
+    if zip.len() > limits.entries {
+        return Err(format!(
+            "ActOne project contains {} entries; the safety limit is {}.",
+            zip.len(),
+            limits.entries
+        ));
+    }
+    let mut remaining_bytes = limits.total_bytes;
     for i in 0..zip.len() {
-        let mut file = zip.by_index(i).map_err(|e| e.to_string())?;
+        let file = zip.by_index(i).map_err(|e| e.to_string())?;
         let name = file.name().to_owned();
+        let declared_bytes = file.size();
+        if declared_bytes > limits.entry_bytes {
+            return Err(entry_too_large(&name, &limits));
+        }
+        if declared_bytes > remaining_bytes {
+            return Err(total_too_large(&limits));
+        }
+        // The declared size is untrusted. Also cap the bytes actually produced by
+        // decompression, so a forged header cannot bypass the limit.
+        let read_limit = remaining_bytes.min(limits.entry_bytes);
         let mut data = Vec::new();
-        file.read_to_end(&mut data).map_err(|e| e.to_string())?;
+        file.take(read_limit.saturating_add(1))
+            .read_to_end(&mut data)
+            .map_err(|e| e.to_string())?;
+        if data.len() as u64 > read_limit {
+            if read_limit == limits.entry_bytes {
+                return Err(entry_too_large(&name, &limits));
+            }
+            return Err(total_too_large(&limits));
+        }
+        remaining_bytes -= data.len() as u64;
         if !entries.contains_key(&name) {
             order.push(name.clone());
         } else if name.starts_with("revisions/") {
@@ -544,10 +635,17 @@ pub async fn read_actone_bundle(
     bundle_name: Option<String>,
 ) -> Result<Bundle, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        unpack(
-            &std::fs::read(std::path::Path::new(&path)).map_err(|e| e.to_string())?,
-            bundle_name.as_deref(),
-        )
+        let limits = UnpackLimits::default();
+        let file = std::fs::File::open(std::path::Path::new(&path))
+            .map_err(|e| e.to_string())?;
+        let mut bytes = Vec::new();
+        file.take(limits.archive_bytes.saturating_add(1))
+            .read_to_end(&mut bytes)
+            .map_err(|e| e.to_string())?;
+        if bytes.len() as u64 > limits.archive_bytes {
+            return Err(archive_too_large(&limits));
+        }
+        unpack_with_limits(&bytes, bundle_name.as_deref(), limits)
     })
     .await
     .map_err(|e| e.to_string())?

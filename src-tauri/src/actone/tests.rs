@@ -166,6 +166,70 @@ fn corrupt_archive_and_manifest_fail_without_panic() {
 }
 
 #[test]
+fn archive_limits_reject_excessive_input_files_entries_and_output() {
+    let empty = pack(&[], &Map::new()).unwrap();
+    let error = unpack_with_limits(
+        &empty,
+        None,
+        UnpackLimits {
+            archive_bytes: 4,
+            ..Default::default()
+        },
+    )
+    .unwrap_err();
+    assert!(error.contains("project file exceeds"));
+
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    for name in ["one", "two", "three"] {
+        writer.start_file(name, SimpleFileOptions::default()).unwrap();
+        writer.write_all(b"x").unwrap();
+    }
+    let archive = writer.finish().unwrap().into_inner();
+    let error = unpack_with_limits(
+        &archive,
+        None,
+        UnpackLimits {
+            entries: 2,
+            ..Default::default()
+        },
+    )
+    .unwrap_err();
+    assert!(error.contains("entries"), "{error}");
+
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    writer.start_file("large.bin", SimpleFileOptions::default()).unwrap();
+    writer.write_all(&vec![b'x'; 1024]).unwrap();
+    let archive = writer.finish().unwrap().into_inner();
+    let error = unpack_with_limits(
+        &archive,
+        None,
+        UnpackLimits {
+            entry_bytes: 512,
+            ..Default::default()
+        },
+    )
+    .unwrap_err();
+    assert!(error.contains("per-entry"), "{error}");
+
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    for name in ["one", "two", "three"] {
+        writer.start_file(name, SimpleFileOptions::default()).unwrap();
+        writer.write_all(&[b'x'; 400]).unwrap();
+    }
+    let archive = writer.finish().unwrap().into_inner();
+    let error = unpack_with_limits(
+        &archive,
+        None,
+        UnpackLimits {
+            total_bytes: 1000,
+            ..Default::default()
+        },
+    )
+    .unwrap_err();
+    assert!(error.contains("total unpacked"), "{error}");
+}
+
+#[test]
 fn duplicate_and_reserved_document_paths_fail_before_writing() {
     let script = ScriptInfo {
         id: None,
