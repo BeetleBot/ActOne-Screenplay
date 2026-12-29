@@ -7,7 +7,7 @@
   "minActOneVersion": "0.9.0",
   "api": 1,
   "scope": "script",
-  "permissions": ["script.read", "script.write", "ui.notifications"],
+  "permissions": ["script.read", "script.write", "ui.dialog", "ui.notifications"],
   "commands": [
     {
       "id": "fix",
@@ -353,6 +353,25 @@ function fixFormatting(rawText) {
   const finalFormattedText = resultLines.join("\n")
   return countChanges(rawText, finalFormattedText, { dialogueSpacesCleaned, syntaxPrefixesTrimmed, notesTrimmed }, rawLines.length)
 }
+function resultDialog(report) {
+  const clean = report.totalChanges === 0
+  const heading = clean ? "Already Clean" : "Format Cleaned & Fixed"
+  const summary = clean
+    ? "Your screenplay matches all industry formatting rules."
+    : report.totalChanges + " total layout adjustment" + (report.totalChanges === 1 ? "" : "s") + " applied."
+  return {
+    title: "Fountain Fix Result",
+    message: [
+      heading,
+      summary,
+      "",
+      "Lines Removed: " + report.linesRemoved,
+      "Dialogue Blank Lines Collapsed: " + report.dialogueSpacesCleaned,
+      "Syntax Prefixes Trimmed: " + report.syntaxPrefixesTrimmed,
+      "Inline Note Spaces Trimmed: " + report.notesTrimmed
+    ].join("\n")
+  }
+}
 ActOne.command("fix", async () => {
   const lines = ActOne.lines()
   if (!lines.length) {
@@ -361,17 +380,12 @@ ActOne.command("fix", async () => {
   }
   const raw = lines.map((line) => line.rawText).join("\n")
   const report = fixFormatting(raw)
-  if (report.totalChanges === 0) {
-    await ActOne.ui.notify({ type: "info", message: "Fountain Fix: Already clean." })
-    return
+  if (report.totalChanges > 0) {
+    const result = ActOne.replaceScript(report.formattedText)
+    if (!result || !result.ok) {
+      await ActOne.ui.notify({ type: "error", message: "Fountain Fix: " + (result?.error || "Could not edit the screenplay.") })
+      return
+    }
   }
-  const result = ActOne.replaceScript(report.formattedText)
-  if (!result || !result.ok) {
-    await ActOne.ui.notify({ type: "error", message: "Fountain Fix: " + (result?.error || "Could not edit the screenplay.") })
-    return
-  }
-  await ActOne.ui.notify({
-    type: "success",
-    message: "Fountain Fix: " + report.totalChanges + " layout adjustment" + (report.totalChanges === 1 ? "" : "s") + " applied."
-  })
+  await ActOne.ui.alert(resultDialog(report))
 })
