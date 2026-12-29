@@ -1,0 +1,16 @@
+/* actone
+{
+  "id": "example.bundle-copy-test",
+  "name": "Bundle Copy Test",
+  "description": "Extracts the currently active saved ActOne project into a folder you choose, preserving its files and folder structure.",
+  "version": "1.0.0",
+  "minActOneVersion": "0.9.0",
+  "api": 1,
+  "scope": "project",
+  "permissions": ["project.extractSavedBundle"],
+  "commands": [{ "id": "extract", "title": "Run Bundle Copy Test" }]
+}
+*/
+ActOne.command("extract", async () => {
+  await ActOne.project.extractSavedBundle()
+})

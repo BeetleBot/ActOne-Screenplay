@@ -11,13 +11,9 @@ pub const EXTRACT: &str = "project.extractSavedBundle";
 pub const SCRIPT_READ: &str = "script.read";
 pub const STATUS_BAR: &str = "ui.statusBar";
 pub const DECORATIONS: &str = "ui.decorations";
-#[cfg(not(test))]
-pub const OFFICIAL: &[(&str, &[u8])] = &[];
-
-#[cfg(test)]
 pub const OFFICIAL: &[(&str, &[u8])] = &[(
     "BundleExtractor.actPlugin",
-    include_bytes!("../../../test-plugins/BundleExtractor.actPlugin"),
+    include_bytes!("../../../plugins/official/BundleExtractor.actPlugin"),
 )];
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
@@ -25,6 +21,8 @@ pub const OFFICIAL: &[(&str, &[u8])] = &[(
 pub struct Command {
     pub id: String,
     pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shortcut: Option<String>,
 }
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
@@ -51,7 +49,7 @@ pub struct Package {
     pub digest: String,
 }
 
-fn identifier(id: &str) -> bool {
+pub(super) fn identifier(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 96
         && id.split('.').all(|part| {
@@ -122,6 +120,12 @@ pub fn parse(files: &[(&str, &[u8])]) -> Result<Package, String> {
                 || !ids.insert(&c.id)
                 || c.title.trim().is_empty()
                 || c.title.len() > 120
+                || c.shortcut.as_ref().is_some_and(|s| {
+                    m.scope != "script"
+                        || !s.strip_prefix("Ctrl+Alt+Shift+").is_some_and(|key| {
+                            key.len() == 1 && key.as_bytes()[0].is_ascii_uppercase()
+                        })
+                })
         })
     {
         return Err(format!("{entry}: invalid or duplicate commands"));
@@ -167,9 +171,13 @@ pub fn parse_dir(root: &Path) -> Result<Package, String> {
         for entry in entries {
             let entry = entry.map_err(|e| format!("{}: {e}", dir.display()))?;
             let path = entry.path();
-            let meta = fs::symlink_metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let meta =
+                fs::symlink_metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             if meta.file_type().is_symlink() {
-                return Err(format!("{}: symlinks are not allowed in plugins", path.display()));
+                return Err(format!(
+                    "{}: symlinks are not allowed in plugins",
+                    path.display()
+                ));
             }
             if meta.is_dir() {
                 stack.push(path);

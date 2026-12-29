@@ -1,3 +1,4 @@
+import { lineIdsField, type LineIdState } from "./lineIds";
 import { edgeLineNumbers } from "./edgeLineNumbers";
 import { searchHighlightPlugin } from "./searchHighlights";
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -191,6 +192,7 @@ export interface CoreCodeMirrorProps {
 
 export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScriptSwitch, onInit }: CoreCodeMirrorProps) {
   const viewRef = useRef<EditorView | null>(null);
+  const lineSessions = useRef(new Map<string, { text: Text; ids: LineIdState }>());
   const rawText = useDocumentText();
   const { setRawText } = useFileActions();
   const { activeScriptIndex, activeFileId, scriptFileName, filePath, activeScriptId, activeRevisions, isProse } = useWorkspaceMetadata();
@@ -356,6 +358,7 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
       spellcheckCompartment.of(spellcheckEnabled ? spellcheckExtension : []),
       typewriterCompartment.of(typewriterMode ? typewriterScrollPlugin : []),
       EditorView.updateListener.of((update) => {
+        if (update.selectionSet && !update.docChanged) window.dispatchEvent(new Event("plugin-selection"));
         const live = update.state.field(revisionField, false);
         if (live && (update.selectionSet || update.docChanged || live !== update.startState.field(revisionField, false))) {
           window.dispatchEvent(new Event("actone-revision-update"));
@@ -462,6 +465,12 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
         const scrollArea = getScrollArea(view);
 
         if (lastScriptKeyRef.current) {
+          const ids = view.state.field(lineIdsField, false);
+          if (lineSessions.current.size >= 64) {
+            const oldest = lineSessions.current.keys().next().value;
+            if (oldest) lineSessions.current.delete(oldest);
+          }
+          if (ids) lineSessions.current.set(lastScriptKeyRef.current, { text: view.state.doc, ids });
           if (scrollArea) {
             scrollPositionsRef.current[lastScriptKeyRef.current] = scrollArea.scrollTop;
           }
@@ -477,13 +486,17 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
         }
 
         if (!isInitialDocument) {
+          const cached = lineSessions.current.get(currentScriptKey);
+          lineSessions.current.delete(currentScriptKey);
+          const restore = cached && cached.text.toString() === rawText
+            ? [lineIdsField.init(() => cached.ids)] : [];
           const newState = EditorState.create({
             doc: rawText,
             selection: savedPosition ? {
               anchor: Math.min(savedPosition.anchor, rawText.length),
               head: Math.min(savedPosition.head, rawText.length),
             } : undefined,
-            extensions: [extensionsRef.current, revisionExtension(activeFileId, documentId, activeRevisions)]
+            extensions: [restore, extensionsRef.current, revisionExtension(activeFileId, documentId, activeRevisions)]
           });
           view.setState(newState);
         }

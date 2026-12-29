@@ -1,12 +1,15 @@
 import { useUrAITransform } from "./ai/UrAITransform";
-import React, { useEffect, useRef, useMemo } from "react";
-import { useFile, useUI, useCustomModal } from "../context";
+import React, { useLayoutEffect, useEffect, useRef, useMemo } from "react";
+import { useFile, useUI, useCustomModal, useWorkspaceMetadata } from "../context";
 import { usePromptConfig } from "../hooks/usePromptConfig";
+import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { useScriptCodeMirror } from "../editor";
 import { lineIdsField } from "../editor/lineIds";
+import { nextActivation, acknowledge, moveCursor } from "../plugins/liveScript";
 import { buildScreenplaySnapshot } from "../plugins/screenplaySnapshot";
-import { desktop } from "../plugins/registry";
+import { marks, setMarks, scriptActions, type Payload } from "../plugins/contributions";
+import { desktop, usePluginList } from "../plugins/registry";
 import { logger } from "../utils/logger";
 import { CoreEditor, type MenuSelectionSnap } from "./editor/CoreEditor";
 import { type ContextMenuItem, type ContextMenuItemDef } from "./ContextMenu";
@@ -39,45 +42,194 @@ const MARKER_COLORS = [
 
 export const ScriptEditor = React.memo(() => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { setActiveRightPane, setActiveTab, setIsTranslationModalOpen, setTranslationSetupTarget, openCharacterRename } = useUI();
+  const {
+    setActiveRightPane,
+    setActiveTab,
+    setIsTranslationModalOpen,
+    setTranslationSetupTarget,
+    openCharacterRename,
+  } = useUI();
   const { parsedDoc, activeScriptIndex, activeFileId, scriptFileName } = useFile();
   const { prompt: showPrompt } = useCustomModal();
 
   const viewRef = useScriptCodeMirror(containerRef);
 
+  const { activeScriptId, isProse, isDocumentLoading, documentLoadError, hasNoScripts } = useWorkspaceMetadata();
+  const scriptKey =
+    activeFileId && !isProse && !isDocumentLoading && !documentLoadError && !hasNoScripts
+      ? JSON.stringify([activeFileId, activeScriptId || scriptFileName || activeScriptIndex])
+      : null;
+  const { plugins } = usePluginList();
+  const actions = scriptKey ? scriptActions(plugins) : [];
   useEffect(() => {
-    if (!desktop()) return;
-    const view = viewRef.current;
-    if (!view || !parsedDoc || !activeFileId) {
-      void invoke("plugin_set_script_snapshot", { scriptId: null, snapshotJson: null });
-      return;
-    }
-    const lineIds = view.state.field(lineIdsField, false);
-    if (!lineIds) return;
-    const sel = view.state.selection.main;
-    const scriptId = `${activeFileId}:${activeScriptIndex}`;
-    const snapshot = buildScreenplaySnapshot({
-      scriptId,
-      doc: parsedDoc,
-      lineIds,
-      selection: { from: sel.from, to: sel.to },
-    });
-    if (snapshot) {
-      void invoke("plugin_set_script_snapshot", {
-        scriptId,
-        snapshotJson: JSON.stringify(snapshot),
-      });
-      void invoke("plugin_dispatch_event", { event: "textChange" });
-    }
-  }, [parsedDoc, activeFileId, activeScriptIndex, viewRef]);
-
-  useEffect(() => {
-    return () => {
-      if (desktop()) {
-        void invoke("plugin_set_script_snapshot", { scriptId: null, snapshotJson: null });
+    function keydown(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        e.repeat ||
+        e.isComposing ||
+        !viewRef.current?.hasFocus ||
+        !(e.ctrlKey || e.metaKey) ||
+        !e.altKey ||
+        !e.shiftKey
+      )
+        return;
+      const item = actions.find((a) => a.shortcut === "Ctrl+Alt+Shift+" + e.key.toUpperCase());
+      if (item) {
+        e.preventDefault();
+        item.action();
       }
+    }
+    window.addEventListener("keydown", keydown);
+    return () => window.removeEventListener("keydown", keydown);
+  }, [actions, viewRef]);
+  const latestDoc = useRef(parsedDoc);
+  latestDoc.current = parsedDoc;
+
+  useLayoutEffect(() => {
+    if (!desktop()) return;
+    let activation = 0;
+    let sequence = 0;
+    let acknowledged = 0;
+    let refreshId = 0;
+    let lastDoc: typeof parsedDoc | null = null;
+    function revoke() {
+      activation = nextActivation();
+      sequence = acknowledged = 0;
+      previous = null;
+      pending.clear();
+      void invoke("plugin_set_script_snapshot", { activation, sequence: 0, scriptId: null }).catch((e) =>
+        logger.warn("plugins", String(e)),
+      );
+    }
+    let stopped = false;
+    let subscribed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const pending = new Set<string>();
+    let previous: ReturnType<typeof buildScreenplaySnapshot> = null;
+    let serial = 0;
+    revoke();
+    async function draw() {
+      const seq = ++serial;
+      const view = viewRef.current;
+      const ids = view?.state.field(lineIdsField, false);
+      if (!view || !ids || stopped) return;
+      try {
+        const ui = await invoke<{ activation: number; decorations: Payload[] }>("plugin_ui_state");
+        if (!stopped && seq === serial && viewRef.current === view && view.state.field(lineIdsField, false) === ids)
+          view.dispatch({
+            effects: setMarks.of(
+              marks(
+                previous && ui.activation === activation ? ui.decorations : [],
+                ids.revision,
+                view.state.doc.length,
+              ),
+            ),
+          });
+      } catch (e) {
+        logger.warn("plugins", String(e));
+      }
+    }
+    const unlisten = listen("plugin-ui-changed", () => void draw());
+    function publish() {
+      timer = undefined;
+      const view = viewRef.current;
+      const doc = latestDoc.current;
+      if (!view || !doc || !scriptKey || !subscribed || stopped) return;
+      const ids = view.state.field(lineIdsField, false);
+      if (!ids) return;
+      const cached =
+        previous && lastDoc === doc && previous.generation === ids.generation && previous.revision === ids.revision
+          ? previous
+          : null;
+      if (!cached && view.state.doc.toString() !== doc.screenplayText) return;
+      const selection = view.state.selection.main;
+      const snapshot = cached
+        ? moveCursor(cached, selection.from, selection.to)
+        : buildScreenplaySnapshot({
+            scriptId: scriptKey,
+            doc,
+            lineIds: ids,
+            selection: { from: selection.from, to: selection.to },
+          });
+      if (!snapshot) return;
+      if (previous?.currentSceneId !== snapshot.currentSceneId) pending.add("sceneChange");
+      if (
+        !previous ||
+        (previous.revision !== snapshot.revision &&
+          (JSON.stringify(previous.scenes) !== JSON.stringify(snapshot.scenes) ||
+            JSON.stringify(previous.sections) !== JSON.stringify(snapshot.sections)))
+      )
+        pending.add("outlineChange");
+      previous = snapshot;
+      lastDoc = doc;
+      const token = activation;
+      const serial = ++sequence;
+      const { currentLineId, currentSceneId, selection: cursor, ...body } = snapshot;
+      const full = !cached || acknowledged !== serial - 1;
+      void invoke<boolean>("plugin_set_script_snapshot", {
+        activation: token,
+        sequence: serial,
+        scriptId: scriptKey,
+        snapshotJson: full ? JSON.stringify(body) : null,
+        cursor: { currentLineId, currentSceneId, selection: cursor, revision: snapshot.revision },
+        event: [...pending].join(","),
+      })
+        .then((ok) => {
+          if (stopped || token !== activation || serial !== sequence) return;
+          if (ok) {
+            acknowledged = serial;
+            acknowledge(token, scriptKey);
+          } else if (!full) {
+            previous = null;
+            schedule("textChange");
+          }
+        })
+        .catch((e) => logger.warn("plugins", String(e)));
+      pending.clear();
+    }
+    const schedule = (event: string) => {
+      if (!subscribed || stopped) return;
+      pending.add(event);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(publish, 140);
     };
-  }, []);
+    const refresh = async () => {
+      const request = ++refreshId;
+      const list =
+        await invoke<{ enabled: boolean; manifest?: { scope: string; permissions: string[] } }[]>("plugin_list");
+      if (stopped || request !== refreshId) return;
+      const enabled = list.some((p) => p.enabled && p.manifest?.scope === "script");
+      if (enabled === subscribed) return;
+      subscribed = enabled;
+      if (enabled) schedule("textChange");
+      else revoke();
+    };
+    const selection = () => schedule("selectionChange");
+    const text = () => schedule("textChange");
+    const save = () => schedule("save");
+    const theme = new MutationObserver(() => schedule("themeChange"));
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    window.addEventListener("plugin-selection", selection);
+    window.addEventListener("plugin-document", text);
+    window.addEventListener("plugin-written", save);
+    const ready = listen("plugins-changed", () => void refresh());
+    void refresh().catch((e) => logger.warn("plugins", String(e)));
+    return () => {
+      stopped = true;
+      void unlisten.then((fn) => fn()).catch(() => {});
+      previous = null;
+      clearTimeout(timer);
+      theme.disconnect();
+      window.removeEventListener("plugin-selection", selection);
+      window.removeEventListener("plugin-document", text);
+      window.removeEventListener("plugin-written", save);
+      void ready.then((dispose) => dispose()).catch(() => {});
+      revoke();
+    };
+  }, [scriptKey, viewRef]);
+  useEffect(() => {
+    if (desktop()) window.dispatchEvent(new Event("plugin-document"));
+  }, [parsedDoc]);
 
   const promptConfig = usePromptConfig();
   const transform = useUrAITransform(promptConfig);
@@ -222,8 +374,10 @@ export const ScriptEditor = React.memo(() => {
   ): ContextMenuItem[] => {
     const isSceneLine = currentSceneLine !== null;
     const view = viewRef.current;
-    const cueName = view && !view.state.readOnly && snap?.contextPosition != null
-      ? characterCueAtPosition(view.state, snap.contextPosition) : null;
+    const cueName =
+      view && !view.state.readOnly && snap?.contextPosition != null
+        ? characterCueAtPosition(view.state, snap.contextPosition)
+        : null;
 
     const uraiItems: ContextMenuItemDef[] = hasSel
       ? [
@@ -253,13 +407,31 @@ export const ScriptEditor = React.memo(() => {
         ];
 
     return [
-      ...(cueName ? [{
-        label: "Rename Character…",
-        action: () => {
-          closeMenu();
-          openCharacterRename(cueName, activeFileId, scriptFileName);
-        },
-      }] : []),
+      ...(actions.length
+        ? [
+            {
+              label: "Plugins",
+              children: actions.map((a) => ({
+                label: a.label,
+                action: () => {
+                  closeMenu();
+                  a.action();
+                },
+              })),
+            },
+          ]
+        : []),
+      ...(cueName
+        ? [
+            {
+              label: "Rename Character…",
+              action: () => {
+                closeMenu();
+                openCharacterRename(cueName, activeFileId, scriptFileName);
+              },
+            },
+          ]
+        : []),
       { label: "UrAI", children: uraiItems },
       "separator",
       {

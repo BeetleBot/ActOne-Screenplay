@@ -11,8 +11,55 @@ Phase 0–4 code and automated checks cover the bundled extractor. The desktop r
 | 2 — Host | [Dispatcher](../src-tauri/src/plugins/mod.rs) supports bounded sequential calls, typed command errors and independent jobs across projects. Tests cover two registered jobs, selective disablement, stale instances, delayed replies and repeated extraction. | Verify process containment before enabling third-party code in phase 5. |
 | 3 — Extraction | [Archive tests](../src-tauri/src/actone/extract_tests.rs) cover streaming, byte preservation, collisions, malformed entries, limits, cancellation and disk-full cleanup. | Verify publication through the Flatpak folder portal. |
 | 4 — Desktop | A [palette integration test](../src/components/CommandPalette.test.tsx) exercises preparation, project switches, stale events, progress, overlapping projects and Open Folder through mocked IPC. The Rust integration test runs JavaScript and writes two copies of a real ZIP using a controlled picker. | Verify installed desktop workflows in the release checklist below. |
+| 5 — Local authoring | [Local package scanning](../src-tauri/src/plugins/package.rs), [PluginStore](../src-tauri/src/plugins/runtime.rs), and [PluginManagerWindow.tsx](../src/plugins/PluginManagerWindow.tsx) add standalone `.actPlugin` import, reload, remove, open folder, preferences (64 KB), quota-limited storage (1 MB), bounded console logs (200 entries), SDK types, and [local-plugins.md](developer-guide/local-plugins.md). | Verify Exit gate B on packaged desktop builds. |
+| 6 — Line identities | [lineIds.ts](../src/editor/lineIds.ts) and [useScriptCodeMirror.ts](../src/editor/useScriptCodeMirror.ts) maintain `lineIdsField` beside `lineTypesField` with structural sharing on same-line edits and generation resets on reload. | Run randomized edit/typing benchmarks on packaged builds. |
+| 7 — Screenplay API | [screenplaySnapshot.ts](../src/plugins/screenplaySnapshot.ts), [ScriptEditor.tsx](../src/components/ScriptEditor.tsx), and [bridge.js](../src-tauri/src/plugins/bridge.js) expose `lines()`, `lineById()`, `scenes()`, `outline()`, `sections()`, `synopses()`, `characters()`, `dialogues()`, `currentLine()`, `currentScene()`, `selection()`, and `scriptId()` gated by `script.read`. | Verify rapid tab switches and slow-parse scenarios on packaged builds. |
+| 8 — Live editor tools | [StatusBar.tsx](../src/components/layout/StatusBar.tsx), [registry.ts](../src/plugins/registry.ts), and [mod.rs](../src-tauri/src/plugins/mod.rs) add `ActOne.on(...)` event dispatch (`textChange`, `scriptChange`), `ActOne.ui.statusBar`, and `ActOne.ui.decorations` gated by `ui.statusBar` and `ui.decorations`. | Verify Exit gate C (slow subscriber, theme changes, typing latency). |
 
-### Verification evidence
+### Phase 8 stabilization — 29 December 2026
+
+The automated Linux stabilization pass is complete. Phase 9 has not started. Windows, Flatpak and visual checks remain with the maintainer.
+
+| Area | Implementation | Automated evidence |
+|---|---|---|
+| 8A — Host and lifecycle | Staged local installs, per-activation processes, bounded IPC, execution watchdog, Linux seccomp and a Windows AppContainer launch path with no requested capabilities, an explicit handle list and Job Object limits. | [Rust tests](../src-tauri/src/plugins/tests.rs) exercise two exports through one real worker, timeout isolation, recovery, reload, disable and cancellation. Windows code has not been built or run here. |
+| 8B — Active screenplay | An activation token binds commands and snapshots to the project and script. Sequence and revision checks reject late frames. An acknowledged body can be reused for cursor updates. A missed update requires a full frame. | 100 host activation cycles, stale commands and acknowledgements, cleared documents, mismatched bodies, resync delivery and [selection parity](../src/plugins/liveScript.test.ts) across Unicode and scene boundaries. |
+| 8C — Editor contributions | [Scene Count](../test-plugins/SceneCount.actPlugin), disposable listeners, coalesced events, status visibility, diagnostic marks, shortcuts and slow handler logs. Idle residents block on a notification. | Four tools receive 100 queued updates per cycle. Three continue while the fourth times out. After replacing the faulty source and re-enabling it, all four report independent results. Stale marks and duplicate shortcuts have separate tests. |
+
+#### Regression results
+
+- Vitest passed 1,706 tests with four skipped. TypeScript and production build passed. The startup check measured 649,415 bytes across 13 files. ESLint reported 96 warnings and zero errors. The HTTP plugin now explicitly selects its previous default features except cookie persistence, matching the existing packaging assertion.
+- The locked Rust suite passed 426 library tests with six ignored. Loopback permission was necessary for two local server tests. Integration targets passed 47 tests with one ignored and one failure. Seven documentation tests passed.
+- The outstanding failure is `mixed_script_glyphs_survive_pdf_subsetting_with_and_without_marks` in `file_core_native`. The PDF engine reported a malformed font during subsetting. The same test failed with the same error in a pre-pass binary on this host. The PDF exporter was unchanged.
+
+#### Linux development measurements
+
+| Workload | p50 | p95 | p99 |
+|---|---:|---:|---:|
+| 5,000 lines, CodeMirror transaction with line IDs and plugin marks | 0.0036 ms | 0.0055 ms | 0.0116 ms |
+| Same transaction without those fields | 0.0071 ms | 0.0143 ms | 0.0220 ms |
+| Full screenplay snapshot and JSON encoding | 2.7877 ms | 3.3627 ms | 4.6735 ms |
+| Cursor update and JSON encoding | 0.0057 ms | 0.0150 ms | 0.0245 ms |
+| Four debug workers, serial round on an unchanged synthetic body | 1.240 ms | 1.554 ms | 3.152 ms |
+
+The transaction samples cover 1,000 edits per configuration in a fixed order. Treat sub-millisecond differences as noise. These samples exclude parsing, painting and WebView IPC. The cursor fixture encoded 214 characters against 1,117,290 for the full body. Text edits still require a full snapshot after the debounce.
+
+The resident fixture uses 5,000 synthetic line strings and 200 scenes, one initial round and 50 warm rounds. Caching the immutable parsed body reduced median round time from 75.71 ms to 1.24 ms and aggregate child CPU time including startup from 3.84 s to 0.13 s. Summed resident memory rose from 156,660 to 174,808 KiB. This sum counts shared pages in each process. Measure packaged private memory and real typing-to-paint latency separately.
+
+Reproduce from the repository root.
+
+```sh
+ACTONE_PLUGIN_BENCH=1 npx vitest run src/plugins/liveScript.test.ts --silent=false --reporter=verbose
+cargo test --manifest-path src-tauri/Cargo.toml --locked --lib resident_resources -- --ignored --nocapture
+```
+
+#### Maintainer checks
+
+- Windows — Build the packaged app, confirm the worker starts in AppContainer with no network capabilities, verify access restrictions and exercise extraction, cancellation and retry.
+- Flatpak — Check worker launch, saved bundle access, destination portal grants, cleanup and Open Folder.
+- Visual — Verify keyboard use, status visibility, theme changes, diagnostic tooltips and switching between screenplays, prose and canvas. Check that a slow tool leaves the editor responsive.
+
+### Earlier milestone A verification evidence
 
 - The locked Rust library run passed 414 tests with 4 ignored. The two manual plugin measurements passed separately. The focused Vitest suite passed 49 tests across four files. TypeScript and focused ESLint checks passed.
 - Linux debug host benchmark, 100 samples. Disabled discovery and listing took 0.051/0.060/0.077 ms at p50/p95/p99. Cold async JS invocation took 0.712/0.837/0.938 ms.

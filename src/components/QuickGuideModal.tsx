@@ -350,6 +350,10 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                     Extract Last Saved or Save and Extract. Choose Cancel to stop. Pick a parent folder. ActOne creates a project folder and adds (2),
                     (3) and so on if the name is taken. Choose Open Folder to see your files.
                   </Typography>
+                  <Typography variant="body2" sx={{mt:1}}>
+                    To install a local plugin, choose Import Plugin and select a .actPlugin file you trust. Review its permissions before enabling it.
+                    Screenplay tools follow the active script. Right-click in the editor for plugin commands. In Plugin Manager, turn off Show on status bar to hide a tool, or disable and re-enable a stalled plugin to retry.
+                  </Typography>
                 </Box>
               )}
               {filteredQuickActions.map((item) => (

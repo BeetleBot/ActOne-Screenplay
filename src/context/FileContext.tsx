@@ -1066,6 +1066,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setFilePath(normalizedPath);
           triggerSaveStatusSaved();
         }
+        if (activeFileIdRef.current === currentId) window.dispatchEvent(new Event("plugin-written"));
         onWritten?.();
       } catch (e) {
         logger.error("file", "Save actone file failed", e);

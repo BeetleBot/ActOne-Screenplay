@@ -7,6 +7,7 @@ import React from "react";
 const mocks = vi.hoisted(() => ({ view: { current: null as Pick<EditorView, "state" | "posAtCoords" | "dispatch" | "focus"> | null }, openCharacterRename: vi.fn() }));
 
 vi.mock("../context", () => ({
+  useWorkspaceMetadata: () => ({ activeScriptId: "script-1", isProse: false }),
   useFile: () => ({ parsedDoc: null, activeScriptIndex: 0, activeScriptName: "script.fountain", scriptFileName: "script.fountain", duplicateScript: vi.fn(), activeFileId: "file1", updateFileScriptContent: vi.fn() }),
   useUI: () => ({ fontFamily: "font-courier", setActiveRightPane: vi.fn(), setActiveTab: vi.fn(), setAiStatus: vi.fn(), translationState: "idle", setTranslationState: vi.fn(), registerTranslationAbort: vi.fn(), openCharacterRename: mocks.openCharacterRename }),
   useCustomModal: () => ({ prompt: vi.fn() }),

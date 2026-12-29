@@ -154,6 +154,7 @@ mod live_theme;
 mod character_rename;
 pub mod actone;
 mod plugins;
+pub use plugins::plugin_helper;
 mod revisions;
 pub mod file_formats;
 // Reference implementations for parity tests; React owns live UI state.

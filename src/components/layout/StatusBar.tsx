@@ -1035,12 +1035,14 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
           {pluginStatusItems.map((item) => (
             <Typography
               key={`${item.pluginId}:${item.id}`}
-              component="span"
+              component={item.command ? "button" : "span"}
+              onClick={item.command ? () => window.dispatchEvent(new CustomEvent("plugin-command",{detail:item.command})) : undefined}
               title={item.tooltip || item.text}
               aria-label={item.tooltip || item.text}
               sx={{
                 fontSize: 11,
                 color: "text.secondary",
+                ...(item.command ? { cursor: "pointer", background: "transparent", border: 0, "&:hover": { color: "text.primary" } } : {}),
                 maxWidth: 160,
                 overflow: "hidden",
                 textOverflow: "ellipsis",

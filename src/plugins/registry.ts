@@ -3,11 +3,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 interface Manifest {
+  scope?: string;
   name: string;
   description: string;
   version: string;
   permissions: string[];
-  commands: { id: string; title: string }[];
+  commands: { id: string; title: string; shortcut?: string }[];
 }
 export interface Plugin {
   id: string;
@@ -60,15 +61,18 @@ export interface PluginStatusBarItem {
 }
 
 export function usePluginStatusBar() {
+  const latest = useRef(0);
   const [items, setItems] = useState<PluginStatusBarItem[]>([]);
 
   const refresh = useCallback(async () => {
     if (!desktop()) return;
+    const seq = ++latest.current;
     try {
       const ui = await invoke<{ statusBar?: PluginStatusBarItem[] }>("plugin_ui_state");
-      setItems(ui.statusBar ?? []);
+      if (seq === latest.current)
+        setItems((ui.statusBar ?? []).filter((i) => localStorage.getItem("plugin.hidden." + i.pluginId) !== "1"));
     } catch {
-      setItems([]);
+      if (seq === latest.current) setItems([]);
     }
   }, []);
 

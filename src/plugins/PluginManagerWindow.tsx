@@ -17,6 +17,7 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
+import { emit } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { FolderSimplePlusIcon } from "../components/Icons";
 import { TitleBar } from "../components/TitleBar";
@@ -31,6 +32,9 @@ interface LogEntry {
 }
 
 const permissionNames: Record<string, string> = {
+  "script.read": "Read the active screenplay and selection",
+  "ui.statusBar": "Show items on the status bar",
+  "ui.decorations": "Underline text and show hints in the editor",
   "project.extractSavedBundle": "Extract the saved project into a folder you choose",
 };
 
@@ -228,6 +232,12 @@ export function PluginManagerWindow() {
                 <dt>Permissions</dt>
                 <dd>{details.permissions.map((p) => permissionNames[p] ?? p).join(", ") || "None"}</dd>
               </Box>
+              {details.permissions.includes("ui.statusBar") && <label key={selected.id}>
+                <Checkbox size="small" defaultChecked={localStorage.getItem("plugin.hidden."+selected.id)!=="1"} onChange={(_,checked)=>{
+                  localStorage.setItem("plugin.hidden."+selected.id,checked?"0":"1");
+                  if(desktop())void emit("plugin-ui-changed");
+                }}/> Show on status bar
+              </label>}
             </>
           )}
           {selected?.error && (

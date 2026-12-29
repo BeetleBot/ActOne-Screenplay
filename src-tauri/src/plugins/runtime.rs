@@ -1,6 +1,6 @@
 use super::package::{DECORATIONS, EXTRACT, Manifest, SCRIPT_READ, STATUS_BAR};
 use rquickjs::{Array, Context, Function, Promise, Runtime, Value};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::cell::Cell;
 use std::collections::{BTreeMap, VecDeque};
 use std::fs;
@@ -26,7 +26,7 @@ pub struct Call {
     pub reply: mpsc::SyncSender<bool>,
 }
 
-#[derive(Clone, Serialize, Debug)]
+#[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct LogEntry {
     pub level: String,
@@ -36,7 +36,7 @@ pub struct LogEntry {
     pub timestamp_ms: u64,
 }
 
-#[derive(Clone, Serialize, Debug)]
+#[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct StatusBarItem {
     pub plugin_id: String,
@@ -46,7 +46,7 @@ pub struct StatusBarItem {
     pub command: String,
 }
 
-#[derive(Clone, Serialize, Debug)]
+#[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct DecorationPayload {
     pub plugin_id: String,
@@ -54,9 +54,11 @@ pub struct DecorationPayload {
     pub ranges_json: String,
 }
 
-#[derive(Default, Clone, Serialize, Debug)]
+#[derive(Default, Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginUiState {
+    pub activation: u64,
+    pub sequence: u64,
     pub status_bar: Vec<StatusBarItem>,
     pub decorations: Vec<DecorationPayload>,
 }
@@ -71,10 +73,10 @@ impl PluginUiState {
         command: String,
     ) {
         if text.len() > 80 {
-            text.truncate(80);
+            text.truncate(text.floor_char_boundary(80));
         }
         if tooltip.len() > 200 {
-            tooltip.truncate(200);
+            tooltip.truncate(tooltip.floor_char_boundary(200));
         }
         if let Some(existing) = self
             .status_bar
@@ -137,7 +139,9 @@ impl PluginUiState {
     }
 }
 
+#[derive(Clone, Serialize, Deserialize)]
 pub struct PluginStore {
+    #[serde(skip)]
     dir: Option<PathBuf>,
     prefs: BTreeMap<String, String>,
     storage: BTreeMap<String, String>,
@@ -178,7 +182,7 @@ impl PluginStore {
 
     pub fn push_log(&mut self, level: String, file: String, line: u32, mut message: String) {
         if message.len() > MAX_LOG_LEN {
-            message.truncate(MAX_LOG_LEN);
+            message.truncate(message.floor_char_boundary(MAX_LOG_LEN));
             message.push_str("…");
         }
         let timestamp_ms = SystemTime::now()
@@ -259,6 +263,7 @@ impl PluginStore {
 }
 
 // Only Rust constructs a Call. The one-slot channel belongs to this invocation alone.
+#[cfg(test)]
 pub fn run(
     source: &str,
     manifest: &Manifest,
@@ -268,6 +273,22 @@ pub fn run(
     store: Arc<Mutex<PluginStore>>,
     snapshot: Option<Arc<Mutex<Option<String>>>>,
     ui: Option<Arc<Mutex<PluginUiState>>>,
+) -> Result<(), String> {
+    execute(
+        source, manifest, command, stop, tx, store, snapshot, ui, None,
+    )
+}
+
+pub fn execute(
+    source: &str,
+    manifest: &Manifest,
+    command: &str,
+    stop: Stop,
+    tx: mpsc::SyncSender<Call>,
+    store: Arc<Mutex<PluginStore>>,
+    snapshot: Option<Arc<Mutex<Option<String>>>>,
+    ui: Option<Arc<Mutex<PluginUiState>>>,
+    resident: Option<&mut dyn FnMut() -> Option<String>>,
 ) -> Result<(), String> {
     let rt = Runtime::new().map_err(|e| e.to_string())?;
     rt.set_memory_limit(16 * 1024 * 1024);
@@ -362,6 +383,17 @@ pub fn run(
         )?;
 
         let can_read_script = manifest.permissions.iter().any(|p| p == SCRIPT_READ);
+        let metadata = snapshot.clone();
+        globals.set(
+            "__host_snapshot_header",
+            Function::new(ctx.clone(), move || -> Option<String> {
+                if !can_read_script {
+                    return None;
+                }
+                let data = metadata.as_ref()?.lock().ok()?;
+                Some(data.as_ref()?.split_once('\n')?.0.to_owned())
+            })?,
+        )?;
         globals.set(
             "__host_script_snapshot",
             Function::new(ctx.clone(), move || -> rquickjs::Result<Option<String>> {
@@ -382,7 +414,11 @@ pub fn run(
             "__host_status_bar_set",
             Function::new(
                 ctx.clone(),
-                move |id: String, text: String, tooltip: String, command: String| -> rquickjs::Result<()> {
+                move |id: String,
+                      text: String,
+                      tooltip: String,
+                      command: String|
+                      -> rquickjs::Result<()> {
                     if !can_status_bar {
                         return Err(rquickjs::Error::Exception);
                     }
@@ -452,6 +488,20 @@ pub fn run(
         let register: Function =
             bootstrap.call((serde_json::to_string(&manifest.commands).unwrap(),))?;
         ctx.eval::<(), _>(source)?;
+        if let Some(next) = resident {
+            let dispatch: Function = globals.get("__host_dispatch_event")?;
+            let mut event = command.to_owned();
+            loop {
+                deadline.set(Instant::now() + SLICE);
+                let done: Promise = dispatch.call((event,))?;
+                ctx.drain_jobs().map_err(|_| rquickjs::Error::Exception)?;
+                done.finish::<()>()?;
+                match next() {
+                    Some(name) => event = name,
+                    None => return Ok(()),
+                }
+            }
+        }
         let dispatch: Function = register.call((command,))?;
         let invocation: Array = dispatch.call(())?;
         let done: Promise = invocation.get(0)?;
@@ -464,19 +514,23 @@ pub fn run(
             // A pending command must be waiting on an acknowledged native operation.
             let resolve: Function = next.call(())?;
             let (reply, rx) = mpsc::sync_channel(1);
-            tx.try_send(Call {
-                operation: EXTRACT,
-                reply,
-            })
-            .map_err(|_| rquickjs::Error::WouldBlock)?;
-            loop {
-                if stop.load(Ordering::Acquire) {
-                    return Err(rquickjs::Error::WouldBlock);
-                }
-                match rx.recv_timeout(Duration::from_millis(40)) {
-                    Ok(true) => break,
-                    Err(mpsc::RecvTimeoutError::Timeout) => continue,
-                    _ => return Err(rquickjs::Error::WouldBlock),
+            if super::helper::in_worker() {
+                super::helper::operation().map_err(|_| rquickjs::Error::WouldBlock)?;
+            } else {
+                tx.try_send(Call {
+                    operation: EXTRACT,
+                    reply,
+                })
+                .map_err(|_| rquickjs::Error::WouldBlock)?;
+                loop {
+                    if stop.load(Ordering::Acquire) {
+                        return Err(rquickjs::Error::WouldBlock);
+                    }
+                    match rx.recv_timeout(Duration::from_millis(40)) {
+                        Ok(true) => break,
+                        Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                        _ => return Err(rquickjs::Error::WouldBlock),
+                    }
                 }
             }
             deadline.set(Instant::now() + SLICE);
@@ -492,164 +546,32 @@ pub fn run(
     })
 }
 
-pub fn dispatch_event(
-    source: &str,
-    manifest: &Manifest,
-    event: &str,
-    stop: Stop,
-    store: Arc<Mutex<PluginStore>>,
-    snapshot: Option<Arc<Mutex<Option<String>>>>,
-    ui: Option<Arc<Mutex<PluginUiState>>>,
-) -> Result<(), String> {
-    let rt = Runtime::new().map_err(|e| e.to_string())?;
-    rt.set_memory_limit(16 * 1024 * 1024);
-    rt.set_max_stack_size(512 * 1024);
-    let deadline = Rc::new(Cell::new(Instant::now() + SLICE));
-    let clock = deadline.clone();
-    let interrupted = stop.clone();
-    rt.set_interrupt_handler(Some(Box::new(move || {
-        interrupted.load(Ordering::Acquire) || Instant::now() >= clock.get()
-    })));
-    let context = Context::full(&rt).map_err(|e| e.to_string())?;
-    let result = context.with(|ctx| {
-        let globals = ctx.globals();
-        let s = store.clone();
-        globals.set(
-            "__host_log",
-            Function::new(
-                ctx.clone(),
-                move |level: String, file: String, line: u32, msg: String| {
-                    if let Ok(mut guard) = s.lock() {
-                        guard.push_log(level, file, line, msg);
-                    }
-                },
-            )?,
-        )?;
-        let s = store.clone();
-        globals.set(
-            "__host_pref_get",
-            Function::new(ctx.clone(), move |key: String| -> Option<String> {
-                s.lock().ok().and_then(|g| g.pref_get(&key))
-            })?,
-        )?;
-        let s = store.clone();
-        globals.set(
-            "__host_pref_set",
-            Function::new(
-                ctx.clone(),
-                move |key: String, val: String| -> rquickjs::Result<()> {
-                    s.lock()
-                        .map_err(|_| rquickjs::Error::Unknown)?
-                        .pref_set(key, val)
-                        .map_err(|_| rquickjs::Error::Exception)
-                },
-            )?,
-        )?;
-        let s = store.clone();
-        globals.set(
-            "__host_pref_delete",
-            Function::new(ctx.clone(), move |key: String| {
-                if let Ok(mut guard) = s.lock() {
-                    guard.pref_delete(&key);
-                }
-            })?,
-        )?;
-        let s = store.clone();
-        globals.set(
-            "__host_storage_get",
-            Function::new(ctx.clone(), move |key: String| -> Option<String> {
-                s.lock().ok().and_then(|g| g.storage_get(&key))
-            })?,
-        )?;
-        let s = store.clone();
-        globals.set(
-            "__host_storage_set",
-            Function::new(
-                ctx.clone(),
-                move |key: String, val: String| -> rquickjs::Result<()> {
-                    s.lock()
-                        .map_err(|_| rquickjs::Error::Unknown)?
-                        .storage_set(key, val)
-                        .map_err(|_| rquickjs::Error::Exception)
-                },
-            )?,
-        )?;
-        let s = store.clone();
-        globals.set(
-            "__host_storage_remove",
-            Function::new(ctx.clone(), move |key: String| {
-                if let Ok(mut guard) = s.lock() {
-                    guard.storage_remove(&key);
-                }
-            })?,
-        )?;
-        let s = store.clone();
-        globals.set(
-            "__host_storage_clear",
-            Function::new(ctx.clone(), move || {
-                if let Ok(mut guard) = s.lock() {
-                    guard.storage_clear();
-                }
-            })?,
-        )?;
-        let can_read_script = manifest.permissions.iter().any(|p| p == SCRIPT_READ);
-        globals.set(
-            "__host_script_snapshot",
-            Function::new(ctx.clone(), move || -> rquickjs::Result<Option<String>> {
-                if !can_read_script {
-                    return Err(rquickjs::Error::Exception);
-                }
-                Ok(snapshot
-                    .as_ref()
-                    .and_then(|s| s.lock().ok())
-                    .and_then(|g| g.clone()))
-            })?,
-        )?;
-        let can_status_bar = manifest.permissions.iter().any(|p| p == STATUS_BAR);
-        let ui_sb = ui.clone();
-        let pid_sb = manifest.id.clone();
-        globals.set(
-            "__host_status_bar_set",
-            Function::new(
-                ctx.clone(),
-                move |id: String, text: String, tooltip: String, command: String| -> rquickjs::Result<()> {
-                    if !can_status_bar {
-                        return Err(rquickjs::Error::Exception);
-                    }
-                    if let Some(u) = &ui_sb {
-                        if let Ok(mut guard) = u.lock() {
-                            guard.set_status_bar(&pid_sb, id, text, tooltip, command);
-                        }
-                    }
-                    Ok(())
-                },
-            )?,
-        )?;
-        let ui_sb_rm = ui.clone();
-        let pid_sb_rm = manifest.id.clone();
-        globals.set(
-            "__host_status_bar_remove",
-            Function::new(ctx.clone(), move |id: String| -> rquickjs::Result<()> {
-                if !can_status_bar {
-                    return Err(rquickjs::Error::Exception);
-                }
-                if let Some(u) = &ui_sb_rm {
-                    if let Ok(mut guard) = u.lock() {
-                        guard.remove_status_bar(&pid_sb_rm, &id);
-                    }
-                }
-                Ok(())
-            })?,
-        )?;
-
-        let bootstrap: Function = ctx.eval(include_str!("bridge.js"))?;
-        let _: Function =
-            bootstrap.call((serde_json::to_string(&manifest.commands).unwrap(),))?;
-        ctx.eval::<(), _>(source)?;
-        let dispatch: Function = ctx.globals().get("__host_dispatch_event")?;
-        let done: Promise = dispatch.call((event,))?;
-        ctx.drain_jobs().map_err(|_| rquickjs::Error::Exception)?;
-        done.finish::<()>()
-    });
-    result.map_err(|_| "Plugin event handler failed".into())
+impl PluginStore {
+    pub fn commit(&mut self, mut incoming: Self) -> Result<(), String> {
+        if incoming.logs.len() > MAX_LOGS
+            || incoming
+                .prefs
+                .iter()
+                .map(|(k, v)| k.len() + v.len())
+                .sum::<usize>()
+                > MAX_PREFS_BYTES
+            || incoming
+                .storage
+                .iter()
+                .map(|(k, v)| k.len() + v.len())
+                .sum::<usize>()
+                > MAX_STORAGE_BYTES
+        {
+            return Err("Plugin exceeded storage limits".into());
+        }
+        incoming.dir = self.dir.clone();
+        if self.prefs != incoming.prefs {
+            Self::save_map(&self.dir, "preferences.json", &incoming.prefs);
+        }
+        if self.storage != incoming.storage {
+            Self::save_map(&self.dir, "storage.json", &incoming.storage);
+        }
+        *self = incoming;
+        Ok(())
+    }
 }

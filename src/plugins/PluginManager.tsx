@@ -1,3 +1,4 @@
+import { activePluginTarget } from "./liveScript";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress } from "@mui/material";
 import { useModalWindows } from "../hooks/useModalWindows";
@@ -84,6 +85,13 @@ export function usePlugins() {
       return;
     }
     const target: Target = { projectId: project.id, generation: generation.current };
+    if (plugins.find((p) => p.id === command.split(":")[0])?.manifest?.scope === "script") {
+      target.scriptId = activePluginTarget();
+      if (!target.scriptId) {
+        setError("Wait for the active screenplay to finish loading.");
+        return;
+      }
+    }
     const requestId = crypto.getRandomValues(new Uint32Array(4)).join("-");
     const task: Job = { requestId, target, name, copying: false, sequence: 0 };
     active.current.set(project.id, task);
@@ -145,6 +153,18 @@ export function usePlugins() {
       }
     }
   }
+
+  useEffect(() => {
+    function activate(event: Event) {
+      const key = (event as CustomEvent<string>).detail;
+      const [id, command] = key.split(":");
+      const plugin = plugins.find((p) => p.id === id && ["Enabled", "Running"].includes(p.status));
+      const item = plugin?.manifest?.commands.find((c) => c.id === command);
+      if (item) void run(key, item.title);
+    }
+    window.addEventListener("plugin-command", activate);
+    return () => window.removeEventListener("plugin-command", activate);
+  });
 
   const job = jobs.find((item) => item.target.projectId === activeFileId);
   const result = results[0];

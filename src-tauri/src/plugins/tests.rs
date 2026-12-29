@@ -34,7 +34,16 @@ fn bundled_packages_load_and_await_the_permissioned_call() {
             let (tx, rx) = mpsc::sync_channel(1);
             thread::scope(|s| {
                 let worker = s.spawn(|| {
-                    runtime::run(&p.source, &p.manifest, &command.id, Stop::default(), tx, store(), None, None)
+                    runtime::run(
+                        &p.source,
+                        &p.manifest,
+                        &command.id,
+                        Stop::default(),
+                        tx,
+                        store(),
+                        None,
+                        None,
+                    )
                 });
                 if p.manifest.permissions.iter().any(|perm| perm == EXTRACT) {
                     let call = rx.recv_timeout(Duration::from_secs(2)).unwrap();
@@ -193,7 +202,16 @@ fn forged_requests_repeated_toggles_and_stop() {
 fn execute(body: &str) -> HostResult<()> {
     let source = format!("ActOne.command('extract', async () => {{ {body} }})");
     let (tx, rx) = mpsc::sync_channel(1);
-    let result = runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx, store(), None, None);
+    let result = runtime::run(
+        &source,
+        &bundled().manifest,
+        "extract",
+        Stop::default(),
+        tx,
+        store(),
+        None,
+        None,
+    );
     assert!(rx.try_recv().is_err());
     result
 }
@@ -222,8 +240,18 @@ fn stop_during_js_and_native_wait() {
         let stop = Stop::default();
         let flag = stop.clone();
         let src = source.to_string();
-        let worker =
-            thread::spawn(move || runtime::run(&src, &bundled().manifest, "extract", flag, tx, store(), None, None));
+        let worker = thread::spawn(move || {
+            runtime::run(
+                &src,
+                &bundled().manifest,
+                "extract",
+                flag,
+                tx,
+                store(),
+                None,
+                None,
+            )
+        });
         let _pending = rx.recv_timeout(Duration::from_millis(30));
         stop.store(true, Ordering::Release);
         assert!(worker.join().unwrap().is_err());
@@ -293,6 +321,17 @@ fn command_extraction_round_trip_with_a_controlled_picker() {
             "await ActOne.project.extractSavedBundle()",
             "await ActOne.project.extractSavedBundle(); await ActOne.project.extractSavedBundle()",
         );
+        #[cfg(target_os = "linux")]
+        return helper::Worker::launch(&twice, &manifest, false)?.invoke(
+            &command,
+            &manifest,
+            flag,
+            Some(tx),
+            store(),
+            None,
+            Arc::new(Mutex::new(PluginUiState::default())),
+        );
+        #[cfg(not(target_os = "linux"))]
         runtime::run(&twice, &manifest, &command, flag, tx, store(), None, None)
     });
     serve_calls(&host, &req, instance, &stop, rx, &events, |name, _| {
@@ -323,8 +362,18 @@ fn id_and_permission_checks_do_not_depend_on_the_official_name() {
         .replace("actone.bundle-extractor", "example.writer");
     let (tx, rx) = mpsc::sync_channel(1);
     thread::scope(|scope| {
-        let worker =
-            scope.spawn(|| runtime::run(&source, &manifest, "extract", Stop::default(), tx, store(), None, None));
+        let worker = scope.spawn(|| {
+            runtime::run(
+                &source,
+                &manifest,
+                "extract",
+                Stop::default(),
+                tx,
+                store(),
+                None,
+                None,
+            )
+        });
         let call = rx.recv_timeout(Duration::from_secs(2)).unwrap();
         assert_eq!(call.operation, EXTRACT);
         call.reply.send(true).unwrap();
@@ -364,7 +413,16 @@ fn sequential_calls_are_bounded_and_parallel_requests_fail() {
         );
         let (tx, rx) = mpsc::sync_channel(1);
         let worker = thread::spawn(move || {
-            runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx, store(), None, None)
+            runtime::run(
+                &source,
+                &bundled().manifest,
+                "extract",
+                Stop::default(),
+                tx,
+                store(),
+                None,
+                None,
+            )
         });
         let mut count = 0;
         while let Ok(call) = rx.recv_timeout(Duration::from_secs(2)) {
@@ -443,8 +501,10 @@ fn changed_bytes_suspend_a_grant_until_approved() {
     let mut package = bundled();
     package.source = "updated source".to_string();
     package.digest = "updated-digest".to_string();
-    host.grants
-        .insert(package.manifest.id.clone(), grant(SourceKind::Official, &package));
+    host.grants.insert(
+        package.manifest.id.clone(),
+        grant(SourceKind::Official, &package),
+    );
     fs::write(&path, serde_json::to_vec(&host.grants).unwrap()).unwrap();
     let mut restarted = Host::new(app(), path, false);
     assert!(!restarted.list()[0].enabled);
@@ -481,29 +541,55 @@ ActOne.command("greet", async () => { console.log("hi"); });
     assert_eq!(installed_id, "author.hello");
     assert!(src_file.exists());
 
-    let local_item = host.list().into_iter().find(|p| p.id == "author.hello").unwrap();
+    let local_item = host
+        .list()
+        .into_iter()
+        .find(|p| p.id == "author.hello")
+        .unwrap();
     assert_eq!(local_item.source, "Local · Author");
     assert!(!local_item.enabled);
 
     host.toggle("author.hello", true).unwrap();
-    assert!(host.list().into_iter().find(|p| p.id == "author.hello").unwrap().enabled);
+    assert!(
+        host.list()
+            .into_iter()
+            .find(|p| p.id == "author.hello")
+            .unwrap()
+            .enabled
+    );
 
-    let installed_file = host.local_dir().join("author.hello").join("Hello.actPlugin");
+    let installed_file = host
+        .local_dir()
+        .join("author.hello")
+        .join("Hello.actPlugin");
     fs::write(&installed_file, format!("{sample}\n// edited\n")).unwrap();
     host.scan_local(Some("author.hello"));
-    let reloaded = host.list().into_iter().find(|p| p.id == "author.hello").unwrap();
+    let reloaded = host
+        .list()
+        .into_iter()
+        .find(|p| p.id == "author.hello")
+        .unwrap();
     assert!(!reloaded.enabled);
     assert_eq!(reloaded.status, "Disabled");
 
     fs::write(&installed_file, "broken without header").unwrap();
     host.scan_local(Some("author.hello"));
-    let faulted = host.list().into_iter().find(|p| p.id == "author.hello").unwrap();
+    let faulted = host
+        .list()
+        .into_iter()
+        .find(|p| p.id == "author.hello")
+        .unwrap();
     assert!(!faulted.enabled);
     assert_eq!(faulted.status, "Faulted");
     assert!(faulted.error.is_some());
 
     let restarted = Host::new(app(), grants_path, false);
-    assert!(restarted.list().iter().any(|p| p.id == "author.hello" && p.status == "Faulted"));
+    assert!(
+        restarted
+            .list()
+            .iter()
+            .any(|p| p.id == "author.hello" && p.status == "Faulted")
+    );
 
     let shadow_dir = tempfile::tempdir().unwrap();
     let shadow_src = sample.replace("author.hello", &bundled().manifest.id);
@@ -531,7 +617,17 @@ fn plugin_store_preferences_storage_quota_and_bounded_logs() {
         });
     "#;
     let (tx, _rx) = mpsc::sync_channel(1);
-    runtime::run(source, &manifest, "extract", Stop::default(), tx, s.clone(), None, None).unwrap();
+    runtime::run(
+        source,
+        &manifest,
+        "extract",
+        Stop::default(),
+        tx,
+        s.clone(),
+        None,
+        None,
+    )
+    .unwrap();
 
     let guard = s.lock().unwrap();
     assert_eq!(guard.logs().len(), 200);
@@ -556,12 +652,44 @@ fn runtime_isolation_blocks_native_access_and_recovers() {
         });
     "#;
     let (tx, _rx) = mpsc::sync_channel(1);
-    runtime::run(check_iso, &manifest, "extract", Stop::default(), tx, store(), None, None).unwrap();
+    runtime::run(
+        check_iso,
+        &manifest,
+        "extract",
+        Stop::default(),
+        tx,
+        store(),
+        None,
+        None,
+    )
+    .unwrap();
 
     let (tx1, _rx1) = mpsc::sync_channel(1);
-    assert!(runtime::run("while(true){}", &manifest, "extract", Stop::default(), tx1, store(), None, None).is_err());
+    assert!(
+        runtime::run(
+            "while(true){}",
+            &manifest,
+            "extract",
+            Stop::default(),
+            tx1,
+            store(),
+            None,
+            None
+        )
+        .is_err()
+    );
     let (tx2, _rx2) = mpsc::sync_channel(1);
-    runtime::run(check_iso, &manifest, "extract", Stop::default(), tx2, store(), None, None).unwrap();
+    runtime::run(
+        check_iso,
+        &manifest,
+        "extract",
+        Stop::default(),
+        tx2,
+        store(),
+        None,
+        None,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -579,11 +707,33 @@ fn script_read_api_and_permission_gating() {
         });
     "#;
     let (tx1, _rx1) = mpsc::sync_channel(1);
-    assert!(runtime::run(read_code, &manifest, "extract", Stop::default(), tx1, store(), Some(snap.clone()), None).is_err());
+    assert!(
+        runtime::run(
+            read_code,
+            &manifest,
+            "extract",
+            Stop::default(),
+            tx1,
+            store(),
+            Some(snap.clone()),
+            None
+        )
+        .is_err()
+    );
 
     manifest.permissions = vec![package::SCRIPT_READ.into()];
     let (tx2, _rx2) = mpsc::sync_channel(1);
-    runtime::run(read_code, &manifest, "extract", Stop::default(), tx2, store(), Some(snap), None).unwrap();
+    runtime::run(
+        read_code,
+        &manifest,
+        "extract",
+        Stop::default(),
+        tx2,
+        store(),
+        Some(snap),
+        None,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -598,9 +748,370 @@ fn status_bar_and_decorations_permission_gating() {
         });
     "#;
     let (tx, _rx) = mpsc::sync_channel(1);
-    runtime::run(code, &manifest, "extract", Stop::default(), tx, store(), None, Some(ui.clone())).unwrap();
+    runtime::run(
+        code,
+        &manifest,
+        "extract",
+        Stop::default(),
+        tx,
+        store(),
+        None,
+        Some(ui.clone()),
+    )
+    .unwrap();
     let guard = ui.lock().unwrap();
     assert_eq!(guard.status_bar.len(), 1);
     assert_eq!(guard.status_bar[0].text, "Daily: 42");
     assert_eq!(guard.decorations.len(), 1);
+}
+
+#[test]
+fn removal_requires_an_installed_local_entry() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = Host::new(app(), dir.path().join("prefs"), false);
+    let sentinel = h.base_dir().join("sentinel");
+    fs::create_dir_all(&sentinel).unwrap();
+    for invalid in [
+        "../sentinel",
+        "..",
+        "",
+        "unregistered",
+        "actone.bundle-extractor",
+    ] {
+        assert!(h.remove_local(invalid).is_err());
+    }
+    assert!(sentinel.exists());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn isolated_worker_keeps_event_state_and_recovers_after_failure() {
+    let mut manifest = bundled().manifest;
+    manifest.permissions = vec![package::STATUS_BAR.into()];
+    let ui = Arc::new(Mutex::new(PluginUiState::default()));
+    let source = r#"let n=0; ActOne.on("textChange",()=>ActOne.ui.statusBar.set({id:"n",text:String(++n)}))"#;
+    let mut worker = helper::Worker::launch(source, &manifest, true).unwrap();
+    for count in 1..=2 {
+        worker
+            .invoke(
+                "textChange",
+                &manifest,
+                Stop::default(),
+                None,
+                store(),
+                None,
+                ui.clone(),
+            )
+            .unwrap();
+        assert_eq!(ui.lock().unwrap().status_bar[0].text, count.to_string());
+    }
+    let mut broken = helper::Worker::launch("while(true){}", &manifest, true).unwrap();
+    assert!(
+        broken
+            .invoke(
+                "textChange",
+                &manifest,
+                Stop::default(),
+                None,
+                store(),
+                None,
+                ui.clone()
+            )
+            .is_err()
+    );
+    worker
+        .invoke(
+            "textChange",
+            &manifest,
+            Stop::default(),
+            None,
+            store(),
+            None,
+            ui.clone(),
+        )
+        .unwrap();
+    assert_eq!(ui.lock().unwrap().status_bar[0].text, "3");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn resident_scene_count_updates_and_cancelled_replies_cannot_restore_ui() {
+    let source = include_str!("../../../test-plugins/SceneCount.actPlugin");
+    let manifest = parse(&[("SceneCount.actPlugin", source.as_bytes())])
+        .unwrap()
+        .manifest;
+    manifest.compatible(&app()).unwrap();
+    let invalid = source.replace("Ctrl+Alt+Shift+J", "Ctrl+S");
+    assert!(parse(&[("SceneCount.actPlugin", invalid.as_bytes())]).is_err());
+    let mut child = helper::Worker::launch(source, &manifest, true).unwrap();
+    let ui = Arc::new(Mutex::new(PluginUiState::default()));
+    for (event, count) in [("scriptChange", 1), ("textChange", 2)] {
+        let snapshot = serde_json::json!({"scenes":vec![0;count]}).to_string();
+        child
+            .invoke(
+                event,
+                &manifest,
+                Stop::default(),
+                None,
+                store(),
+                Some(snapshot),
+                ui.clone(),
+            )
+            .unwrap();
+        let guard = ui.lock().unwrap();
+        assert_eq!(guard.status_bar[0].text, format!("Scenes: {count}"));
+        assert_eq!(guard.status_bar[0].command, "example.scene-count:count");
+    }
+    let stopped = Stop::default();
+    stopped.store(true, Ordering::Release);
+    ui.lock().unwrap().remove_plugin(&manifest.id);
+    assert!(
+        child
+            .invoke(
+                "textChange",
+                &manifest,
+                stopped,
+                None,
+                store(),
+                None,
+                ui.clone()
+            )
+            .is_err()
+    );
+    assert!(ui.lock().unwrap().status_bar.is_empty());
+}
+
+fn frame(script: &str, revision: u32) -> String {
+    serde_json::json!({"scriptId":script,"revision":revision,"scenes":[{"id":script}]}).to_string()
+}
+
+#[test]
+fn rapid_switch_rejects_late_snapshot_cursor_and_command() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut host = Host::new(app(), dir.path().join("prefs"), false);
+    let id = host
+        .install_from_path(Path::new("../test-plugins/SceneCount.actPlugin"))
+        .unwrap();
+    host.toggle(&id, true).unwrap();
+    let a = r#"["project","A"]"#;
+    let b = r#"["project","B"]"#;
+    let cursor = Some(serde_json::json!({"revision":1}));
+    let mut req = request();
+    req.command = format!("{id}:count");
+    for epoch in 1..=100 {
+        let key = if epoch % 2 == 1 { a } else { b };
+        assert_eq!(
+            host.publish(
+                epoch,
+                1,
+                Some(key.into()),
+                Some(frame(key, 1)),
+                cursor.clone()
+            )
+            .unwrap(),
+            Some(true)
+        );
+        if epoch > 1 {
+            assert!(host.start(&req).is_err());
+            assert_eq!(
+                host.publish(epoch - 1, 300, None, None, None).unwrap(),
+                None
+            );
+            assert_eq!(
+                host.publish(
+                    epoch - 1,
+                    301,
+                    Some(a.into()),
+                    Some(frame(a, 1)),
+                    cursor.clone()
+                )
+                .unwrap(),
+                None
+            );
+        }
+        req.target.script_id = Some(serde_json::json!([epoch, key]).to_string());
+        let (_, stop, ..) = host.start(&req).unwrap();
+        assert_eq!(
+            host.publish(epoch, 3, Some(key.into()), None, cursor.clone())
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            host.publish(
+                epoch,
+                3,
+                Some(key.into()),
+                Some(frame(key, 1)),
+                cursor.clone()
+            )
+            .unwrap(),
+            Some(false)
+        );
+        assert!(
+            host.active_snapshot
+                .lock()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .contains("\"resync\":true")
+        );
+        assert_eq!(
+            host.publish(epoch, 2, Some(key.into()), None, cursor.clone())
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            host.publish(epoch, 4, Some(key.into()), None, cursor.clone())
+                .unwrap(),
+            Some(false)
+        );
+        assert_eq!(
+            host.publish(
+                epoch,
+                5,
+                Some(key.into()),
+                Some(frame("wrong", 1)),
+                cursor.clone()
+            )
+            .unwrap(),
+            None
+        );
+        assert_eq!(
+            host.publish(epoch + 1, 0, None, None, None).unwrap(),
+            Some(true)
+        );
+        assert!(stop.load(Ordering::Acquire));
+        assert!(host.active_snapshot.lock().unwrap().is_none());
+        host.jobs.clear();
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn resident_stress_isolates_failure_reload_disable_and_recovery() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = Host::new(app(), dir.path().join("prefs"), false);
+    let sample = include_str!("../../../test-plugins/SceneCount.actPlugin");
+    for n in 0..4 {
+        let id = format!("example.tool{n}");
+        let file = dir.path().join(format!("Tool{n}.actPlugin"));
+        let mut code = sample.replace("example.scene-count", &id);
+        if n == 3 {
+            code.push_str("\nActOne.on('activate',()=>{while(true){}})")
+        }
+        fs::write(&file, code).unwrap();
+        h.install_from_path(&file).unwrap();
+        h.toggle(&id, true).unwrap();
+    }
+    let app = tauri::test::mock_app();
+    h.publish(
+        1,
+        1,
+        Some("doc".into()),
+        Some(frame("doc", 1)),
+        Some(serde_json::json!({"revision":1})),
+    )
+    .unwrap();
+    let shared = Arc::new(Mutex::new(h));
+    for cycle in 0..4 {
+        {
+            let mut h = shared.lock().unwrap();
+            for _ in 0..100 {
+                queue_event(
+                    &mut h,
+                    app.handle().clone(),
+                    shared.clone(),
+                    "textChange".into(),
+                );
+            }
+            for worker in h.residents.values() {
+                assert!(worker.pending.lock().unwrap().len() <= 2);
+            }
+        }
+        let start = Instant::now();
+        loop {
+            let h = shared.lock().unwrap();
+            let items = h.ui_state.lock().unwrap().status_bar.clone();
+            let recovered = cycle == 3;
+            if items.len() == (if recovered { 4 } else { 3 })
+                && h.entries["example.tool3"].error.is_none() == recovered
+            {
+                assert!(items.iter().all(
+                    |i| i.text == "Scenes: 1" && i.command == format!("{}:count", i.plugin_id)
+                ));
+                break;
+            }
+            assert!(
+                start.elapsed() < Duration::from_secs(6),
+                "cycle {cycle}: {items:?}"
+            );
+            drop(h);
+            thread::sleep(Duration::from_millis(20));
+        }
+        let mut h = shared.lock().unwrap();
+        for n in 0..4 {
+            let id = format!("example.tool{n}");
+            h.toggle(&id, false).unwrap();
+            if cycle == 2 && n == 3 {
+                fs::write(
+                    h.local_dir().join(&id).join("Tool3.actPlugin"),
+                    sample.replace("example.scene-count", &id),
+                )
+                .unwrap();
+            }
+            h.scan_local(Some(&id));
+            h.toggle(&id, true).unwrap();
+        }
+        assert!(h.residents.is_empty());
+        assert!(h.ui_state.lock().unwrap().status_bar.is_empty());
+    }
+    shared.lock().unwrap().shutdown();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn worker_resync_metadata_and_cursor_only_delivery() {
+    let source = r#"ActOne.on("selectionChange",e=>{
+        ActOne.ui.statusBar.set({id:"test",text:[e.activation,e.sequence,e.resync,e.origin,ActOne.selection().from,ActOne.scenes()[0].id].join("/")})
+    })"#;
+    let manifest = parse(&[(
+        "SceneCount.actPlugin",
+        include_bytes!("../../../test-plugins/SceneCount.actPlugin"),
+    )])
+    .unwrap()
+    .manifest;
+    let mut child = helper::Worker::launch(source, &manifest, true).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = Host::new(app(), dir.path().join("prefs"), false);
+    for seq in [1, 2, 4, 5] {
+        let rev = if seq == 5 { 2 } else { 1 };
+        let scene = if seq == 5 { "new" } else { "doc" };
+        let cursor = serde_json::json!({"revision":rev,"selection":{"from":seq}});
+        h.publish(
+            7,
+            seq,
+            Some("doc".into()),
+            (seq != 2).then(|| {
+                serde_json::json!({"scriptId":"doc","revision":rev,"scenes":[{"id":scene}]})
+                    .to_string()
+            }),
+            Some(cursor),
+        )
+        .unwrap();
+        child
+            .invoke(
+                "selectionChange",
+                &manifest,
+                Stop::default(),
+                None,
+                store(),
+                h.active_snapshot.lock().unwrap().clone(),
+                h.ui_state.clone(),
+            )
+            .unwrap();
+        assert_eq!(
+            h.ui_state.lock().unwrap().status_bar[0].text,
+            format!("7/{seq}/{}/editor/{seq}/{scene}", matches!(seq, 1 | 4))
+        );
+    }
 }

@@ -1,3 +1,4 @@
+import { pluginMarks } from "../plugins/contributions";
 import { lineIdsField } from "./lineIds";
 import { useEffect, useMemo, useRef } from "react";
 import { EditorState, Transaction } from "@codemirror/state";
@@ -241,6 +242,7 @@ export function useScriptCodeMirror(containerRef: React.RefObject<HTMLDivElement
     autocompletion({ override: [fountainCompletionSource], activateOnTyping: false }),
     lineTypesField,
     lineIdsField,
+    pluginMarks,
     characterRenameHistory(metadata => onRenameMetadata.current(metadata)),
     cachedCharactersField,
     cachedLocationsField,

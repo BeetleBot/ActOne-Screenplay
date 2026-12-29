@@ -63,55 +63,38 @@ function updateIdsForTransaction(prev: LineIdState, tr: Transaction): LineIdStat
     }
   }
 
-  const nextIds: string[] = [];
-  let oldCursor = 1;
-
-  tr.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
-    const startLineA = oldDoc.lineAt(fromA).number;
-    const endLineA = oldDoc.lineAt(toA).number;
-    const startLineB = newDoc.lineAt(fromB).number;
-    const endLineB = newDoc.lineAt(toB).number;
-
-    for (let l = oldCursor; l < startLineA; l++) {
-      nextIds.push(prev.ids[l - 1] ?? nextLineId());
-    }
-
-    const oldSpan = endLineA - startLineA + 1;
-    const newSpan = endLineB - startLineB + 1;
-    const lineAStart = oldDoc.line(startLineA);
-    const atColZeroInsertBefore =
-      fromA === toA &&
-      fromA === lineAStart.from &&
-      newSpan > 1 &&
-      tr.state.sliceDoc(toB - 1, toB) === "\n";
-
-    if (atColZeroInsertBefore) {
-      for (let i = 0; i < newSpan - 1; i++) {
-        nextIds.push(nextLineId());
-      }
-      nextIds.push(prev.ids[startLineA - 1] ?? nextLineId());
-    } else {
-      const firstId = prev.ids[startLineA - 1] ?? nextLineId();
-      nextIds.push(firstId);
-      for (let i = 1; i < newSpan; i++) {
-        nextIds.push(nextLineId());
-      }
-    }
-
-    oldCursor = startLineA + oldSpan;
+  // Follow surviving line starts through the whole transaction. Multiple cursors
+  // can touch the same original line, so process each old line just once.
+  const nextIds = new Array<string>(newDoc.lines);
+  let firstAffected = oldDoc.lines + 1;
+  let lastAffected = 0;
+  tr.changes.iterChangedRanges((from, to) => {
+    firstAffected = Math.min(firstAffected, oldDoc.lineAt(from).number);
+    lastAffected = Math.max(lastAffected, oldDoc.lineAt(to).number);
   });
-
-  for (let l = oldCursor; l <= oldDoc.lines; l++) {
-    nextIds.push(prev.ids[l - 1] ?? nextLineId());
+  for (let line = 1; line < firstAffected; line++) nextIds[line - 1] = prev.ids[line - 1];
+  const deleted = new Set<number>();
+  tr.changes.iterChangedRanges((a, b) => {
+    for (let n = oldDoc.lineAt(a).number; n < oldDoc.lineAt(b).number; n++) {
+      if (a <= oldDoc.line(n).from) deleted.add(n);
+    }
+  });
+  for (let line = firstAffected; line <= lastAffected; line++) {
+    const start = oldDoc.line(line).from;
+    const before = tr.changes.mapPos(start, -1);
+    const after = tr.changes.mapPos(start, 1);
+    const target = newDoc.lineAt(after);
+    // A whole deleted line has no surviving anchor. A join keeps its first line.
+    if (deleted.has(line)) continue;
+    const position = target.from === after ? after : before;
+    const index = newDoc.lineAt(position).number - 1;
+    nextIds[index] ??= prev.ids[line - 1];
   }
-
-  if (nextIds.length !== newDoc.lines) {
-    return {
-      generation: prev.generation + 1,
-      revision: prev.revision + 1,
-      ids: createIds(newDoc.lines),
-    };
+  const delta = newDoc.lines - oldDoc.lines;
+  for (let line = lastAffected + 1; line <= oldDoc.lines; line++) {
+    nextIds[line - 1 + delta] = prev.ids[line - 1];
   }
+  for (let i = firstAffected - 1; i < lastAffected + delta; i++) nextIds[i] ??= nextLineId();
 
   return {
     generation: prev.generation,

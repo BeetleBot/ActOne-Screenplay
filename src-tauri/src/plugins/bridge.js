@@ -136,6 +136,9 @@
       const snap = readSnapshot()
       return snap ? snap.selection : { from: 0, to: 0, lineIds: [] }
     },
+    revision() {
+      return readSnapshot()?.revision ?? null
+    },
     scriptId() {
       const snap = readSnapshot()
       return snap ? snap.scriptId : null
@@ -193,18 +196,50 @@
   })
 
   const listeners = new Map()
-  globalThis.__host_dispatch_event = async eventName => {
+  let lastSequence = 0
+  globalThis.__host_dispatch_event = async names => {
+    for (const name of names.split(",")) await dispatch(name)
+  }
+  async function dispatch(eventName) {
     const set = listeners.get(eventName)
     if (!set) return
-    for (const fn of set) {
-      await fn()
+    let snapshot = null
+    try { snapshot = readSnapshot() } catch { // UI-only subscribers have no script.read grant
+    }
+    const meta = snapshot?.metadata
+    const event = Object.freeze({ type: eventName, revision: snapshot?.revision, scriptId: snapshot?.scriptId,
+      origin: "editor", activation: meta?.activation, sequence: meta?.sequence,
+      resync: !!meta && (meta.resync || meta.sequence > lastSequence + 1) })
+    if (meta) lastSequence = meta.sequence
+    for (const fn of [...set]) {
+      await fn(event)
     }
   }
 
+  // Reuse the immutable document for each cursor-only update. Release the old
+  // tree before decoding the next body so the runtime can reclaim its heap.
+  let cachedBody, bodySequence
+  function freezeTree(value) {
+    if (value && typeof value === "object") {
+      for (const key of Object.keys(value)) freezeTree(value[key])
+      Object.freeze(value)
+    }
+    return value
+  }
   function readSnapshot() {
-    if (typeof globalThis.__host_script_snapshot !== "function") return null
-    const raw = globalThis.__host_script_snapshot()
-    return raw ? JSON.parse(raw) : null
+    const header = globalThis.__host_snapshot_header()
+    if (!header) {
+      const raw = globalThis.__host_script_snapshot()
+      return raw ? JSON.parse(raw) : null
+    }
+    const metadata = JSON.parse(header)
+    if (!cachedBody || metadata.bodySequence !== bodySequence) {
+      cachedBody = undefined
+      const raw = globalThis.__host_script_snapshot()
+      cachedBody = freezeTree(JSON.parse(raw.slice(raw.indexOf("\n")+1)))
+      bodySequence = metadata.bodySequence
+    }
+    return Object.assign({}, cachedBody, metadata.cursor, {metadata})
   }
 
   return id => {

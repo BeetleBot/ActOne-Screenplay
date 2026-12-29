@@ -1,6 +1,8 @@
 use crate::actone::extract;
+mod helper;
 mod package;
 mod runtime;
+pub use helper::plugin_helper;
 #[cfg(test)]
 mod tests;
 
@@ -185,9 +187,14 @@ pub struct Host {
     local_errors: Vec<(String, String)>,
     jobs: HashMap<String, Job>,
     outputs: BTreeMap<(u64, u32), (String, PathBuf)>,
+    activation: u64,
+    sequence: u64,
+    revision: u32,
+    body_sequence: u64,
     active_script_id: Option<String>,
     active_snapshot: Arc<Mutex<Option<String>>>,
     ui_state: Arc<Mutex<PluginUiState>>,
+    residents: HashMap<String, Resident>,
     next: u64,
 }
 pub type Plugins = Arc<Mutex<Host>>;
@@ -260,9 +267,14 @@ impl Host {
             local_errors: vec![],
             jobs: HashMap::new(),
             outputs: BTreeMap::new(),
+            activation: 0,
+            sequence: 0,
+            revision: 0,
+            body_sequence: 0,
             active_script_id: None,
             active_snapshot: Arc::new(Mutex::new(None)),
             ui_state: Arc::new(Mutex::new(PluginUiState::default())),
+            residents: HashMap::new(),
             next: 0,
         };
         host.scan_local(None);
@@ -292,12 +304,7 @@ impl Host {
                 .entries
                 .iter()
                 .filter(|(_, e)| e.kind == SourceKind::Local)
-                .filter(|(_, e)| {
-                    e.local_dir
-                        .as_ref()
-                        .map(|d| !d.exists())
-                        .unwrap_or(true)
-                })
+                .filter(|(_, e)| e.local_dir.as_ref().map(|d| !d.exists()).unwrap_or(true))
                 .map(|(id, _)| id.clone())
                 .collect();
             for id in removed {
@@ -324,7 +331,9 @@ impl Host {
                 }
             }
 
-            let parsed = if dir.is_dir() {
+            let parsed = if dir.is_symlink() {
+                Err("Plugin links are unsupported".into())
+            } else if dir.is_dir() {
                 package::parse_dir(&dir)
             } else {
                 let name = dir
@@ -335,6 +344,26 @@ impl Host {
                     .map_err(|e| format!("{}: {e}", dir.display()))
                     .and_then(|bytes| package::parse(&[(name, &bytes)]))
             };
+            let parsed = parsed.and_then(|pkg| {
+                if self
+                    .entries
+                    .iter()
+                    .any(|(id, e)| e.local_dir.as_ref() == Some(&dir) && id != &pkg.manifest.id)
+                {
+                    return Err(
+                        "Changing an installed plugin ID requires a new installation.".into(),
+                    );
+                }
+                if self
+                    .entries
+                    .get(&pkg.manifest.id)
+                    .and_then(|e| e.local_dir.as_ref())
+                    .is_some_and(|old| old != &dir)
+                {
+                    return Err(format!("Duplicate plugin ID {}", pkg.manifest.id));
+                }
+                Ok(pkg)
+            });
             match parsed {
                 Err(err) => {
                     if let Some((existing_id, _)) = self
@@ -399,9 +428,11 @@ impl Host {
     }
 
     fn stop_jobs_for(&mut self, id: &str) {
+        self.residents.remove(id);
         for job in self.jobs.values().filter(|j| j.plugin == id) {
             job.stop.store(true, Ordering::Release);
         }
+        self.ui_state.lock().unwrap().remove_plugin(id);
         self.outputs.retain(|_, (owner, _)| owner != id);
     }
 
@@ -486,6 +517,7 @@ impl Host {
         entry.error = None;
         entry.faults = 0;
         if !enabled {
+            self.residents.remove(id);
             for job in self.jobs.values().filter(|j| j.plugin == id) {
                 job.stop.store(true, Ordering::Release)
             }
@@ -515,6 +547,9 @@ impl Host {
         let (id, command) = request.command.split_once(':').ok_or("Invalid command")?;
         let entry = self.entries.get(id).ok_or("Unknown plugin")?;
         entry.check(&self.app)?;
+        if entry.package.manifest.scope == "script" && self.active_script_id.is_none() {
+            return Err("Open a screenplay before running this command.".into());
+        }
         if !entry
             .package
             .manifest
@@ -527,7 +562,17 @@ impl Host {
         let target = &request.target;
         if target.project_id.is_empty()
             || target.project_id.len() > 256
-            || target.script_id.is_some()
+            || (if entry.package.manifest.scope == "script" {
+                let key = self.active_script_id.as_ref().unwrap();
+                let expected = serde_json::json!([self.activation, key]).to_string();
+                target.script_id.as_ref() != Some(&expected)
+                    || serde_json::from_str::<serde_json::Value>(key)
+                        .ok()
+                        .and_then(|v| v.get(0).cloned())
+                        != Some(serde_json::json!(target.project_id))
+            } else {
+                target.script_id.is_some()
+            })
             || target.revision.is_some()
             || request.request_id.is_empty()
             || request.request_id.len() > 96
@@ -568,10 +613,11 @@ impl Host {
             entry.package.manifest.clone(),
             command.into(),
             entry.store.clone(),
-            self.active_snapshot.clone(),
+            Arc::new(Mutex::new(self.active_snapshot.lock().unwrap().clone())),
         ))
     }
     pub fn shutdown(&mut self) {
+        self.residents.clear();
         for job in self.jobs.values() {
             job.stop.store(true, Ordering::Release)
         }
@@ -861,15 +907,15 @@ pub async fn plugin_run(
             .name("plugin-js".into())
             .stack_size(4 * 1024 * 1024)
             .spawn(move || {
-                runtime::run(
-                    &source,
-                    &manifest,
+                let snapshot = snapshot.lock().unwrap().clone();
+                helper::Worker::launch(&source, &manifest, false)?.invoke(
                     &command,
+                    &manifest,
                     worker_stop,
-                    tx,
+                    Some(tx),
                     store,
-                    Some(snapshot),
-                    Some(ui_state),
+                    snapshot,
+                    ui_state,
                 )
             })
             .map_err(|e| e.to_string())?;
@@ -905,7 +951,8 @@ pub async fn plugin_run(
         let entry = h.entries.get_mut(&job.plugin).unwrap();
         entry.faults += 1;
         if entry.faults >= 3 {
-            entry.error = Some(e.clone())
+            entry.error = Some(e.clone());
+            h.stop_jobs_for(&job.plugin);
         }
     }
     drop(h);
@@ -954,20 +1001,53 @@ impl Host {
         let local_root = self.local_dir();
         fs::create_dir_all(&local_root).map_err(|e| e.to_string())?;
         let dest = local_root.join(&id);
-        let staging = local_root.join(format!(".staging-{id}"));
-        if staging.exists() {
-            let _ = fs::remove_dir_all(&staging);
+        pkg.manifest.compatible(&self.app)?;
+        if self
+            .entries
+            .get(&id)
+            .and_then(|e| e.local_dir.as_ref())
+            .is_some_and(|existing| existing != &dest)
+        {
+            return Err("This ID already belongs to a manually installed package.".into());
         }
+        let staging = tempfile::tempdir_in(&local_root).map_err(|e| e.to_string())?;
         if source_path.is_dir() {
-            copy_dir_recursive(source_path, &staging)?;
+            if staging
+                .path()
+                .canonicalize()
+                .map_err(|e| e.to_string())?
+                .starts_with(source_path.canonicalize().map_err(|e| e.to_string())?)
+            {
+                return Err("Select an individual plugin folder.".into());
+            }
+            copy_dir_recursive(source_path, staging.path())?;
         } else {
-            fs::create_dir_all(&staging).map_err(|e| e.to_string())?;
-            fs::copy(source_path, staging.join(&pkg.entry)).map_err(|e| e.to_string())?;
+            fs::write(staging.path().join(&pkg.entry), &pkg.source).map_err(|e| e.to_string())?;
         }
+        if package::parse_dir(staging.path())?.digest != pkg.digest {
+            return Err("Package changed during import".into());
+        }
+        let backup = tempfile::tempdir_in(&local_root).map_err(|e| e.to_string())?;
+        let previous = backup.path().join("previous");
         if dest.exists() {
-            fs::remove_dir_all(&dest).map_err(|e| e.to_string())?;
+            if !self
+                .entries
+                .get(&id)
+                .is_some_and(|e| e.local_dir.as_ref() == Some(&dest))
+            {
+                return Err("The destination already exists. Check the plugins folder.".into());
+            }
+            fs::rename(&dest, &previous).map_err(|e| e.to_string())?;
         }
-        fs::rename(&staging, &dest).map_err(|e| e.to_string())?;
+        if let Err(error) = fs::rename(staging.path(), &dest) {
+            if previous.exists() && fs::rename(&previous, &dest).is_err() {
+                return Err(format!(
+                    "Restore the previous plugin from {}",
+                    backup.keep().display()
+                ));
+            }
+            return Err(error.to_string());
+        }
         self.scan_local(Some(&id));
         Ok(id)
     }
@@ -976,29 +1056,28 @@ impl Host {
         if self.official_ids.contains(id) {
             return Err("Official bundled plugins cannot be removed".into());
         }
+        let entry = self.entries.get(id).ok_or("Unknown local plugin")?;
+        let dir = entry
+            .local_dir
+            .clone()
+            .ok_or("Expected an installed local plugin")?;
+        if entry.kind != SourceKind::Local
+            || dir.parent() != Some(self.local_dir().as_path())
+            || !package::identifier(id)
+        {
+            return Err("Invalid plugin location".into());
+        }
         self.stop_jobs_for(id);
-        let mut removed = false;
-        if let Some(entry) = self.entries.get(id) {
-            if entry.kind == SourceKind::Local {
-                if let Some(dir) = &entry.local_dir {
-                    if dir.exists() {
-                        fs::remove_dir_all(dir).map_err(|e| e.to_string())?;
-                    }
-                }
-                removed = true;
-            }
+        if dir.is_dir() {
+            fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
+        } else if dir.exists() {
+            fs::remove_file(&dir).map_err(|e| e.to_string())?;
         }
-        if removed {
-            self.entries.remove(id);
-        }
-        let folder_fallback = self.local_dir().join(id);
-        if folder_fallback.exists() {
-            fs::remove_dir_all(&folder_fallback).map_err(|e| e.to_string())?;
-        }
+        self.entries.remove(id);
         self.local_errors.retain(|(name, _)| name != id);
         let data = self.data_dir(id);
         if data.exists() {
-            let _ = fs::remove_dir_all(&data);
+            fs::remove_dir_all(data).map_err(|e| e.to_string())?;
         }
         if self.grants.remove(id).is_some() {
             if let Some(dir) = self.path.parent() {
@@ -1053,7 +1132,21 @@ pub fn plugin_reload(
     state: State<'_, Plugins>,
     id: Option<String>,
 ) -> HostResult<()> {
-    state.lock().unwrap().scan_local(id.as_deref());
+    {
+        let mut h = state.lock().unwrap();
+        let ids: Vec<_> = h
+            .entries
+            .iter()
+            .filter(|(key, e)| e.kind == SourceKind::Local && id.as_ref().is_none_or(|i| i == *key))
+            .map(|(k, _)| k.clone())
+            .collect();
+        for key in ids {
+            h.stop_jobs_for(&key);
+        }
+        h.scan_local(id.as_deref());
+    }
+    let _ = app.emit("plugin-ui-changed", ());
+    dispatch_event_async(app.clone(), state.inner().clone(), "scriptChange".into());
     let _ = app.emit("plugins-changed", ());
     Ok(())
 }
@@ -1088,53 +1181,144 @@ pub fn plugin_clear_logs(state: State<'_, Plugins>, id: String) {
     }
 }
 
+#[derive(Default)]
+struct Resident {
+    stop: Stop,
+    pending: Arc<Mutex<Vec<String>>>,
+    notify: Option<mpsc::SyncSender<()>>,
+}
+impl Drop for Resident {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+    }
+}
+
 fn dispatch_event_async(app: tauri::AppHandle, host: Plugins, event: String) {
-    let targets: Vec<_> = {
-        let h = host.lock().unwrap();
-        if h.safe {
-            return;
-        }
-        h.entries
-            .values()
-            .filter(|e| {
-                e.enabled
-                    && e.error.is_none()
-                    && e.package.manifest.compatible(&h.app).is_ok()
-                    && e.package.source.contains("ActOne.on(")
-            })
-            .map(|e| {
-                (
-                    e.package.source.clone(),
-                    e.package.manifest.clone(),
-                    e.store.clone(),
-                    h.active_snapshot.clone(),
-                    h.ui_state.clone(),
-                )
-            })
-            .collect()
-    };
-    if targets.is_empty() {
+    let mut h = host.lock().unwrap();
+    queue_event(&mut h, app, host.clone(), event);
+}
+fn queue_event<R: tauri::Runtime>(
+    h: &mut Host,
+    app: tauri::AppHandle<R>,
+    host: Plugins,
+    event: String,
+) {
+    if h.safe || h.active_script_id.is_none() {
         return;
     }
-    thread::spawn(move || {
-        for (source, manifest, store, snapshot, ui) in targets {
-            let _ = runtime::dispatch_event(
-                &source,
-                &manifest,
-                &event,
-                Stop::default(),
-                store,
-                Some(snapshot),
-                Some(ui),
-            );
+    let ids: Vec<_> = h
+        .entries
+        .iter()
+        .filter(|(_, e)| e.check(&h.app).is_ok() && e.package.manifest.scope == "script")
+        .map(|(id, _)| id.clone())
+        .collect();
+    for id in ids {
+        if let Some(worker) = h.residents.get(&id) {
+            let mut pending = worker.pending.lock().unwrap();
+            if !pending.contains(&event) {
+                pending.push(event.clone());
+                if let Some(tx) = &worker.notify {
+                    let _ = tx.try_send(());
+                }
+            }
+            continue;
         }
-        let _ = app.emit("plugin-ui-changed", ());
-    });
+        if h.residents.len() >= 16 {
+            continue;
+        }
+        let entry = &h.entries[&id];
+        let manifest = entry.package.manifest.clone();
+        let source = entry.package.source.clone();
+        let store = entry.store.clone();
+        let (notify, wake) = mpsc::sync_channel(1);
+        notify.try_send(()).unwrap();
+        let mut worker = Resident::default();
+        worker.notify = Some(notify);
+        let stop = worker.stop.clone();
+        let pending = worker.pending.clone();
+        pending.lock().unwrap().push("activate".into());
+        pending.lock().unwrap().push(event.clone());
+        h.residents.insert(id.clone(), worker);
+        let shared = host.clone();
+        let app = app.clone();
+        thread::spawn(move || {
+            let run = || -> HostResult<()> {
+                let mut child = helper::Worker::launch(&source, &manifest, true)?;
+                while wake.recv().is_ok() && !stop.load(Ordering::Acquire) {
+                    thread::sleep(Duration::from_millis(60));
+                    let events = std::mem::take(&mut *pending.lock().unwrap());
+                    if !events.is_empty() {
+                        let name = events.join(",");
+                        if stop.load(Ordering::Acquire) {
+                            break;
+                        }
+                        let (snapshot, ui) = {
+                            let h = shared.lock().unwrap();
+                            if stop.load(Ordering::Acquire) {
+                                break;
+                            }
+                            (
+                                h.active_snapshot.lock().unwrap().clone(),
+                                h.ui_state.clone(),
+                            )
+                        };
+                        let started = Instant::now();
+                        child.invoke(
+                            &name,
+                            &manifest,
+                            stop.clone(),
+                            None,
+                            store.clone(),
+                            snapshot,
+                            ui,
+                        )?;
+                        if started.elapsed() > Duration::from_millis(100) {
+                            store.lock().unwrap().push_log(
+                                "warn".into(),
+                                "host".into(),
+                                0,
+                                format!(
+                                    "Slow {name} handler: {} ms",
+                                    started.elapsed().as_millis()
+                                ),
+                            );
+                        }
+                        let _ = app.emit("plugin-ui-changed", ());
+                    }
+                }
+                // Closing code runs against disposable state after revocation.
+                let _ = child.invoke(
+                    "close",
+                    &manifest,
+                    Stop::default(),
+                    None,
+                    Arc::new(Mutex::new(PluginStore::new(None))),
+                    None,
+                    Arc::new(Mutex::new(PluginUiState::default())),
+                );
+                Ok(())
+            };
+            if let Err(error) = run() {
+                let mut h = shared.lock().unwrap();
+                if !stop.load(Ordering::Acquire) {
+                    h.stop_jobs_for(&id);
+                    if let Some(e) = h.entries.get_mut(&id) {
+                        e.error = Some(error);
+                    }
+                    drop(h);
+                    let _ = app.emit("plugins-changed", ());
+                    let _ = app.emit("plugin-ui-changed", ());
+                }
+            }
+        });
+    }
 }
 
 #[tauri::command]
 pub fn plugin_dispatch_event(app: tauri::AppHandle, state: State<'_, Plugins>, event: String) {
-    dispatch_event_async(app, state.inner().clone(), event);
+    if matches!(event.as_str(), "themeChange" | "save") {
+        dispatch_event_async(app, state.inner().clone(), event);
+    }
 }
 
 #[tauri::command]
@@ -1148,24 +1332,129 @@ pub fn plugin_ui_state(state: State<'_, Plugins>) -> PluginUiState {
         .unwrap_or_default()
 }
 
-#[tauri::command]
-pub fn plugin_set_script_snapshot(
-    state: State<'_, Plugins>,
-    script_id: Option<String>,
-    snapshot_json: Option<String>,
-) {
-    let mut host = state.lock().unwrap();
-    if host.active_script_id != script_id {
-        for job in host.jobs.values() {
-            job.stop.store(true, Ordering::Release);
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Identity {
+    script_id: String,
+    revision: u32,
+}
+
+impl Host {
+    // Accept a full body on activation and after missed updates. Cursor-only
+    // updates must extend the exact body already acknowledged by this host.
+    fn publish(
+        &mut self,
+        activation: u64,
+        sequence: u64,
+        script_id: Option<String>,
+        body: Option<String>,
+        cursor: Option<serde_json::Value>,
+    ) -> HostResult<Option<bool>> {
+        if (activation, sequence) <= (self.activation, self.sequence) {
+            return Ok(None);
         }
-        host.active_script_id = script_id.clone();
-    }
-    if let Ok(mut guard) = host.active_snapshot.lock() {
-        *guard = if script_id.is_some() {
-            snapshot_json
+        let switched = activation != self.activation || script_id != self.active_script_id;
+        if activation == self.activation && self.active_script_id.is_some() && switched {
+            return Ok(None);
+        }
+        let mut revision = 0;
+        let snapshot = if let Some(id) = &script_id {
+            let cursor = cursor.ok_or("Missing cursor")?;
+            revision = cursor["revision"]
+                .as_u64()
+                .and_then(|r| u32::try_from(r).ok())
+                .ok_or("Invalid revision")?;
+            let missed = sequence != self.sequence + 1;
+            if !switched && revision < self.revision {
+                return Ok(None);
+            }
+            let body = if let Some(body) = body {
+                let identity: Identity = serde_json::from_str(&body).map_err(|e| e.to_string())?;
+                if &identity.script_id != id || identity.revision != revision {
+                    return Ok(None);
+                }
+                self.body_sequence = sequence;
+                body
+            } else {
+                if switched || missed || revision != self.revision {
+                    return Ok(None);
+                }
+                let old = self.active_snapshot.lock().unwrap();
+                let Some((_, body)) = old.as_ref().and_then(|s| s.split_once('\n')) else {
+                    return Ok(None);
+                };
+                body.to_owned()
+            };
+            let header = serde_json::json!({"bodySequence":self.body_sequence,"activation":activation,"sequence":sequence,"origin":"editor","resync":switched||missed||revision>self.revision.saturating_add(1),"cursor":cursor});
+            Some(format!("{header}\n{body}"))
         } else {
             None
         };
+        if switched {
+            for job in self.jobs.values().filter(|j| {
+                self.entries
+                    .get(&j.plugin)
+                    .is_some_and(|e| e.package.manifest.scope == "script")
+            }) {
+                job.stop.store(true, Ordering::Release);
+            }
+            self.residents.clear();
+            self.active_script_id = script_id;
+            self.ui_state = Arc::new(Mutex::new(PluginUiState {
+                activation,
+                ..Default::default()
+            }));
+        }
+        self.activation = activation;
+        self.sequence = sequence;
+        self.ui_state.lock().unwrap().sequence = sequence;
+        self.revision = revision;
+        *self.active_snapshot.lock().unwrap() = snapshot;
+        Ok(Some(switched))
     }
+}
+
+#[tauri::command]
+pub fn plugin_set_script_snapshot(
+    app: tauri::AppHandle,
+    state: State<'_, Plugins>,
+    activation: u64,
+    sequence: u64,
+    script_id: Option<String>,
+    snapshot_json: Option<String>,
+    cursor: Option<serde_json::Value>,
+    event: Option<String>,
+) -> HostResult<bool> {
+    let active = script_id.is_some();
+    let mut h = state.lock().unwrap();
+    let Some(switched) = h.publish(activation, sequence, script_id, snapshot_json, cursor)? else {
+        return Ok(false);
+    };
+    if active {
+        let mut events = Vec::new();
+        if switched {
+            events.push("scriptChange");
+        }
+        if let Some(names) = &event {
+            events.extend(names.split(',').filter(|e| {
+                matches!(
+                    *e,
+                    "textChange"
+                        | "selectionChange"
+                        | "sceneChange"
+                        | "outlineChange"
+                        | "save"
+                        | "themeChange"
+                )
+            }));
+        }
+        for name in events {
+            queue_event(&mut h, app.clone(), state.inner().clone(), name.into());
+        }
+    }
+    drop(h);
+    if switched {
+        let _ = app.emit("plugin-ui-changed", ());
+    }
+    Ok(true)
 }

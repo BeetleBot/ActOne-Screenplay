@@ -50,7 +50,7 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 
 ### Settings
 
-- **Plugin Manager** opens a separate desktop window with the same title bar as Settings. Select a plugin to read its description, source and permissions. The list shows its version and status. Switch a plugin on to add its commands to the palette. Switch it off to remove them. **Import Plugin** is a disabled placeholder.
+- **Plugin Manager** opens a separate desktop window with the same title bar as Settings. Select a plugin to read its description, source and permissions. The list shows its version and status. Switch a plugin on to add its commands to the palette. Switch it off to remove them. Use **Import Plugin** to select a trusted local `.actPlugin` file. Review its permissions before enabling it. Screenplay commands follow the active screenplay and are also available from its context menu.
 - Open Settings...
 - Open Spellcheck Settings...
 - Set Font: Courier Prime / Courier Prime Sans
