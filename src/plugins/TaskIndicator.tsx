@@ -115,16 +115,6 @@ export function PluginStatusItems({ items }: { items: PluginStatusBarItem[] }) {
           {i.text}
         </Typography>
       ))}
-      {!!items.length && (
-        <Button
-          size="small"
-          aria-label="Plugin status items"
-          sx={{ minWidth: 22 }}
-          onClick={(e) => setAnchor(e.currentTarget)}
-        >
-          …
-        </Button>
-      )}
       <Menu open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)}>
         {actions.map((item, index) => (
           <MenuItem

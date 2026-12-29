@@ -1,0 +1,377 @@
+/* actone
+{
+  "id": "actone.fountain-fix",
+  "name": "Fountain Fix",
+  "description": "Normalizes Fountain spacing, dialogue blocks, syntax prefixes, inline notes and title-page layout.",
+  "version": "1.0.0",
+  "minActOneVersion": "0.9.0",
+  "api": 1,
+  "scope": "script",
+  "permissions": ["script.read", "script.write", "ui.notifications"],
+  "commands": [
+    {
+      "id": "fix",
+      "title": "Fountain Fix",
+      "category": "Format",
+      "keywords": ["fix formatting", "format", "clean", "layout"]
+    }
+  ]
+}
+*/
+const L = {
+  empty: 0, section: 1, synopse: 2, titlePageTitle: 3, titlePageAuthor: 4,
+  titlePageCredit: 5, titlePageSource: 6, titlePageContact: 7, titlePageDraftDate: 8,
+  titlePageUnknown: 9, heading: 10, action: 11, character: 12, parenthetical: 13,
+  dialogue: 14, dualDialogueCharacter: 15, dualDialogueParenthetical: 16,
+  dualDialogue: 17, transitionLine: 18, lyrics: 19, pageBreak: 20, centered: 21,
+  shot: 22, more: 23, dualDialogueMore: 24
+}
+const productionCategories = new Set([
+  "prop", "costume", "makeup", "extras", "vehicle", "animal", "stunt", "setdesign",
+  "camera", "vfx", "sfx", "sound", "music", "other"
+])
+const categoryLabels = new Map([
+  ["props", "prop"], ["costumes", "costume"], ["hair&makeup", "makeup"], ["makeup", "makeup"],
+  ["extras", "extras"], ["vehicles", "vehicle"], ["animals", "animal"], ["stunts", "stunt"],
+  ["setdesign", "setdesign"], ["camera", "camera"], ["vfx", "vfx"], ["specialeffects", "sfx"],
+  ["sfx", "sfx"], ["sound", "sound"], ["music", "music"], ["other", "other"]
+])
+function parseBreakdownNote(content) {
+  const colon = content.indexOf(":")
+  if (colon < 0) return
+  const label = content.slice(0, colon).trim()
+  const legacy = /^breakdown\s+/i.test(label)
+  const category = label.replace(/^breakdown\s+/i, "").replace(/\s+/g, " ")
+  const normalized = category.toLowerCase().replace(/\s+/g, "")
+  const key = categoryLabels.get(normalized) ?? normalized
+  if (key !== "cast" && !productionCategories.has(key) && !legacy) return
+  return { key, category }
+}
+function stripBreakdownNotes(line) {
+  if (!line.includes("[[")) return line
+  return line.replace(/\[\[([^\]\r\n]*)\]\]/g, (note, content) =>
+    parseBreakdownNote(content) ? "" : note
+  )
+}
+function stripFormatting(text) {
+  let prev = ""
+  let curr = text
+  while (curr !== prev) {
+    prev = curr
+    curr = curr
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\[\[.*?\]\]/g, "")
+      .replace(/==([^=]+)==/g, "$1")
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/(^|[^*])\*([^*]+)\*(?=[^*]|$)/g, "$1$2")
+      .replace(/_([^_]+)_/g, "$1")
+  }
+  return curr.trim()
+}
+function parseScreenplayLines(rawText) {
+  const rawLines = rawText.split(/\r?\n/)
+  const parsedLines = []
+  let inTitlePage = true
+  let lastTitlePageType = L.titlePageUnknown
+  for (let i = 0; i < rawLines.length; i++) {
+    const rawLine = rawLines[i]
+    const withoutBreakdown = stripBreakdownNotes(rawLine)
+    const trimmed = withoutBreakdown.trim()
+    if (!trimmed && rawLine !== withoutBreakdown) {
+      parsedLines.push({ text: rawLine, type: L.empty, breakdownOnly: true })
+      continue
+    }
+    if (inTitlePage) {
+      if (trimmed === "") {
+        if (parsedLines.length > 0) inTitlePage = false
+        parsedLines.push({ text: rawLine, type: L.empty })
+        continue
+      }
+      const colonIdx = trimmed.indexOf(":")
+      if (colonIdx !== -1) {
+        const key = trimmed.substring(0, colonIdx).trim().toLowerCase()
+        let type = L.titlePageUnknown
+        if (key === "title") type = L.titlePageTitle
+        else if (key === "author" || key === "authors") type = L.titlePageAuthor
+        else if (key === "credit") type = L.titlePageCredit
+        else if (key === "source") type = L.titlePageSource
+        else if (key === "contact") type = L.titlePageContact
+        else if (key === "draft date" || key === "date") type = L.titlePageDraftDate
+        lastTitlePageType = type
+        parsedLines.push({ text: rawLine, type })
+        continue
+      } else if (trimmed.startsWith(" ") || trimmed.startsWith("\t") || parsedLines.length > 0) {
+        parsedLines.push({ text: rawLine, type: lastTitlePageType })
+        continue
+      } else {
+        inTitlePage = false
+      }
+    }
+    let type = L.action
+    const clean = stripFormatting(trimmed) || trimmed
+    if (trimmed === "") {
+      type = L.empty
+    } else if (/^#+(?:[^#]|$)/.test(clean)) {
+      type = L.section
+    } else if (trimmed.startsWith("===") && trimmed.replace(/=/g, "").trim() === "") {
+      type = L.pageBreak
+    } else if (trimmed.startsWith("=") && !trimmed.startsWith("==")) {
+      type = L.synopse
+    } else if (clean.startsWith("~")) {
+      type = L.lyrics
+    } else if (clean.startsWith("!!")) {
+      type = L.shot
+    } else if (clean.startsWith("!") && !clean.startsWith("!!")) {
+      type = L.action
+    } else if (clean.startsWith(".") && !clean.startsWith("..")) {
+      type = L.heading
+    } else if (clean.startsWith(">") && clean.endsWith("<")) {
+      type = L.centered
+    } else if (clean.startsWith(">")) {
+      type = L.transitionLine
+    } else {
+      let previous = i - 1
+      while (parsedLines[previous]?.breakdownOnly) previous--
+      const prevLine = parsedLines[previous]
+      const uppercaseClean = clean.toUpperCase()
+      const isAllCaps = clean === uppercaseClean && /[A-Z]/.test(clean)
+      const isForcedCharacter = clean.startsWith("@")
+      const isHeadingPrefix = /^(INT|EXT|I\/E|I\.?\/?E\.?|E\/I|E\.?\/?I\.?)\b/i.test(clean)
+      const prevIsDialogue = prevLine && (
+        prevLine.type === L.character || prevLine.type === L.dialogue ||
+        prevLine.type === L.parenthetical || prevLine.type === L.dualDialogueCharacter ||
+        prevLine.type === L.dualDialogue || prevLine.type === L.dualDialogueParenthetical
+      )
+      const prevIsDual = prevLine && (
+        prevLine.type === L.dualDialogueCharacter ||
+        prevLine.type === L.dualDialogue ||
+        prevLine.type === L.dualDialogueParenthetical
+      )
+      if (isHeadingPrefix && (!prevLine || prevLine.type === L.empty)) {
+        type = L.heading
+      } else if (isAllCaps && clean.endsWith("TO:") && (!prevLine || prevLine.type === L.empty)) {
+        type = L.transitionLine
+      } else if ((isForcedCharacter || isAllCaps) && (!prevLine || prevLine.type === L.empty)) {
+        type = clean.endsWith("^") ? L.dualDialogueCharacter : L.character
+      } else if (clean.startsWith("(") && clean.endsWith(")")) {
+        if (prevIsDialogue) {
+          type = prevIsDual ? L.dualDialogueParenthetical : L.parenthetical
+        }
+      } else if (prevIsDialogue) {
+        type = prevIsDual ? L.dualDialogue : L.dialogue
+      }
+    }
+    parsedLines.push({ text: rawLine, type })
+  }
+  return parsedLines
+}
+function countChanges(rawText, formattedText, stats, rawLineCount) {
+  const finalLinesCount = formattedText.split(/\r?\n/).length
+  const linesRemoved = Math.max(0, rawLineCount - finalLinesCount)
+  return {
+    formattedText,
+    linesRemoved,
+    dialogueSpacesCleaned: stats.dialogueSpacesCleaned,
+    syntaxPrefixesTrimmed: stats.syntaxPrefixesTrimmed,
+    notesTrimmed: stats.notesTrimmed,
+    totalChanges: linesRemoved + stats.dialogueSpacesCleaned + stats.syntaxPrefixesTrimmed + stats.notesTrimmed
+  }
+}
+function fixFormatting(rawText) {
+  let dialogueSpacesCleaned = 0
+  let syntaxPrefixesTrimmed = 0
+  let notesTrimmed = 0
+  const rawLines = rawText.split(/\r?\n/)
+  const cleaned = rawLines.map((line) => {
+    let cleanedText = line.trim()
+    const preSyntax = cleanedText
+    if (cleanedText.startsWith(".")) {
+      cleanedText = "." + cleanedText.slice(1).trimStart()
+    } else if (cleanedText.startsWith("#")) {
+      const match = cleanedText.match(/^(#+)(.*)$/)
+      if (match) cleanedText = match[1] + match[2].trimStart()
+    } else if (cleanedText.startsWith("=") && !cleanedText.startsWith("==")) {
+      if (!cleanedText.startsWith("===")) cleanedText = "=" + cleanedText.slice(1).trimStart()
+    } else if (cleanedText.startsWith("@")) {
+      cleanedText = "@" + cleanedText.slice(1).trimStart()
+    } else if (cleanedText.startsWith("!")) {
+      cleanedText = "!" + cleanedText.slice(1).trimStart()
+    } else if (cleanedText.startsWith("~")) {
+      cleanedText = "~" + cleanedText.slice(1).trimStart()
+    }
+    if (cleanedText !== preSyntax) syntaxPrefixesTrimmed++
+    const preNotes = cleanedText
+    cleanedText = cleanedText.replace(/\[\[\s+/g, "[[").replace(/\s+\]\]/g, "]]")
+    if (cleanedText !== preNotes) notesTrimmed++
+    return cleanedText
+  })
+  const dialogueMergedLines = []
+  let idx = 0
+  while (idx < cleaned.length) {
+    const line = cleaned[idx]
+    const trimmed = line.trim()
+    const clean = stripFormatting(trimmed) || trimmed
+    const isPrevEmpty = idx === 0 || cleaned[idx - 1].trim() === ""
+    const isCaps = clean === clean.toUpperCase() && /[A-Z]/.test(clean)
+    const isForcedChar = clean.startsWith("@")
+    let isChar = false
+    if ((isCaps || isForcedChar) && isPrevEmpty && trimmed !== "") {
+      const isHeading = /^(INT|EXT|I\/E|I\.?\/?E\.?|E\/I|E\.?\/?I\.?)\b/i.test(clean) || clean.startsWith(".")
+      const isTransition = clean.endsWith("TO:")
+      const isOutline = trimmed.startsWith("#") || (trimmed.startsWith("=") && !trimmed.startsWith("=="))
+      if (!isHeading && !isTransition && !isOutline) {
+        let nextNonEmptyIdx = idx + 1
+        while (nextNonEmptyIdx < cleaned.length && cleaned[nextNonEmptyIdx].trim() === "") nextNonEmptyIdx++
+        if (nextNonEmptyIdx < cleaned.length) {
+          const nextTrimmed = cleaned[nextNonEmptyIdx].trim()
+          const nextClean = stripFormatting(nextTrimmed) || nextTrimmed
+          const nextIsHeading = /^(INT|EXT|I\/E|I\.?\/?E\.?|E\/I|E\.?\/?I\.?)\b/i.test(nextClean) || nextClean.startsWith(".")
+          const nextIsTransition = nextClean.endsWith("TO:") && nextClean === nextClean.toUpperCase() && /[A-Z]/.test(nextClean)
+          const nextIsOutline = nextTrimmed.startsWith("#") || (nextTrimmed.startsWith("=") && !nextTrimmed.startsWith("=="))
+          const nextIsForced = nextClean.startsWith("@") || nextClean.startsWith("!") || nextClean.startsWith("~")
+          if (!nextIsHeading && !nextIsTransition && !nextIsOutline && !nextIsForced) isChar = true
+        }
+      }
+    }
+    if (isChar) {
+      dialogueMergedLines.push(line)
+      let j = idx + 1
+      let crossedEmpty = false
+      let lastType = "character"
+      while (j < cleaned.length) {
+        const nextLine = cleaned[j]
+        const nextTrimmed = nextLine.trim()
+        if (nextTrimmed === "") {
+          crossedEmpty = true
+          j++
+          dialogueSpacesCleaned++
+          continue
+        }
+        const nextClean = stripFormatting(nextTrimmed) || nextTrimmed
+        const nextIsHeading = /^(INT|EXT|I\/E|I\.?\/?E\.?|E\/I|E\.?\/?I\.?)\b/i.test(nextClean) || nextClean.startsWith(".")
+        const nextIsTransition = nextClean.endsWith("TO:") && nextClean === nextClean.toUpperCase() && /[A-Z]/.test(nextClean)
+        const nextIsOutline = nextTrimmed.startsWith("#") || (nextTrimmed.startsWith("=") && !nextTrimmed.startsWith("=="))
+        const nextIsForced = nextClean.startsWith("@") || nextClean.startsWith("!") || nextClean.startsWith("~")
+        let isNewChar = false
+        if (nextClean === nextClean.toUpperCase() && /[A-Z]/.test(nextClean) && crossedEmpty) isNewChar = true
+        const nextIsParenthetical = nextClean.startsWith("(")
+        const shouldEndDialogue = nextIsHeading || nextIsTransition || nextIsOutline || nextIsForced || isNewChar ||
+          (crossedEmpty && lastType === "dialogue" && !nextIsParenthetical)
+        if (shouldEndDialogue) {
+          if (crossedEmpty) dialogueMergedLines.push("")
+          break
+        }
+        dialogueMergedLines.push(nextLine)
+        lastType = nextIsParenthetical ? "parenthetical" : "dialogue"
+        j++
+      }
+      idx = j
+    } else {
+      dialogueMergedLines.push(line)
+      idx++
+    }
+  }
+  const cleanedRawText = dialogueMergedLines.join("\n")
+  const cleanedDocLines = parseScreenplayLines(cleanedRawText)
+  let firstBodyIndex = -1
+  for (let i = 0; i < cleanedDocLines.length; i++) {
+    const t = cleanedDocLines[i].type
+    const isTitleType = t >= L.titlePageTitle && t <= L.titlePageUnknown
+    if (!isTitleType && t !== L.empty) {
+      firstBodyIndex = i
+      break
+    }
+  }
+  if (firstBodyIndex === -1) {
+    const titlePageLines = []
+    let lastWasEmpty = false
+    for (const line of dialogueMergedLines) {
+      if (line === "") {
+        if (!lastWasEmpty) {
+          titlePageLines.push("")
+          lastWasEmpty = true
+        }
+      } else {
+        titlePageLines.push(line)
+        lastWasEmpty = false
+      }
+    }
+    const result = titlePageLines.join("\n")
+    return countChanges(rawText, result, { dialogueSpacesCleaned, syntaxPrefixesTrimmed, notesTrimmed }, rawLines.length)
+  }
+  const titlePageLines = []
+  let lastWasEmpty = false
+  for (const line of dialogueMergedLines.slice(0, firstBodyIndex)) {
+    if (line === "") {
+      if (!lastWasEmpty) {
+        titlePageLines.push("")
+        lastWasEmpty = true
+      }
+    } else {
+      titlePageLines.push(line)
+      lastWasEmpty = false
+    }
+  }
+  const bodyElements = cleanedDocLines
+    .slice(firstBodyIndex)
+    .map((line, iIdx) => ({ ...line, originalIndex: firstBodyIndex + iIdx }))
+    .filter((line) => line.type !== L.empty)
+  const isDialogueType = (type) =>
+    type === L.character || type === L.parenthetical || type === L.dialogue ||
+    type === L.dualDialogueCharacter || type === L.dualDialogueParenthetical || type === L.dualDialogue
+  const isDialogueSubElement = (type) =>
+    type === L.parenthetical || type === L.dialogue ||
+    type === L.dualDialogueParenthetical || type === L.dualDialogue
+  const hasEmptyBetween = (startIdx, endIdx) => {
+    for (let i = startIdx + 1; i < endIdx; i++) {
+      if (cleanedDocLines[i].type === L.empty) return true
+    }
+    return false
+  }
+  const resultLines = [...titlePageLines]
+  let prevElement = null
+  for (let i = 0; i < bodyElements.length; i++) {
+    const curr = bodyElements[i]
+    if (prevElement === null) {
+      resultLines.push(curr.text)
+    } else {
+      let spacing
+      if (isDialogueSubElement(curr.type) && isDialogueType(prevElement.type)) {
+        spacing = 0
+      } else if (curr.type === L.action && prevElement.type === L.action) {
+        spacing = hasEmptyBetween(prevElement.originalIndex, curr.originalIndex) ? 1 : 0
+      } else if (curr.type === L.lyrics && prevElement.type === L.lyrics) {
+        spacing = hasEmptyBetween(prevElement.originalIndex, curr.originalIndex) ? 1 : 0
+      } else {
+        spacing = 1
+      }
+      if (spacing === 1) resultLines.push("")
+      resultLines.push(curr.text)
+    }
+    prevElement = curr
+  }
+  const finalFormattedText = resultLines.join("\n")
+  return countChanges(rawText, finalFormattedText, { dialogueSpacesCleaned, syntaxPrefixesTrimmed, notesTrimmed }, rawLines.length)
+}
+ActOne.command("fix", async () => {
+  const lines = ActOne.lines()
+  if (!lines.length) {
+    await ActOne.ui.notify({ type: "error", message: "Fountain Fix needs an active screenplay." })
+    return
+  }
+  const raw = lines.map((line) => line.rawText).join("\n")
+  const report = fixFormatting(raw)
+  if (report.totalChanges === 0) {
+    await ActOne.ui.notify({ type: "info", message: "Fountain Fix: Already clean." })
+    return
+  }
+  const result = ActOne.replaceScript(report.formattedText)
+  if (!result || !result.ok) {
+    await ActOne.ui.notify({ type: "error", message: "Fountain Fix: " + (result?.error || "Could not edit the screenplay.") })
+    return
+  }
+  await ActOne.ui.notify({
+    type: "success",
+    message: "Fountain Fix: " + report.totalChanges + " layout adjustment" + (report.totalChanges === 1 ? "" : "s") + " applied."
+  })
+})

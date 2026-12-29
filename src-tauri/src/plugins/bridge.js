@@ -161,6 +161,12 @@
         }
       })
     },
+    replaceScript(text) {
+      if (!running || typeof text !== "string" || text.length > 1048576) throw Error("Invalid script edit")
+      const snap = readSnapshot()
+      if (!snap) return { ok: false, error: "No active screenplay." }
+      return ask("replaceScript", { text, scriptId: snap.scriptId, revision: snap.revision })
+    },
     theme:Object.freeze({current:()=>ask("theme")}),
     settings:Object.freeze({
       get:key=>ask("settings",{key}),

@@ -62,6 +62,7 @@
 - Separated public guides, API references, example links and internal contributor documents. Verified 114 local links. Frontend rerun passed after a Canvas Editor timeout during concurrent builds. TypeScript and lint passed.
 - Fixed inactive plugin HTML controls on WebKitGTK: the sanitized iframe now allows scripts so parent-attached listeners can run, while the frame CSP still blocks package scripts with `script-src 'none'`. Added a regression assertion for the sandbox and CSP attributes.
 - Reduced `test-plugins` to Daily Word Count and UI Playground. The official Bundle Extractor remains in `plugins/official`; Rust and Windows worker tests now use inline fixtures instead of removed example files.
+- Moved Fix Formatting into the official Fountain Fix plugin and removed the built-in command/modal utility. Added validated whole-script replacement through `script.write` and `ActOne.replaceScript(text)` with revision, activation and read-only checks plus one undoable edit.
 
 ## Verification
 

@@ -58,7 +58,7 @@ ActOne.command("extract", async () => {
 "#;
 
 fn bundled() -> Package {
-    parse(OFFICIAL).unwrap()
+    parse(&[OFFICIAL[0]]).unwrap()
 }
 
 fn store() -> Arc<Mutex<PluginStore>> {
@@ -67,7 +67,7 @@ fn store() -> Arc<Mutex<PluginStore>> {
 
 #[test]
 fn official_extractor_has_a_compatible_manifest() {
-    let package = parse(OFFICIAL).unwrap();
+    let package = parse(&[OFFICIAL[0]]).unwrap();
     package.manifest.compatible(&app()).unwrap();
     assert_eq!(package.manifest.id, "actone.bundle-extractor");
 }
@@ -80,6 +80,9 @@ fn bundled_packages_load_and_await_the_permissioned_call() {
     for package in discover(OFFICIAL.iter().map(std::slice::from_ref).map(parse)) {
         let p = package.unwrap();
         p.manifest.compatible(&app()).unwrap();
+        if !p.manifest.permissions.iter().any(|perm| perm == EXTRACT) {
+            continue;
+        }
         for command in &p.manifest.commands {
             let (tx, rx) = mpsc::sync_channel(1);
             thread::scope(|s| {
@@ -773,6 +776,9 @@ fn script_read_api_and_permission_gating() {
     );
 
     manifest.permissions = vec![package::SCRIPT_READ.into()];
+    assert!(interface::authorize(&manifest, "replaceScript", false).is_err());
+    manifest.permissions.push(package::SCRIPT_WRITE.into());
+    assert!(interface::authorize(&manifest, "replaceScript", false).is_ok());
     let (tx2, _rx2) = mpsc::sync_channel(1);
     runtime::run(
         read_code,
@@ -1452,6 +1458,75 @@ fn dialog_commit_preserves_concurrent_writes_and_deletes() {
     assert_eq!(live.storage_get("old"), None);
     assert_eq!(live.storage_get("event").as_deref(), Some("saved"));
     assert_eq!(live.storage_get("dialog").as_deref(), Some("answer"));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn fountain_fix_official_plugin_formats_through_validated_edit() {
+    let package = parse(&[OFFICIAL[1]]).unwrap();
+    let manifest = package.manifest;
+    manifest.compatible(&app()).unwrap();
+    assert_eq!(manifest.id, "actone.fountain-fix");
+    assert_eq!(manifest.name, "Fountain Fix");
+    assert!(manifest.permissions.iter().any(|p| p == package::SCRIPT_WRITE));
+    for (input, expected) in [
+        (
+            "JOHN\n\n(nervous)\n\nHello.\n\nALICE\n\nHi.",
+            "JOHN\n(nervous)\nHello.\n\nALICE\nHi.",
+        ),
+        (
+            "EXT. HOUSE - DAY\n\n\n\nJohn walks to the door.\n\n\n\nHe knocks.",
+            "EXT. HOUSE - DAY\n\nJohn walks to the door.\n\nHe knocks.",
+        ),
+        (
+            ". INT. HOUSE - DAY\n\n# ACT 1\n\n= Synopsis of scene\n\n@ John\nHello [[ Note ]].\n\n! Action forced\n\n~ Lyrics here",
+            ".INT. HOUSE - DAY\n\n#ACT 1\n\n=Synopsis of scene\n\n@John\nHello [[Note]].\n\n!Action forced\n\n~Lyrics here",
+        ),
+        (
+            "Line 1 of action.\nLine 2 of action.\n\n\nAnother paragraph.",
+            "Line 1 of action.\nLine 2 of action.\n\nAnother paragraph.",
+        ),
+        (
+            "Title: Movie\nAuthor: Me\n\n\nEXT. HOUSE - DAY",
+            "Title: Movie\nAuthor: Me\n\nEXT. HOUSE - DAY",
+        ),
+    ] {
+        let snapshot = serde_json::json!({
+            "apiVersion": 1,
+            "scriptId": "[\"project\",\"script\"]",
+            "generation": 1,
+            "revision": 7,
+            "lines": input.split('\n').map(|raw_text| serde_json::json!({ "rawText": raw_text })).collect::<Vec<_>>(),
+        })
+        .to_string();
+        let edited = Arc::new(Mutex::new(None));
+        let seen = edited.clone();
+        let grants = manifest.clone();
+        let mut worker = helper::Worker::launch(&package.source, &manifest, false)
+            .unwrap()
+            .with_ui(Box::new(move |op, options, _| {
+                interface::authorize(&grants, op, false)?;
+                if op == "replaceScript" {
+                    assert_eq!(options["scriptId"], "[\"project\",\"script\"]");
+                    assert_eq!(options["revision"], 7);
+                    *seen.lock().unwrap() = Some(options["text"].as_str().unwrap().to_string());
+                    return Ok(serde_json::json!({"ok": true}));
+                }
+                Ok(serde_json::Value::Null)
+            }));
+        worker
+            .invoke(
+                "fix",
+                &manifest,
+                Stop::default(),
+                None,
+                store(),
+                Some(snapshot),
+                Arc::new(Mutex::new(PluginUiState::default())),
+            )
+            .unwrap();
+        assert_eq!(edited.lock().unwrap().as_deref(), Some(expected));
+    }
 }
 
 #[cfg(target_os = "linux")]

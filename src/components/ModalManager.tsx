@@ -7,14 +7,12 @@ import { CommandPalette } from './CommandPalette';
 const TitlePageEditorModal = lazy(() => import('./TitlePageEditorModal').then(module => ({ default: module.TitlePageEditorModal })));
 const BugReportModal = lazy(() => import('./BugReportModal').then(module => ({ default: module.BugReportModal })));
 const QuickGuideModal = lazy(() => import('./QuickGuideModal').then(module => ({ default: module.QuickGuideModal })));
-const FixFormattingModal = lazy(() => import('./FixFormattingModal').then(module => ({ default: module.FixFormattingModal })));
 import { ErrorBoundary } from './ErrorBoundary';
 import { TranslateDocumentModal } from './TranslateDocumentModal';
 import { Alert } from '@mui/material';
 import { useFile, useUI } from '../context';
 import { openExportScriptWindow } from '../utils/exportWindow';
 import { openAboutWindow } from '../utils/aboutWindow';
-import type { FixFormattingReport } from '../utils/fixFormatting';
 
 export interface ModalManagerProps {
   isPaletteOpen: boolean;
@@ -87,7 +85,6 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
   const showBugReport = externalShowBugReport !== undefined ? externalShowBugReport : localShowBugReport;
   const setShowBugReport = externalSetShowBugReport || setLocalShowBugReport;
 
-  const [fixFormattingReport, setFixFormattingReport] = useState<FixFormattingReport | null>(null);
 
   return (
     <>
@@ -116,7 +113,6 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
             void openAboutWindow().catch(error => setAboutWindowError(String(error)));
           }}
           onOpenBugReportModal={() => setShowBugReport(true)}
-          onFixFormattingResult={(report) => setFixFormattingReport(report)}
         />
       </ErrorBoundary>
       {aboutWindowError && <Alert severity="error" onClose={() => setAboutWindowError("")}>Could not open About ActOne. {aboutWindowError}</Alert>}
@@ -130,15 +126,6 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
           <Suspense fallback={null}><QuickGuideModal
             isOpen={showShortcutsModal}
             onClose={() => setShowShortcutsModal(false)}
-          /></Suspense>
-        )}
-      </ErrorBoundary>
-      <ErrorBoundary name="fix-formatting-modal">
-        {fixFormattingReport && (
-          <Suspense fallback={null}><FixFormattingModal
-            isOpen={Boolean(fixFormattingReport)}
-            onClose={() => setFixFormattingReport(null)}
-            report={fixFormattingReport}
           /></Suspense>
         )}
       </ErrorBoundary>

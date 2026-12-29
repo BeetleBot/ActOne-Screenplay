@@ -8,6 +8,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { useScriptCodeMirror } from "../editor";
 import { lineIdsField } from "../editor/lineIds";
 import { nextActivation, acknowledge, moveCursor } from "../plugins/liveScript";
+import { registerPluginEditHandler } from "../plugins/scriptEdit";
+import { flushPendingEditorEdits } from "../editor/pendingEdits";
 import { buildScreenplaySnapshot } from "../plugins/screenplaySnapshot";
 import {usePluginSlice,eventUI} from "../plugins/uiState";
 import {indicatorRanges,setIndicators,useSuggestions} from "../plugins/editorTools";
@@ -113,6 +115,26 @@ export const ScriptEditor = React.memo(() => {
     let previous: ReturnType<typeof buildScreenplaySnapshot> = null;
     let serial = 0;
     revoke();
+    const clearPluginEdit = registerPluginEditHandler((request) => {
+      const view = viewRef.current;
+      if (!view) return { ok: false, error: "No active screenplay editor." };
+      if (view.state.readOnly) return { ok: false, error: "The active screenplay is read-only." };
+      if (!scriptKey || request.scriptId !== scriptKey || request.activation !== activation)
+        return { ok: false, error: "The active screenplay changed. Run the command again." };
+      const ids = view.state.field(lineIdsField, false);
+      if (!ids || ids.revision !== request.revision)
+        return { ok: false, error: "The screenplay changed. Run the command again." };
+      const current = view.state.doc.toString();
+      if (request.text === current) return { ok: true };
+      if (request.text.length > 1024 * 1024)
+        return { ok: false, error: "The replacement text is too large." };
+      view.dispatch({
+        changes: { from: 0, to: current.length, insert: request.text },
+        userEvent: "input.plugin",
+      });
+      flushPendingEditorEdits();
+      return { ok: true };
+    });
     async function draw() {
       const seq = ++serial;
       const view = viewRef.current;
@@ -230,6 +252,7 @@ export const ScriptEditor = React.memo(() => {
       window.removeEventListener("plugin-document", text);
       window.removeEventListener("plugin-written", save);
       void ready.then((dispose) => dispose()).catch(() => {});
+      clearPluginEdit();
       revoke();
     };
   }, [scriptKey, viewRef]);

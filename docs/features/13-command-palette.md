@@ -42,7 +42,6 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 - Show Snapshots
 
 ### Format
-- Fix Formatting
 - Edit Title Page...
 - Import Structure Template...
 - Renumber Scene Headings
@@ -68,6 +67,8 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 See [Managing plugins](25-plugins.md) for installation, settings and pane controls.
 
 Press **Ctrl+K**, choose **Plugin Manager** and enable **ActOne Bundle Extractor**. Return to a screenplay, prose or canvas tab in the project and choose **Extract ActOne Bundle** from **Ctrl+K**. The operation covers every file in the saved project.
+
+Enable **Fountain Fix** in Plugin Manager to clean screenplay layout from **Ctrl+K**. It collapses blank lines inside dialogue, normalizes spacing between elements, trims forced syntax prefixes and inline note spacing, and preserves action paragraphs and title-page metadata. Changes are applied as one undoable edit.
 
 For a new project, choose **Save As** and finish saving first. If you have unsaved changes, **Extract Last Saved** uses the existing copy on disk. **Save and Extract** saves the project before copying. **Cancel** stops the operation.
 

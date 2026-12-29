@@ -45,6 +45,7 @@ const permissionNames: Record<string, string> = {
   "ui.popover": "Show floating controls",
   "ui.commands": "Change command availability",
   "script.read": "Read the active screenplay and selection",
+  "script.write": "Replace the active screenplay text",
   "ui.statusBar": "Show items on the status bar",
   "ui.decorations": "Underline text and show hints in the editor",
   "project.extractSavedBundle": "Extract the saved project into a folder you choose",

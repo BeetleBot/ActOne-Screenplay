@@ -141,6 +141,34 @@ it("rejects malformed prompts and oversized messages", () => {
   expect(validateRequest({ ...r, options: { fields: [{ id: "bad", type: "html" }] } })).toBe(false);
   expect(validateRequest({ ...r, options: { title: {} as string } })).toBe(false);
 });
+it("validates and routes revision-bound script replacement requests", async () => {
+  expect(
+    validateRequest({
+      ...r,
+      op: "replaceScript",
+      options: { text: "x".repeat(70000), scriptId: "[\"p\",\"s\"]", revision: 4 },
+    }),
+  ).toBe(true);
+  expect(validateRequest({ ...r, op: "replaceScript", options: { text: "x", scriptId: "s" } })).toBe(false);
+  expect(validateRequest({ ...r, op: "replaceScript", options: { text: "x", scriptId: "s", revision: 1 } })).toBe(true);
+  const { applyPluginEdit, registerPluginEditHandler } = await import("./scriptEdit");
+  const seen: unknown[] = [];
+  const unregister = registerPluginEditHandler((request) => {
+    seen.push(request);
+    return { ok: true };
+  });
+  try {
+    expect(
+      await applyPluginEdit({ owner: "demo", activation: 3, scriptId: "s", revision: 4, text: "Hello" }),
+    ).toEqual({ ok: true });
+    expect(seen).toHaveLength(1);
+  } finally {
+    unregister();
+  }
+  expect(
+    await applyPluginEdit({ owner: "demo", activation: 3, scriptId: "s", revision: 4, text: "Hello" }),
+  ).toEqual({ ok: false, error: "No active screenplay editor." });
+});
 it("exports only the theme token allowlist and follows changes", () => {
   const style = document.documentElement.style;
   style.setProperty("--private", "secret");
@@ -283,7 +311,8 @@ it("bounds status overflow, blocks foreign commands and lets users hide individu
   fireEvent.click(screen.getByText("Item 1"));
   expect(onClick).not.toHaveBeenCalled();
   expect(screen.queryByText("Item 4")).toBeNull();
-  fireEvent.click(screen.getByLabelText("Plugin status items"));
+  expect(screen.queryByLabelText("Plugin status items")).toBeNull();
+  fireEvent.contextMenu(screen.getByText("Item 1"));
   fireEvent.click(screen.getByText("Show Item 1"));
   expect(screen.getByText("Item 4")).toBeVisible();
   window.removeEventListener("plugin-command", onClick);

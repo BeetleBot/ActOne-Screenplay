@@ -10,4 +10,4 @@ await ActOne.ui.toolbar({anchor:"selection", items:[{label:"Inspect",command:"in
 
 The floating toolbar requires selected text. Omit the anchor to use the status area. Use suggestions with the same items for cursor actions. Arrow keys navigate and Escape dismisses.
 
-With ui.decorations, call `ActOne.ui.decorations.set(ActOne.revision(),ranges)`. Use highlight, diagnostic, hover, badge or gutter ranges with from, to and appropriate message or text. Limit submissions to 200 ranges and 32 KiB. Updates expire when the document changes. Call clear() to remove them early. Phase 9 commands cannot insert text.
+With ui.decorations, call `ActOne.ui.decorations.set(ActOne.revision(),ranges)`. Use highlight, diagnostic, hover, badge or gutter ranges with from, to and appropriate message or text. Limit submissions to 200 ranges and 32 KiB. Updates expire when the document changes. Call clear() to remove them early. Use `script.write` and `ActOne.replaceScript(text)` for a validated, undoable whole-script replacement.

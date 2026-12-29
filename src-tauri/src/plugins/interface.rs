@@ -18,6 +18,7 @@ pub fn permission(op: &str) -> HostResult<&'static str> {
         "openFile" | "chooseFolder" | "saveFile" => "ui.picker",
         "toolbar" | "suggestions" => "ui.decorations",
         "commandState" => "ui.commands",
+        "replaceScript" => "script.write",
         "theme" | "settings" | "openSettings" | "send" | "surface" | "reset" => "",
         _ => return Err("Unknown UI operation".into()),
     })
@@ -65,7 +66,12 @@ pub fn handler<R: tauri::Runtime>(
     automatic: bool,
 ) -> Handler {
     Box::new(move |op, options, stop| {
-        if stop.load(Ordering::Acquire) || options.to_string().len() > 65536 {
+        let limit = if op == "replaceScript" {
+            1024 * 1024
+        } else {
+            65536
+        };
+        if stop.load(Ordering::Acquire) || options.to_string().len() > limit {
             return Err(STALE.into());
         }
         let token = NEXT.fetch_add(1, Ordering::Relaxed);

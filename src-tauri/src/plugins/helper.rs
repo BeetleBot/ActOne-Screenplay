@@ -57,7 +57,12 @@ fn receive<T: serde::de::DeserializeOwned>(input: &mut impl BufRead) -> HostResu
 }
 
 pub fn ui_request(op: String, data: String) -> HostResult<String> {
-    if !in_worker() || data.len() > 65536 {
+    let limit = if op == "replaceScript" {
+        1024 * 1024
+    } else {
+        65536
+    };
+    if !in_worker() || data.len() > limit {
         return Err("Invalid UI request".into());
     }
     send(

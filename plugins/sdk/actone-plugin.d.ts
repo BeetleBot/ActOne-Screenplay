@@ -127,6 +127,10 @@ interface PluginStatus {
   tooltip?: string;
   command?: string;
 }
+interface PluginEditResult {
+  ok: boolean;
+  error?: string;
+}
 declare const ActOne: {
   readonly command: (id: string, handler: (input?: PluginInput) => unknown) => void;
   readonly project: {
@@ -145,6 +149,7 @@ declare const ActOne: {
   };
   readonly scriptId: () => string | null;
   readonly revision: () => number | null;
+  readonly replaceScript: (text: string) => PluginEditResult;
   readonly on: (name: PluginEventName, handler: (event: PluginEvent) => void | Promise<void>) => { dispose(): void };
   readonly theme: { current(): Record<string, string> };
   readonly settings: { get(key: string): unknown; set(key: string, value: unknown): Promise<unknown> };

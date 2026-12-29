@@ -71,6 +71,9 @@ export interface Options {
   shortcut?: string;
   remember?: boolean;
   alwaysOnTop?: boolean;
+  text?: string;
+  scriptId?: string;
+  revision?: number;
 }
 export interface RequestUI {
   owner: string;

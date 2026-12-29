@@ -10,12 +10,19 @@ use std::{
 
 pub const EXTRACT: &str = "project.extractSavedBundle";
 pub const SCRIPT_READ: &str = "script.read";
+pub const SCRIPT_WRITE: &str = "script.write";
 pub const STATUS_BAR: &str = "ui.statusBar";
 pub const DECORATIONS: &str = "ui.decorations";
-pub const OFFICIAL: &[(&str, &[u8])] = &[(
-    "BundleExtractor.actPlugin",
-    include_bytes!("../../../plugins/official/BundleExtractor.actPlugin"),
-)];
+pub const OFFICIAL: &[(&str, &[u8])] = &[
+    (
+        "BundleExtractor.actPlugin",
+        include_bytes!("../../../plugins/official/BundleExtractor.actPlugin"),
+    ),
+    (
+        "FountainFix.actPlugin",
+        include_bytes!("../../../plugins/official/FountainFix.actPlugin"),
+    ),
+];
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(deny_unknown_fields)]
@@ -322,6 +329,7 @@ impl Manifest {
         for p in &self.permissions {
             if (p != EXTRACT
                 && p != SCRIPT_READ
+                && p != SCRIPT_WRITE
                 && p != STATUS_BAR
                 && p != DECORATIONS
                 && !matches!(

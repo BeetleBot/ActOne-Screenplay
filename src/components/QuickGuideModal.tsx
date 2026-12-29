@@ -341,7 +341,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
               </Box>
 
               {typeof window !== "undefined" && "__TAURI_INTERNALS__" in window &&
-                "plugin manager actone bundle extractor extract saved folder import plugin file import plugin folder settings right pane dock pop out progress tasks windows".includes(search.trim().toLowerCase()) && (
+                "plugin manager actone bundle extractor extract saved folder import plugin file import plugin folder settings right pane dock pop out progress tasks windows fountain fix formatting".includes(search.trim().toLowerCase()) && (
                 <Box sx={{ mb: 1.5, p: 1.5, border: 1, borderColor: "divider" }}>
                   <Typography component="h3" sx={{ fontSize: 13, fontWeight: 700 }}>Extract an ActOne bundle</Typography>
                   <Typography variant="body2" sx={{ mt: 0.5 }}>
@@ -354,7 +354,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                     For a single file, choose Import Plugin. For a plugin with supporting files, open the arrow beside Import Plugin,
                     choose Import Plugin Folder and select the folder directly containing the .actPlugin file. Only install plugins you
                     trust and review their permissions before enabling them.
-                    Screenplay tools follow the active script. Use Ctrl+K or right-click in the editor to run a command. Some tools open in the right pane. Choose Pop out or Dock to move a tool when available. Click progress in the status bar to see tasks and cancel supported ones. Use the … menu to hide individual items. In Plugin Manager, select a plugin to change its settings, shortcuts or visible controls.
+                    Screenplay tools follow the active script. Enable Fountain Fix and run it from Ctrl+K to normalize spacing, dialogue blocks, syntax prefixes, inline notes and title-page layout as one undoable edit. Use Ctrl+K or right-click in the editor to run a command. Some tools open in the right pane. Choose Pop out or Dock to move a tool when available. Click progress in the status bar to see tasks and cancel supported ones. Right-click a status item to hide it. In Plugin Manager, select a plugin to change its settings, shortcuts or visible controls.
                   </Typography>
                 </Box>
               )}

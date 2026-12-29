@@ -8,4 +8,4 @@ Press Ctrl+K and choose **Plugin Manager**. Select a tool to review its purpose 
 - Some tools open in the right pane. Choose **Pop out** or **Dock** to move supported tools. Click a progress indicator to see tasks and cancel supported work.
 - When a plugin asks a question while you write, choose **Review** or **Dismiss**. Disable a plugin in the manager to remove its commands.
 
-To try a bundled tool, see [ActOne Bundle Extractor](13-command-palette.md#plugins).
+To try bundled tools, see [ActOne Bundle Extractor and Fountain Fix](13-command-palette.md#plugins).

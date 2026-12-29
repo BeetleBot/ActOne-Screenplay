@@ -8,6 +8,7 @@ import { activePluginTarget } from "./liveScript";
 import { PluginForm, pick, validFields, flatten, type RequestUI } from "./fields";
 import { clearUI, currentUI, eventUI, firePlugin, keyOf, task, themeTokens, updateUI, usePluginUI } from "./uiState";
 import { FloatingContent, present, removePanel, surfaceAction, syncWindows } from "./Surfaces";
+import { applyPluginEdit } from "./scriptEdit";
 interface Prompt {
   r: RequestUI;
   initial?: Record<string, unknown>;
@@ -30,6 +31,7 @@ const grants: Record<string, string> = {
   commandState: "ui.commands",
   toolbar: "ui.decorations",
   suggestions: "ui.decorations",
+  replaceScript: "script.write",
 };
 export function muted(owner: string, p: string) {
   return p === "ui.statusBar"
@@ -38,7 +40,8 @@ export function muted(owner: string, p: string) {
 }
 export function validateRequest(r: RequestUI) {
   const o = r.options;
-  if (!o || typeof o !== "object" || Array.isArray(o) || JSON.stringify(o).length > 65536) return false;
+  const limit = r.op === "replaceScript" ? 1024 * 1024 : 65536;
+  if (!o || typeof o !== "object" || Array.isArray(o) || JSON.stringify(o).length > limit) return false;
   for (const k of [
     "title",
     "message",
@@ -55,11 +58,16 @@ export function validateRequest(r: RequestUI) {
     "cancelText",
     "anchor",
     "suggestedName",
+    "text",
+    "scriptId",
   ] as const)
     if (o[k] != null && typeof o[k] !== "string") return false;
   for (const items of [o.buttons, o.options, o.extensions, o.allowedLocations])
     if (items && (!Array.isArray(items) || !items.every((x) => typeof x === "string"))) return false;
-  for (const k of ["duration", "width", "height"] as const) if (o[k] != null && typeof o[k] !== "number") return false;
+  for (const k of ["duration", "width", "height", "revision"] as const)
+    if (o[k] != null && typeof o[k] !== "number") return false;
+  if (r.op === "replaceScript" && (typeof o.text !== "string" || typeof o.scriptId !== "string" || typeof o.revision !== "number"))
+    return false;
   if (
     o.items &&
     (!Array.isArray(o.items) ||
@@ -195,6 +203,16 @@ export function PluginInterface() {
           syncWindows();
           toast((q) => q.filter((t) => t.owner !== owner));
           return done(true);
+        }
+        if (op === "replaceScript") {
+          const result = await applyPluginEdit({
+            owner,
+            activation: r.activation,
+            scriptId: o.scriptId || "",
+            revision: o.revision ?? -1,
+            text: o.text || "",
+          });
+          return done(result);
         }
         if (op === "notify") {
           if (o.action === "dismiss") toast((q) => q.filter((t) => keyOf(t) !== key));

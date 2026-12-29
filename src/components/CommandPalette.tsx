@@ -33,7 +33,6 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { logger } from "../utils/logger";
 import { parseScriptFileToFountain } from "../utils/text";
-import { fixFormatting, type FixFormattingReport } from "../utils/fixFormatting";
 import { toggleInlineMarker } from "../editor/formatUtils";
 import { getSceneBlockAtLine } from "../editor/sceneBlock";
 import { useModalWindows } from "../hooks/useModalWindows";
@@ -113,7 +112,6 @@ interface CommandPaletteProps {
   openTutorialsWindow?: () => void;
   onOpenAboutWindow?: () => void;
   onOpenBugReportModal?: () => void;
-  onFixFormattingResult?: (report: FixFormattingReport) => void;
 }
 
 export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
@@ -135,7 +133,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
   onOpenAboutWindow,
   onOpenBugReportModal,
   plugins,
-  onFixFormattingResult,
 }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -546,19 +543,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
       { id: "format-underline", name: "Underline Text (_)", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+U", action: () => { if (editorView) toggleInlineMarker(editorView, "_"); onClose(); } },
       { id: "format-highlight", name: "Highlight Text (==)", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, shortcut: "Ctrl+Shift+H", action: () => { if (editorView) toggleInlineMarker(editorView, "=="); onClose(); } },
       ...(!isProse ? [
-        { id: "format-fix-formatting", name: "Fix Formatting", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, action: () => {
-          if (editorView) {
-            const fullText = editorView.state.doc.toString();
-            const report = fixFormatting(fullText);
-            if (report.formattedText !== fullText) {
-              editorView.dispatch({
-                changes: { from: 0, to: fullText.length, insert: report.formattedText }
-              });
-            }
-            onFixFormattingResult?.(report);
-          }
-          onClose();
-        } },
         { id: "format-title-page", name: "Edit Title Page...", category: "Format", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { onOpenTitlePageModal(); onClose(); } },
         { id: "format-import-structure", name: "Import Structure Template...", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, action: () => { onOpenStructureModal(); onClose(); } },
         { id: "format-renumber", name: "Renumber Scene Headings", category: "Format", icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />, action: () => { autoAddSceneNumbers(); onClose(); } },
