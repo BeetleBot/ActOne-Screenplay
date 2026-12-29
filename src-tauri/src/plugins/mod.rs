@@ -5,7 +5,7 @@ mod runtime;
 mod tests;
 
 use package::{EXTRACT, Manifest, Package};
-use runtime::{Call, LogEntry, PluginStore, Stop};
+use runtime::{Call, LogEntry, PluginStore, PluginUiState, Stop};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -187,6 +187,7 @@ pub struct Host {
     outputs: BTreeMap<(u64, u32), (String, PathBuf)>,
     active_script_id: Option<String>,
     active_snapshot: Arc<Mutex<Option<String>>>,
+    ui_state: Arc<Mutex<PluginUiState>>,
     next: u64,
 }
 pub type Plugins = Arc<Mutex<Host>>;
@@ -261,6 +262,7 @@ impl Host {
             outputs: BTreeMap::new(),
             active_script_id: None,
             active_snapshot: Arc::new(Mutex::new(None)),
+            ui_state: Arc::new(Mutex::new(PluginUiState::default())),
             next: 0,
         };
         host.scan_local(None);
@@ -488,6 +490,9 @@ impl Host {
                 job.stop.store(true, Ordering::Release)
             }
             self.outputs.retain(|_, (owner, _)| owner != id);
+            if let Ok(mut ui) = self.ui_state.lock() {
+                ui.remove_plugin(id);
+            }
         }
         Ok(())
     }
@@ -589,7 +594,12 @@ pub fn plugin_enable(
     let mut host = state.lock().unwrap();
     host.toggle(&id, enabled)?;
     drop(host);
-    app.emit("plugins-changed", ()).map_err(|e| e.to_string())
+    app.emit("plugins-changed", ()).map_err(|e| e.to_string())?;
+    let _ = app.emit("plugin-ui-changed", ());
+    if enabled {
+        dispatch_event_async(app, state.inner().clone(), "scriptChange".into());
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -839,6 +849,7 @@ pub async fn plugin_run(
         .unwrap()
         .start(&request)
         .map_err(CommandError::Denied)?;
+    let ui_state = host.lock().unwrap().ui_state.clone();
     let key = request.request_id.clone();
     let _ = app.emit("plugins-changed", ());
     let cancel = stop.clone();
@@ -858,6 +869,7 @@ pub async fn plugin_run(
                     tx,
                     store,
                     Some(snapshot),
+                    Some(ui_state),
                 )
             })
             .map_err(|e| e.to_string())?;
@@ -898,6 +910,7 @@ pub async fn plugin_run(
     }
     drop(h);
     let _ = app.emit("plugins-changed", ());
+    let _ = app.emit("plugin-ui-changed", ());
     result
 }
 
@@ -1073,6 +1086,66 @@ pub fn plugin_clear_logs(state: State<'_, Plugins>, id: String) {
             store.clear_logs();
         }
     }
+}
+
+fn dispatch_event_async(app: tauri::AppHandle, host: Plugins, event: String) {
+    let targets: Vec<_> = {
+        let h = host.lock().unwrap();
+        if h.safe {
+            return;
+        }
+        h.entries
+            .values()
+            .filter(|e| {
+                e.enabled
+                    && e.error.is_none()
+                    && e.package.manifest.compatible(&h.app).is_ok()
+                    && e.package.source.contains("ActOne.on(")
+            })
+            .map(|e| {
+                (
+                    e.package.source.clone(),
+                    e.package.manifest.clone(),
+                    e.store.clone(),
+                    h.active_snapshot.clone(),
+                    h.ui_state.clone(),
+                )
+            })
+            .collect()
+    };
+    if targets.is_empty() {
+        return;
+    }
+    thread::spawn(move || {
+        for (source, manifest, store, snapshot, ui) in targets {
+            let _ = runtime::dispatch_event(
+                &source,
+                &manifest,
+                &event,
+                Stop::default(),
+                store,
+                Some(snapshot),
+                Some(ui),
+            );
+        }
+        let _ = app.emit("plugin-ui-changed", ());
+    });
+}
+
+#[tauri::command]
+pub fn plugin_dispatch_event(app: tauri::AppHandle, state: State<'_, Plugins>, event: String) {
+    dispatch_event_async(app, state.inner().clone(), event);
+}
+
+#[tauri::command]
+pub fn plugin_ui_state(state: State<'_, Plugins>) -> PluginUiState {
+    state
+        .lock()
+        .unwrap()
+        .ui_state
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_default()
 }
 
 #[tauri::command]

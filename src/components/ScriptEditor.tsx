@@ -67,6 +67,7 @@ export const ScriptEditor = React.memo(() => {
         scriptId,
         snapshotJson: JSON.stringify(snapshot),
       });
+      void invoke("plugin_dispatch_event", { event: "textChange" });
     }
   }, [parsedDoc, activeFileId, activeScriptIndex, viewRef]);
 

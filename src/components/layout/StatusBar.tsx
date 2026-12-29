@@ -17,6 +17,7 @@ import { DownloadIcon, PauseIcon, PlayArrowIcon, CheckIcon, ViewAgendaIcon, Keyb
 import { useProsePagination } from "../../hooks/useDocumentPagination";
 import { useStoreUpdateCheck } from "../../hooks";
 import { useModalWindows } from "../../hooks/useModalWindows";
+import { usePluginStatusBar } from "../../plugins/registry";
 
 export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = false }: { previewOpen?: boolean; exportPdfOpen?: boolean }) => {
   const rawText = useDocumentText();
@@ -44,6 +45,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
   const { activeSprints } = useSprint();
   const { updateAvailable, installUpdate } = useStoreUpdateCheck();
   const { openSettingsWindow } = useModalWindows();
+  const pluginStatusItems = usePluginStatusBar();
   const pageHintId = React.useId();
   const [pageAnchor, setPageAnchor] = useState<HTMLElement | null>(null);
   const isTourActive = typeof window !== "undefined" && localStorage.getItem("actone-active-tour") === "ui";
@@ -1030,6 +1032,27 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
                   )}
                 </>
               )}
+          {pluginStatusItems.map((item) => (
+            <Typography
+              key={`${item.pluginId}:${item.id}`}
+              component="span"
+              title={item.tooltip || item.text}
+              aria-label={item.tooltip || item.text}
+              sx={{
+                fontSize: 11,
+                color: "text.secondary",
+                maxWidth: 160,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                px: 0.75,
+                borderLeft: "1px solid",
+                borderColor: "divider",
+              }}
+            >
+              {item.text}
+            </Typography>
+          ))}
         </Box>
       </Box>
   );

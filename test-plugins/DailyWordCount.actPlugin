@@ -1,0 +1,73 @@
+/* actone
+{
+  "id": "actone.daily-word-goal",
+  "name": "Daily word count",
+  "version": "1.0.0",
+  "minActOneVersion": "0.9.0",
+  "api": 1,
+  "scope": "script",
+  "description": "Tracks cumulative words written per day in the status bar without subtracting deletions.",
+  "permissions": ["script.read", "ui.statusBar"],
+  "commands": [
+    {
+      "id": "update",
+      "title": "Daily word count: Update"
+    }
+  ]
+}
+*/
+function countWords(lines) {
+  let total = 0;
+  for (const line of lines) {
+    const text = (line.rawText || "").trim();
+    if (text) total += text.split(/\s+/).length;
+  }
+  return total;
+}
+
+function updateGoal() {
+  const today = new Date().toISOString().slice(0, 10);
+  const scriptId = ActOne.scriptId() || "default";
+  const currentWords = countWords(ActOne.lines());
+
+  let history = {};
+  try {
+    const raw = ActOne.storage.get("dailyWordGoal:history");
+    if (raw) history = JSON.parse(raw);
+  } catch {}
+
+  const lastKey = `dailyWordGoal:lastWords:${scriptId}`;
+  const rawLast = ActOne.storage.get(lastKey);
+  const lastWords = rawLast !== null ? Number(rawLast) : currentWords;
+  const delta = Number.isFinite(lastWords) ? Math.max(0, currentWords - lastWords) : 0;
+
+  history[today] = (history[today] || 0) + delta;
+  ActOne.storage.set(lastKey, String(currentWords));
+  ActOne.storage.set("dailyWordGoal:history", JSON.stringify(history));
+
+  ActOne.ui.statusBar.set({
+    id: "daily-word-goal",
+    text: `Daily: ${history[today]}`,
+    tooltip: `Words written on ${today}`,
+    command: "actone.daily-word-goal:update",
+  });
+
+  const days = Object.keys(history).sort();
+  for (const day of days) {
+    console.log(`${day}: ${history[day]} words`);
+  }
+}
+
+ActOne.command("update", async () => {
+  updateGoal();
+});
+
+ActOne.on("textChange", () => {
+  updateGoal();
+});
+
+ActOne.on("scriptChange", () => {
+  const currentWords = countWords(ActOne.lines());
+  ActOne.storage.set("dailyWordGoal:lastWords", String(currentWords));
+  updateGoal();
+});

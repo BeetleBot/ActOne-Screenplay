@@ -9,16 +9,16 @@ use std::{
 
 pub const EXTRACT: &str = "project.extractSavedBundle";
 pub const SCRIPT_READ: &str = "script.read";
-pub const OFFICIAL: &[(&str, &[u8])] = &[
-    (
-        "BundleExtractor.actPlugin",
-        include_bytes!("../../../plugins/official/BundleExtractor.actPlugin"),
-    ),
-    (
-        "ScriptStats.actPlugin",
-        include_bytes!("../../../plugins/official/ScriptStats.actPlugin"),
-    ),
-];
+pub const STATUS_BAR: &str = "ui.statusBar";
+pub const DECORATIONS: &str = "ui.decorations";
+#[cfg(not(test))]
+pub const OFFICIAL: &[(&str, &[u8])] = &[];
+
+#[cfg(test)]
+pub const OFFICIAL: &[(&str, &[u8])] = &[(
+    "BundleExtractor.actPlugin",
+    include_bytes!("../../../test-plugins/BundleExtractor.actPlugin"),
+)];
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(deny_unknown_fields)]
@@ -214,7 +214,9 @@ impl Manifest {
         }
         let mut seen = HashSet::new();
         for p in &self.permissions {
-            if (p != EXTRACT && p != SCRIPT_READ) || !seen.insert(p) {
+            if (p != EXTRACT && p != SCRIPT_READ && p != STATUS_BAR && p != DECORATIONS)
+                || !seen.insert(p)
+            {
                 return Err(format!(
                     "Unsupported or repeated permissions: {:?}",
                     self.permissions

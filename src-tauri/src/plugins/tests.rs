@@ -3,7 +3,11 @@ use package::{OFFICIAL, discover, parse};
 use std::time::Instant;
 
 fn bundled() -> Package {
-    parse(&OFFICIAL[..1]).unwrap()
+    parse(&[(
+        "BundleExtractor.actPlugin",
+        include_bytes!("../../../test-plugins/BundleExtractor.actPlugin"),
+    )])
+    .unwrap()
 }
 
 fn store() -> Arc<Mutex<PluginStore>> {
@@ -12,7 +16,7 @@ fn store() -> Arc<Mutex<PluginStore>> {
 
 #[test]
 fn bundle_copy_example_has_a_compatible_manifest() {
-    let source = include_bytes!("../../../plugins/official/BundleExtractor.actPlugin");
+    let source = include_bytes!("../../../test-plugins/BundleExtractor.actPlugin");
     let package = parse(&[("BundleExtractor.actPlugin", source)]).unwrap();
     package.manifest.compatible(&app()).unwrap();
     assert_eq!(package.manifest.id, "actone.bundle-extractor");
@@ -30,7 +34,7 @@ fn bundled_packages_load_and_await_the_permissioned_call() {
             let (tx, rx) = mpsc::sync_channel(1);
             thread::scope(|s| {
                 let worker = s.spawn(|| {
-                    runtime::run(&p.source, &p.manifest, &command.id, Stop::default(), tx, store(), None)
+                    runtime::run(&p.source, &p.manifest, &command.id, Stop::default(), tx, store(), None, None)
                 });
                 if p.manifest.permissions.iter().any(|perm| perm == EXTRACT) {
                     let call = rx.recv_timeout(Duration::from_secs(2)).unwrap();
@@ -189,7 +193,7 @@ fn forged_requests_repeated_toggles_and_stop() {
 fn execute(body: &str) -> HostResult<()> {
     let source = format!("ActOne.command('extract', async () => {{ {body} }})");
     let (tx, rx) = mpsc::sync_channel(1);
-    let result = runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx, store(), None);
+    let result = runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx, store(), None, None);
     assert!(rx.try_recv().is_err());
     result
 }
@@ -219,7 +223,7 @@ fn stop_during_js_and_native_wait() {
         let flag = stop.clone();
         let src = source.to_string();
         let worker =
-            thread::spawn(move || runtime::run(&src, &bundled().manifest, "extract", flag, tx, store(), None));
+            thread::spawn(move || runtime::run(&src, &bundled().manifest, "extract", flag, tx, store(), None, None));
         let _pending = rx.recv_timeout(Duration::from_millis(30));
         stop.store(true, Ordering::Release);
         assert!(worker.join().unwrap().is_err());
@@ -289,7 +293,7 @@ fn command_extraction_round_trip_with_a_controlled_picker() {
             "await ActOne.project.extractSavedBundle()",
             "await ActOne.project.extractSavedBundle(); await ActOne.project.extractSavedBundle()",
         );
-        runtime::run(&twice, &manifest, &command, flag, tx, store(), None)
+        runtime::run(&twice, &manifest, &command, flag, tx, store(), None, None)
     });
     serve_calls(&host, &req, instance, &stop, rx, &events, |name, _| {
         assert_eq!(name, "Project");
@@ -320,7 +324,7 @@ fn id_and_permission_checks_do_not_depend_on_the_official_name() {
     let (tx, rx) = mpsc::sync_channel(1);
     thread::scope(|scope| {
         let worker =
-            scope.spawn(|| runtime::run(&source, &manifest, "extract", Stop::default(), tx, store(), None));
+            scope.spawn(|| runtime::run(&source, &manifest, "extract", Stop::default(), tx, store(), None, None));
         let call = rx.recv_timeout(Duration::from_secs(2)).unwrap();
         assert_eq!(call.operation, EXTRACT);
         call.reply.send(true).unwrap();
@@ -360,7 +364,7 @@ fn sequential_calls_are_bounded_and_parallel_requests_fail() {
         );
         let (tx, rx) = mpsc::sync_channel(1);
         let worker = thread::spawn(move || {
-            runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx, store(), None)
+            runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx, store(), None, None)
         });
         let mut count = 0;
         while let Ok(call) = rx.recv_timeout(Duration::from_secs(2)) {
@@ -527,7 +531,7 @@ fn plugin_store_preferences_storage_quota_and_bounded_logs() {
         });
     "#;
     let (tx, _rx) = mpsc::sync_channel(1);
-    runtime::run(source, &manifest, "extract", Stop::default(), tx, s.clone(), None).unwrap();
+    runtime::run(source, &manifest, "extract", Stop::default(), tx, s.clone(), None, None).unwrap();
 
     let guard = s.lock().unwrap();
     assert_eq!(guard.logs().len(), 200);
@@ -552,12 +556,12 @@ fn runtime_isolation_blocks_native_access_and_recovers() {
         });
     "#;
     let (tx, _rx) = mpsc::sync_channel(1);
-    runtime::run(check_iso, &manifest, "extract", Stop::default(), tx, store(), None).unwrap();
+    runtime::run(check_iso, &manifest, "extract", Stop::default(), tx, store(), None, None).unwrap();
 
     let (tx1, _rx1) = mpsc::sync_channel(1);
-    assert!(runtime::run("while(true){}", &manifest, "extract", Stop::default(), tx1, store(), None).is_err());
+    assert!(runtime::run("while(true){}", &manifest, "extract", Stop::default(), tx1, store(), None, None).is_err());
     let (tx2, _rx2) = mpsc::sync_channel(1);
-    runtime::run(check_iso, &manifest, "extract", Stop::default(), tx2, store(), None).unwrap();
+    runtime::run(check_iso, &manifest, "extract", Stop::default(), tx2, store(), None, None).unwrap();
 }
 
 #[test]
@@ -575,9 +579,28 @@ fn script_read_api_and_permission_gating() {
         });
     "#;
     let (tx1, _rx1) = mpsc::sync_channel(1);
-    assert!(runtime::run(read_code, &manifest, "extract", Stop::default(), tx1, store(), Some(snap.clone())).is_err());
+    assert!(runtime::run(read_code, &manifest, "extract", Stop::default(), tx1, store(), Some(snap.clone()), None).is_err());
 
     manifest.permissions = vec![package::SCRIPT_READ.into()];
     let (tx2, _rx2) = mpsc::sync_channel(1);
-    runtime::run(read_code, &manifest, "extract", Stop::default(), tx2, store(), Some(snap)).unwrap();
+    runtime::run(read_code, &manifest, "extract", Stop::default(), tx2, store(), Some(snap), None).unwrap();
+}
+
+#[test]
+fn status_bar_and_decorations_permission_gating() {
+    let mut manifest = bundled().manifest;
+    manifest.permissions = vec![package::STATUS_BAR.into(), package::DECORATIONS.into()];
+    let ui = Arc::new(Mutex::new(PluginUiState::default()));
+    let code = r#"
+        ActOne.command("extract", async () => {
+            ActOne.ui.statusBar.set({ id: "daily", text: "Daily: 42", tooltip: "Daily goal" });
+            ActOne.ui.decorations.set(1, [{ from: 0, to: 5, kind: "highlight" }]);
+        });
+    "#;
+    let (tx, _rx) = mpsc::sync_channel(1);
+    runtime::run(code, &manifest, "extract", Stop::default(), tx, store(), None, Some(ui.clone())).unwrap();
+    let guard = ui.lock().unwrap();
+    assert_eq!(guard.status_bar.len(), 1);
+    assert_eq!(guard.status_bar[0].text, "Daily: 42");
+    assert_eq!(guard.decorations.len(), 1);
 }

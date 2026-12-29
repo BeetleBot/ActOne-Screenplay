@@ -50,3 +50,41 @@ export function usePluginList() {
   }, [refresh]);
   return { plugins, error, setError, refresh };
 }
+
+export interface PluginStatusBarItem {
+  pluginId: string;
+  id: string;
+  text: string;
+  tooltip: string;
+  command: string;
+}
+
+export function usePluginStatusBar() {
+  const [items, setItems] = useState<PluginStatusBarItem[]>([]);
+
+  const refresh = useCallback(async () => {
+    if (!desktop()) return;
+    try {
+      const ui = await invoke<{ statusBar?: PluginStatusBarItem[] }>("plugin_ui_state");
+      setItems(ui.statusBar ?? []);
+    } catch {
+      setItems([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!desktop()) return;
+    let disposed = false;
+    const unlistenUi = listen("plugin-ui-changed", () => void refresh());
+    const unlistenPlugins = listen("plugins-changed", () => void refresh());
+    void refresh();
+    return () => {
+      disposed = true;
+      void unlistenUi.then((fn) => fn()).catch(() => {});
+      void unlistenPlugins.then((fn) => fn()).catch(() => {});
+      void disposed;
+    };
+  }, [refresh]);
+
+  return items;
+}

@@ -135,8 +135,71 @@
     selection() {
       const snap = readSnapshot()
       return snap ? snap.selection : { from: 0, to: 0, lineIds: [] }
-    }
+    },
+    scriptId() {
+      const snap = readSnapshot()
+      return snap ? snap.scriptId : null
+    },
+    on(eventName, handler) {
+      if (typeof eventName !== "string" || typeof handler !== "function") {
+        throw Error("Invalid subscription")
+      }
+      if (!listeners.has(eventName)) listeners.set(eventName, new Set())
+      listeners.get(eventName).add(handler)
+      return Object.freeze({
+        dispose() {
+          listeners.get(eventName)?.delete(handler)
+        }
+      })
+    },
+    ui: Object.freeze({
+      statusBar: Object.freeze({
+        set(item) {
+          if (!item || typeof item.id !== "string" || typeof item.text !== "string") {
+            throw Error("Invalid status bar item")
+          }
+          if (typeof globalThis.__host_status_bar_set === "function") {
+            globalThis.__host_status_bar_set(
+              item.id,
+              item.text,
+              typeof item.tooltip === "string" ? item.tooltip : "",
+              typeof item.command === "string" ? item.command : ""
+            )
+          }
+        },
+        remove(id) {
+          if (typeof id !== "string" || !id) throw Error("Invalid status bar id")
+          if (typeof globalThis.__host_status_bar_remove === "function") {
+            globalThis.__host_status_bar_remove(id)
+          }
+        }
+      }),
+      decorations: Object.freeze({
+        set(revision, ranges) {
+          if (typeof revision !== "number" || !Array.isArray(ranges)) {
+            throw Error("Invalid decorations")
+          }
+          if (typeof globalThis.__host_decorations_set === "function") {
+            globalThis.__host_decorations_set(revision, JSON.stringify(ranges))
+          }
+        },
+        clear() {
+          if (typeof globalThis.__host_decorations_clear === "function") {
+            globalThis.__host_decorations_clear()
+          }
+        }
+      })
+    })
   })
+
+  const listeners = new Map()
+  globalThis.__host_dispatch_event = async eventName => {
+    const set = listeners.get(eventName)
+    if (!set) return
+    for (const fn of set) {
+      await fn()
+    }
+  }
 
   function readSnapshot() {
     if (typeof globalThis.__host_script_snapshot !== "function") return null
