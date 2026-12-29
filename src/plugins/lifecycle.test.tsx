@@ -4,9 +4,10 @@ import { PluginInterface } from "./PluginInterface";
 import { currentUI, updateUI, clearUI, type Surface } from "./uiState";
 import { nextActivation, acknowledge } from "./liveScript";
 import type { RequestUI } from "./fields";
-const { invoke, handlers } = vi.hoisted(() => ({
+const { invoke, handlers, addScript } = vi.hoisted(() => ({
   invoke: vi.fn(async (..._args: unknown[]) => null),
   handlers: new Map<string, (e: { payload: RequestUI }) => void>(),
+  addScript: vi.fn(async () => "ALICE - Every Line"),
 }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: async (name: string, fn: (e: { payload: RequestUI }) => void) => {
@@ -18,12 +19,37 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("../context", () => ({
   useUI: () => ({ activeRightPane: null }),
   useWorkspaceMetadata: () => ({ activeFileId: "project" }),
+  useFileActions: () => ({ addScript }),
 }));
 afterEach(() => {
   cleanup();
   clearUI("test");
   vi.unstubAllGlobals();
 });
+it("creates a new fountain script through a plugin request", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+  render(<PluginInterface />);
+  await act(async () =>
+    handlers.get("plugin-ui-request")!({
+      payload: {
+        op: "createScript",
+        owner: "test",
+        token: 31,
+        automatic: false,
+        name: "Every Line by a Character",
+        activation: null,
+        options: { name: "ALICE - Every Line", text: "INT. ROOM - DAY #1#\n\nALICE\nHello.\n" },
+      },
+    }),
+  );
+  expect(addScript).toHaveBeenCalledWith(
+    "ALICE - Every Line",
+    "fountain",
+    "INT. ROOM - DAY #1#\n\nALICE\nHello.\n",
+  );
+  expect(invoke).toHaveBeenCalledWith("plugin_ui_reply", { token: 31, value: "ALICE - Every Line" });
+});
+
 it("cancels a prompt on tab switch, empties the old pane and ignores stale input", async () => {
   vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
   const activation = nextActivation();

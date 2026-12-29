@@ -1,0 +1,187 @@
+/* actone
+{
+  "id": "actone.every-line-by-character",
+  "name": "Every Line by a Character",
+  "description": "Creates a new Fountain script containing the scene headings and dialogue for one selected character.",
+  "version": "1.0.4",
+  "minActOneVersion": "0.9.0",
+  "api": 1,
+  "scope": "script",
+  "permissions": ["script.read", "script.create", "ui.window", "ui.notifications"],
+  "assets": ["ui/index.html"],
+  "commands": [
+    {
+      "id": "open",
+      "title": "Every Line by a Character",
+      "category": "Characters",
+      "keywords": ["dialogue", "character lines", "new script", "extract"]
+    },
+    {
+      "id": "create",
+      "title": "Create Character Dialogue Script",
+      "hidden": true
+    }
+  ]
+}
+*/
+const dialogueKinds = new Set([
+  "parenthetical",
+  "dialogue",
+  "dualDialogueParenthetical",
+  "dualDialogue"
+])
+
+function cueName(line) {
+  return String(line.displayText || "")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\[\[.*?\]\]/g, "")
+    .replace(/==([^=]+)==/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/(^|[^*])\*([^*]+)\*(?=[^*]|$)/g, "$1$2")
+    .replace(/_([^_]+)_/g, "$1")
+    .replace(/^@\s*/, "")
+    .replace(/\s*\^\s*$/, "")
+    .replace(/\s*\([^)]*\)/g, "")
+    .trim()
+    .toUpperCase()
+}
+
+function characterNames() {
+  return [...new Set(
+    ActOne.characters()
+      .map((character) => character.name)
+      .filter((name) => typeof name === "string" && name.trim())
+  )].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+}
+
+function collect(selectedCharacter, includeBoneyard) {
+  const source = ActOne.lines()
+  const target = selectedCharacter.toUpperCase()
+  const scenes = []
+  let pendingScene = null
+  let activeScene = null
+  let activeBlock = null
+  let activeCharacter = false
+  let sceneOrdinal = 0
+
+  for (const line of source) {
+    const kind = line.kind
+    if (
+      !includeBoneyard &&
+      kind === "section" &&
+      line.rawText.trim().toLowerCase() === "# boneyard"
+    ) {
+      break
+    }
+    if (kind === "heading" || kind === "scene_heading") {
+      sceneOrdinal++
+      const rawHeading = line.rawText.trim()
+      const existing = rawHeading.match(/#([^#\s]+)#/)
+      pendingScene = {
+        heading: rawHeading.replace(/\s*#[^#\s]+#\s*/g, " ").trim(),
+        number: existing ? existing[1] : String(sceneOrdinal),
+        blocks: []
+      }
+      activeScene = null
+      activeBlock = null
+      activeCharacter = false
+      continue
+    }
+    if (kind === "character" || kind === "dualDialogueCharacter") {
+      if (cueName(line) === target) {
+        if (!activeScene) {
+          activeScene = pendingScene || { heading: "", number: String(sceneOrdinal || 1), blocks: [] }
+          if (!scenes.includes(activeScene)) scenes.push(activeScene)
+        }
+        activeBlock = [line.rawText]
+        activeScene.blocks.push(activeBlock)
+        activeCharacter = true
+      } else {
+        activeCharacter = false
+        activeBlock = null
+      }
+      continue
+    }
+    if (activeCharacter && dialogueKinds.has(kind)) {
+      if (!activeScene) {
+        activeScene = pendingScene || { heading: "", number: String(sceneOrdinal || 1), blocks: [] }
+        if (!scenes.includes(activeScene)) scenes.push(activeScene)
+      }
+      if (!activeBlock) {
+        activeBlock = []
+        activeScene.blocks.push(activeBlock)
+      }
+      activeBlock.push(line.rawText)
+      continue
+    }
+    if (activeCharacter) {
+      activeCharacter = false
+      activeBlock = null
+    }
+  }
+  if (!scenes.length) return ""
+  const out = []
+  for (const scene of scenes) {
+    if (scene.heading) {
+      out.push(scene.heading + " #" + scene.number + "#")
+      out.push("")
+    }
+    for (let i = 0; i < scene.blocks.length; i++) {
+      if (i > 0) out.push("")
+      for (const line of scene.blocks[i]) out.push(line)
+    }
+    out.push("")
+  }
+  while (out.length && out[out.length - 1] === "") out.pop()
+  return out.join("\n") + "\n"
+}
+
+function safePart(value, fallback) {
+  return String(value || "")
+    .replace(/[^A-Za-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "") || fallback
+}
+
+ActOne.command("open", async () => {
+  const characters = characterNames()
+  if (!characters.length) {
+    await ActOne.ui.notify({ type: "info", message: "No characters found in the active screenplay." })
+    return
+  }
+  return ActOne.ui.openWindow({
+    id: "every-line",
+    title: "Every Line by a Character",
+    html: "ui/index.html",
+    width: 380,
+    height: 200,
+    resizable: false,
+    maximizable: false,
+    alwaysOnTop: true,
+    data: {
+      characters,
+      summary: characters.length + " character" + (characters.length === 1 ? "" : "s") + " in this screenplay",
+      status: ""
+    }
+  })
+})
+
+ActOne.command("create", async (input) => {
+  const character = (input?.fields?.character || "").trim()
+  if (!character) {
+    return ActOne.ui.send("every-line", { status: "Choose a character first." })
+  }
+  const includeBoneyard = input?.fields?.includeBoneyard === "true"
+  const text = collect(character, includeBoneyard)
+  if (!text) {
+    return ActOne.ui.send("every-line", { status: character + " has no dialogue lines." })
+  }
+  const safeScript = safePart(ActOne.scriptName(), "Untitled")
+  const safeCharacter = safePart(character, "Character")
+  ActOne.ui.surface("every-line", "close")
+  const created = ActOne.createScript(safeScript + "_" + safeCharacter + "_Dialogue", text)
+  if (!created) {
+    await ActOne.ui.notify({ type: "error", message: "Could not create the new screenplay file." })
+    return null
+  }
+  return created
+})

@@ -37,7 +37,7 @@ ActOne.command("greet", input => {
 
 The editor loads declared HTML and styles into a sandboxed frame whose content policy blocks package scripts. Use relative stylesheet links and local images. ActOne provides the title bar, focus styles and live CSS variables including `--bg-app`, `--text-main`, `--accent-color`, `--border-color` and `--font-ui`. Use `ActOne.theme.current()` in QuickJS. Inline handlers, navigation, DOM scripting and browser libraries are unavailable.
 
-Button clicks pass the surface ID, named input strings and optional `data-value` to a fresh command. Use `data-text` for text and `data-list` for plain list entries. Data is never interpreted as HTML. Store persistent state through preferences or storage. Use `ActOne.ui.surface(id, action, options)` for close, hide, show, focus and resize. The latter four control native windows. Popovers can use cursor, selection, toolbar, pane or `statusBar:itemId` anchors.
+Button clicks pass the surface ID, named input strings and optional `data-value` to a fresh command. Use `data-text` for text, `data-list` for plain list entries and `data-options` on a `<select>` to populate choices from a string array. Data is never interpreted as HTML. Store persistent state through preferences or storage. Use `ActOne.ui.surface(id, action, options)` for close, hide, show, focus and resize. The latter four control native windows. Popovers can use cursor, selection, toolbar, pane or `statusBar:itemId` anchors.
 
 ## Lifecycle
 

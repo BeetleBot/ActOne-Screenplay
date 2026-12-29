@@ -11,7 +11,7 @@ const tags = new Set(
   ),
 );
 const attrs = new Set(
-  "class id type placeholder value name min max step rows cols title disabled checked selected alt role aria-label data-checks data-filter data-command data-text data-list data-icon icon data-action data-value aria-expanded".split(
+  "class id type placeholder value name min max step rows cols size title disabled checked selected alt role aria-label data-checks data-filter data-command data-text data-list data-options data-icon icon data-action data-value aria-expanded".split(
     " ",
   ),
 );
@@ -86,11 +86,32 @@ export function renderContent(doc: Document, s: Surface) {
   const style = doc.createElement("style");
   style.textContent = styles.join("\n");
   doc.head.appendChild(style);
+  syncSelectOptions(doc, s.options.data || {});
   for (const input of doc.querySelectorAll<HTMLInputElement>("input[name],select[name],textarea[name]")) {
     if (Object.hasOwn(s.fields, input.name)) {
       if (input.type === "checkbox") input.checked = s.fields[input.name] === "true";
       else input.value = s.fields[input.name];
     }
+  }
+}
+function syncSelectOptions(doc: Document, data: Record<string, unknown>) {
+  for (const select of doc.querySelectorAll<HTMLSelectElement>("select[data-options]")) {
+    const key = select.dataset.options || "";
+    if (!Object.hasOwn(data, key) || !Array.isArray(data[key])) continue;
+    const previous = select.value;
+    const values = (data[key] as unknown[])
+      .filter((value): value is string => typeof value === "string")
+      .slice(0, 500);
+    select.replaceChildren(
+      ...values.map((value) => {
+        const option = doc.createElement("option");
+        option.value = value;
+        option.textContent = value;
+        return option;
+      }),
+    );
+    if (values.includes(previous)) select.value = previous;
+    else if (values.length) select.selectedIndex = 0;
   }
 }
 export function displayData(doc: Document, data: Record<string, unknown>) {
@@ -118,6 +139,7 @@ export function displayData(doc: Document, data: Record<string, unknown>) {
         " · " + passed + " passed, " + failed + " failed, " + (items.length - passed - failed) + " untested";
     }
   }
+  syncSelectOptions(doc, data);
   for (const node of doc.querySelectorAll<HTMLElement>("[data-text],[data-list]")) {
     const key = node.dataset.text || node.dataset.list || "";
     if (!Object.hasOwn(data, key)) continue;
@@ -346,6 +368,7 @@ export async function present(s: Surface) {
         width: clamp(pref?.[0] || o.width, 280, 1600, 680),
         height: clamp(pref?.[1] || o.height, 220, 1100, 520),
         resizable: o.resizable !== false,
+        maximizable: o.maximizable !== false,
         alwaysOnTop: o.alwaysOnTop === true,
         decorations: false,
         focus: !s.automatic,
@@ -506,6 +529,7 @@ export function PluginWindow() {
     <Box sx={{ display: "flex", height: "100vh", flexDirection: "column" }}>
       <TitleBar
         title={s?.options.title || s?.name || "ActOne"}
+        hideMaximize={s?.options.resizable === false || s?.options.maximizable === false}
         onClose={() => {
           if (desktop()) void getCurrentWebviewWindow().close();
         }}

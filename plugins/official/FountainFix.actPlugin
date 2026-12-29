@@ -3,7 +3,7 @@
   "id": "actone.fountain-fix",
   "name": "Fountain Fix",
   "description": "Normalizes Fountain spacing, dialogue blocks, syntax prefixes, inline notes and title-page layout.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minActOneVersion": "0.9.0",
   "api": 1,
   "scope": "script",
@@ -355,21 +355,18 @@ function fixFormatting(rawText) {
 }
 function resultDialog(report) {
   const clean = report.totalChanges === 0
-  const heading = clean ? "Already Clean" : "Format Cleaned & Fixed"
-  const summary = clean
-    ? "Your screenplay matches all industry formatting rules."
-    : report.totalChanges + " total layout adjustment" + (report.totalChanges === 1 ? "" : "s") + " applied."
   return {
     title: "Fountain Fix Result",
-    message: [
-      heading,
-      summary,
-      "",
-      "Lines Removed: " + report.linesRemoved,
-      "Dialogue Blank Lines Collapsed: " + report.dialogueSpacesCleaned,
-      "Syntax Prefixes Trimmed: " + report.syntaxPrefixesTrimmed,
-      "Inline Note Spaces Trimmed: " + report.notesTrimmed
-    ].join("\n")
+    message: clean ? "Already Clean" : "Format Cleaned & Fixed",
+    summary: clean
+      ? "Your screenplay matches all industry formatting rules."
+      : report.totalChanges + " total layout adjustment" + (report.totalChanges === 1 ? "" : "s") + " applied.",
+    details: [
+      { label: "Lines Removed", value: report.linesRemoved },
+      { label: "Dialogue Blank Lines Collapsed", value: report.dialogueSpacesCleaned },
+      { label: "Syntax Prefixes Trimmed", value: report.syntaxPrefixesTrimmed },
+      { label: "Inline Note Spaces Trimmed", value: report.notesTrimmed }
+    ]
   }
 }
 ActOne.command("fix", async () => {

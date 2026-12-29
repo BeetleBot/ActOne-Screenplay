@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Alert,
   Autocomplete,
+  Box,
   Button,
   Checkbox,
   Dialog,
@@ -18,6 +19,7 @@ import {
   Typography,
 } from "@mui/material";
 import { invoke } from "@tauri-apps/api/core";
+import { CheckIcon } from "../components/Icons";
 import { desktop } from "./registry";
 
 export interface Field {
@@ -38,7 +40,10 @@ export interface Field {
 }
 export interface Options {
   title?: string;
+  name?: string;
   message?: string;
+  summary?: string;
+  details?: { label: string; value: string | number }[];
   label?: string;
   placeholder?: string;
   value?: unknown;
@@ -59,6 +64,7 @@ export interface Options {
   width?: number;
   height?: number;
   resizable?: boolean;
+  maximizable?: boolean;
   allowedLocations?: string[];
   defaultLocation?: string;
   anchor?: string;
@@ -248,9 +254,15 @@ export function PluginForm({
           multiple={multiple}
           disablePortal
           size="small"
+          openOnFocus
           options={choices(f)}
           value={multiple ? (Array.isArray(v) ? v : []) : typeof v === "string" && v ? v : null}
           onChange={(_, value) => change(value ?? "")}
+          noOptionsText="No matches"
+          slotProps={{
+            paper: { sx: { maxHeight: 224, mt: 0.5 } },
+            listbox: { sx: { maxHeight: 224, overflowY: "auto", py: 0.5 } },
+          }}
           renderInput={(params) => <TextField {...params} label={label} placeholder={f.placeholder} />}
         />
       );
@@ -364,26 +376,123 @@ export function PluginForm({
     }
     finish(one ? values.result : form ? values : true);
   }
+  const dialogTitle = name && o.title && name !== o.title ? name + " · " + o.title : name || o.title || "";
   return (
-    <Dialog open onClose={cancel} fullWidth maxWidth="xs" aria-label={[name, o.title].filter(Boolean).join(" · ")}>
+    <Dialog
+      open
+      onClose={cancel}
+      fullWidth
+      maxWidth="xs"
+      aria-label={dialogTitle}
+      slotProps={{
+        paper: {
+          sx: {
+            maxWidth: one ? 380 : 460,
+            border: "1px solid",
+            borderColor: "divider",
+            bgcolor: "background.paper",
+            backgroundImage: "none",
+          },
+        },
+      }}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
-        <DialogTitle>
-          {name}
-          {o.title ? " · " + o.title : ""}
+        <DialogTitle
+          sx={{
+            px: 2.5,
+            pt: 2,
+            pb: 1.25,
+            fontSize: 15,
+            fontWeight: 700,
+            lineHeight: 1.3,
+            borderBottom: "1px solid",
+            borderColor: "divider",
+          }}
+        >
+          {dialogTitle}
         </DialogTitle>
-        <DialogContent sx={{ overflowWrap: "anywhere" }}>
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            {o.message && <Typography sx={{ whiteSpace: "pre-wrap" }}>{o.message}</Typography>}
+        <DialogContent sx={{ overflowWrap: "anywhere", px: 2.5, py: 1.75 }}>
+          <Stack spacing={1.5} sx={{ pt: 0 }}>
+            {o.message && !o.details?.length && (
+              <Typography sx={{ whiteSpace: "pre-wrap" }}>{o.message}</Typography>
+            )}
+            {!!o.details?.length && (
+              <Box sx={{ border: "1px solid", borderColor: "divider", bgcolor: "background.paper", overflow: "hidden" }}>
+                {o.summary && (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1.5,
+                      p: 1.5,
+                      bgcolor: "action.hover",
+                      borderBottom: "1px solid",
+                      borderColor: "divider",
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 36,
+                        height: 36,
+                        bgcolor: "primary.main",
+                        color: "primary.contrastText",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <CheckIcon sx={{ fontSize: 20 }} />
+                    </Box>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography sx={{ fontWeight: 800, fontSize: 15, lineHeight: 1.2 }}>{o.message}</Typography>
+                      <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mt: 0.25 }}>
+                        {o.summary}
+                      </Typography>
+                    </Box>
+                  </Box>
+                )}
+                {o.details.map((detail, index) => (
+                  <Box
+                    key={detail.label + index}
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 2,
+                      p: 1.25,
+                      borderBottom: index < o.details!.length - 1 ? "1px solid" : "none",
+                      borderColor: "divider",
+                    }}
+                  >
+                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12 }}>
+                      {detail.label}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        fontFamily: "monospace",
+                        fontWeight: 700,
+                        fontSize: 12,
+                        color: Number(detail.value) > 0 ? "primary.main" : "text.secondary",
+                      }}
+                    >
+                      {detail.value}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            )}
             {fields.map(render)}
             {error && <Alert severity="error">{error}</Alert>}
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ flexWrap: "wrap" }}>
+        <DialogActions sx={{ flexWrap: "wrap", px: 2.5, pt: 0.5, pb: 2, gap: 1 }}>
           {op === "openSettings" && <Button onClick={() => set(defaults(fields))}>Restore Defaults</Button>}
           {op !== "alert" && <Button onClick={cancel}>{o.cancelText || "Cancel"}</Button>}
           {op === "dialog" ? (

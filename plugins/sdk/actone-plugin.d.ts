@@ -73,6 +73,8 @@ interface PluginField {
 interface PluginOptions {
   title?: string;
   message?: string;
+  summary?: string;
+  details?: { label: string; value: string | number }[];
   label?: string;
   placeholder?: string;
   value?: unknown;
@@ -92,6 +94,7 @@ interface PluginOptions {
   width?: number;
   height?: number;
   resizable?: boolean;
+  maximizable?: boolean;
   allowedLocations?: ("right" | "window")[];
   anchor?: string;
   searchable?: boolean;
@@ -148,8 +151,10 @@ declare const ActOne: {
     readonly clear: () => void;
   };
   readonly scriptId: () => string | null;
+  readonly scriptName: () => string | null;
   readonly revision: () => number | null;
   readonly replaceScript: (text: string) => PluginEditResult;
+  readonly createScript: (name: string, text: string) => string | null;
   readonly on: (name: PluginEventName, handler: (event: PluginEvent) => void | Promise<void>) => { dispose(): void };
   readonly theme: { current(): Record<string, string> };
   readonly settings: { get(key: string): unknown; set(key: string, value: unknown): Promise<unknown> };

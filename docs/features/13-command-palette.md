@@ -70,6 +70,8 @@ Press **Ctrl+K**, choose **Plugin Manager** and enable **ActOne Bundle Extractor
 
 Enable **Fountain Fix** in Plugin Manager to clean screenplay layout from **Ctrl+K**. It collapses blank lines inside dialogue, normalizes spacing between elements, trims forced syntax prefixes and inline note spacing, and preserves action paragraphs and title-page metadata. Changes are applied as one undoable edit, then a result dialog reports lines removed, dialogue blank lines collapsed, syntax prefixes trimmed, and inline note spaces trimmed.
 
+Enable **Every Line by a Character** and run it from **Ctrl+K** to open a compact, always-on-top selection window with a character dropdown populated from the active screenplay. Cue variants such as `@COOPER`, `COOPER (V.O.)` and `COOPER (ON PHONE)` are grouped under one character. ActOne creates and opens a new Fountain file named `<script>_<character>_Dialogue.fountain` (for example `Interstellar_COOPER_Dialogue.fountain`) containing that character's scene headings, scene numbers and dialogue blocks, then closes the selection window. Content after a `# Boneyard` section is excluded unless you enable Include Boneyard.
+
 For a new project, choose **Save As** and finish saving first. If you have unsaved changes, **Extract Last Saved** uses the existing copy on disk. **Save and Extract** saves the project before copying. **Cancel** stops the operation.
 
 Choose a parent folder. For example, extracting `Draft.actone` creates `Draft`, then `Draft (2)` if the first name is taken. Existing folders stay intact. Choose **Open Folder** after extraction to see the files. Once copying starts you can switch projects and start another extraction. Return to the original project to see its progress or cancel the copy.

@@ -11,17 +11,28 @@ use std::{
 pub const EXTRACT: &str = "project.extractSavedBundle";
 pub const SCRIPT_READ: &str = "script.read";
 pub const SCRIPT_WRITE: &str = "script.write";
+pub const SCRIPT_CREATE: &str = "script.create";
 pub const STATUS_BAR: &str = "ui.statusBar";
 pub const DECORATIONS: &str = "ui.decorations";
-pub const OFFICIAL: &[(&str, &[u8])] = &[
-    (
+pub const OFFICIAL: &[&[(&str, &[u8])]] = &[
+    &[(
         "BundleExtractor.actPlugin",
         include_bytes!("../../../plugins/official/BundleExtractor.actPlugin"),
-    ),
-    (
+    )],
+    &[(
         "FountainFix.actPlugin",
         include_bytes!("../../../plugins/official/FountainFix.actPlugin"),
-    ),
+    )],
+    &[
+        (
+            "EveryLineByCharacter.actPlugin",
+            include_bytes!("../../../plugins/official/every-line-by-character/EveryLineByCharacter.actPlugin"),
+        ),
+        (
+            "ui/index.html",
+            include_bytes!("../../../plugins/official/every-line-by-character/ui/index.html"),
+        ),
+    ],
 ];
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
@@ -66,6 +77,7 @@ pub struct Package {
     pub source: String,
     pub manifest: Manifest,
     pub digest: String,
+    pub files: Vec<(String, Vec<u8>)>,
 }
 
 pub(super) fn identifier(id: &str) -> bool {
@@ -177,12 +189,17 @@ pub fn parse(files: &[(&str, &[u8])]) -> Result<Package, String> {
         hasher.update(bytes);
     }
     let digest = format!("{:x}", hasher.finalize());
+    let stored_files = files
+        .iter()
+        .map(|(name, bytes)| (name.to_string(), bytes.to_vec()))
+        .collect();
 
     Ok(Package {
         entry: entry.to_string(),
         source: source.to_string(),
         manifest,
         digest,
+        files: stored_files,
     })
 }
 
@@ -330,6 +347,7 @@ impl Manifest {
             if (p != EXTRACT
                 && p != SCRIPT_READ
                 && p != SCRIPT_WRITE
+                && p != SCRIPT_CREATE
                 && p != STATUS_BAR
                 && p != DECORATIONS
                 && !matches!(

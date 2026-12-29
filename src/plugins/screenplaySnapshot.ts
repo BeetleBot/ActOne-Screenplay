@@ -1,5 +1,6 @@
 import { LineType, type FountainDocument, type ParsedLine } from "../parser/FountainParser";
 import type { LineIdState } from "../editor/lineIds";
+import { normalizeCharacterSpeaker } from "../document/characterRename";
 
 export interface SnapshotLine {
   id: string;
@@ -63,6 +64,7 @@ export interface SnapshotDialogue {
 export interface ScreenplaySnapshot {
   apiVersion: 1;
   scriptId: string;
+  scriptName: string;
   generation: number;
   revision: number;
   titlePage: Record<string, string[]>;
@@ -83,6 +85,7 @@ export interface ScreenplaySnapshot {
 
 export interface BuildSnapshotInput {
   scriptId: string;
+  scriptName?: string;
   doc: FountainDocument;
   lineIds: LineIdState;
   selection?: { from: number; to: number };
@@ -93,7 +96,7 @@ function normalizeDisplayText(line: ParsedLine): string {
 }
 
 export function buildScreenplaySnapshot(input: BuildSnapshotInput): ScreenplaySnapshot | null {
-  const { scriptId, doc, lineIds, selection } = input;
+  const { scriptId, scriptName = "", doc, lineIds, selection } = input;
   const parsedLines = doc.lines ?? [];
   if (parsedLines.length !== lineIds.ids.length) {
     return null;
@@ -185,7 +188,7 @@ export function buildScreenplaySnapshot(input: BuildSnapshotInput): ScreenplaySn
       kind === "character" ||
       kind === "dualDialogueCharacter"
     ) {
-      const name = displayText.replace(/\^$/, "").trim();
+      const name = normalizeCharacterSpeaker(displayText) || displayText.replace(/\^$/, "").trim();
       activeDialogue = {
         character: name,
         parenthetical: null,
@@ -274,6 +277,7 @@ export function buildScreenplaySnapshot(input: BuildSnapshotInput): ScreenplaySn
   return {
     apiVersion: 1,
     scriptId,
+    scriptName,
     generation: lineIds.generation,
     revision: lineIds.revision,
     titlePage,

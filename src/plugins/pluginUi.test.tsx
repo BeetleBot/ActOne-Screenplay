@@ -33,6 +33,52 @@ it("validates schema and preserves typed form answers", () => {
   fireEvent.click(screen.getByText("OK"));
   expect(finish).toHaveBeenCalledWith({ goal: 42, enabled: false });
 });
+it("populates and preserves dynamic select options", () => {
+  const doc = document.implementation.createHTMLDocument();
+  const surface: Surface = {
+    ...r,
+    key: "demo:list",
+    location: "window",
+    fields: {},
+    options: { html: "ui/list.html" },
+    assets: { "ui/list.html": '<select name="character" size="6" data-options="characters"></select>' },
+  };
+  renderContent(doc, { ...surface, options: { ...surface.options, data: { characters: ["ALICE", "BOB"] } } });
+  displayData(doc, { characters: ["ALICE", "BOB"] });
+  const select = doc.querySelector("select")!;
+  expect(Array.from(select.options, (o) => o.value)).toEqual(["ALICE", "BOB"]);
+  expect(select.value).toBe("ALICE");
+  select.value = "BOB";
+  displayData(doc, { characters: ["ALICE", "BOB", "CAROL"] });
+  expect(select.value).toBe("BOB");
+  expect(select.options).toHaveLength(3);
+});
+it("renders structured alert summaries and detail rows", () => {
+  render(
+    <PluginForm
+      request={{
+        ...r,
+        op: "alert",
+        options: {
+          title: "Result",
+          message: "Format Cleaned & Fixed",
+          summary: "3 total adjustments applied.",
+          details: [
+            { label: "Lines Removed", value: 1 },
+            { label: "Syntax Prefixes Trimmed", value: 0 },
+          ],
+        },
+      }}
+      finish={vi.fn()}
+    />,
+  );
+  expect(screen.getByText("Format Cleaned & Fixed")).toBeVisible();
+  expect(screen.getByText("3 total adjustments applied.")).toBeVisible();
+  expect(screen.getByText("Lines Removed")).toBeVisible();
+  expect(screen.getByText("1")).toBeVisible();
+  expect(screen.getByText("Syntax Prefixes Trimmed")).toBeVisible();
+  expect(screen.getByText("0")).toBeVisible();
+});
 it("distinguishes cancelled prompts from a submitted string", () => {
   const finish = vi.fn();
   render(<PluginForm request={{ ...r, op: "prompt", options: { label: "Name" } }} finish={finish} />);
@@ -151,6 +197,10 @@ it("validates and routes revision-bound script replacement requests", async () =
   ).toBe(true);
   expect(validateRequest({ ...r, op: "replaceScript", options: { text: "x", scriptId: "s" } })).toBe(false);
   expect(validateRequest({ ...r, op: "replaceScript", options: { text: "x", scriptId: "s", revision: 1 } })).toBe(true);
+  expect(
+    validateRequest({ ...r, op: "createScript", options: { name: "New Script", text: "x".repeat(70000) } }),
+  ).toBe(true);
+  expect(validateRequest({ ...r, op: "createScript", options: { name: "New Script" } })).toBe(false);
   const { applyPluginEdit, registerPluginEditHandler } = await import("./scriptEdit");
   const seen: unknown[] = [];
   const unregister = registerPluginEditHandler((request) => {

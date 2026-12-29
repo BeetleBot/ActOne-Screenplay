@@ -1,4 +1,6 @@
-# Dialogs and tasks
+# Dialogs
+
+Alerts and dialogs accept `{ title, message, summary?, details? }`. `details` renders a compact list of label/value rows, for example a summary of changes after a command. and tasks
 
 Await `ActOne.ui.alert`, `confirm`, `prompt` or `dialog`. A custom dialog returns a button label. Treat null and dismissed confirmations as cancellation. Forms return values keyed by field ID.
 

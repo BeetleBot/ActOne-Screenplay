@@ -41,6 +41,28 @@ describe("buildScreenplaySnapshot", () => {
     expect(snap!.dialogues[0].lines).toEqual(["It works."]);
   });
 
+  it("groups character cue variants under one normalized character name", () => {
+    const doc = {
+      lines: [
+        { type: "scene_heading", raw: "INT. ROOM - DAY", text: "INT. ROOM - DAY" },
+        { type: "character", raw: "COOPER", text: "COOPER" },
+        { type: "dialogue", raw: "One.", text: "One." },
+        { type: "character", raw: "@COOPER (V.O.)", text: "@COOPER (V.O.)" },
+        { type: "dialogue", raw: "Two.", text: "Two." },
+        { type: "dualDialogueCharacter", raw: "COOPER (ON PHONE)^", text: "COOPER (ON PHONE)^" },
+        { type: "dualDialogue", raw: "Three.", text: "Three." },
+      ],
+      titlePage: {},
+    } as unknown as FountainDocument;
+    const snap = buildScreenplaySnapshot({
+      scriptId: "script-1",
+      doc,
+      lineIds: { generation: 1, revision: 1, ids: ["1", "2", "3", "4", "5", "6", "7"] },
+    });
+    expect(snap!.characters.map((character) => character.name)).toEqual(["COOPER"]);
+    expect(snap!.dialogues.map((dialogue) => dialogue.character)).toEqual(["COOPER", "COOPER", "COOPER"]);
+  });
+
   it("returns null when parsed lines and lineIds are out of sync", () => {
     const doc = { lines: [{ type: "action", raw: "Hi", text: "Hi" }] } as unknown as FountainDocument;
     const snap = buildScreenplaySnapshot({

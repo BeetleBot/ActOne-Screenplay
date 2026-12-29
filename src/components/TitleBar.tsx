@@ -11,6 +11,7 @@ interface TitleBarProps {
   installUpdate?: () => void;
   isModal?: boolean;
   hideCloseBtn?: boolean;
+  hideMaximize?: boolean;
 }
 
 export const TitleBar: React.FC<TitleBarProps> = ({ 
@@ -19,7 +20,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
   updateAvailable = false,
   installUpdate,
   isModal = false,
-  hideCloseBtn = false
+  hideCloseBtn = false,
+  hideMaximize = false
 }) => {
   const [isMaximized, setIsMaximized] = useState(false);
   const [isResizable, setIsResizable] = useState(true);
@@ -100,7 +102,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
   };
 
   // Calculate right padding based on controls layout
-  const controlsWidth = (isResizable && !isModal ? 140 : (isModal ? 46 : 94)) + (updateAvailable && installUpdate ? 80 : 0);
+  const showMaximize = isResizable && !hideMaximize;
+  const controlsWidth = (isModal ? 46 : showMaximize ? 140 : 94) + (updateAvailable && installUpdate ? 80 : 0);
 
   return (
     <Box
@@ -206,7 +209,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           </IconButton>
         )}
         
-        {!isModal && isResizable && (
+        {!isModal && showMaximize && (
           <IconButton
             onClick={handleMaximize}
             title={isMaximized ? "Restore" : "Maximize"}

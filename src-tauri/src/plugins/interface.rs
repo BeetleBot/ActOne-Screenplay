@@ -19,6 +19,7 @@ pub fn permission(op: &str) -> HostResult<&'static str> {
         "toolbar" | "suggestions" => "ui.decorations",
         "commandState" => "ui.commands",
         "replaceScript" => "script.write",
+        "createScript" => "script.create",
         "theme" | "settings" | "openSettings" | "send" | "surface" | "reset" => "",
         _ => return Err("Unknown UI operation".into()),
     })
@@ -66,7 +67,7 @@ pub fn handler<R: tauri::Runtime>(
     automatic: bool,
 ) -> Handler {
     Box::new(move |op, options, stop| {
-        let limit = if op == "replaceScript" {
+        let limit = if op == "replaceScript" || op == "createScript" {
             1024 * 1024
         } else {
             65536
@@ -124,7 +125,7 @@ pub async fn plugin_ui_assets(
     if window.label() != "main" {
         return Err(STALE.into());
     }
-    let (dir, digest) = {
+    let (dir, files, assets, digest) = {
         let h = state.lock().unwrap();
         let entry = h.entries.get(&id).ok_or(STALE)?;
         entry.check(&h.app)?;
@@ -139,47 +140,55 @@ pub async fn plugin_ui_assets(
             return Err(STALE.into());
         }
         (
-            entry.local_dir.clone().ok_or(STALE)?,
+            entry.local_dir.clone(),
+            entry.package.files.clone(),
+            entry.package.manifest.assets.clone(),
             entry.package.digest.clone(),
         )
     };
-    tauri::async_runtime::spawn_blocking(move || {
-        let inv = package::inventory(&dir)?;
-        if inv.package.digest != digest {
-            return Err("Plugin changed. Reload it first.".to_string());
+    let files = if let Some(dir) = dir {
+        let digest = digest.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            let inv = package::inventory(&dir)?;
+            if inv.package.digest != digest {
+                return Err("Plugin changed. Reload it first.".to_string());
+            }
+            Ok(inv.files)
+        })
+        .await
+        .map_err(|e| e.to_string())??
+    } else {
+        files
+    };
+    let mut result = BTreeMap::new();
+    for (path, bytes) in files {
+        if !assets.contains(&path) {
+            continue;
         }
-        let mut result = BTreeMap::new();
-        for (path, bytes) in inv.files {
-            if !inv.package.manifest.assets.contains(&path) {
+        let mime = match path.rsplit('.').next().unwrap_or_default() {
+            "png" => "image/png",
+            "jpg" | "jpeg" => "image/jpeg",
+            "webp" => "image/webp",
+            "woff2" => "font/woff2",
+            "html" | "css" => {
+                result.insert(
+                    path,
+                    String::from_utf8(bytes).map_err(|_| "Expected UTF-8")?,
+                );
                 continue;
             }
-            let mime = match path.rsplit('.').next().unwrap_or_default() {
-                "png" => "image/png",
-                "jpg" | "jpeg" => "image/jpeg",
-                "webp" => "image/webp",
-                "woff2" => "font/woff2",
-                "html" | "css" => {
-                    result.insert(
-                        path,
-                        String::from_utf8(bytes).map_err(|_| "Expected UTF-8")?,
-                    );
-                    continue;
-                }
-                _ => continue,
-            };
-            use base64::Engine;
-            result.insert(
-                path,
-                format!(
-                    "data:{mime};base64,{}",
-                    base64::engine::general_purpose::STANDARD.encode(bytes)
-                ),
-            );
-        }
-        Ok(result)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+            _ => continue,
+        };
+        use base64::Engine;
+        result.insert(
+            path,
+            format!(
+                "data:{mime};base64,{}",
+                base64::engine::general_purpose::STANDARD.encode(bytes)
+            ),
+        );
+    }
+    Ok(result)
 }
 
 pub fn validate_fields(fields: &[Value]) -> HostResult<()> {

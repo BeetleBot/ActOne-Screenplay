@@ -58,7 +58,7 @@ ActOne.command("extract", async () => {
 "#;
 
 fn bundled() -> Package {
-    parse(&[OFFICIAL[0]]).unwrap()
+    parse(OFFICIAL[0]).unwrap()
 }
 
 fn store() -> Arc<Mutex<PluginStore>> {
@@ -67,7 +67,7 @@ fn store() -> Arc<Mutex<PluginStore>> {
 
 #[test]
 fn official_extractor_has_a_compatible_manifest() {
-    let package = parse(&[OFFICIAL[0]]).unwrap();
+    let package = parse(OFFICIAL[0]).unwrap();
     package.manifest.compatible(&app()).unwrap();
     assert_eq!(package.manifest.id, "actone.bundle-extractor");
 }
@@ -77,7 +77,7 @@ fn app() -> Version {
 
 #[test]
 fn bundled_packages_load_and_await_the_permissioned_call() {
-    for package in discover(OFFICIAL.iter().map(std::slice::from_ref).map(parse)) {
+    for package in discover(OFFICIAL.iter().map(|files| parse(files))) {
         let p = package.unwrap();
         p.manifest.compatible(&app()).unwrap();
         if !p.manifest.permissions.iter().any(|perm| perm == EXTRACT) {
@@ -121,7 +121,7 @@ fn bounded_headers_assets_and_duplicate_ids() {
     assert!(parse(&[entry]).is_err());
     assert!(parse(&[entry, ("images/icon.png", b"png")]).is_ok());
     assert!(parse(&[entry, ("../icon.png", b"png")]).is_err());
-    assert!(parse(&[OFFICIAL[0], entry]).is_err());
+    assert!(parse(&[OFFICIAL[0][0], entry]).is_err());
     assert!(parse(&[("bad.actPlugin", b"/* actone {")]).is_err());
     assert!(parse(&[("bad.actPlugin", &vec![b' '; 8193])]).is_err());
     for (a, b) in [
@@ -779,6 +779,9 @@ fn script_read_api_and_permission_gating() {
     assert!(interface::authorize(&manifest, "replaceScript", false).is_err());
     manifest.permissions.push(package::SCRIPT_WRITE.into());
     assert!(interface::authorize(&manifest, "replaceScript", false).is_ok());
+    assert!(interface::authorize(&manifest, "createScript", false).is_err());
+    manifest.permissions.push(package::SCRIPT_CREATE.into());
+    assert!(interface::authorize(&manifest, "createScript", false).is_ok());
     let (tx2, _rx2) = mpsc::sync_channel(1);
     runtime::run(
         read_code,
@@ -1463,7 +1466,7 @@ fn dialog_commit_preserves_concurrent_writes_and_deletes() {
 #[cfg(target_os = "linux")]
 #[test]
 fn fountain_fix_official_plugin_formats_through_validated_edit() {
-    let package = parse(&[OFFICIAL[1]]).unwrap();
+    let package = parse(OFFICIAL[1]).unwrap();
     let manifest = package.manifest;
     manifest.compatible(&app()).unwrap();
     assert_eq!(manifest.id, "actone.fountain-fix");
@@ -1527,6 +1530,121 @@ fn fountain_fix_official_plugin_formats_through_validated_edit() {
             .unwrap();
         assert_eq!(edited.lock().unwrap().as_deref(), Some(expected));
     }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn every_line_by_character_official_plugin_creates_fountain_script() {
+    let package = parse(OFFICIAL[2]).unwrap();
+    let manifest = package.manifest;
+    manifest.compatible(&app()).unwrap();
+    assert_eq!(manifest.id, "actone.every-line-by-character");
+    assert_eq!(manifest.name, "Every Line by a Character");
+    assert!(manifest.permissions.iter().any(|p| p == package::SCRIPT_CREATE));
+    assert!(manifest.permissions.iter().any(|p| p == "ui.window"));
+    assert!(!manifest.permissions.iter().any(|p| p == "ui.panel"));
+    assert!(manifest.assets.contains(&"ui/index.html".to_string()));
+    assert!(package.files.iter().any(|(name, bytes)| name == "ui/index.html" && !bytes.is_empty()));
+    let snapshot = serde_json::json!({
+        "apiVersion": 1,
+        "scriptId": "[\"project\",\"script\"]",
+        "scriptName": "Interstellar",
+        "revision": 1,
+        "characters": [{"name":"ALICE"},{"name":"BOB"}],
+        "lines": [
+            {"kind":"heading","rawText":"INT. ROOM - DAY","displayText":"INT. ROOM - DAY"},
+            {"kind":"empty","rawText":"","displayText":""},
+            {"kind":"character","rawText":"@ALICE (V.O.)","displayText":"@ALICE (V.O.)"},
+            {"kind":"dialogue","rawText":"Hello.","displayText":"Hello."},
+            {"kind":"empty","rawText":"","displayText":""},
+            {"kind":"character","rawText":"BOB","displayText":"BOB"},
+            {"kind":"dialogue","rawText":"Hi.","displayText":"Hi."},
+            {"kind":"empty","rawText":"","displayText":""},
+            {"kind":"heading","rawText":"EXT. STREET - NIGHT #4#","displayText":"EXT. STREET - NIGHT #4#"},
+            {"kind":"empty","rawText":"","displayText":""},
+            {"kind":"character","rawText":"ALICE","displayText":"ALICE"},
+            {"kind":"parenthetical","rawText":"(quietly)","displayText":"(quietly)"},
+            {"kind":"dialogue","rawText":"Bye.","displayText":"Bye."},
+            {"kind":"empty","rawText":"","displayText":""},
+            {"kind":"section","rawText":"# Boneyard","displayText":"# Boneyard"},
+            {"kind":"character","rawText":"ALICE","displayText":"ALICE"},
+            {"kind":"dialogue","rawText":"Deleted scene line.","displayText":"Deleted scene line."}
+        ]
+    })
+    .to_string();
+    let opened = Arc::new(Mutex::new(None));
+    let seen_open = opened.clone();
+    let grants = manifest.clone();
+    let mut open_worker = helper::Worker::launch(&package.source, &manifest, false)
+        .unwrap()
+        .with_ui(Box::new(move |op, options, _| {
+            interface::authorize(&grants, op, false)?;
+            if op == "openWindow" {
+                *seen_open.lock().unwrap() = Some(options.clone());
+            }
+            Ok(serde_json::Value::Null)
+        }));
+    open_worker
+        .invoke(
+            "open",
+            &manifest,
+            Stop::default(),
+            None,
+            store(),
+            Some(snapshot.clone()),
+            Arc::new(Mutex::new(PluginUiState::default())),
+        )
+        .unwrap();
+    let window = opened.lock().unwrap().clone().unwrap();
+    assert_eq!(window["html"], "ui/index.html");
+    assert_eq!(window["data"]["characters"], serde_json::json!(["ALICE", "BOB"]));
+    assert_eq!(window["data"]["summary"], "2 characters in this screenplay");
+    assert_eq!(window["resizable"], false);
+    assert_eq!(window["maximizable"], false);
+    assert_eq!(window["alwaysOnTop"], true);
+    let created = Arc::new(Mutex::new(None));
+    let closed = Arc::new(Mutex::new(false));
+    let seen = created.clone();
+    let seen_closed = closed.clone();
+    let grants = manifest.clone();
+    let mut create_worker = helper::Worker::launch(&package.source, &manifest, false)
+        .unwrap()
+        .with_input(serde_json::json!({"id":"every-line","fields":{"character":"ALICE","includeBoneyard":"false"}}).to_string())
+        .with_ui(Box::new(move |op, options, _| {
+            interface::authorize(&grants, op, false)?;
+            if op == "surface" {
+                assert_eq!(options["id"], "every-line");
+                assert_eq!(options["action"], "close");
+                *seen_closed.lock().unwrap() = true;
+                return Ok(serde_json::Value::Bool(true));
+            }
+            if op == "createScript" {
+                assert!(*seen_closed.lock().unwrap());
+                *seen.lock().unwrap() = Some((options["name"].as_str().unwrap().to_string(), options["text"].as_str().unwrap().to_string()));
+                return Ok(serde_json::Value::String("Interstellar_ALICE_Dialogue".into()));
+            }
+            Ok(serde_json::Value::Null)
+        }));
+    create_worker
+        .invoke(
+            "create",
+            &manifest,
+            Stop::default(),
+            None,
+            store(),
+            Some(snapshot),
+            Arc::new(Mutex::new(PluginUiState::default())),
+        )
+        .unwrap();
+    let (name, text) = created.lock().unwrap().clone().unwrap();
+    assert_eq!(name, "Interstellar_ALICE_Dialogue");
+    assert_eq!(
+        text,
+        "INT. ROOM - DAY #1#\n\n@ALICE (V.O.)\nHello.\n\nEXT. STREET - NIGHT #4#\n\nALICE\n(quietly)\nBye.\n"
+    );
+    assert!(!text.contains("Deleted scene line"));
+    assert!(!text.contains("BOB"));
+    assert!(*closed.lock().unwrap());
 }
 
 #[cfg(target_os = "linux")]

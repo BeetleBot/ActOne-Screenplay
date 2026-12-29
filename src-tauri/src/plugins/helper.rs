@@ -57,7 +57,7 @@ fn receive<T: serde::de::DeserializeOwned>(input: &mut impl BufRead) -> HostResu
 }
 
 pub fn ui_request(op: String, data: String) -> HostResult<String> {
-    let limit = if op == "replaceScript" {
+    let limit = if op == "replaceScript" || op == "createScript" {
         1024 * 1024
     } else {
         65536

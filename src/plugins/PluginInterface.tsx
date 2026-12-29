@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Popover, Snackbar } from "@mui/material";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useUI, useWorkspaceMetadata } from "../context";
+import { useFileActions, useUI, useWorkspaceMetadata } from "../context";
 import { desktop, type Plugin } from "./registry";
 import { activePluginTarget } from "./liveScript";
 import { PluginForm, pick, validFields, flatten, type RequestUI } from "./fields";
@@ -32,6 +32,7 @@ const grants: Record<string, string> = {
   toolbar: "ui.decorations",
   suggestions: "ui.decorations",
   replaceScript: "script.write",
+  createScript: "script.create",
 };
 export function muted(owner: string, p: string) {
   return p === "ui.statusBar"
@@ -40,7 +41,7 @@ export function muted(owner: string, p: string) {
 }
 export function validateRequest(r: RequestUI) {
   const o = r.options;
-  const limit = r.op === "replaceScript" ? 1024 * 1024 : 65536;
+  const limit = r.op === "replaceScript" || r.op === "createScript" ? 1024 * 1024 : 65536;
   if (!o || typeof o !== "object" || Array.isArray(o) || JSON.stringify(o).length > limit) return false;
   for (const k of [
     "title",
@@ -60,13 +61,32 @@ export function validateRequest(r: RequestUI) {
     "suggestedName",
     "text",
     "scriptId",
+    "summary",
+    "name",
   ] as const)
     if (o[k] != null && typeof o[k] !== "string") return false;
+  if (
+    o.details &&
+    (!Array.isArray(o.details) ||
+      o.details.length > 12 ||
+      !o.details.every(
+        (item) =>
+          item &&
+          typeof item.label === "string" &&
+          item.label.length <= 120 &&
+          (typeof item.value === "string" || typeof item.value === "number"),
+      ))
+  )
+    return false;
   for (const items of [o.buttons, o.options, o.extensions, o.allowedLocations])
     if (items && (!Array.isArray(items) || !items.every((x) => typeof x === "string"))) return false;
   for (const k of ["duration", "width", "height", "revision"] as const)
     if (o[k] != null && typeof o[k] !== "number") return false;
+  for (const k of ["resizable", "maximizable", "alwaysOnTop"] as const)
+    if (o[k] != null && typeof o[k] !== "boolean") return false;
   if (r.op === "replaceScript" && (typeof o.text !== "string" || typeof o.scriptId !== "string" || typeof o.revision !== "number"))
+    return false;
+  if (r.op === "createScript" && (typeof o.text !== "string" || typeof o.name !== "string"))
     return false;
   if (
     o.items &&
@@ -98,6 +118,7 @@ function anchor(r: RequestUI) {
 export function PluginInterface() {
   const { activeRightPane, setActiveRightPane } = useUI();
   const { activeFileId } = useWorkspaceMetadata();
+  const fileActions = useFileActions();
   const [reviewed, review] = useState<number>();
   const [prompts, set] = useState<Prompt[]>([]);
   const [toasts, toast] = useState<RequestUI[]>([]);
@@ -213,6 +234,12 @@ export function PluginInterface() {
             text: o.text || "",
           });
           return done(result);
+        }
+        if (op === "createScript") {
+          const name = (o.name || "").trim();
+          if (!name || name.length > 120 || typeof o.text !== "string" || o.text.length > 1024 * 1024)
+            return done(null);
+          return done(await fileActions.addScript(name, "fountain", o.text));
         }
         if (op === "notify") {
           if (o.action === "dismiss") toast((q) => q.filter((t) => keyOf(t) !== key));

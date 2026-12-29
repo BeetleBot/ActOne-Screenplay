@@ -59,7 +59,7 @@ export const ScriptEditor = React.memo(() => {
 
   const viewRef = useScriptCodeMirror(containerRef);
 
-  const { activeScriptId, isProse, isDocumentLoading, documentLoadError, hasNoScripts } = useWorkspaceMetadata();
+  const { activeScriptId, activeScriptName, isProse, isDocumentLoading, documentLoadError, hasNoScripts } = useWorkspaceMetadata();
   const scriptKey =
     activeFileId && !isProse && !isDocumentLoading && !documentLoadError && !hasNoScripts
       ? JSON.stringify([activeFileId, activeScriptId || scriptFileName || activeScriptIndex])
@@ -174,6 +174,7 @@ export const ScriptEditor = React.memo(() => {
         ? moveCursor(cached, selection.from, selection.to)
         : buildScreenplaySnapshot({
             scriptId: scriptKey,
+            scriptName: activeScriptName,
             doc,
             lineIds: ids,
             selection: { from: selection.from, to: selection.to },

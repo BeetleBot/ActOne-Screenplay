@@ -232,12 +232,7 @@ impl Host {
             .unwrap_or_else(|| Path::new("."))
             .join("plugins")
             .join("data");
-        for item in package::discover(
-            package::OFFICIAL
-                .iter()
-                .map(std::slice::from_ref)
-                .map(package::parse),
-        ) {
+        for item in package::discover(package::OFFICIAL.iter().map(|files| package::parse(files))) {
             match item {
                 Err(e) => errors.push(e),
                 Ok(package) => {

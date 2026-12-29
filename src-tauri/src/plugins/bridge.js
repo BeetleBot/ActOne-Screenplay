@@ -149,6 +149,10 @@
       const snap = readSnapshot()
       return snap ? snap.scriptId : null
     },
+    scriptName() {
+      const snap = readSnapshot()
+      return snap && typeof snap.scriptName === "string" && snap.scriptName ? snap.scriptName : null
+    },
     on(eventName, handler) {
       if (typeof eventName !== "string" || typeof handler !== "function") {
         throw Error("Invalid subscription")
@@ -166,6 +170,12 @@
       const snap = readSnapshot()
       if (!snap) return { ok: false, error: "No active screenplay." }
       return ask("replaceScript", { text, scriptId: snap.scriptId, revision: snap.revision })
+    },
+    createScript(name, text) {
+      if (!running || typeof name !== "string" || !name.trim() || name.length > 120 || typeof text !== "string" || text.length > 1048576) {
+        throw Error("Invalid new script")
+      }
+      return ask("createScript", { name: name.trim(), text })
     },
     theme:Object.freeze({current:()=>ask("theme")}),
     settings:Object.freeze({
