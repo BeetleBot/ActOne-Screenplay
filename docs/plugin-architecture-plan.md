@@ -210,14 +210,62 @@ The existing [archive reader](../src-tauri/src/actone.rs) decodes entries in mem
 
 **Exit gate C** — Multiple resident fixtures update independently while typing. Test a slow subscriber, repeated reloads, switches to prose, theme changes and keyboard navigation. Check latency and memory against phase 0 budgets.
 
-## Phase 9 — Support HTML, CSS and JavaScript windows
+## Phase 9 — Themed HTML, CSS and JavaScript windows
 
-1. Load package-relative HTML, CSS, scripts, fonts and images in an isolated window with its own restrictive content policy and no general Tauri privileges. Verify isolation on both webview engines before shipping. Keep application credentials and main-window storage inaccessible.
-2. Expose structured `send`, `on` and request/reply messages between window and plugin runtime. Validate sender, window ownership, payload size and activation identity. Never interpolate screenplay content into executable code. Render user text as data.
-3. Support opening, focusing, resizing, closing, theme changes and restoring window geometry. Keep the window open across tab switches, clear obsolete content immediately and show the unsupported-document state. Release associated resources when closed.
-4. Reuse the same messaging and permission model for docked panels after standalone windows pass. Keep external navigation, downloads and network access unavailable unless explicitly designed and approved later.
+ActOne owns the window frame and supplies live theme defaults. Authors own the content layout and can use plain HTML, optional ActOne components or custom CSS and JavaScript together. No build tools or framework dependencies are required. The API names below are proposals until implemented and tested.
 
-**Exit gate** — Use a read-only HTML outline browser fixture. Test Unicode and markup-like text, script changes, stale replies, window close during work, blocked native calls, isolation between plugins and cleanup after disable.
+### Prerequisite — Import a plugin file or folder
+
+Keep single-file imports available independently of window support. In [Plugin Manager](../src/plugins/PluginManagerWindow.tsx), make **Import Plugin** a split button. The main action keeps the file picker. Its keyboard-accessible menu offers **Import Plugin File…** and **Import Plugin Folder…**.
+
+1. Add an optional file/folder choice to [plugin_install_local](../src-tauri/src/plugins/mod.rs), defaulting to file. Rust opens the corresponding native picker. Apply the extension filter only to files. Cancellation leaves the current selection and installation unchanged.
+2. Select one package root. Reuse `Host::install_from_path` and [parse_dir](../src-tauri/src/plugins/package.rs). A valid folder has one root entry and every other file appears in the manifest's `assets` list. For example, the following package declares `["ui/index.html", "ui/style.css", "ui/script.js"]`.
+
+```text
+SceneStatistics/
+  SceneStatistics.actPlugin
+  ui/
+    index.html
+    style.css
+    script.js
+```
+
+3. Keep the existing limits of 128 files, 8 MiB total, 256 KiB entry and 8 KiB metadata. Reject linked roots, linked descendants, unsafe paths, duplicate entries, missing or undeclared assets and reserved official IDs. Align extension handling across picker, parser and discovery. The picker currently offers lowercase `.actplugin` while the parser expects `.actPlugin`.
+4. Check API, minimum ActOne version and permissions before installation. Stage a copy, verify its digest and preserve rollback on replacement. Leave the original folder untouched. Select the installed package, refresh all managers and require explicit enablement for new or changed code. Explain missing assets when a user selects only the entry file.
+5. Test both picker choices, cancellation, nested assets, invalid roots, replacement failure, changed grants, reload and removal. Update the Quick Guide and local authoring guide when the UI ships. Folder installation alone does not grant permission to run HTML.
+
+### 9A — Trusted ActOne window
+
+Create a reusable undecorated Tauri window shell using [TitleBar](../src/components/TitleBar.tsx), the existing modal wrapper and the window creation conventions in [useModalWindows](../src/hooks/useModalWindows.ts). ActOne controls dragging, window buttons, accessible title, focus, resize constraints and close handling. Keep the title bar outside the plugin content. A proposed `ui.window` grant allows `ActOne.ui.openWindow({ id, title, html, width, height, resizable })`. Validate all options in the host and scope window IDs to the owning plugin.
+
+### 9B — Isolated content
+
+Prototype a sandboxed iframe or equivalent isolated webview below the title bar. Verify isolation on WebView2 and WebKitGTK before shipping. Load only declared package-relative HTML, CSS, JavaScript, fonts and images through a restricted asset loader. Enforce a restrictive content policy. Block access to the parent DOM, application storage, credentials, other plugins, unrestricted Tauri calls, external navigation, downloads and network requests. Plugin styles cannot affect the frame or editor.
+
+### 9C — Automatic theme synchronization
+
+- Reuse [ThemeProvider](../src/context/ThemeContext.tsx) with `followTheme` and the resolved theme engine values. Apply an initial theme before showing content. Send subsequent changes through a host-owned channel, including custom theme edits, Live Theme, accent changes and adaptive system appearance.
+- Publish a stable allowlist of semantic CSS variables for surfaces, text, contrast, borders, accent, focus, typography, radius and elevation. Supply bundled fonts and the correct color scheme inside the isolated document. Keep internal theme objects private.
+- Update variables in place without reloading HTML, resetting form state or losing focus and scroll. Offer `ActOne.theme.current()` and a `themeChange` payload for canvas and chart rendering. Theme delivery must work without screenplay access.
+- Require official plugins to pass theme and contrast review. Community authors may override content styling, so document how hardcoded colours bypass automatic adaptation. The frame always follows ActOne.
+
+### 9D — Lightweight ActOne UI kit
+
+Ship a default stylesheet for native controls, typography, lists, tables, scrollbars and focus states. Offer optional accessible components for toolbars, panels, tabs, actions, progress and tooltips, plus named icons from ActOne's icon set. Match the app's design tokens without requiring React, MUI, Node.js or npm in the package. Keep custom HTML, CSS, canvas and layouts available. Document CSS precedence and component APIs with plain-text-editor examples.
+
+### 9E — Window and runtime messaging
+
+Keep trusted theme delivery separate from plugin requests. Implement structured `send`, `on` and request/reply messages. Verify sender, package ownership, window instance, permissions, activation, size and schema. Bound queues, expire pending requests and reject stale replies. Treat screenplay text as data. Never interpolate it into executable code. Define how a window keeps its runtime available after the opening command returns.
+
+### 9F — Lifecycle and active screenplay
+
+Focus existing instances, persist geometry per plugin and window, and restore within visible display bounds. Keep windows open across tab switches. Clear obsolete data immediately, revoke old requests and attach to the new screenplay activation. Show an inactive state on prose, canvas or project close. Dispose listeners, handles and outstanding requests on close, disable, reload or failure. Reuse this model for docked panels only after standalone windows pass.
+
+### 9G — Examples and verification
+
+Ship a minimal plain HTML fixture and a read-only outline browser with nested assets, optional UI components and custom styling. Update SDK declarations, developer documentation and writer help. Test Unicode and markup-like text, blocked native calls, asset traversal, cross-plugin isolation, rapid switches, late replies, window close during work and repeated open/close cycles. Measure startup, memory, typing latency and theme propagation.
+
+**Exit gate** — Verify both webview engines and Flatpak. Confirm that plugin CSS cannot alter the title bar, theme changes preserve partially completed input, and keyboard navigation, window controls and geometry restoration work. Verify two independent tools can follow the active screenplay and release resources on disable. Record automated and manual results separately before Phase 10.
 
 ## Phase 10 — Add validated screenplay editing
 
