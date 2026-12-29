@@ -11,7 +11,10 @@ use std::{
 };
 use windows_sys::Win32::{
     Foundation::*,
-    Security::{Isolation::DeriveAppContainerSidFromAppContainerName, *},
+    Security::{
+        Isolation::{CreateAppContainerProfile, DeriveAppContainerSidFromAppContainerName},
+        *,
+    },
     System::Threading::*,
 };
 
@@ -40,7 +43,7 @@ fn check(value: i32) -> io::Result<()> {
 struct Sid(PSID);
 impl Drop for Sid {
     fn drop(&mut self) {
-        // SAFETY: the SID was allocated by DeriveAppContainerSidFromAppContainerName.
+        // SAFETY: both AppContainer APIs return a SID owned by the caller.
         unsafe {
             FreeSid(self.0);
         }
@@ -57,7 +60,13 @@ impl Drop for Attributes {
 }
 
 pub fn launch(args: &[&str]) -> io::Result<(Child, PipeReader, PipeWriter)> {
-    let exe = std::env::current_exe()?;
+    launch_executable(&std::env::current_exe()?, args)
+}
+
+pub(super) fn launch_executable(
+    exe: &std::path::Path,
+    args: &[&str],
+) -> io::Result<(Child, PipeReader, PipeWriter)> {
     let path: Vec<u16> = exe.as_os_str().encode_wide().chain([0]).collect();
     let mut command: Vec<u16> = format!("actone.exe {}\0", args.join(" "))
         .encode_utf16()
@@ -70,13 +79,35 @@ pub fn launch(args: &[&str]) -> io::Result<(Child, PipeReader, PipeWriter)> {
     // SAFETY: all backing buffers, handles and the SID outlive CreateProcessW.
     // The command contains only fixed host arguments. Owned handles close on error.
     unsafe {
-        let hr = DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid);
+        // Concurrent profile creation can fail with E_UNEXPECTED on Windows.
+        // Publish success only after provisioning so a failed launch can retry.
+        static PROFILE_READY: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
+        let mut ready = PROFILE_READY
+            .lock()
+            .map_err(|_| io::Error::other("Plugin profile lock failed"))?;
+        let mut hr = if *ready {
+            DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid)
+        } else {
+            CreateAppContainerProfile(
+                name.as_ptr(),
+                name.as_ptr(),
+                name.as_ptr(),
+                null(),
+                0,
+                &mut sid,
+            )
+        };
+        if hr == 0x800700b7u32 as i32 {
+            hr = DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid);
+        }
         if hr < 0 {
             return Err(io::Error::other(format!(
-                "AppContainer SID failure {hr:#x}"
+                "AppContainer profile failure {hr:#x}"
             )));
         }
         let sid = Sid(sid);
+        *ready = true;
+        drop(ready);
         let caps = SECURITY_CAPABILITIES {
             AppContainerSid: sid.0,
             ..Default::default()
@@ -123,7 +154,15 @@ pub fn launch(args: &[&str]) -> io::Result<(Child, PipeReader, PipeWriter)> {
         start.StartupInfo.hStdOutput = handles[1];
         start.StartupInfo.hStdError = handles[1];
         let mut info = PROCESS_INFORMATION::default();
-        let env = [0u16; 2];
+        // Windows redirects LOCALAPPDATA for AppContainer startup. An empty
+        // block fails with ERROR_ENVVAR_NOT_FOUND. Keep host secrets out.
+        let local = std::env::var_os("LOCALAPPDATA")
+            .ok_or_else(|| io::Error::other("Plugin startup requires LOCALAPPDATA"))?;
+        let env: Vec<u16> = "LOCALAPPDATA="
+            .encode_utf16()
+            .chain(local.encode_wide())
+            .chain([0, 0])
+            .collect();
         check(CreateProcessW(
             path.as_ptr(),
             command.as_mut_ptr(),
@@ -135,7 +174,8 @@ pub fn launch(args: &[&str]) -> io::Result<(Child, PipeReader, PipeWriter)> {
             null(),
             &start.StartupInfo,
             &mut info,
-        ))?;
+        ))
+        .map_err(|e| io::Error::other(format!("Could not start the Windows plugin worker: {e}")))?;
         CloseHandle(info.hThread);
         Ok((
             Child(OwnedHandle::from_raw_handle(info.hProcess)),

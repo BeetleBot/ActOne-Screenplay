@@ -833,6 +833,35 @@ fn isolated_worker_keeps_event_state_and_recovers_after_failure() {
     assert_eq!(ui.lock().unwrap().status_bar[0].text, "3");
 }
 
+#[cfg(windows)]
+#[test]
+fn windows_workers_launch_concurrently_with_the_same_profile() {
+    let manifest = bundled().manifest;
+    let gate = std::sync::Barrier::new(4);
+    let launch = || {
+        gate.wait();
+        let mut worker =
+            helper::Worker::launch("ActOne.command('extract', () => {})", &manifest, false)
+                .unwrap();
+        worker
+            .invoke(
+                "extract",
+                &manifest,
+                Stop::default(),
+                None,
+                store(),
+                None,
+                Arc::new(Mutex::new(PluginUiState::default())),
+            )
+            .unwrap();
+    };
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(launch);
+        }
+    });
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn resident_scene_count_updates_and_cancelled_replies_cannot_restore_ui() {

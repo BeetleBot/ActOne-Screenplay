@@ -2,7 +2,7 @@
 {
   "id": "actone.daily-word-goal",
   "name": "Daily word count",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minActOneVersion": "0.9.0",
   "api": 1,
   "scope": "script",
@@ -16,19 +16,13 @@
   ]
 }
 */
-function countWords(lines) {
-  let total = 0;
-  for (const line of lines) {
-    const text = (line.rawText || "").trim();
-    if (text) total += text.split(/\s+/).length;
-  }
-  return total;
-}
-
-function updateGoal() {
+let lastSequence;
+function updateGoal(event) {
+  if (event?.sequence != null && event.sequence === lastSequence) return;
   const today = new Date().toISOString().slice(0, 10);
   const scriptId = ActOne.scriptId() || "default";
-  const currentWords = countWords(ActOne.lines());
+  const text = ActOne.lines().map(line => line.rawText).join(" ");
+  const currentWords = text.match(/\S+/g)?.length ?? 0;
 
   let history = {};
   try {
@@ -52,22 +46,15 @@ function updateGoal() {
     command: "actone.daily-word-goal:update",
   });
 
-  const days = Object.keys(history).sort();
-  for (const day of days) {
-    console.log(`${day}: ${history[day]} words`);
+  if (!event) {
+    for (const day of Object.keys(history).sort()) {
+      console.log(`${day}: ${history[day]} words`);
+    }
+  } else {
+    lastSequence = event.sequence;
   }
 }
 
-ActOne.command("update", async () => {
-  updateGoal();
-});
-
-ActOne.on("textChange", () => {
-  updateGoal();
-});
-
-ActOne.on("scriptChange", () => {
-  const currentWords = countWords(ActOne.lines());
-  ActOne.storage.set("dailyWordGoal:lastWords", String(currentWords));
-  updateGoal();
-});
+ActOne.command("update", () => updateGoal());
+ActOne.on("textChange", updateGoal);
+ActOne.on("scriptChange", updateGoal);
