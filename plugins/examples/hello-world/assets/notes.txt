@@ -1,0 +1,2 @@
+This file demonstrates a nested asset. ActOne copies it with the plugin.
+Run Hello World: Log Greeting from an open project and check View Logs.

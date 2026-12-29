@@ -331,19 +331,7 @@ impl Host {
                 }
             }
 
-            let parsed = if dir.is_symlink() {
-                Err("Plugin links are unsupported".into())
-            } else if dir.is_dir() {
-                package::parse_dir(&dir)
-            } else {
-                let name = dir
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("plugin.actPlugin");
-                fs::read(&dir)
-                    .map_err(|e| format!("{}: {e}", dir.display()))
-                    .and_then(|bytes| package::parse(&[(name, &bytes)]))
-            };
+            let parsed = package::inventory(&dir).map(|i| i.package);
             let parsed = parsed.and_then(|pkg| {
                 if self
                     .entries
@@ -961,39 +949,21 @@ pub async fn plugin_run(
     result
 }
 
-fn copy_dir_recursive(src: &Path, dst: &Path) -> HostResult<()> {
-    fs::create_dir_all(dst).map_err(|e| e.to_string())?;
-    for entry in fs::read_dir(src).map_err(|e| e.to_string())? {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let path = entry.path();
-        let meta = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
-        if meta.file_type().is_symlink() {
-            return Err("Symlinks are not allowed in plugins".into());
-        }
-        let target = dst.join(entry.file_name());
-        if meta.is_dir() {
-            copy_dir_recursive(&path, &target)?;
-        } else if meta.is_file() {
-            fs::copy(&path, &target).map_err(|e| e.to_string())?;
-        }
-    }
-    Ok(())
-}
-
 impl Host {
+    #[cfg(test)]
     fn install_from_path(&mut self, source_path: &Path) -> HostResult<String> {
-        let pkg = if source_path.is_dir() {
-            package::parse_dir(source_path)?
-        } else if source_path.is_file() {
-            let name = source_path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .ok_or("Invalid file name")?;
-            let bytes = fs::read(source_path).map_err(|e| e.to_string())?;
-            package::parse(&[(name, &bytes)])?
-        } else {
-            return Err("Select a plugin folder or .actPlugin file".into());
-        };
+        self.install_inventory(source_path, package::inventory(source_path)?)
+    }
+
+    fn install_inventory(
+        &mut self,
+        source_path: &Path,
+        inventory: package::Inventory,
+    ) -> HostResult<String> {
+        let package::Inventory {
+            package: pkg,
+            files,
+        } = inventory;
         let id = pkg.manifest.id.clone();
         if self.official_ids.contains(&id) {
             return Err(format!("Local plugin cannot shadow official id {id}"));
@@ -1010,19 +980,17 @@ impl Host {
         {
             return Err("This ID already belongs to a manually installed package.".into());
         }
+        let source = source_path.canonicalize().map_err(|e| e.to_string())?;
+        let root = local_root.canonicalize().map_err(|e| e.to_string())?;
+        if root.starts_with(&source) || source.starts_with(&root) {
+            return Err("Select a plugin outside the installed plugins folder. Use Reload for installed plugins.".into());
+        }
         let staging = tempfile::tempdir_in(&local_root).map_err(|e| e.to_string())?;
-        if source_path.is_dir() {
-            if staging
-                .path()
-                .canonicalize()
-                .map_err(|e| e.to_string())?
-                .starts_with(source_path.canonicalize().map_err(|e| e.to_string())?)
-            {
-                return Err("Select an individual plugin folder.".into());
-            }
-            copy_dir_recursive(source_path, staging.path())?;
-        } else {
-            fs::write(staging.path().join(&pkg.entry), &pkg.source).map_err(|e| e.to_string())?;
+        for (name, data) in files {
+            let file = staging.path().join(name);
+            fs::create_dir_all(file.parent().ok_or("Invalid plugin path")?)
+                .map_err(|e| e.to_string())?;
+            fs::write(file, data).map_err(|e| e.to_string())?;
         }
         if package::parse_dir(staging.path())?.digest != pkg.digest {
             return Err("Package changed during import".into());
@@ -1102,28 +1070,48 @@ pub fn plugin_open_folder(app: tauri::AppHandle, state: State<'_, Plugins>) -> H
         .map_err(|e| e.to_string())
 }
 
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ImportKind {
+    #[default]
+    File,
+    Folder,
+}
+
 #[tauri::command]
 pub async fn plugin_install_local(
     app: tauri::AppHandle,
     state: State<'_, Plugins>,
+    kind: Option<ImportKind>,
 ) -> HostResult<Option<String>> {
-    let (tx, rx) = mpsc::sync_channel(1);
-    app.dialog()
-        .file()
-        .set_title("Import Plugin")
-        .add_filter("ActOne Plugin", &["actPlugin", "actplugin"])
-        .pick_file(move |path| {
-            let _ = tx.send(path.and_then(|p| p.into_path().ok()));
-        });
-    let Some(picked) = tauri::async_runtime::spawn_blocking(move || rx.recv().ok().flatten())
-        .await
-        .map_err(|e| e.to_string())?
-    else {
-        return Ok(None);
-    };
-    let id = state.lock().unwrap().install_from_path(&picked)?;
-    let _ = app.emit("plugins-changed", ());
-    Ok(Some(id))
+    let host = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let picker = app.dialog().file();
+        let picked = match kind.unwrap_or_default() {
+            ImportKind::File => picker
+                .set_title("Import Plugin File")
+                .add_filter("ActOne Plugin", &["actPlugin", "actplugin"])
+                .blocking_pick_file(),
+            #[cfg(desktop)]
+            ImportKind::Folder => picker
+                .set_title("Import Plugin Folder")
+                .blocking_pick_folder(),
+            #[cfg(not(desktop))]
+            ImportKind::Folder => {
+                return Err("Plugin folder import requires the desktop app.".to_owned());
+            }
+        };
+        let Some(path) = picked else { return Ok(None) };
+        let path = path.into_path().map_err(|e| e.to_string())?;
+        // Keep potentially slow source reads outside the host lock.
+        let inventory = package::inventory(&path)?;
+        let id = host.lock().unwrap().install_inventory(&path, inventory)?;
+        let _ = app.emit("plugins-changed", ());
+        let _ = app.emit("plugin-ui-changed", ());
+        Ok(Some(id))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

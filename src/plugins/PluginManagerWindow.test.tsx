@@ -30,7 +30,7 @@ afterEach(() => {
   delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
 });
 
-it("shows metadata, permissions, a placeholder and a working checkbox", async () => {
+it("shows metadata, permissions, import controls and a working checkbox", async () => {
   vi.mocked(invoke)
     .mockResolvedValueOnce([plugin])
     .mockResolvedValueOnce(null)
@@ -74,4 +74,57 @@ it("changes details without granting access when another row is selected", async
   expect(screen.getByRole("region", { name: "Plugin details" })).toHaveTextContent("Other description");
   expect(screen.getByLabelText("Enable Other Plugin")).not.toBeChecked();
   expect(invoke).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ["main", "file"],
+  ["Import Plugin File…", "file"],
+  ["Import Plugin Folder…", "folder"],
+])("imports through %s, selects the new plugin and leaves it disabled", async (action, kind) => {
+  const added = {
+    ...plugin,
+    id: "new.plugin",
+    source: "Local · Author",
+    manifest: { ...plugin.manifest, name: "New Tool" },
+  };
+  vi.mocked(invoke).mockResolvedValueOnce([plugin]).mockResolvedValueOnce(added.id).mockResolvedValue([plugin, added]);
+  render(<PluginManagerWindow />);
+  await screen.findByLabelText("Enable Demo Plugin");
+  if (action === "main") {
+    fireEvent.click(screen.getByRole("button", { name: "Import Plugin" }));
+  } else {
+    fireEvent.click(screen.getByRole("button", { name: "Plugin import options" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: action }));
+  }
+  expect(await screen.findByRole("button", { name: "New Tool" })).toHaveAttribute("aria-pressed", "true");
+  expect(invoke).toHaveBeenCalledWith("plugin_install_local", { kind });
+  expect(screen.getByLabelText("Enable New Tool")).not.toBeChecked();
+  expect(invoke).not.toHaveBeenCalledWith("plugin_enable", expect.anything());
+});
+
+it("keeps the selected plugin when the folder picker is cancelled", async () => {
+  const other = { ...plugin, id: "other", manifest: { ...plugin.manifest, name: "Other" } };
+  vi.mocked(invoke).mockImplementation(async (command) => (command === "plugin_list" ? [plugin, other] : null));
+  render(<PluginManagerWindow />);
+  fireEvent.click(await screen.findByRole("button", { name: "Other" }));
+  fireEvent.click(screen.getByRole("button", { name: "Plugin import options" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /Folder/ }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledTimes(3));
+  expect(await screen.findByRole("button", { name: "Other" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("dismisses the options with Escape and displays picker errors without changing the selection", async () => {
+  vi.mocked(invoke).mockResolvedValueOnce([plugin]).mockRejectedValueOnce("Missing ui/index.html");
+  render(<PluginManagerWindow />);
+  await screen.findByLabelText("Enable Demo Plugin");
+  const button = screen.getByRole("button", { name: "Plugin import options" });
+  fireEvent.click(button);
+  fireEvent.keyDown(await screen.findByRole("menu"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect(invoke).toHaveBeenCalledTimes(1);
+  fireEvent.click(button);
+  fireEvent.click(await screen.findByRole("menuitem", { name: /Folder/ }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Missing ui/index.html");
+  expect(screen.getByRole("button", { name: "Import Plugin" })).toBeEnabled();
 });

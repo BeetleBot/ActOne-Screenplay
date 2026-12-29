@@ -1144,3 +1144,142 @@ fn worker_resync_metadata_and_cursor_only_delivery() {
         );
     }
 }
+
+#[test]
+fn folder_import_preserves_nested_assets_and_revalidates_replacements() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = Host::new(app(), dir.path().join("prefs"), false);
+    let src = dir.path().join("My plugin 🎬");
+    let entry = src.join("Hello.actplugin");
+    let asset = src.join("assets/notes.txt");
+    fs::create_dir_all(asset.parent().unwrap()).unwrap();
+    let sample = include_str!("../../../plugins/examples/hello-world/HelloWorld.actPlugin");
+    fs::write(&entry, sample).unwrap();
+    fs::write(&asset, b"binary\0\xff").unwrap();
+    assert!(
+        h.install_from_path(&entry)
+            .unwrap_err()
+            .contains("Import Plugin Folder")
+    );
+    let id = h.install_from_path(&src).unwrap();
+    let installed = h.local_dir().join(&id);
+    let copy = installed.join("assets/notes.txt");
+    assert_eq!(fs::read(&copy).unwrap(), b"binary\0\xff");
+    assert!(!h.entries[&id].enabled);
+    h.toggle(&id, true).unwrap();
+    h.install_from_path(&src).unwrap();
+    assert!(h.entries[&id].enabled);
+    fs::write(&asset, b"new data").unwrap();
+    fs::write(&entry, sample.replace("0.9.0", "900.0.0")).unwrap();
+    assert!(
+        h.install_from_path(&src)
+            .unwrap_err()
+            .contains("Requires ActOne")
+    );
+    assert_eq!(fs::read(&copy).unwrap(), b"binary\0\xff");
+    assert!(h.entries[&id].enabled);
+    fs::write(&entry, sample).unwrap();
+    h.install_from_path(&src).unwrap();
+    assert_eq!(fs::read(&copy).unwrap(), b"new data");
+    assert!(!h.entries[&id].enabled);
+    h.toggle(&id, true).unwrap();
+    fs::write(&copy, b"local change").unwrap();
+    h.scan_local(Some(&id));
+    assert!(!h.entries[&id].enabled);
+    h.remove_local(&id).unwrap();
+    assert!(!installed.exists());
+    assert_eq!(fs::read(&asset).unwrap(), b"new data");
+    assert_eq!(fs::read_to_string(entry).unwrap(), sample);
+}
+
+#[test]
+fn folder_import_rejects_invalid_layout_and_oversized_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("tool");
+    fs::create_dir(&src).unwrap();
+    let entry = src.join("Tool.actPlugin");
+    let code = include_bytes!("../../../test-plugins/BundleCopyTest.actPlugin");
+    fs::write(&entry, code).unwrap();
+    assert!(package::parse_dir(dir.path()).is_err());
+    let other = src.join("Second.actplugin");
+    fs::write(&other, code).unwrap();
+    assert!(package::parse_dir(&src).is_err());
+    fs::remove_file(other).unwrap();
+    let extra = src.join("unknown.txt");
+    fs::write(&extra, "surprise").unwrap();
+    assert!(
+        package::inventory(&src)
+            .err()
+            .unwrap()
+            .contains("undeclared")
+    );
+    File::create(&extra)
+        .unwrap()
+        .set_len(8 * 1024 * 1024 + 1)
+        .unwrap();
+    assert!(
+        package::inventory(&src)
+            .err()
+            .unwrap()
+            .contains("size limit")
+    );
+    let lower = dir.path().join("Single.actplugin");
+    fs::write(&lower, code).unwrap();
+    let mut h = Host::new(app(), dir.path().join("prefs"), false);
+    assert_eq!(
+        h.install_from_path(&lower).unwrap(),
+        "example.bundle-copy-test"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn folder_import_rejects_root_and_nested_links() {
+    use std::os::unix::fs::symlink;
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("tool");
+    fs::create_dir(&src).unwrap();
+    let entry = src.join("Tool.actPlugin");
+    fs::write(
+        &entry,
+        include_bytes!("../../../test-plugins/BundleCopyTest.actPlugin"),
+    )
+    .unwrap();
+    let alias = dir.path().join("alias");
+    symlink(&src, &alias).unwrap();
+    assert!(package::parse_dir(&alias).is_err());
+    symlink(&entry, src.join("asset")).unwrap();
+    assert!(package::inventory(&src).err().unwrap().contains("links"));
+}
+
+#[test]
+fn hello_world_folder_import_runs_without_asset_or_window_permissions() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut host = Host::new(app(), dir.path().join("prefs"), false);
+    let id = host
+        .install_from_path(Path::new("../plugins/examples/hello-world"))
+        .unwrap();
+    let mut command = request();
+    command.command = format!("{id}:hello");
+    assert!(host.start(&command).is_err());
+    host.toggle(&id, true).unwrap();
+    let (_, stop, source, manifest, name, data, _) = host.start(&command).unwrap();
+    assert!(manifest.permissions.is_empty());
+    assert_eq!(manifest.assets, ["assets/notes.txt"]);
+    let (tx, _rx) = mpsc::sync_channel(1);
+    runtime::run(
+        &source,
+        &manifest,
+        &name,
+        stop,
+        tx,
+        data.clone(),
+        None,
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        data.lock().unwrap().logs()[0].message,
+        "Hello from a folder plugin!"
+    );
+}

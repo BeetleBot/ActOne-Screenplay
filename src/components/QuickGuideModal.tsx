@@ -341,7 +341,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
               </Box>
 
               {typeof window !== "undefined" && "__TAURI_INTERNALS__" in window &&
-                "plugin manager actone bundle extractor extract saved folder".includes(search.trim().toLowerCase()) && (
+                "plugin manager actone bundle extractor extract saved folder import plugin file import plugin folder".includes(search.trim().toLowerCase()) && (
                 <Box sx={{ mb: 1.5, p: 1.5, border: 1, borderColor: "divider" }}>
                   <Typography component="h3" sx={{ fontSize: 13, fontWeight: 700 }}>Extract an ActOne bundle</Typography>
                   <Typography variant="body2" sx={{ mt: 0.5 }}>
@@ -351,7 +351,9 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                     (3) and so on if the name is taken. Choose Open Folder to see your files.
                   </Typography>
                   <Typography variant="body2" sx={{mt:1}}>
-                    To install a local plugin, choose Import Plugin and select a .actPlugin file you trust. Review its permissions before enabling it.
+                    For a single file, choose Import Plugin. For a plugin with supporting files, open the arrow beside Import Plugin,
+                    choose Import Plugin Folder and select the folder directly containing the .actPlugin file. Only install plugins you
+                    trust and review their permissions before enabling them.
                     Screenplay tools follow the active script. Right-click in the editor for plugin commands. In Plugin Manager, turn off Show on status bar to hide a tool, or disable and re-enable a stalled plugin to retry.
                   </Typography>
                 </Box>

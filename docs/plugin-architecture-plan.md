@@ -18,7 +18,7 @@ Phase 0–4 code and automated checks cover the bundled extractor. The desktop r
 
 ### Phase 8 stabilization — 29 December 2026
 
-The automated Linux stabilization pass is complete. Phase 9 has not started. Windows, Flatpak and visual checks remain with the maintainer.
+The automated Linux stabilization pass is complete. The maintainer verified the extractor, Daily Word Count and Script Stats on Windows and Flatpak across single and multiple tabs and restarts. These checks predate folder import. Phase 9A has not started.
 
 | Area | Implementation | Automated evidence |
 |---|---|---|
@@ -216,23 +216,14 @@ ActOne owns the window frame and supplies live theme defaults. Authors own the c
 
 ### Prerequisite — Import a plugin file or folder
 
-Keep single-file imports available independently of window support. In [Plugin Manager](../src/plugins/PluginManagerWindow.tsx), make **Import Plugin** a split button. The main action keeps the file picker. Its keyboard-accessible menu offers **Import Plugin File…** and **Import Plugin Folder…**.
+**Implemented and tested on Linux.** Phase 9A remains separate. [Plugin Manager](../src/plugins/PluginManagerWindow.tsx) keeps the main **Import Plugin** action for files. Its arrow opens a keyboard-accessible menu with **Import Plugin File…** and **Import Plugin Folder…**.
 
-1. Add an optional file/folder choice to [plugin_install_local](../src-tauri/src/plugins/mod.rs), defaulting to file. Rust opens the corresponding native picker. Apply the extension filter only to files. Cancellation leaves the current selection and installation unchanged.
-2. Select one package root. Reuse `Host::install_from_path` and [parse_dir](../src-tauri/src/plugins/package.rs). A valid folder has one root entry and every other file appears in the manifest's `assets` list. For example, the following package declares `["ui/index.html", "ui/style.css", "ui/script.js"]`.
+- [plugin_install_local](../src-tauri/src/plugins/mod.rs) accepts an optional `kind` of `file` (default) or `folder`. The native picker filters files only. Cancellation preserves selection. The host reads the chosen source outside its registry lock.
+- The [package reader](../src-tauri/src/plugins/package.rs) accepts one root `.actPlugin` or `.actplugin` entry and declared relative assets. It rejects links, unsafe or ambiguous paths, missing and undeclared files, multiple entries and oversized packages. Limits remain 128 files, 8 MiB total, 256 KiB per entry script and 8 KiB for its header.
+- Installation checks compatibility and reserved IDs, stages validated bytes, verifies the digest and retains replacement rollback. Changes to code or assets invalidate the matching grant. New packages start disabled. Selecting an entry without required assets produces a folder-import hint. HTML rendering remains out of scope.
+- [UI tests](../src/plugins/PluginManagerWindow.test.tsx) cover both choices, Escape, cancellation, errors, selection and disabled state. [Rust tests](../src-tauri/src/plugins/tests.rs) cover nested binary assets, lowercase entries, rejection of links and invalid layouts, failed updates, changed grants, reload, removal and the runnable sample. Focused checks passed 61 frontend tests (one skipped) and 29 Rust plugin tests (three ignored). TypeScript passed.
 
-```text
-SceneStatistics/
-  SceneStatistics.actPlugin
-  ui/
-    index.html
-    style.css
-    script.js
-```
-
-3. Keep the existing limits of 128 files, 8 MiB total, 256 KiB entry and 8 KiB metadata. Reject linked roots, linked descendants, unsafe paths, duplicate entries, missing or undeclared assets and reserved official IDs. Align extension handling across picker, parser and discovery. The picker currently offers lowercase `.actplugin` while the parser expects `.actPlugin`.
-4. Check API, minimum ActOne version and permissions before installation. Stage a copy, verify its digest and preserve rollback on replacement. Leave the original folder untouched. Select the installed package, refresh all managers and require explicit enablement for new or changed code. Explain missing assets when a user selects only the entry file.
-5. Test both picker choices, cancellation, nested assets, invalid roots, replacement failure, changed grants, reload and removal. Update the Quick Guide and local authoring guide when the UI ships. Folder installation alone does not grant permission to run HTML.
+**Desktop follow-up** — In each packaged build select [hello-world](../plugins/examples/hello-world) itself through **Import Plugin Folder…**. Verify the copied nested asset, enable the plugin, run **Hello World: Log Greeting** from a project and check **View Logs**. Also cancel the native picker and verify the selection stays unchanged. See [local authoring](developer-guide/local-plugins.md).
 
 ### 9A — Trusted ActOne window
 

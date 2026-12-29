@@ -3,6 +3,9 @@ import {
   Alert,
   Box,
   Button,
+  ButtonGroup,
+  Menu,
+  MenuItem,
   CssBaseline,
   Checkbox,
   Dialog,
@@ -19,7 +22,7 @@ import {
 } from "@mui/material";
 import { emit } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
-import { FolderSimplePlusIcon } from "../components/Icons";
+import { FolderSimplePlusIcon, KeyboardArrowDownIcon } from "../components/Icons";
 import { TitleBar } from "../components/TitleBar";
 import { desktop, usePluginList } from "./registry";
 
@@ -47,6 +50,7 @@ async function close() {
 
 export function PluginManagerWindow() {
   const { plugins, error, setError, refresh } = usePluginList();
+  const [importAnchor, setImportAnchor] = useState<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [selectedId, setSelectedId] = useState("");
   const [logsOpen, setLogsOpen] = useState(false);
@@ -57,11 +61,11 @@ export function PluginManagerWindow() {
 
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") void close();
+      if (event.key === "Escape" && !event.defaultPrevented && !importAnchor && !logsOpen) void close();
     };
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
-  }, []);
+  }, [importAnchor, logsOpen]);
   async function runAction(action: () => Promise<void>) {
     if (!desktop()) return;
     setBusy(true);
@@ -74,6 +78,14 @@ export function PluginManagerWindow() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function importPlugin(kind: "file" | "folder") {
+    setImportAnchor(null);
+    void runAction(async () => {
+      const id = await invoke<string | null>("plugin_install_local", { kind });
+      if (id) setSelectedId(id);
+    });
   }
 
   async function openLogs() {
@@ -232,12 +244,19 @@ export function PluginManagerWindow() {
                 <dt>Permissions</dt>
                 <dd>{details.permissions.map((p) => permissionNames[p] ?? p).join(", ") || "None"}</dd>
               </Box>
-              {details.permissions.includes("ui.statusBar") && <label key={selected.id}>
-                <Checkbox size="small" defaultChecked={localStorage.getItem("plugin.hidden."+selected.id)!=="1"} onChange={(_,checked)=>{
-                  localStorage.setItem("plugin.hidden."+selected.id,checked?"0":"1");
-                  if(desktop())void emit("plugin-ui-changed");
-                }}/> Show on status bar
-              </label>}
+              {details.permissions.includes("ui.statusBar") && (
+                <label key={selected.id}>
+                  <Checkbox
+                    size="small"
+                    defaultChecked={localStorage.getItem("plugin.hidden." + selected.id) !== "1"}
+                    onChange={(_, checked) => {
+                      localStorage.setItem("plugin.hidden." + selected.id, checked ? "0" : "1");
+                      if (desktop()) void emit("plugin-ui-changed");
+                    }}
+                  />{" "}
+                  Show on status bar
+                </label>
+              )}
             </>
           )}
           {selected?.error && (
@@ -301,31 +320,45 @@ export function PluginManagerWindow() {
             </Button>
           )}
         </Stack>
-        <Button
+        <ButtonGroup
           size="small"
           variant="outlined"
           disabled={busy}
-          sx={{ fontSize: 12, height: 28 }}
-          startIcon={<FolderSimplePlusIcon sx={{ fontSize: 14 }} />}
-          onClick={() =>
-            void runAction(async () => {
-              const id = await invoke<string | null>("plugin_install_local");
-              if (id) setSelectedId(id);
-            })
-          }
+          aria-label="Plugin import"
+          sx={{ "& .MuiButton-root": { fontSize: 12, height: 28 } }}
         >
-          Import Plugin
-        </Button>
+          <Button startIcon={<FolderSimplePlusIcon sx={{ fontSize: 14 }} />} onClick={() => importPlugin("file")}>
+            Import Plugin
+          </Button>
+          <Button
+            aria-label="Plugin import options"
+            title="Import a plugin file or folder"
+            aria-haspopup="menu"
+            aria-expanded={Boolean(importAnchor)}
+            aria-controls={importAnchor ? "plugin-import-menu" : undefined}
+            onClick={(event) => setImportAnchor(event.currentTarget)}
+            sx={{ "&&": { minWidth: 28, px: 0.5 } }}
+          >
+            <KeyboardArrowDownIcon sx={{ fontSize: 16 }} />
+          </Button>
+        </ButtonGroup>
+        <Menu
+          id="plugin-import-menu"
+          anchorEl={importAnchor}
+          open={Boolean(importAnchor)}
+          onClose={() => setImportAnchor(null)}
+          anchorOrigin={{ vertical: "top", horizontal: "right" }}
+          transformOrigin={{ vertical: "bottom", horizontal: "right" }}
+        >
+          <MenuItem onClick={() => importPlugin("file")}>Import Plugin File…</MenuItem>
+          <MenuItem onClick={() => importPlugin("folder")}>Import Plugin Folder…</MenuItem>
+        </Menu>
       </Box>
       <Dialog open={logsOpen} onClose={() => setLogsOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontSize: 14, py: 1.5 }}>
-          Logs — {details?.name ?? selected?.id}
-        </DialogTitle>
+        <DialogTitle sx={{ fontSize: 14, py: 1.5 }}>Logs — {details?.name ?? selected?.id}</DialogTitle>
         <DialogContent dividers sx={{ p: 1.5, maxHeight: 320 }}>
           {logs.length === 0 ? (
-            <Typography sx={{ fontSize: 12, color: "text.secondary" }}>
-              No console output recorded.
-            </Typography>
+            <Typography sx={{ fontSize: 12, color: "text.secondary" }}>No console output recorded.</Typography>
           ) : (
             <Box
               component="pre"
@@ -337,12 +370,7 @@ export function PluginManagerWindow() {
                 overflowWrap: "anywhere",
               }}
             >
-              {logs
-                .map(
-                  (entry) =>
-                    `[${entry.level}] ${entry.file}:${entry.line} — ${entry.message}`,
-                )
-                .join("\n")}
+              {logs.map((entry) => `[${entry.level}] ${entry.file}:${entry.line} — ${entry.message}`).join("\n")}
             </Box>
           )}
         </DialogContent>

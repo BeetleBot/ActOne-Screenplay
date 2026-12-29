@@ -4,6 +4,7 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::HashSet,
     fs,
+    io::Read,
     path::{Component, Path},
 };
 
@@ -83,14 +84,17 @@ pub fn parse(files: &[(&str, &[u8])]) -> Result<Package, String> {
         if names.len() > 128 || total > 8 * 1024 * 1024 {
             return Err(format!("{name}: package size limit exceeded"));
         }
-        if name.ends_with(".actPlugin") {
+        if is_entry(name) {
             entries.push((name, bytes));
         }
     }
     let &[(entry, bytes)] = entries.as_slice() else {
-        return Err(format!("{:?}: expected one .actPlugin entry", names));
+        return Err(
+            "Select one plugin folder containing exactly one .actPlugin file at its top level."
+                .into(),
+        );
     };
-    if entry.contains('/') || entry == ".actPlugin" || bytes.len() > 256 * 1024 {
+    if entry.contains('/') || entry.eq_ignore_ascii_case(".actPlugin") || bytes.len() > 256 * 1024 {
         return Err(format!("{entry}: invalid entry path or size"));
     }
     let source = std::str::from_utf8(bytes).map_err(|_| format!("{entry}: expected UTF-8"))?;
@@ -132,12 +136,13 @@ pub fn parse(files: &[(&str, &[u8])]) -> Result<Package, String> {
     }
     let mut declared = HashSet::new();
     for asset in &m.assets {
-        if !relative(asset)
-            || !declared.insert(asset)
-            || asset == entry
-            || !files.iter().any(|(p, _)| p == asset)
-        {
-            return Err(format!("{entry}: invalid or missing assets: {asset}"));
+        if !relative(asset) || !declared.insert(asset) || asset == entry {
+            return Err(format!("{entry}: invalid asset: {asset}"));
+        }
+        if !files.iter().any(|(p, _)| p == asset) {
+            return Err(format!(
+                "{entry}: missing {asset}. Choose Import Plugin Folder and select the folder containing the entry and its assets."
+            ));
         }
     }
     if declared.len() + 1 != files.len() {
@@ -162,45 +167,126 @@ pub fn parse(files: &[(&str, &[u8])]) -> Result<Package, String> {
     })
 }
 
-pub fn parse_dir(root: &Path) -> Result<Package, String> {
-    let mut collected: Vec<(String, Vec<u8>)> = Vec::new();
-    let mut stack = vec![root.to_path_buf()];
-    let mut total = 0usize;
-    while let Some(dir) = stack.pop() {
-        let entries = fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-        for entry in entries {
-            let entry = entry.map_err(|e| format!("{}: {e}", dir.display()))?;
-            let path = entry.path();
-            let meta =
-                fs::symlink_metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-            if meta.file_type().is_symlink() {
-                return Err(format!(
-                    "{}: symlinks are not allowed in plugins",
-                    path.display()
-                ));
-            }
-            if meta.is_dir() {
-                stack.push(path);
-            } else if meta.is_file() {
-                total = total.saturating_add(meta.len() as usize);
-                if collected.len() >= 128 || total > 8 * 1024 * 1024 {
-                    return Err(format!("{}: package size limit exceeded", root.display()));
+fn is_entry(name: &str) -> bool {
+    name.rsplit_once('.')
+        .is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("actplugin"))
+}
+
+fn checked_metadata(path: &Path) -> Result<fs::Metadata, String> {
+    let meta = fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    #[cfg(windows)]
+    let linked = {
+        use std::os::windows::fs::MetadataExt;
+        // FILE_ATTRIBUTE_REPARSE_POINT includes directory junctions.
+        meta.file_attributes() & 0x400 != 0
+    };
+    #[cfg(not(windows))]
+    let linked = meta.is_symlink();
+    if linked || !(meta.is_file() || meta.is_dir()) {
+        return Err(format!(
+            "{}: plugin packages cannot contain links or special files",
+            path.display()
+        ));
+    }
+    Ok(meta)
+}
+
+pub(super) struct Inventory {
+    pub package: Package,
+    pub files: Vec<(String, Vec<u8>)>,
+}
+
+// Read once so installation writes exactly the bytes and names we validated.
+pub(super) fn inventory(root: &Path) -> Result<Inventory, String> {
+    let mut files = Vec::new();
+    // Reject a parent folder before opening any files in its subdirectories.
+    if checked_metadata(root)?.is_dir() {
+        let mut found = false;
+        for item in fs::read_dir(root).map_err(|e| e.to_string())? {
+            let entry = item.map_err(|e| e.to_string())?;
+            if entry.file_name().to_str().is_some_and(is_entry) {
+                if found {
+                    return Err("Select a folder with only one .actPlugin entry.".into());
                 }
-                let rel = path
-                    .strip_prefix(root)
-                    .map_err(|e| e.to_string())?
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                let bytes = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-                collected.push((rel, bytes));
+                found = true;
             }
         }
+        if !found {
+            return Err("Select the folder containing the .actPlugin file directly.".into());
+        }
     }
-    let refs: Vec<(&str, &[u8])> = collected
+    // Keep only one iterator per directory level, even for large, invalid folders.
+    let mut dirs: Vec<fs::ReadDir> = Vec::new();
+    let mut next = Some(root.to_path_buf());
+    let mut remaining = 8 * 1024 * 1024u64;
+    loop {
+        let path = if let Some(root) = next.take() {
+            root
+        } else if let Some(dir) = dirs.last_mut() {
+            match dir.next() {
+                Some(item) => item.map_err(|e| e.to_string())?.path(),
+                None => {
+                    dirs.pop();
+                    continue;
+                }
+            }
+        } else {
+            break;
+        };
+        let meta = checked_metadata(&path)?;
+        let rel = if path == root {
+            if meta.is_dir() {
+                String::new()
+            } else {
+                path.file_name()
+                    .and_then(|s| s.to_str())
+                    .ok_or("Invalid plugin file name")?
+                    .to_owned()
+            }
+        } else {
+            path.strip_prefix(root)
+                .map_err(|e| e.to_string())?
+                .to_str()
+                .ok_or("Invalid plugin path")?
+                .replace(std::path::MAIN_SEPARATOR, "/")
+        };
+        if !rel.is_empty() && !relative(&rel) {
+            return Err(format!("Invalid plugin path: {rel}"));
+        }
+        if meta.is_dir() {
+            dirs.push(fs::read_dir(&path).map_err(|e| format!("{}: {e}", path.display()))?);
+            continue;
+        }
+        let limit = if is_entry(&rel) {
+            remaining.min(256 * 1024)
+        } else {
+            remaining
+        };
+        if files.len() >= 128 || meta.len() > limit {
+            return Err(format!("{rel}: package size limit exceeded"));
+        }
+        let mut data = Vec::new();
+        fs::File::open(&path)
+            .and_then(|file| file.take(limit + 1).read_to_end(&mut data))
+            .map_err(|e| format!("{rel}: {e}"))?;
+        if data.len() as u64 > limit {
+            return Err(format!("{rel}: package size limit exceeded"));
+        }
+        remaining -= data.len() as u64;
+        files.push((rel, data));
+    }
+    let refs: Vec<_> = files
         .iter()
-        .map(|(name, bytes)| (name.as_str(), bytes.as_slice()))
+        .map(|(name, data)| (name.as_str(), data.as_slice()))
         .collect();
-    parse(&refs)
+    Ok(Inventory {
+        package: parse(&refs)?,
+        files,
+    })
+}
+
+pub fn parse_dir(root: &Path) -> Result<Package, String> {
+    inventory(root).map(|i| i.package)
 }
 
 impl Manifest {

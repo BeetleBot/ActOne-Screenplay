@@ -13,8 +13,12 @@ Create a folder (e.g. `hello-world/`) with a single `.actPlugin` file containing
 ## 2. Import and enable
 
 1. Open **Plugin Manager** in ActOne.
-2. Click **Import Plugin** and select your .actPlugin file. Your original working copy outside ActOne's installed storage remains untouched.
-3. Check the box next to the plugin to enable it.
+2. For one standalone file, click **Import Plugin**. For a package with supporting files, open the arrow beside it, choose **Import Plugin Folder…** and select the directory directly containing the entry. The menu also offers **Import Plugin File…**.
+3. Review the selected plugin's permissions and check its box to enable it. ActOne installs a copy, so editing or removing the installation leaves your original files alone.
+
+Try the [hello-world folder](../../plugins/examples/hello-world). Select `hello-world` itself, enable **Hello World**, open a project and run **Hello World: Log Greeting** in the Command Palette. In Plugin Manager, select the plugin and choose **View Logs**. The greeting confirms the command ran. Use **Open Plugins Folder** to check that `example.hello-world/assets/notes.txt` was copied.
+
+A package needs exactly one root `.actPlugin` entry (lowercase `.actplugin` also works). Declare every supporting file in the manifest, for example `"assets": ["assets/notes.txt"]`. Use forward slashes and match the file names exactly. Keep unrelated files, links and other plugins outside the selected folder. Limits are 128 files, 8 MiB total, 256 KiB for the entry and 8 KiB for its opening header. Asset installation does not run HTML or grant access to the filesystem.
 
 ## 3. Edit, diagnose, and reload
 

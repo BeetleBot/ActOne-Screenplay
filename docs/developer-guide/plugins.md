@@ -2,7 +2,7 @@
 
 ## Enable and run
 
-The desktop palette exposes **Plugin Manager** under Settings. The `plugins` webview uses the Settings frame, shared TitleBar and live theme. Its checkbox grants the listed operation and saves the decision in the app configuration directory. Import Plugin opens a file picker for a [local plugin](local-plugins.md). The writer workflow is in [Command Palette](../features/13-command-palette.md#plugins).
+The desktop palette exposes **Plugin Manager** under Settings. The `plugins` webview uses the Settings frame, shared TitleBar and live theme. Its checkbox grants the listed operation and saves the decision in the app configuration directory. **Import Plugin** opens a file picker. Its adjacent menu also opens a native folder picker for a [local package](local-plugins.md). The writer workflow is in [Command Palette](../features/13-command-palette.md#plugins).
 
 Start with `--disable-plugins` to suspend all plugins for a session. Remove `plugin-grants.json` while ActOne is closed to clear the grants. Each grant binds the official installation, ID, release and source digest. A downgrade suspends an incompatible package. An upgrade restores an existing matching grant. A changed digest requires enabling the package again.
 
