@@ -41,6 +41,12 @@
     error: (...args) => log("error", args),
   })
 
+  function ask(op,options={}) {
+    const reply=JSON.parse(globalThis.__host_ui(op,JSON.stringify(options)))
+    if(reply.error)throw Error(reply.error)
+    return reply.value
+  }
+  const request = op => async options => ask(op,typeof options==="string"?{message:options}:options)
   globalThis.ActOne = Object.freeze({
     command(id, handler) {
       if (running || commands.get(id) !== null || typeof handler !== "function")
@@ -155,7 +161,29 @@
         }
       })
     },
+    theme:Object.freeze({current:()=>ask("theme")}),
+    settings:Object.freeze({
+      get:key=>ask("settings",{key}),
+      set:async(key,value)=>ask("settings",{key,value})
+    }),
+    commands:Object.freeze({update:(id,state)=>ask("commandState",{...state,id})}),
     ui: Object.freeze({
+      alert:request("alert"),confirm:request("confirm"),prompt:request("prompt"),dialog:request("dialog"),
+      form:request("form"),select:request("select"),multiSelect:request("multiSelect"),notify:request("notify"),
+      openSettings:request("openSettings"),openFile:request("openFile"),chooseFolder:request("chooseFolder"),saveFile:request("saveFile"),
+      openWindow:request("openWindow"),openPanel:request("openPanel"),popover:request("popover"),
+      send:(id,data)=>ask("send",{id,data}),surface:(id,action,options={})=>ask("surface",{id,action,...options}),
+      toolbar:request("toolbar"),suggestions:request("suggestions"),reset:request("reset"),
+      async progress(options={}){
+        const id=options.id||"task"
+        const change=(action,extra={})=>ask("progress",{...options,...extra,id,action})
+        change("start")
+        return Object.freeze({
+          update:(value,message)=>change("update",{value,message:message||options.title}),
+          complete:message=>change("complete",{message}),close:()=>change("close"),
+          cancelled:()=>change("check")
+        })
+      },
       statusBar: Object.freeze({
         set(item) {
           if (!item || typeof item.id !== "string" || typeof item.text !== "string") {
@@ -247,7 +275,7 @@
     if (!handler || [...commands.values()].includes(null)) throw Error("Missing handler")
     running = true
     return () => {
-      const done = (async () => await handler())()
+      const done = (async () => await handler(globalThis.__actoneInput))()
       return [done, () => {
         const resolve = resume
         resume = null

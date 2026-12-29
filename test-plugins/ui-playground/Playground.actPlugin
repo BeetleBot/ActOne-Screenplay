@@ -1,0 +1,116 @@
+/* actone
+{
+  "id":"example.playground","name":"UI Playground","description":"Test ActOne's native controls, windows, right pane and screenplay tools.",
+  "version":"1.0.1","api":1,"minActOneVersion":"0.9.0","scope":"script",
+  "permissions":["script.read","ui.dialog","ui.notifications","ui.statusBar","ui.automatic","ui.panel","ui.window","ui.popover","ui.picker","ui.commands","ui.decorations","project.extractSavedBundle"],
+  "commands":[{"id":"open","title":"UI Playground: Open","shortcut":"Ctrl+Alt+Shift+U"},{"id":"test","title":"Run test","hidden":true},{"id":"ping","title":"UI Playground: Ping","when":"selection"},{"id":"outline","title":"Inspect scene","when":"outlineItem"},{"id":"script","title":"Inspect active script","when":"scriptTab"},{"id":"status","title":"Inspect status","when":"statusItem"}],
+  "assets":["ui/index.html","ui/style.css","ui/tool.html"],
+  "settings":[{"type":"group","label":"Test preferences","fields":[{"id":"goal","label":"Daily goal","type":"number","default":500,"min":1,"max":99999},{"id":"alerts","label":"Reminders","type":"switch","default":true}]}]
+}
+*/
+const ui=ActOne.ui
+const tool={html:"ui/tool.html",title:"Scene Browser",width:450,height:460,allowedLocations:["window","right"]}
+const scenes=()=>ActOne.scenes().map(s=>s.heading)
+const storage=ActOne.storage
+const read=key=>JSON.parse(storage.get(key)||"{}")
+const save=(key,value)=>storage.set(key,JSON.stringify(value))
+const report=()=>{
+ const checks=read("checks")
+ const entries=Object.entries(checks)
+ const passed=entries.filter(([,status])=>status==="pass").length
+ const summary=passed+" passed, "+(entries.length-passed)+" failed"
+ return {checks,report:entries.length?[summary,...entries.map(([action,status])=>action+" · "+status)].join("\n"):"No results yet. Run a test, then choose Pass or Fail."}
+}
+ActOne.command("open",async()=>ui.openWindow({id:"dashboard",title:"UI Playground",width:840,height:720,html:"ui/index.html",allowedLocations:["window","right"],data:report()}))
+ActOne.command("ping",async()=>ui.notify("Action received"))
+for(const id of ["outline","script","status"])ActOne.command(id,input=>ui.notify("Received "+(input?.id||id)+(input?.lineNumber?" at line "+input.lineNumber:"")))
+const fields=[
+ {type:"label",label:"Choose a location, then search the available scenes."},
+ {id:"location",type:"select",label:"Location",options:["Indoors","Outside"],default:"Indoors"},
+ {id:"scene",type:"select",label:"Scene",optionsBy:{field:"location",choices:{Indoors:["House","Office"],Outside:["Beach","Forest"]}}},
+ {type:"divider"},{id:"file",type:"file",label:"Choose a file"},{id:"folder",type:"folder",label:"Choose a folder"},
+ {id:"text",type:"text",label:"Name",required:true},{id:"notes",type:"textarea",label:"Notes"},{id:"number",type:"number",label:"1 to 10",min:1,max:10,default:5},
+ {id:"flag",type:"checkbox",label:"Show extra field"},{id:"extra",type:"text",label:"Extra",visibleWhen:{id:"flag",equals:true}},
+ {id:"color",type:"color",label:"Colour",default:"#3083cd"},{id:"date",type:"date",label:"Deadline"},{id:"time",type:"time",label:"Reminder"},
+ {id:"speed",type:"slider",label:"Speed",min:1,max:10},{id:"choice",type:"radio",label:"Format",options:["A","B"]},{id:"search",type:"search",label:"Search"}
+]
+const options=["Alice","Maya","Sam"]
+const item={id:"sample",text:"Playground",tooltip:"Click to ping",command:"example.playground:ping"}
+const actions={
+ selectionTools:()=>ui.toolbar({anchor:"selection",items:[{label:"Ping selection",command:"ping"}]}),
+ contexts:()=> "Open the menu on the active script, an outline scene or the status item. Choose Inspect.",
+ searchChoices:()=>ui.multiSelect({searchable:true,options:ActOne.characters().map(c=>c.name).concat(options)}),
+
+ resize:()=>ui.surface("browser","resize",{width:600,height:380}),
+ restore:()=>ui.surface("browser","show"),
+ updateToast:()=>ui.notify({id:"sample",message:"Updated notification",duration:0}),
+ dismiss:()=>ui.notify({id:"sample",action:"dismiss"}),
+ repeat:async()=>{await ui.alert("First prompt");return ui.confirm("Second prompt")},
+ setGoal:()=>ActOne.settings.set("goal",750),
+ invalid:()=>ui.form({fields:[{id:"duplicate",type:"text"},{id:"duplicate",type:"number"}]}),
+ subscription:()=>{const sub=ActOne.on("save",()=>console.log("Unexpected callback"));sub.dispose();return "Disposed. Save and check logs."},
+ statusUpdate:()=>ui.statusBar.set({...item,text:"✓ Ready"}),
+ failedTask:async()=>{const task=await ui.progress({id:"failure",title:"Simulated error"});task.close();return ui.notify({type:"error",message:"Example task failed"})},
+
+ alert:()=>ui.alert("Hello from the worker"),confirm:()=>ui.confirm("Continue?"),prompt:()=>ui.prompt({title:"Name",label:"Enter text"}),
+ dialog:()=>ui.dialog({title:"Action",buttons:["One","Two","Three"]}),form:()=>ui.form({title:"Controls",fields}),
+ select:()=>ui.select({label:"Pick one",options}),multi:()=>ui.multiSelect({label:"Pick several",options}),
+ settings:()=>ui.openSettings(),goal:()=>ActOne.settings.get("goal"),
+ arm:()=>{storage.set("arm","yes");return "Save the screenplay now"},
+ window:()=>ui.openWindow({...tool,id:"browser",data:{scenes:scenes()}}),
+ pane:()=>ui.openPanel({...tool,id:"pane",title:"Character Tracker",data:{scenes:ActOne.characters().map(c=>c.name)}}),
+ float:()=>ui.popover({id:"popup",html:tool.html,anchor:"statusBar:sample",data:{scenes:scenes()}}),
+ close:()=>ui.surface("browser","close"),hide:()=>ui.surface("browser","hide"),focus:()=>ui.surface("browser","focus"),
+ status:()=>ui.statusBar.set(item),remove:()=>ui.statusBar.remove(item.id),
+ progress:async()=>{const task=await ui.progress({title:"Example",id:"first",cancellable:true});return task.update(55,"55% complete")},
+ busy:()=>ui.progress({title:"Waiting",id:"second",cancellable:true}),
+ finish:async()=>{for(const id of ["first","second"]){const t=await ui.progress({id});await t.complete("Finished")}},
+ toolbar:()=>ui.toolbar({items:[{label:"Ping tool",command:"ping"}]}),
+ suggest:()=>ui.suggestions({items:[{label:"Example action",command:"ping"}]}),
+ enable:()=>ActOne.commands.update("ping",{title:"Ping again",enabled:true}),disable:()=>ActOne.commands.update("ping",{enabled:false}),
+ clear:()=>ui.decorations.clear(),
+ theme:()=>ActOne.theme.current(),files:()=>ui.openFile(),folder:()=>ui.chooseFolder(),save:()=>ui.saveFile({suggestedName:"report.txt"}),
+ extract:async()=>{if(await ui.confirm("Extract the saved bundle to a new folder?"))await ActOne.project.extractSavedBundle()},
+ prefs:()=>{ActOne.preferences.set("test",42);const n=ActOne.preferences.get("test");ActOne.preferences.delete("test");return n},
+ storage:()=>{storage.set("test","ok");const v=storage.get("test");storage.remove("test");return v},
+ log:()=>console.log("Playground log check"),
+ reset:async()=>{storage.clear();ui.decorations.clear();ui.statusBar.remove(item.id);await ui.reset()}
+}
+for(const anchor of ["cursor","selection","toolbar","pane"])actions[anchor+"Popup"]=()=>ui.popover({id:"popup",html:tool.html,anchor,data:{scenes:scenes()}})
+for(const type of ["info","success","warning","error"])actions[type]=()=>ui.notify({id:"sample",type,message:"Example "+type,command:"ping",label:"Ping"})
+for(const kind of ["badge","hover","gutter","highlight","diagnostic"])actions[kind]=()=>{
+ const line=ActOne.lines().find(l=>l.to>l.from)
+ if(!line)return "Write a line first"
+ ui.decorations.set(ActOne.revision(),[{kind,from:line.from,to:line.to,text:"Badge",message:"Check this line"}])
+}
+for(const key of ["lines","lineById","scenes","sections","outline","synopses","characters","dialogues","currentLine","currentScene","selection","scriptId","revision"])actions[key]=()=>{
+ const v=key==="lineById"?ActOne.lineById(ActOne.lines()[0]?.id):ActOne[key]()
+ return Array.isArray(v)?v.length:key==="outline"?[v.sections.length,v.scenes.length]:v
+}
+ActOne.command("test",async input=>{
+ const key=input?.value
+ if(key==="filter"){
+ const query=input.fields.query.toLowerCase()
+ const list=input.id==="pane"?ActOne.characters().map(c=>c.name):scenes()
+ return ui.send(input.id,{scenes:list.filter(x=>x.toLowerCase().includes(query))})
+ }
+ if(key==="pass"||key==="fail"){
+ const last=storage.get("last")
+ if(last){const checks=read("checks");checks[last]=key;save("checks",checks)}
+ ui.send("dashboard",{...report(),result:last?last+" · "+key:"Run a test before marking it."})
+ return
+ }
+ if(!Object.hasOwn(actions,key))throw Error("Unknown Playground action")
+ storage.set("last",key)
+ try{
+ const result=await actions[key]()
+ if(key!=="reset")ui.send("dashboard",{result:key+" · "+(JSON.stringify(result)||"Check the result in ActOne").slice(0,1500)})
+ }catch(e){ui.send("dashboard",{result:key+" · "+String(e),failedAction:key})}
+})
+ActOne.on("save",async()=>{if(storage.get("arm")){storage.remove("arm");await ui.alert("Save event received")}})
+for(const name of ["textChange","scriptChange","themeChange","save","selectionChange","sceneChange","outlineChange","settingsChange","panelShow","panelHide","windowFocus","windowClose"])ActOne.on(name,e=>{
+ ui.send("dashboard",{event:name+" · "+e.origin+" · activation "+e.activation+" · sequence "+e.sequence+" · revision "+e.revision+(e.resync?" · resync":"")})
+ if(name==="scriptChange"||name==="textChange"){
+ ui.send("browser",{scenes:scenes()});ui.send("pane",{scenes:ActOne.characters().map(c=>c.name)})
+ }
+})

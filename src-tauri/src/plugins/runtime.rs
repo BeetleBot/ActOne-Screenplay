@@ -484,6 +484,21 @@ pub fn execute(
             })?,
         )?;
 
+        if let Some(input) = super::helper::COMMAND_INPUT.with(|i| i.take()) {
+            globals.set("__actoneInput", ctx.json_parse(input)?)?;
+        }
+        let ui_clock = deadline.clone();
+        globals.set(
+            "__host_ui",
+            Function::new(
+                ctx.clone(),
+                move |op: String, data: String| -> rquickjs::Result<String> {
+                    let response = super::helper::ui_request(op, data);
+                    ui_clock.set(Instant::now() + SLICE);
+                    response.map_err(|_| rquickjs::Error::Exception)
+                },
+            )?,
+        )?;
         let bootstrap: Function = ctx.eval(include_str!("bridge.js"))?;
         let register: Function =
             bootstrap.call((serde_json::to_string(&manifest.commands).unwrap(),))?;
@@ -547,6 +562,24 @@ pub fn execute(
 }
 
 impl PluginStore {
+    // Preserve unrelated writes made while this command waited for a dialog.
+    pub fn commit_delta(&mut self, base: &Self, mut incoming: Self) -> Result<(), String> {
+        fn merge(
+            current: &BTreeMap<String, String>,
+            base: &BTreeMap<String, String>,
+            next: &mut BTreeMap<String, String>,
+        ) {
+            next.retain(|k, v| base.get(k) != Some(v) || current.contains_key(k));
+            for (key, value) in current {
+                if next.get(key) == base.get(key) {
+                    next.insert(key.clone(), value.clone());
+                }
+            }
+        }
+        merge(&self.prefs, &base.prefs, &mut incoming.prefs);
+        merge(&self.storage, &base.storage, &mut incoming.storage);
+        self.commit(incoming)
+    }
     pub fn commit(&mut self, mut incoming: Self) -> Result<(), String> {
         if incoming.logs.len() > MAX_LOGS
             || incoming
@@ -563,6 +596,13 @@ impl PluginStore {
                 > MAX_STORAGE_BYTES
         {
             return Err("Plugin exceeded storage limits".into());
+        }
+        // The manager may save a settings dialog while this worker is waiting.
+        incoming.prefs.remove("__actone_settings");
+        if let Some(existing) = self.prefs.get("__actone_settings") {
+            incoming
+                .prefs
+                .insert("__actone_settings".into(), existing.clone());
         }
         incoming.dir = self.dir.clone();
         if self.prefs != incoming.prefs {

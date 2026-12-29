@@ -5,10 +5,14 @@ let clock = 0;
 let current: string | undefined;
 export function nextActivation() {
   current = undefined;
+  window.dispatchEvent(new Event("plugin-revoke"));
   return (clock = Math.max(clock + 1, Date.now() * 1000));
 }
 export function acknowledge(activation: number, script: string) {
-  if (activation === clock) current = JSON.stringify([activation, script]);
+  if (activation === clock && !current) {
+    current = JSON.stringify([activation, script]);
+    window.dispatchEvent(new Event("plugin-activated"));
+  }
 }
 export function activePluginTarget() {
   return current;

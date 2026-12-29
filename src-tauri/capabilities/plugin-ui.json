@@ -1,0 +1,6 @@
+{
+  "identifier":"plugin-ui",
+  "description":"Trusted ActOne frame for isolated declarative plugin content",
+  "windows":["plugin-ui-*"],
+  "permissions":["core:event:default","core:window:default","core:window:allow-close","core:window:allow-minimize","core:window:allow-maximize","core:window:allow-unmaximize","core:window:allow-start-dragging"]
+}

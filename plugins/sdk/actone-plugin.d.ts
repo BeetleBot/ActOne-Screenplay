@@ -1,4 +1,25 @@
-type PluginEventName = "activate" | "scriptChange" | "textChange" | "outlineChange" | "selectionChange" | "sceneChange" | "save" | "themeChange" | "close";
+type PluginEventName =
+  | "activate"
+  | "scriptChange"
+  | "textChange"
+  | "outlineChange"
+  | "selectionChange"
+  | "sceneChange"
+  | "save"
+  | "themeChange"
+  | "close"
+  | "settingsChange"
+  | "windowOpen"
+  | "windowClose"
+  | "windowFocus"
+  | "windowBlur"
+  | "windowResize"
+  | "panelShow"
+  | "panelHide"
+  | "notificationClick"
+  | "contextMenuOpen"
+  | "projectOpen"
+  | "projectClose";
 interface PluginEvent {
   readonly type: PluginEventName;
   readonly origin: "editor";
@@ -8,10 +29,106 @@ interface PluginEvent {
   readonly revision?: number;
   readonly scriptId?: string;
 }
-interface PluginMark { from: number; to: number; message?: string }
-interface PluginStatus { id: string; text: string; tooltip?: string; command?: string }
+interface PluginInput {
+  lineNumber?: number;
+  id: string;
+  value?: string;
+  fields: Record<string, string>;
+}
+interface PluginField {
+  id?: string;
+  label?: string;
+  type:
+    | "group"
+    | "label"
+    | "divider"
+    | "text"
+    | "textarea"
+    | "number"
+    | "slider"
+    | "select"
+    | "multiselect"
+    | "radio"
+    | "checkbox"
+    | "switch"
+    | "boolean"
+    | "date"
+    | "time"
+    | "color"
+    | "file"
+    | "folder"
+    | "search";
+  fields?: PluginField[];
+  searchable?: boolean;
+  optionsBy?: { field: string; choices: Record<string, string[]> };
+  options?: string[];
+  min?: number;
+  max?: number;
+  default?: unknown;
+  value?: unknown;
+  required?: boolean;
+  placeholder?: string;
+  visibleWhen?: { id: string; equals: unknown };
+}
+interface PluginOptions {
+  title?: string;
+  message?: string;
+  label?: string;
+  placeholder?: string;
+  value?: unknown;
+  options?: string[];
+  fields?: PluginField[];
+  buttons?: string[];
+  confirmText?: string;
+  cancelText?: string;
+  submitText?: string;
+  command?: string;
+  id?: string;
+  action?: string;
+  type?: string;
+  duration?: number;
+  html?: string;
+  data?: Record<string, unknown>;
+  width?: number;
+  height?: number;
+  resizable?: boolean;
+  allowedLocations?: ("right" | "window")[];
+  anchor?: string;
+  searchable?: boolean;
+  cancellable?: boolean;
+  extensions?: string[];
+  suggestedName?: string;
+  items?: { label: string; command: string }[];
+  enabled?: boolean;
+  shortcut?: string;
+  alwaysOnTop?: boolean;
+}
+interface PluginTask {
+  update(value: number, message?: string): boolean;
+  complete(message?: string): boolean;
+  close(): boolean;
+  cancelled(): boolean;
+}
+interface PluginChoice {
+  name: string;
+  kind: "file" | "folder";
+}
+type PluginRequest<T> = (options?: PluginOptions | string) => Promise<T | null>;
+interface PluginMark {
+  kind?: "badge" | "gutter" | "hover" | "diagnostic" | "highlight";
+  text?: string;
+  from: number;
+  to: number;
+  message?: string;
+}
+interface PluginStatus {
+  id: string;
+  text: string;
+  tooltip?: string;
+  command?: string;
+}
 declare const ActOne: {
-  readonly command: (id: string, handler: () => Promise<void> | void) => void;
+  readonly command: (id: string, handler: (input?: PluginInput) => unknown) => void;
   readonly project: {
     readonly extractSavedBundle: () => Promise<void>;
   };
@@ -29,7 +146,32 @@ declare const ActOne: {
   readonly scriptId: () => string | null;
   readonly revision: () => number | null;
   readonly on: (name: PluginEventName, handler: (event: PluginEvent) => void | Promise<void>) => { dispose(): void };
+  readonly theme: { current(): Record<string, string> };
+  readonly settings: { get(key: string): unknown; set(key: string, value: unknown): Promise<unknown> };
+  readonly commands: { update(id: string, state: PluginOptions): boolean };
   readonly ui: {
+    alert: PluginRequest<boolean>;
+    confirm: PluginRequest<boolean>;
+    prompt: PluginRequest<string>;
+    dialog: PluginRequest<string>;
+    form: PluginRequest<Record<string, unknown>>;
+    select: PluginRequest<string>;
+    multiSelect: PluginRequest<string[]>;
+    notify: PluginRequest<boolean>;
+    openSettings: PluginRequest<Record<string, unknown>>;
+    openFile: PluginRequest<PluginChoice>;
+    chooseFolder: PluginRequest<PluginChoice>;
+    saveFile: PluginRequest<PluginChoice>;
+    openWindow: PluginRequest<boolean>;
+    openPanel: PluginRequest<boolean>;
+    popover: PluginRequest<boolean>;
+    send(id: string, data: Record<string, unknown>): boolean;
+    surface(id: string, action: "show" | "focus" | "hide" | "close" | "resize", options?: PluginOptions): boolean;
+    toolbar: PluginRequest<boolean>;
+    suggestions: PluginRequest<boolean>;
+    reset: PluginRequest<boolean>;
+    progress(options?: PluginOptions): Promise<PluginTask>;
+
     readonly statusBar: { set(item: PluginStatus): void; remove(id: string): void };
     readonly decorations: { set(revision: number, ranges: PluginMark[]): void; clear(): void };
   };

@@ -1,3 +1,4 @@
+import {useContextActions} from "../plugins/menuActions";
 import { openRevisions } from "../editor/revisions/management";
 import { isNonScreenplay } from "../utils/scriptMode";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
@@ -60,6 +61,7 @@ export const ScriptsView = React.memo(() => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editingValue, setEditingValue] = useState("");
   const [menuState, setMenuState] = useState<{ anchorEl: HTMLElement; index: number } | null>(null);
+  const pluginItems=useContextActions("scriptTab",!!menuState&&menuState.index===activeScriptIndex&&!isNonScreenplay(scripts[menuState.index]));
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [addMenuAnchor, setAddMenuAnchor] = useState<HTMLElement | null>(null);
@@ -841,6 +843,7 @@ export const ScriptsView = React.memo(() => {
             openRevisions(activeFileId, scripts[activeScriptIndex].id!, "compare", scripts[menuState.index].id);
             setMenuState(null);
           }}>Compare With Active Script</MenuItem>}
+        {pluginItems.map((item,index)=><MenuItem key={index} dense onClick={()=>{setMenuState(null);item.action()}}>{item.label}</MenuItem>)}
         <MenuItem onClick={handleDuplicate} dense>Duplicate</MenuItem>
         {menuState && !isCanvasScript(scripts[menuState.index]) && !isProseScript(scripts[menuState.index]) && (
           <>

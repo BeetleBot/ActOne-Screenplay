@@ -65,6 +65,7 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 - Report a Bug (Discord)
 
 ### Plugins
+See [Managing plugins](25-plugins.md) for installation, settings and pane controls.
 
 Press **Ctrl+K**, choose **Plugin Manager** and enable **ActOne Bundle Extractor**. Return to a screenplay, prose or canvas tab in the project and choose **Extract ActOne Bundle** from **Ctrl+K**. The operation covers every file in the saved project.
 

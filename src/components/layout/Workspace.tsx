@@ -20,6 +20,7 @@ import { ThemeLogo } from "../ThemeLogo";
 
 import { ErrorBoundary } from "../ErrorBoundary";
 
+const PluginPane=lazy(()=>import("../../plugins/Surfaces").then(m=>({default:m.PluginPane})));
 const SearchPanel = lazy(() => import("../SearchPanel").then(module => ({ default: module.SearchPanel })));
 const CharacterRenamePane = lazy(() => import("../CharacterRenamePane").then(module => ({ default: module.CharacterRenamePane })));
 const CanvasEditor = lazy(() => import("../CanvasEditor").then(module => ({ default: module.CanvasEditor })));
@@ -603,10 +604,10 @@ export const Workspace = React.memo<WorkspaceProps>(({
 
       <RightPane
         type={showPreviewSettings ? "preview" : previewActive ? "preview-options" : activeRightPane ?? "closed"}
-        isOpen={pdfViewActive || (!pdfViewActive && (activeRightPane === "search" || activeRightPane === "prompt" || renameOpen))}
+        isOpen={pdfViewActive || (!pdfViewActive && (!!activeRightPane?.startsWith("plugin:") || activeRightPane === "search" || activeRightPane === "prompt" || renameOpen))}
         onClose={pdfViewActive ? undefined : () => setActiveRightPane(null)}
         errorBoundaryName={showPreviewSettings ? "preview-settings" : activeRightPane === "prompt" ? "prompt-pane" : renameOpen ? "character-rename-pane" : "search-pane"}
-        ariaLabel={showPreviewSettings ? "Preview settings" : previewActive ? "Preview Options" : activeRightPane === "prompt" ? "UrAI Chat" : renameOpen ? "Rename Character" : "Find and Replace"}
+        ariaLabel={activeRightPane?.startsWith("plugin:")?"Plugin panel":showPreviewSettings ? "Preview settings" : previewActive ? "Preview Options" : activeRightPane === "prompt" ? "UrAI Chat" : renameOpen ? "Rename Character" : "Find and Replace"}
       >
         {showPreviewSettings ? (
           <>
@@ -620,6 +621,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
           </>
         ) : (
           <Suspense fallback={<WindowLoading embedded />}>
+            {activeRightPane?.startsWith("plugin:")&&<PluginPane id={activeRightPane.slice(7)}/>}
             {activeRightPane === "search" && <SearchPanel />}
             {renameOpen && characterRenameRequest && <CharacterRenamePane key={characterRenameRequest.id} request={characterRenameRequest} />}
             {activeRightPane === "prompt" && <UrAIChatPane />}

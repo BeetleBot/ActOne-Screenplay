@@ -1,3 +1,4 @@
+import {useContextActions} from "../../plugins/menuActions";
 import { motionScrollBehavior } from "../../theme/motion";
 import { focusTransition } from "../../theme/motion";
 import React, { useState, useEffect, useRef } from "react";
@@ -17,6 +18,7 @@ export const HeaderBar = React.memo(() => {
   const { isZenMode } = useUI();
   const [isMaximized, setIsMaximized] = useState(false);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; fileId: string } | null>(null);
+  const pluginItems=useContextActions("projectFile",!!contextMenu&&contextMenu.fileId===activeFileId);
   const tabsContainerRef = useRef<HTMLDivElement>(null);
 
   const handleContextMenu = (e: React.MouseEvent, fileId: string) => {
@@ -256,6 +258,7 @@ export const HeaderBar = React.memo(() => {
               { label: "Close", action: () => closeFile(contextMenu.fileId) },
               { label: "Close Others", action: () => closeOthers(contextMenu.fileId) },
               { label: "Close All", action: closeAll },
+              ...(pluginItems.length?[{label:"Plugins",children:pluginItems}]:[]),
             ] satisfies ContextMenuItem[] : []}
             onClose={() => setContextMenu(null)}
           />

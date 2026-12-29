@@ -42,6 +42,7 @@ it.skipIf(process.env.ACTONE_PLUGIN_BENCH !== "1")(
     const { EditorState } = await import("@codemirror/state");
     const { lineIdsField } = await import("../editor/lineIds");
     const { pluginMarks } = await import("./contributions");
+    const { editorTools } = await import("./editorTools");
     const lines = Array.from({ length: 5000 }, (_, i) => ({
       type: i % 25 ? "action" : "scene_heading",
       raw: i % 25 ? "A long line of action in the screenplay." : "INT. ROOM - DAY",
@@ -50,7 +51,10 @@ it.skipIf(process.env.ACTONE_PLUGIN_BENCH !== "1")(
     const text = lines.map((l) => l.raw).join("\n");
     const results: Record<string, number[]> = {};
     for (const enabled of [false, true]) {
-      let state = EditorState.create({ doc: text, extensions: enabled ? [lineIdsField, pluginMarks] : [] });
+      let state = EditorState.create({
+        doc: text,
+        extensions: enabled ? [lineIdsField, pluginMarks, editorTools] : [],
+      });
       const times = [];
       for (let i = 0; i < 1100; i++) {
         const t = performance.now();

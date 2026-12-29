@@ -1,3 +1,4 @@
+import {useContextActions} from "../plugins/menuActions";
 import { SelectionIndicator } from "./SelectionIndicator";
 import { motionScrollBehavior } from "../theme/motion";
 import { automaticInk, isHexColor } from "../theme/paletteEngine";
@@ -289,6 +290,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
     lineNumber: number;
     source: string;
   } | null>(null);
+  const pluginItems=useContextActions("outlineItem",!!sceneContextMenu,undefined,sceneContextMenu?.lineNumber);
   const activeFilterCount = (selectedColor ? 1 : 0) + (selectedStoryline ? 1 : 0);
   const [outlineFontSize, setOutlineFontSizeState] = useState<"small" | "normal" | "large">(
     () => (localStorage.getItem("actone-outline-font-size") as "small" | "normal" | "large" | null) ?? "normal",
@@ -1392,6 +1394,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
                   if (scene) void copyToClipboard(scene.text);
                 },
               },
+              ...(pluginItems.length?[{label:"Plugins",children:pluginItems}]:[]),
             ] satisfies ContextMenuItem[]
           }
           onClose={() => setSceneContextMenu(null)}

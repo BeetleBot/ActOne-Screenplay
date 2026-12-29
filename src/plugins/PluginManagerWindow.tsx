@@ -1,3 +1,4 @@
+import { SettingsButton } from "./fields";
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -35,6 +36,14 @@ interface LogEntry {
 }
 
 const permissionNames: Record<string, string> = {
+  "ui.dialog": "Ask questions and show forms",
+  "ui.automatic": "Open prompts and surfaces in response to events",
+  "ui.window": "Open plugin windows",
+  "ui.panel": "Use the right pane",
+  "ui.notifications": "Show notifications",
+  "ui.picker": "Ask you to choose files or folders",
+  "ui.popover": "Show floating controls",
+  "ui.commands": "Change command availability",
   "script.read": "Read the active screenplay and selection",
   "ui.statusBar": "Show items on the status bar",
   "ui.decorations": "Underline text and show hints in the editor",
@@ -244,6 +253,47 @@ export function PluginManagerWindow() {
                 <dt>Permissions</dt>
                 <dd>{details.permissions.map((p) => permissionNames[p] ?? p).join(", ") || "None"}</dd>
               </Box>
+              {details.scope === "script" &&
+                details.commands
+                  .filter((c) => !c.hidden)
+                  .map((c) => {
+                    const key = "plugin.shortcut." + selected.id + ":" + c.id;
+                    return (
+                      <label key={key} style={{ display: "block" }}>
+                        {c.title} shortcut{" "}
+                        <select
+                          defaultValue={localStorage.getItem(key) ?? c.shortcut ?? ""}
+                          onChange={(e) => {
+                            localStorage.setItem(key, e.target.value);
+                            if (desktop()) void emit("plugins-changed");
+                          }}
+                        >
+                          <option value="">None</option>
+                          {Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (letter) => (
+                            <option key={letter}>Ctrl+Alt+Shift+{letter}</option>
+                          ))}
+                        </select>
+                      </label>
+                    );
+                  })}
+              {!!details.settings?.length && (
+                <SettingsButton key={selected.id} owner={selected.id} name={details.name} fields={details.settings} />
+              )}
+              {details.permissions
+                .filter((p) => p.startsWith("ui.") && p !== "ui.statusBar")
+                .map((p) => (
+                  <label key={selected.id + p}>
+                    <Checkbox
+                      size="small"
+                      defaultChecked={localStorage.getItem("plugin.mute." + selected.id + "." + p) !== "1"}
+                      onChange={(_, on) => {
+                        localStorage.setItem("plugin.mute." + selected.id + "." + p, on ? "0" : "1");
+                        if (desktop()) void emit("plugins-changed");
+                      }}
+                    />
+                    {permissionNames[p] || p}
+                  </label>
+                ))}
               {details.permissions.includes("ui.statusBar") && (
                 <label key={selected.id}>
                   <Checkbox
@@ -251,7 +301,10 @@ export function PluginManagerWindow() {
                     defaultChecked={localStorage.getItem("plugin.hidden." + selected.id) !== "1"}
                     onChange={(_, checked) => {
                       localStorage.setItem("plugin.hidden." + selected.id, checked ? "0" : "1");
-                      if (desktop()) void emit("plugin-ui-changed");
+                      if (desktop()) {
+                        void emit("plugin-ui-changed");
+                        void emit("plugins-changed");
+                      }
                     }}
                   />{" "}
                   Show on status bar

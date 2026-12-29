@@ -2,12 +2,63 @@ use super::*;
 use package::{OFFICIAL, discover, parse};
 use std::time::Instant;
 
+const SCENE_COUNT: &str = r#"/* actone
+{
+  "id": "example.scene-count",
+  "name": "Scene Count",
+  "description": "Shows the number of scenes in the active screenplay.",
+  "version": "1.0.0",
+  "minActOneVersion": "0.9.0",
+  "api": 1,
+  "scope": "script",
+  "permissions": ["script.read", "ui.statusBar"],
+  "commands": [{"id":"count","title":"Refresh Scene Count","shortcut":"Ctrl+Alt+Shift+J"}]
+}
+*/
+function count() {
+  ActOne.ui.statusBar.set({ id: "count", text: "Scenes: " + ActOne.scenes().length,
+    command: "example.scene-count:count", tooltip: "Refresh scene count" })
+}
+ActOne.command("count", count)
+ActOne.on("scriptChange", count)
+ActOne.on("textChange", count)
+"#;
+const HELLO_WORLD: &str = r#"/* actone
+{
+  "id": "example.hello-world",
+  "name": "Hello World",
+  "description": "Checks folder installation by writing a greeting to the plugin log.",
+  "version": "1.0.0",
+  "minActOneVersion": "0.9.0",
+  "api": 1,
+  "scope": "project",
+  "permissions": [],
+  "assets": ["assets/notes.txt"],
+  "commands": [{ "id": "hello", "title": "Hello World: Log Greeting" }]
+}
+*/
+ActOne.command("hello", () => console.log("Hello from a folder plugin!"))
+"#;
+const BUNDLE_COPY: &str = r#"/* actone
+{
+  "id": "example.bundle-copy-test",
+  "name": "Bundle Copy Test",
+  "description": "Extracts the currently active saved ActOne project into a folder you choose, preserving its files and folder structure.",
+  "version": "1.0.0",
+  "minActOneVersion": "0.9.0",
+  "api": 1,
+  "scope": "project",
+  "permissions": ["project.extractSavedBundle"],
+  "commands": [{ "id": "extract", "title": "Run Bundle Copy Test" }]
+}
+*/
+ActOne.command("extract", async () => {
+  await ActOne.project.extractSavedBundle()
+})
+"#;
+
 fn bundled() -> Package {
-    parse(&[(
-        "BundleExtractor.actPlugin",
-        include_bytes!("../../../test-plugins/BundleExtractor.actPlugin"),
-    )])
-    .unwrap()
+    parse(OFFICIAL).unwrap()
 }
 
 fn store() -> Arc<Mutex<PluginStore>> {
@@ -15,9 +66,8 @@ fn store() -> Arc<Mutex<PluginStore>> {
 }
 
 #[test]
-fn bundle_copy_example_has_a_compatible_manifest() {
-    let source = include_bytes!("../../../test-plugins/BundleExtractor.actPlugin");
-    let package = parse(&[("BundleExtractor.actPlugin", source)]).unwrap();
+fn official_extractor_has_a_compatible_manifest() {
+    let package = parse(OFFICIAL).unwrap();
     package.manifest.compatible(&app()).unwrap();
     assert_eq!(package.manifest.id, "actone.bundle-extractor");
 }
@@ -117,6 +167,7 @@ fn version_precedence_and_api_are_independent() {
 
 fn request() -> Invocation {
     Invocation {
+        input: None,
         request_id: "request".into(),
         command: "actone.bundle-extractor:extract".into(),
         target: Target {
@@ -865,7 +916,7 @@ fn windows_workers_launch_concurrently_with_the_same_profile() {
 #[cfg(target_os = "linux")]
 #[test]
 fn resident_scene_count_updates_and_cancelled_replies_cannot_restore_ui() {
-    let source = include_str!("../../../test-plugins/SceneCount.actPlugin");
+    let source = SCENE_COUNT;
     let manifest = parse(&[("SceneCount.actPlugin", source.as_bytes())])
         .unwrap()
         .manifest;
@@ -918,9 +969,9 @@ fn frame(script: &str, revision: u32) -> String {
 fn rapid_switch_rejects_late_snapshot_cursor_and_command() {
     let dir = tempfile::tempdir().unwrap();
     let mut host = Host::new(app(), dir.path().join("prefs"), false);
-    let id = host
-        .install_from_path(Path::new("../test-plugins/SceneCount.actPlugin"))
-        .unwrap();
+    let source = dir.path().join("SceneCount.actPlugin");
+    fs::write(&source, SCENE_COUNT).unwrap();
+    let id = host.install_from_path(&source).unwrap();
     host.toggle(&id, true).unwrap();
     let a = r#"["project","A"]"#;
     let b = r#"["project","B"]"#;
@@ -1020,7 +1071,7 @@ fn rapid_switch_rejects_late_snapshot_cursor_and_command() {
 fn resident_stress_isolates_failure_reload_disable_and_recovery() {
     let dir = tempfile::tempdir().unwrap();
     let mut h = Host::new(app(), dir.path().join("prefs"), false);
-    let sample = include_str!("../../../test-plugins/SceneCount.actPlugin");
+    let sample = SCENE_COUNT;
     for n in 0..4 {
         let id = format!("example.tool{n}");
         let file = dir.path().join(format!("Tool{n}.actPlugin"));
@@ -1103,12 +1154,9 @@ fn worker_resync_metadata_and_cursor_only_delivery() {
     let source = r#"ActOne.on("selectionChange",e=>{
         ActOne.ui.statusBar.set({id:"test",text:[e.activation,e.sequence,e.resync,e.origin,ActOne.selection().from,ActOne.scenes()[0].id].join("/")})
     })"#;
-    let manifest = parse(&[(
-        "SceneCount.actPlugin",
-        include_bytes!("../../../test-plugins/SceneCount.actPlugin"),
-    )])
-    .unwrap()
-    .manifest;
+    let manifest = parse(&[("SceneCount.actPlugin", SCENE_COUNT.as_bytes())])
+        .unwrap()
+        .manifest;
     let mut child = helper::Worker::launch(source, &manifest, true).unwrap();
     let dir = tempfile::tempdir().unwrap();
     let mut h = Host::new(app(), dir.path().join("prefs"), false);
@@ -1153,7 +1201,7 @@ fn folder_import_preserves_nested_assets_and_revalidates_replacements() {
     let entry = src.join("Hello.actplugin");
     let asset = src.join("assets/notes.txt");
     fs::create_dir_all(asset.parent().unwrap()).unwrap();
-    let sample = include_str!("../../../plugins/examples/hello-world/HelloWorld.actPlugin");
+    let sample = HELLO_WORLD;
     fs::write(&entry, sample).unwrap();
     fs::write(&asset, b"binary\0\xff").unwrap();
     assert!(
@@ -1198,7 +1246,7 @@ fn folder_import_rejects_invalid_layout_and_oversized_files() {
     let src = dir.path().join("tool");
     fs::create_dir(&src).unwrap();
     let entry = src.join("Tool.actPlugin");
-    let code = include_bytes!("../../../test-plugins/BundleCopyTest.actPlugin");
+    let code = BUNDLE_COPY.as_bytes();
     fs::write(&entry, code).unwrap();
     assert!(package::parse_dir(dir.path()).is_err());
     let other = src.join("Second.actplugin");
@@ -1240,11 +1288,7 @@ fn folder_import_rejects_root_and_nested_links() {
     let src = dir.path().join("tool");
     fs::create_dir(&src).unwrap();
     let entry = src.join("Tool.actPlugin");
-    fs::write(
-        &entry,
-        include_bytes!("../../../test-plugins/BundleCopyTest.actPlugin"),
-    )
-    .unwrap();
+    fs::write(&entry, BUNDLE_COPY).unwrap();
     let alias = dir.path().join("alias");
     symlink(&src, &alias).unwrap();
     assert!(package::parse_dir(&alias).is_err());
@@ -1256,9 +1300,11 @@ fn folder_import_rejects_root_and_nested_links() {
 fn hello_world_folder_import_runs_without_asset_or_window_permissions() {
     let dir = tempfile::tempdir().unwrap();
     let mut host = Host::new(app(), dir.path().join("prefs"), false);
-    let id = host
-        .install_from_path(Path::new("../plugins/examples/hello-world"))
-        .unwrap();
+    let src = dir.path().join("hello-world");
+    fs::create_dir_all(src.join("assets")).unwrap();
+    fs::write(src.join("HelloWorld.actPlugin"), HELLO_WORLD).unwrap();
+    fs::write(src.join("assets/notes.txt"), "notes").unwrap();
+    let id = host.install_from_path(&src).unwrap();
     let mut command = request();
     command.command = format!("{id}:hello");
     assert!(host.start(&command).is_err());
@@ -1282,4 +1328,181 @@ fn hello_world_folder_import_runs_without_asset_or_window_permissions() {
         data.lock().unwrap().logs()[0].message,
         "Hello from a folder plugin!"
     );
+}
+
+#[test]
+fn ui_permissions_and_schema_are_bounded() {
+    let mut m = bundled().manifest;
+    assert!(interface::authorize(&m, "alert", false).is_err());
+    m.permissions = vec!["ui.dialog".into()];
+    assert!(interface::authorize(&m, "alert", false).is_ok());
+    assert!(interface::authorize(&m, "alert", true).is_err());
+    m.permissions.push("ui.automatic".into());
+    assert!(interface::authorize(&m, "form", true).is_ok());
+    assert!(interface::authorize(&m, "openWindow", false).is_err());
+    assert!(interface::authorize(&m, "unknown", true).is_err());
+    let field = serde_json::json!({"id":"goal","type":"number","min":1,"default":100});
+    assert!(interface::validate_fields(std::slice::from_ref(&field)).is_ok());
+    assert!(interface::validate_fields(&[field.clone(), field]).is_err());
+    assert!(
+        interface::validate_fields(&[
+            serde_json::json!({"id":"goal","type":"number","min":1,"default":0})
+        ])
+        .is_err()
+    );
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn ui_worker_wait_resumes_and_task_calls_are_ordered() {
+    let mut m = bundled().manifest;
+    m.permissions = vec!["ui.dialog".into(), "ui.statusBar".into()];
+    let source = r#"ActOne.command('extract',async input=>{
+ if(input.test!==42)throw Error('input');
+ if(!await ActOne.ui.confirm("Continue?"))throw Error('dismissed');
+ const t=await ActOne.ui.progress({title:'Running'});
+ await t.update(50);await t.complete('done')
+ })"#;
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let seen = events.clone();
+    let handler: interface::Handler = Box::new(move |op, o, _| {
+        if op == "confirm" {
+            thread::sleep(Duration::from_millis(350));
+        }
+        seen.lock()
+            .unwrap()
+            .push(o["action"].as_str().unwrap_or(op).to_string());
+        Ok(serde_json::json!(true))
+    });
+    helper::Worker::launch(source, &m, false)
+        .unwrap()
+        .with_input(r#"{"test":42}"#.into())
+        .with_ui(handler)
+        .invoke(
+            "extract",
+            &m,
+            Stop::default(),
+            None,
+            store(),
+            None,
+            Arc::new(Mutex::new(PluginUiState::default())),
+        )
+        .unwrap();
+    assert_eq!(
+        *events.lock().unwrap(),
+        ["confirm", "start", "update", "complete"]
+    );
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn playground_package_runs_dashboard_and_returns_controlled_actions() {
+    let package = package::parse_dir(Path::new("../test-plugins/ui-playground")).unwrap();
+    let m = package.manifest;
+    m.compatible(&app()).unwrap();
+    let ui = Arc::new(Mutex::new(PluginUiState::default()));
+    for (name, value, expected) in [
+        ("open", "", "openWindow"),
+        ("test", "pane", "openPanel"),
+        ("test", "float", "popover"),
+        ("test", "form", "form"),
+        ("test", "settings", "openSettings"),
+        ("test", "progress", "progress"),
+        ("test", "theme", "theme"),
+        ("test", "suggest", "suggestions"),
+    ] {
+        let ops = Arc::new(Mutex::new(Vec::new()));
+        let seen = ops.clone();
+        let grant = m.clone();
+        let mut worker = helper::Worker::launch(&package.source, &m, false)
+            .unwrap()
+            .with_input(serde_json::json!({"value":value}).to_string())
+            .with_ui(Box::new(move |op, _, _| {
+                interface::authorize(&grant, op, false)?;
+                seen.lock().unwrap().push(op.to_string());
+                Ok(serde_json::Value::Null)
+            }));
+        worker
+            .invoke(
+                name,
+                &m,
+                Stop::default(),
+                None,
+                store(),
+                Some(r#"{"characters":[],"scenes":[]}"#.into()),
+                ui.clone(),
+            )
+            .unwrap();
+        assert_eq!(ops.lock().unwrap()[0], expected);
+    }
+}
+
+#[test]
+fn dialog_commit_preserves_concurrent_writes_and_deletes() {
+    let mut live = PluginStore::new(None);
+    live.storage_set("old".into(), "initial".into()).unwrap();
+    let base = live.clone();
+    let mut worker = base.clone();
+    live.storage_remove("old");
+    live.storage_set("event".into(), "saved".into()).unwrap();
+    worker
+        .storage_set("dialog".into(), "answer".into())
+        .unwrap();
+    live.commit_delta(&base, worker).unwrap();
+    assert_eq!(live.storage_get("old"), None);
+    assert_eq!(live.storage_get("event").as_deref(), Some("saved"));
+    assert_eq!(live.storage_get("dialog").as_deref(), Some("answer"));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn ui_examples_run_with_declared_grants() {
+    for name in ["daily-word-count", "ui-playground"] {
+        let p = package::parse_dir(&Path::new("../test-plugins").join(name))
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        let m = p.manifest;
+        m.compatible(&app()).unwrap();
+        let grants = m.clone();
+        let mut worker = helper::Worker::launch(&p.source, &m, false)
+            .unwrap()
+            .with_ui(Box::new(move |op, _, _| {
+                interface::authorize(&grants, op, false)?;
+                Ok(serde_json::Value::Null)
+            }));
+        worker.invoke("open",&m,Stop::default(),None,store(),Some(r#"{"revision":1,"scriptId":"demo","lines":[],"scenes":[],"sections":[],"characters":[]}"#.into()),Arc::new(Mutex::new(PluginUiState::default()))).unwrap_or_else(|e|panic!("{name}: {e}"));
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn playground_controls_have_live_worker_handlers() {
+    let package = package::parse_dir(Path::new("../test-plugins/ui-playground")).unwrap();
+    let manifest = package.manifest;
+    let dashboard = include_str!("../../../test-plugins/ui-playground/ui/index.html");
+    let tool = include_str!("../../../test-plugins/ui-playground/ui/tool.html");
+    let mut seen = HashSet::new();
+    let storage = store();
+    for markup in [dashboard, tool] {
+        for button in markup.split("data-value=\"").skip(1) {
+            let action = button.split('"').next().unwrap();
+            assert!(seen.insert(action), "duplicate action {action}");
+            let grants = manifest.clone();
+            let mut worker = helper::Worker::launch(&package.source, &manifest, false)
+                .unwrap()
+                .with_input(
+                    serde_json::json!({"id":"browser","fields":{"query":""},"value":action})
+                        .to_string(),
+                )
+                .with_ui(Box::new(move |op, options, _| {
+                    interface::authorize(&grants, op, false)?;
+                    if !options["data"]["failedAction"].is_null() {
+                        return Err(options["data"]["result"].to_string());
+                    }
+                    // No native picker or extraction is permitted in this test.
+                    Ok(serde_json::Value::Null)
+                }));
+            worker.invoke("test",&manifest,Stop::default(),None,storage.clone(),Some(r#"{"lines":[{"from":0,"to":2,"id":"l"}],"characters":[],"scenes":[],"sections":[],"synopses":[],"dialogues":[],"revision":1,"scriptId":"s"}"#.into()),Arc::new(Mutex::new(PluginUiState::default()))).unwrap_or_else(|e|panic!("{action}: {e}"));
+        }
+    }
+    assert!(seen.len() >= 77);
 }

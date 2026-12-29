@@ -1,0 +1,411 @@
+import { it, expect, vi, afterEach } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { PluginForm, validFields, defaults, type RequestUI } from "./fields";
+import { currentUI, task, clearUI, type Surface } from "./uiState";
+import { renderContent, displayData } from "./Surfaces";
+const r: RequestUI = {
+  owner: "demo",
+  name: "Demo",
+  automatic: false,
+  token: 1,
+  activation: null,
+  op: "form",
+  options: {
+    fields: [
+      { id: "goal", label: "Goal", type: "number", min: 1, default: 25 },
+      { id: "enabled", label: "Show", type: "switch", default: true },
+    ],
+  },
+};
+afterEach(() => {
+  cleanup();
+  clearUI("demo");
+});
+it("validates schema and preserves typed form answers", () => {
+  expect(validFields(r.options.fields!)).toBe(true);
+  expect(validFields([{ id: "__proto__", type: "text" }])).toBe(false);
+  expect(validFields([...r.options.fields!, ...r.options.fields!])).toBe(false);
+  expect(defaults(r.options.fields!)).toEqual({ goal: 25, enabled: true });
+  const finish = vi.fn();
+  render(<PluginForm request={r} finish={finish} />);
+  fireEvent.change(screen.getByLabelText("Goal"), { target: { value: "42" } });
+  fireEvent.click(screen.getByLabelText("Show"));
+  fireEvent.click(screen.getByText("OK"));
+  expect(finish).toHaveBeenCalledWith({ goal: 42, enabled: false });
+});
+it("distinguishes cancelled prompts from a submitted string", () => {
+  const finish = vi.fn();
+  render(<PluginForm request={{ ...r, op: "prompt", options: { label: "Name" } }} finish={finish} />);
+  fireEvent.click(screen.getByText("Cancel"));
+  expect(finish).toHaveBeenCalledWith(null);
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Alice" } });
+  fireEvent.click(screen.getByText("OK"));
+  expect(finish).toHaveBeenCalledWith("Alice");
+});
+it("isolates simultaneous tasks and remembers cancellation", () => {
+  const run = (id: string, action: string) => task({ ...r, options: { id, action } });
+  run("one", "start");
+  run("two", "start");
+  run("one", "cancel");
+  expect(run("one", "check")).toBe(true);
+  expect(run("two", "check")).toBe(false);
+  expect(currentUI().tasks).toHaveLength(1);
+  run("two", "complete");
+  expect(currentUI().tasks).toHaveLength(0);
+});
+it("renders only controlled markup and treats screenplay values as text", () => {
+  const doc = document.implementation.createHTMLDocument();
+  const s: Surface = {
+    ...r,
+    key: "demo:ui",
+    location: "right",
+    fields: { name: "Draft" },
+    options: { html: "ui/index.html" },
+    assets: {
+      "ui/index.html":
+        '<script>alert(1)</script><input name="name"><button onclick="bad()" data-command="go">Run</button><a href="https://example.com">link</a><iframe></iframe><img src="https://example.com"><p data-text="text"></p><ul data-list="list"></ul>',
+    },
+  };
+  renderContent(doc, s);
+  displayData(doc, { text: "<b>🎬</b>", list: ["தமிழ்", "<script>"] });
+  expect(doc.querySelector("input")?.value).toBe("Draft");
+  expect(doc.querySelector("button")?.dataset.command).toBe("go");
+  expect(doc.querySelector("script,iframe,a,[onclick],[src],b")).toBeNull();
+  expect(doc.querySelector("p")?.textContent).toBe("<b>🎬</b>");
+  expect(doc.querySelectorAll("li")).toHaveLength(2);
+});
+
+import { EditorState } from "@codemirror/state";
+import { indicatorRanges } from "./editorTools";
+import { marks, scriptActions } from "./contributions";
+import { present, removePanel } from "./Surfaces";
+it("scopes badges, hovers and gutter indicators to a revision", () => {
+  const items = [
+    {
+      revision: 1,
+      rangesJson: JSON.stringify([
+        { kind: "gutter", from: 3 },
+        { kind: "badge", from: 1, text: "Hello" },
+        { kind: "hover", from: 0, to: 2, message: "Tip" },
+      ]),
+    },
+  ];
+  const state = EditorState.create({ doc: "Hi\nThere" });
+  expect(indicatorRanges(items, 1, state).size).toBe(1);
+  expect(indicatorRanges(items, 2, state).size).toBe(0);
+  expect(marks(items, 1, 8).size).toBe(2);
+  expect(marks(items, 2, 8).size).toBe(0);
+});
+it("activates a single pane and preserves it on repeated open", async () => {
+  const pane: Surface = { ...r, key: "demo:panel", location: "right", assets: {}, fields: { name: "A" } };
+  const onPane = vi.fn();
+  window.addEventListener("plugin-pane", onPane);
+  await present(pane);
+  await present(pane);
+  expect(currentUI().panels).toHaveLength(1);
+  expect(onPane).toHaveBeenCalledTimes(2);
+  removePanel(pane.key);
+  expect(currentUI().panels).toHaveLength(0);
+  window.removeEventListener("plugin-pane", onPane);
+});
+it("applies dynamic labels and excludes hidden or disabled commands", () => {
+  const plugin = {
+    id: "demo",
+    name: "demo",
+    enabled: true,
+    status: "Enabled",
+    source: "Local",
+    error: null,
+    manifest: {
+      name: "Demo",
+      version: "1",
+      description: "",
+      permissions: [],
+      scope: "script",
+      commands: [
+        { id: "one", title: "One" },
+        { id: "two", title: "Two", hidden: true },
+      ],
+    },
+  };
+  expect(scriptActions([plugin], { "demo:one": { title: "New" } }).map((a) => a.label)).toEqual(["New"]);
+  expect(scriptActions([plugin], { "demo:one": { enabled: false } })).toHaveLength(0);
+});
+
+import { SettingsButton } from "./fields";
+import { validateRequest } from "./PluginInterface";
+import { themeTokens } from "./uiState";
+it("rejects malformed prompts and oversized messages", () => {
+  expect(validateRequest(r)).toBe(true);
+  expect(validateRequest({ ...r, options: { message: "x".repeat(70000) } })).toBe(false);
+  expect(validateRequest({ ...r, options: { fields: [{ id: "bad", type: "html" }] } })).toBe(false);
+  expect(validateRequest({ ...r, options: { title: {} as string } })).toBe(false);
+});
+it("exports only the theme token allowlist and follows changes", () => {
+  const style = document.documentElement.style;
+  style.setProperty("--private", "secret");
+  style.setProperty("--accent-color", "#123456");
+  expect(themeTokens()["--accent-color"]).toBe("#123456");
+  expect(themeTokens()["--private"]).toBeUndefined();
+  style.setProperty("--accent-color", "#654321");
+  expect(themeTokens()["--accent-color"]).toBe("#654321");
+  style.removeProperty("--accent-color");
+  style.removeProperty("--private");
+});
+it("offers settings and restores native form defaults before submission", () => {
+  render(<SettingsButton owner="demo" name="Demo" fields={r.options.fields!} />);
+  expect(screen.getByRole("button", { name: "Settings…" })).toBeEnabled();
+  render(<PluginForm request={{ ...r, op: "openSettings" }} initial={{ goal: 97, enabled: true }} finish={vi.fn()} />);
+  expect(screen.getByLabelText("Goal")).toHaveValue(97);
+  fireEvent.click(screen.getByText("Restore Defaults"));
+  expect(screen.getByLabelText("Goal")).toHaveValue(25);
+});
+
+import { TaskIndicator } from "./TaskIndicator";
+import { updateUI } from "./uiState";
+import { useSuggestions } from "./editorTools";
+import type { EditorView } from "@codemirror/view";
+import { surfaceAction } from "./Surfaces";
+const native = vi.hoisted(() => ({
+  create: vi.fn(),
+  show: vi.fn(async () => {}),
+  setFocus: vi.fn(async () => {}),
+  setSize: vi.fn(async () => {}),
+  close: vi.fn(async () => {}),
+  hide: vi.fn(async () => {}),
+}));
+vi.mock("@tauri-apps/api/webviewWindow", () => ({
+  WebviewWindow: class {
+    constructor(label: string, opts: unknown) {
+      native.create(label, opts);
+      Object.assign(this, native);
+    }
+    once(event: string, callback: () => void) {
+      if (event === "tauri://created") queueMicrotask(callback);
+      return Promise.resolve();
+    }
+  },
+}));
+it("reuses a frameless shell and preserves input and preferred location across docking", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", { invoke: async () => null });
+  const w: Surface = {
+    ...r,
+    key: "demo:test",
+    location: "window",
+    assets: {},
+    fields: { filter: "தமிழ்" },
+    options: { allowedLocations: ["window", "right"], width: 50000 },
+  };
+  try {
+    await present(w);
+    await present(w);
+    expect(native.create).toHaveBeenCalledTimes(1);
+    expect(native.create).toHaveBeenCalledWith(
+      expect.stringMatching(/^plugin-ui-/),
+      expect.objectContaining({ decorations: false, width: 1600 }),
+    );
+    expect(native.setFocus).toHaveBeenCalledTimes(1);
+    await surfaceAction(w.key, "hide");
+    expect(native.hide).toHaveBeenCalled();
+    await surfaceAction(w.key, "resize", { width: 1, height: 9000 });
+    expect(native.setSize).toHaveBeenCalledWith(expect.objectContaining({ width: 280, height: 1100 }));
+    await present({ ...w, location: "right" });
+    expect(native.close).toHaveBeenCalled();
+    expect(currentUI().panels[0].fields.filter).toBe("தமிழ்");
+    expect(localStorage.getItem("plugin-location:demo:test")).toBe("right");
+  } finally {
+    removePanel(w.key);
+    vi.unstubAllGlobals();
+  }
+});
+it("keeps toolbar clicks owner scoped and exposes accessible progress", () => {
+  updateUI({ tools: [{ ...r, op: "toolbar", options: { items: [{ label: "Inspect", command: "inspect" }] } }] });
+  task({ ...r, options: { title: "Counting", action: "start", value: 48, cancellable: true } });
+  const listener = vi.fn();
+  window.addEventListener("plugin-command", listener);
+  render(<TaskIndicator />);
+  expect(screen.getByRole("progressbar", { name: "Counting" })).toHaveAttribute("aria-valuenow", "48");
+  fireEvent.click(screen.getByRole("button", { name: "Inspect" }));
+  expect(listener.mock.calls[0][0].detail).toBe("demo:inspect");
+  window.removeEventListener("plugin-command", listener);
+});
+it("moves suggestion focus with arrow keys and dismisses without changing the script", () => {
+  const focus = vi.fn();
+  const ref = {
+    current: {
+      hasFocus: true,
+      focus,
+      scrollDOM: document.createElement("div"),
+      state: EditorState.create(),
+      coordsAtPos: () => ({ left: 42, bottom: 24 }),
+    } as unknown as EditorView,
+  };
+  function Menu() {
+    useSuggestions(ref);
+    return null;
+  }
+  updateUI({
+    tools: [
+      {
+        ...r,
+        op: "suggestions",
+        options: {
+          items: [
+            { label: "Scene", command: "scene" },
+            { label: "Action", command: "action" },
+          ],
+        },
+      },
+    ],
+  });
+  render(<Menu />);
+  fireEvent.keyDown(window, { key: "ArrowDown" });
+  expect(screen.getByText("Scene")).toHaveFocus();
+  fireEvent.keyDown(window, { key: "ArrowUp" });
+  expect(screen.getByText("Action")).toHaveFocus();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(focus).toHaveBeenCalled();
+  expect(screen.queryByRole("toolbar")).toBeNull();
+});
+
+import { PluginStatusItems } from "./TaskIndicator";
+it("bounds status overflow, blocks foreign commands and lets users hide individual items", () => {
+  const items = [1, 2, 3, 4].map((id) => ({
+    id: String(id),
+    pluginId: "demo",
+    text: "Item " + id,
+    tooltip: "Run " + id,
+    command: "foreign:action",
+  }));
+  const onClick = vi.fn();
+  window.addEventListener("plugin-command", onClick);
+  render(<PluginStatusItems items={items} />);
+  fireEvent.click(screen.getByText("Item 1"));
+  expect(onClick).not.toHaveBeenCalled();
+  expect(screen.queryByText("Item 4")).toBeNull();
+  fireEvent.click(screen.getByLabelText("Plugin status items"));
+  fireEvent.click(screen.getByText("Show Item 1"));
+  expect(screen.getByText("Item 4")).toBeVisible();
+  window.removeEventListener("plugin-command", onClick);
+  localStorage.removeItem("plugin.status.hidden");
+});
+
+it("counts manual results without treating untested buttons as successes", () => {
+  const doc = document.implementation.createHTMLDocument();
+  doc.body.innerHTML =
+    '<main data-checks><section><h2>Tools</h2><button data-value="one">One</button><button data-value="two">Two</button></section></main>';
+  displayData(doc, { checks: { one: "pass" } });
+  expect(doc.querySelector("small")?.textContent).toContain("1 passed, 0 failed, 1 untested");
+});
+
+import { restorePosition } from "./Surfaces";
+it("clamps restored windows on scaled and negative displays, centering after disconnection", () => {
+  const monitors = [
+    { scaleFactor: 2, workArea: { position: { x: -1800, y: 0 }, size: { width: 1800, height: 1200 } } },
+  ];
+  expect(restorePosition("-50,980", 500, 400, monitors)).toEqual({ x: -500, y: 200, width: 500, height: 400 });
+  expect(restorePosition("-50,980", 500, 400, [])).toEqual({ center: true });
+  expect(restorePosition("bad", 500, 400, monitors)).toEqual({ center: true });
+});
+it("filters dependent options by keyboard and returns the current selection", () => {
+  const finish = vi.fn();
+  render(
+    <PluginForm
+      request={{
+        ...r,
+        options: {
+          fields: [
+            { id: "type", type: "checkbox", label: "Scenes" },
+            {
+              id: "item",
+              type: "select",
+              label: "Pick",
+              optionsBy: { field: "type", choices: { false: ["Alice"], true: ["Beach", "Home"] } },
+            },
+          ],
+        },
+      }}
+      finish={finish}
+    />,
+  );
+  fireEvent.click(screen.getByLabelText("Scenes"));
+  const input = screen.getByRole("combobox", { name: "Pick" });
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "Bea" } });
+  expect(screen.getByRole("option")).toHaveTextContent("Beach");
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  fireEvent.keyDown(input, { key: "Enter" });
+  fireEvent.click(screen.getByText("OK"));
+  expect(finish).toHaveBeenCalledWith({ type: true, item: "Beach" });
+});
+it("opens a floating selection toolbar and leaves unrelated keyboard input alone", () => {
+  const ref = {
+    current: {
+      hasFocus: false,
+      scrollDOM: document.createElement("div"),
+      state: EditorState.create({ doc: "scene", selection: { anchor: 0, head: 5 } }),
+      coordsAtPos: () => ({ left: 4, top: 70, bottom: 88 }),
+    } as unknown as EditorView,
+  };
+  function Menu() {
+    useSuggestions(ref);
+    return null;
+  }
+  updateUI({
+    tools: [
+      { ...r, op: "toolbar", options: { anchor: "selection", items: [{ label: "Inspect", command: "inspect" }] } },
+    ],
+  });
+  render(<Menu />);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.getByRole("toolbar", { name: "Selection actions" })).toBeVisible();
+  fireEvent.click(screen.getByText("Inspect"));
+  expect(screen.queryByRole("toolbar")).toBeNull();
+});
+it("releases panels and tasks across 1000 open and close cycles", async () => {
+  for (let i = 0; i < 1000; i++) {
+    const key = "demo:" + i;
+    await present({ ...r, key, location: "right", assets: {}, fields: {} });
+    task({ ...r, options: { id: String(i), action: "start" } });
+    task({ ...r, options: { id: String(i), action: "cancel" } });
+    removePanel(key);
+  }
+  expect(currentUI().panels).toHaveLength(0);
+  expect(currentUI().tasks).toHaveLength(0);
+  expect(currentUI().cancelled.length).toBeLessThanOrEqual(64);
+});
+
+import { contextActions } from "./menuActions";
+it("scopes menu actions to the source, owner and enabled commands", () => {
+  const plugin = {
+    id: "demo",
+    enabled: true,
+    status: "Enabled",
+    source: "Local",
+    error: null,
+    manifest: {
+      name: "Demo",
+      version: "1",
+      description: "",
+      permissions: [],
+      scope: "script",
+      commands: ["scriptTab", "outlineItem", "projectFile", "statusItem"].map((when) => ({
+        id: when.toLowerCase(),
+        title: when,
+        when,
+      })),
+    },
+  };
+  expect(contextActions([plugin], {}, "scriptTab")).toHaveLength(1);
+  expect(contextActions([plugin], {}, "projectFile")).toHaveLength(0);
+  expect(
+    contextActions([{ ...plugin, manifest: { ...plugin.manifest, scope: "project" } }], {}, "projectFile"),
+  ).toHaveLength(1);
+  expect(contextActions([plugin], {}, "statusItem", "another")).toHaveLength(0);
+  expect(contextActions([plugin], { "demo:scripttab": { enabled: false } }, "scriptTab")).toHaveLength(0);
+  const listener = vi.fn();
+  window.addEventListener("plugin-command", listener);
+  contextActions([plugin], {}, "outlineItem", undefined, 21)[0].action();
+  expect(listener.mock.calls[0][0].detail.input.lineNumber).toBe(21);
+  window.removeEventListener("plugin-command", listener);
+});

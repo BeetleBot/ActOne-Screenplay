@@ -1,3 +1,4 @@
+import {LineType} from "../parser/FountainParser";
 import { useUrAITransform } from "./ai/UrAITransform";
 import React, { useLayoutEffect, useEffect, useRef, useMemo } from "react";
 import { useFile, useUI, useCustomModal, useWorkspaceMetadata } from "../context";
@@ -8,6 +9,8 @@ import { useScriptCodeMirror } from "../editor";
 import { lineIdsField } from "../editor/lineIds";
 import { nextActivation, acknowledge, moveCursor } from "../plugins/liveScript";
 import { buildScreenplaySnapshot } from "../plugins/screenplaySnapshot";
+import {usePluginSlice,eventUI} from "../plugins/uiState";
+import {indicatorRanges,setIndicators,useSuggestions} from "../plugins/editorTools";
 import { marks, setMarks, scriptActions, type Payload } from "../plugins/contributions";
 import { desktop, usePluginList } from "../plugins/registry";
 import { logger } from "../utils/logger";
@@ -60,7 +63,9 @@ export const ScriptEditor = React.memo(() => {
       ? JSON.stringify([activeFileId, activeScriptId || scriptFileName || activeScriptIndex])
       : null;
   const { plugins } = usePluginList();
-  const actions = scriptKey ? scriptActions(plugins) : [];
+  useSuggestions(viewRef);
+  const dynamic=usePluginSlice("commands");
+  const actions=scriptKey?scriptActions(plugins,dynamic):[];
   useEffect(() => {
     function keydown(e: KeyboardEvent) {
       if (
@@ -117,13 +122,13 @@ export const ScriptEditor = React.memo(() => {
         const ui = await invoke<{ activation: number; decorations: Payload[] }>("plugin_ui_state");
         if (!stopped && seq === serial && viewRef.current === view && view.state.field(lineIdsField, false) === ids)
           view.dispatch({
-            effects: setMarks.of(
+            effects: [setIndicators.of(indicatorRanges(previous&&ui.activation===activation?ui.decorations:[],ids.revision,view.state)),setMarks.of(
               marks(
                 previous && ui.activation === activation ? ui.decorations : [],
                 ids.revision,
                 view.state.doc.length,
               ),
-            ),
+            )],
           });
       } catch (e) {
         logger.warn("plugins", String(e));
@@ -204,11 +209,12 @@ export const ScriptEditor = React.memo(() => {
       if (enabled) schedule("textChange");
       else revoke();
     };
+    const context=()=>{if(subscribed)eventUI("contextMenuOpen")};window.addEventListener("contextmenu",context);
     const selection = () => schedule("selectionChange");
     const text = () => schedule("textChange");
     const save = () => schedule("save");
     const theme = new MutationObserver(() => schedule("themeChange"));
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class","style"] });
     window.addEventListener("plugin-selection", selection);
     window.addEventListener("plugin-document", text);
     window.addEventListener("plugin-written", save);
@@ -219,7 +225,7 @@ export const ScriptEditor = React.memo(() => {
       void unlisten.then((fn) => fn()).catch(() => {});
       previous = null;
       clearTimeout(timer);
-      theme.disconnect();
+      theme.disconnect();window.removeEventListener("contextmenu",context);
       window.removeEventListener("plugin-selection", selection);
       window.removeEventListener("plugin-document", text);
       window.removeEventListener("plugin-written", save);
@@ -379,6 +385,9 @@ export const ScriptEditor = React.memo(() => {
         ? characterCueAtPosition(view.state, snap.contextPosition)
         : null;
 
+    const line=view&&snap?.contextPosition!=null?view.state.doc.lineAt(snap.contextPosition).number-1:-1;
+    const kind=parsedDoc?.lines[line]?.type;
+    const menuActions=actions.filter(a=>!a.when||(a.when==="selection"&&hasSel)||(a.when==="character"&&cueName)||a.when===String(kind)||kind!=null&&a.when===LineType[kind]);
     const uraiItems: ContextMenuItemDef[] = hasSel
       ? [
           { label: "Look up", action: () => handlePromptAction("lookup", snap, closeMenu) },
@@ -407,11 +416,11 @@ export const ScriptEditor = React.memo(() => {
         ];
 
     return [
-      ...(actions.length
+      ...(menuActions.length
         ? [
             {
               label: "Plugins",
-              children: actions.map((a) => ({
+              children: menuActions.map((a) => ({
                 label: a.label,
                 action: () => {
                   closeMenu();

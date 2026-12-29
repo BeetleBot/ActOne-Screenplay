@@ -1,5 +1,6 @@
 use crate::actone::extract;
 mod helper;
+pub mod interface;
 mod package;
 mod runtime;
 pub use helper::plugin_helper;
@@ -103,6 +104,8 @@ pub struct Target {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Invocation {
+    #[serde(default)]
+    input: Option<serde_json::Value>,
     request_id: String,
     command: String,
     target: Target,
@@ -185,6 +188,7 @@ pub struct Host {
     official_ids: HashSet<String>,
     errors: Vec<String>,
     local_errors: Vec<(String, String)>,
+    replies: interface::Replies,
     jobs: HashMap<String, Job>,
     outputs: BTreeMap<(u64, u32), (String, PathBuf)>,
     activation: u64,
@@ -265,6 +269,7 @@ impl Host {
             official_ids,
             errors,
             local_errors: vec![],
+            replies: HashMap::new(),
             jobs: HashMap::new(),
             outputs: BTreeMap::new(),
             activation: 0,
@@ -888,6 +893,12 @@ pub async fn plugin_run(
     let _ = app.emit("plugins-changed", ());
     let cancel = stop.clone();
     let worker_host = host.clone();
+    let input = request.input.clone().unwrap_or_default().to_string();
+    if input.len() > 32768 {
+        host.lock().unwrap().jobs.remove(&key);
+        return Err(CommandError::Denied("Message too large".into()));
+    }
+    let handler = interface::handler(app.clone(), host.clone(), manifest.id.clone(), false);
     let execute = move || {
         let (tx, rx) = mpsc::sync_channel(1);
         let worker_stop = stop.clone();
@@ -896,15 +907,18 @@ pub async fn plugin_run(
             .stack_size(4 * 1024 * 1024)
             .spawn(move || {
                 let snapshot = snapshot.lock().unwrap().clone();
-                helper::Worker::launch(&source, &manifest, false)?.invoke(
-                    &command,
-                    &manifest,
-                    worker_stop,
-                    Some(tx),
-                    store,
-                    snapshot,
-                    ui_state,
-                )
+                helper::Worker::launch(&source, &manifest, false)?
+                    .with_ui(handler)
+                    .with_input(input)
+                    .invoke(
+                        &command,
+                        &manifest,
+                        worker_stop,
+                        Some(tx),
+                        store,
+                        snapshot,
+                        ui_state,
+                    )
             })
             .map_err(|e| e.to_string())?;
         let native = serve_calls(
@@ -1231,7 +1245,9 @@ fn queue_event<R: tauri::Runtime>(
         let app = app.clone();
         thread::spawn(move || {
             let run = || -> HostResult<()> {
-                let mut child = helper::Worker::launch(&source, &manifest, true)?;
+                let mut child = helper::Worker::launch(&source, &manifest, true)?.with_ui(
+                    interface::handler(app.clone(), shared.clone(), id.clone(), true),
+                );
                 while wake.recv().is_ok() && !stop.load(Ordering::Acquire) {
                     thread::sleep(Duration::from_millis(60));
                     let events = std::mem::take(&mut *pending.lock().unwrap());
@@ -1304,7 +1320,23 @@ fn queue_event<R: tauri::Runtime>(
 
 #[tauri::command]
 pub fn plugin_dispatch_event(app: tauri::AppHandle, state: State<'_, Plugins>, event: String) {
-    if matches!(event.as_str(), "themeChange" | "save") {
+    if matches!(
+        event.as_str(),
+        "themeChange"
+            | "save"
+            | "settingsChange"
+            | "windowOpen"
+            | "windowClose"
+            | "windowFocus"
+            | "windowBlur"
+            | "windowResize"
+            | "panelShow"
+            | "panelHide"
+            | "notificationClick"
+            | "contextMenuOpen"
+            | "projectOpen"
+            | "projectClose"
+    ) {
         dispatch_event_async(app, state.inner().clone(), event);
     }
 }

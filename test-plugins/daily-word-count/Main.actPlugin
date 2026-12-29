@@ -1,0 +1,45 @@
+/* actone
+{
+  "id": "example.daily-word-count",
+  "name": "Daily Word Count",
+  "description": "ActOne Daily Word Count example",
+  "api": 1,
+  "version": "1.0.0",
+  "minActOneVersion": "0.9.0",
+  "scope": "script",
+  "permissions": [
+    "script.read",
+    "ui.statusBar"
+  ],
+  "assets": [],
+  "commands": [
+    {
+      "id": "open",
+      "title": "Daily Word Count: Open"
+    }
+  ],
+  "settings": [
+    {
+      "id": "goal",
+      "type": "number",
+      "label": "Daily goal",
+      "default": 500,
+      "min": 1
+    }
+  ]
+}
+*/
+function count() {
+  const now = new Date()
+  const day = [now.getFullYear(),now.getMonth(),now.getDate()].join("-")
+  const key = "baseline." + ActOne.scriptId()
+  const words = ActOne.lines().reduce((n,l) => n + (l.displayText.match(/\S+/g)||[]).length,0)
+  let base = ActOne.preferences.get(key)
+  if (base?.day !== day) {
+    base = {day,words}
+    ActOne.preferences.set(key,base)
+  }
+  ActOne.ui.statusBar.set({id:"daily",text:(words-base.words)+" / "+ActOne.settings.get("goal"),tooltip:"Net words today"})
+}
+ActOne.command("open", count)
+for (const event of ["activate","scriptChange","settingsChange","textChange"]) ActOne.on(event,count)

@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 const ExportScriptWindow = lazy(() => import('./ExportScriptWindow').then(module => ({ default: module.ExportScriptWindow })));
 const StructureImportModal = lazy(() => import('./StructureImportModal').then(module => ({ default: module.StructureImportModal })));
+import {PluginInterface} from "../plugins/PluginInterface";
 import { PluginManager, usePlugins } from '../plugins/PluginManager';
 import { CommandPalette } from './CommandPalette';
 const TitlePageEditorModal = lazy(() => import('./TitlePageEditorModal').then(module => ({ default: module.TitlePageEditorModal })));
@@ -90,7 +91,7 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
 
   return (
     <>
-      <ErrorBoundary name="plugins"><PluginManager host={plugins} /></ErrorBoundary>
+      <ErrorBoundary name="plugins"><PluginManager host={plugins} /><PluginInterface/></ErrorBoundary>
       <ErrorBoundary name="command-palette">
         <CommandPalette
           plugins={plugins.palette}

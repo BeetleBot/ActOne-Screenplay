@@ -3,12 +3,21 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 interface Manifest {
+  settings?: import("./fields").Field[];
   scope?: string;
   name: string;
   description: string;
   version: string;
   permissions: string[];
-  commands: { id: string; title: string; shortcut?: string }[];
+  commands: {
+    id: string;
+    title: string;
+    shortcut?: string;
+    hidden?: boolean;
+    when?: string;
+    category?: string;
+    keywords?: string[];
+  }[];
 }
 export interface Plugin {
   id: string;

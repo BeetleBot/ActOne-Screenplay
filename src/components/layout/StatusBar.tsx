@@ -17,6 +17,7 @@ import { DownloadIcon, PauseIcon, PlayArrowIcon, CheckIcon, ViewAgendaIcon, Keyb
 import { useProsePagination } from "../../hooks/useDocumentPagination";
 import { useStoreUpdateCheck } from "../../hooks";
 import { useModalWindows } from "../../hooks/useModalWindows";
+import {TaskIndicator,PluginStatusItems} from "../../plugins/TaskIndicator";
 import { usePluginStatusBar } from "../../plugins/registry";
 
 export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = false }: { previewOpen?: boolean; exportPdfOpen?: boolean }) => {
@@ -1032,29 +1033,8 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
                   )}
                 </>
               )}
-          {pluginStatusItems.map((item) => (
-            <Typography
-              key={`${item.pluginId}:${item.id}`}
-              component={item.command ? "button" : "span"}
-              onClick={item.command ? () => window.dispatchEvent(new CustomEvent("plugin-command",{detail:item.command})) : undefined}
-              title={item.tooltip || item.text}
-              aria-label={item.tooltip || item.text}
-              sx={{
-                fontSize: 11,
-                color: "text.secondary",
-                ...(item.command ? { cursor: "pointer", background: "transparent", border: 0, "&:hover": { color: "text.primary" } } : {}),
-                maxWidth: 160,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                px: 0.75,
-                borderLeft: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              {item.text}
-            </Typography>
-          ))}
+          <TaskIndicator/>
+          <PluginStatusItems items={pluginStatusItems}/>
         </Box>
       </Box>
   );

@@ -5,6 +5,7 @@ const App = lazy(() => import("./App"));
 const NativeExportScriptWindow = lazy(() => import("./components/NativeExportScriptWindow").then(module => ({ default: module.NativeExportScriptWindow })));
 const RevisionWindow = lazy(() => import("./components/editor/RevisionWindow").then(module => ({ default: module.RevisionWindow })));
 const AboutWindow = lazy(() => import("./components/AboutWindow").then(module => ({ default: module.AboutWindow })));
+const PluginWindow=lazy(()=>import("./plugins/Surfaces").then(m=>({default:m.PluginWindow})));
 const PluginManagerWindow = lazy(() => import("./plugins/PluginManagerWindow").then(module => ({ default: module.PluginManagerWindow })));
 const SettingsWindow = lazy(() => import("./components/SettingsWindow").then(module => ({ default: module.SettingsWindow })));
 const ProjectSettingsWindow = lazy(() => import("./components/ProjectSettingsDialog").then(module => ({ default: module.ProjectSettingsWindow })));
@@ -79,7 +80,7 @@ const diagnosticsReady = (async () => {
 
 const modalWrapper = (children: React.ReactNode) => (
   <UIProvider>
-    <ThemeProvider followTheme={modalParam === "plugins" || modalParam === "about" || modalParam === "revision-options" || modalParam === "diff-viewer" || modalParam === "breakdowns"}>
+    <ThemeProvider followTheme={modalParam==="plugin-ui" || modalParam === "plugins" || modalParam === "about" || modalParam === "revision-options" || modalParam === "diff-viewer" || modalParam === "breakdowns"}>
       {children}
     </ThemeProvider>
   </UIProvider>
@@ -97,6 +98,7 @@ if (modalParam === "crash") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name={modalParam}><RevisionWindow /></ErrorBoundary>);
 } else if (modalParam === "about") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="about-window"><AboutWindow diagnosticsReady={diagnosticsReady} /></ErrorBoundary>);
+}else if(modalParam==="plugin-ui"){rootElement=modalWrapper(<PluginWindow/>);
 } else if (modalParam === "plugins") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="plugin-manager"><PluginManagerWindow /></ErrorBoundary>);
 } else if (modalParam === "settings") {

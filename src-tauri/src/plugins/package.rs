@@ -22,6 +22,14 @@ pub const OFFICIAL: &[(&str, &[u8])] = &[(
 pub struct Command {
     pub id: String,
     pub title: String,
+    #[serde(default)]
+    pub hidden: bool,
+    #[serde(default)]
+    pub when: Option<String>,
+    #[serde(default)]
+    pub category: Option<String>,
+    #[serde(default)]
+    pub keywords: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shortcut: Option<String>,
 }
@@ -38,7 +46,10 @@ pub struct Manifest {
     #[serde(default)]
     pub description: String,
     pub permissions: Vec<String>,
+    #[serde(default)]
     pub commands: Vec<Command>,
+    #[serde(default)]
+    pub settings: Vec<serde_json::Value>,
     #[serde(default)]
     pub assets: Vec<String>,
 }
@@ -116,8 +127,9 @@ pub fn parse(files: &[(&str, &[u8])]) -> Result<Package, String> {
     ] {
         Version::parse(value).map_err(|e| format!("{entry}: invalid {field}: {e}"))?;
     }
+    super::interface::validate_fields(&m.settings)?;
     let mut ids = HashSet::new();
-    if m.commands.is_empty()
+    if (m.commands.is_empty() && m.scope != "script")
         || m.commands.len() > 32
         || m.commands.iter().any(|c| {
             !identifier(&c.id)
@@ -308,7 +320,21 @@ impl Manifest {
         }
         let mut seen = HashSet::new();
         for p in &self.permissions {
-            if (p != EXTRACT && p != SCRIPT_READ && p != STATUS_BAR && p != DECORATIONS)
+            if (p != EXTRACT
+                && p != SCRIPT_READ
+                && p != STATUS_BAR
+                && p != DECORATIONS
+                && !matches!(
+                    p.as_str(),
+                    "ui.dialog"
+                        | "ui.automatic"
+                        | "ui.notifications"
+                        | "ui.window"
+                        | "ui.panel"
+                        | "ui.popover"
+                        | "ui.picker"
+                        | "ui.commands"
+                ))
                 || !seen.insert(p)
             {
                 return Err(format!(

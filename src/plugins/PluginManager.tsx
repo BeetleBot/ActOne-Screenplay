@@ -1,3 +1,4 @@
+import { usePluginSlice, updateUI } from "./uiState";
 import { activePluginTarget } from "./liveScript";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress } from "@mui/material";
@@ -45,6 +46,10 @@ export function usePlugins() {
   const { confirm } = useCustomModal();
   const { openPluginsWindow } = useModalWindows();
   const { plugins, error, setError, refresh } = usePluginList();
+  useEffect(() => {
+    updateUI({ plugins });
+    return () => updateUI({ plugins: [] });
+  }, [plugins]);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [results, setResults] = useState<Output[]>([]);
   const active = useRef(new Map<string, Job>());
@@ -72,24 +77,25 @@ export function usePlugins() {
     };
   }, [cancel]);
 
-  async function run(command: string, name: string) {
-    if (!desktop()) return;
+  const dynamic = usePluginSlice("commands");
+  async function run(command: string, name: string, input?: unknown) {
+    if (!desktop()) return "Desktop required.";
 
     const project = actions.currentProject();
     if (!project || isDocumentLoading || documentLoadError) {
       setError("Open a project and wait for it to load before running this command.");
-      return;
+      return "Open a project and wait for it to load before running this command.";
     }
     if (active.current.has(project.id)) {
       setError("Finish or cancel the running command for this project first.");
-      return;
+      return "Finish or cancel the running command for this project first.";
     }
     const target: Target = { projectId: project.id, generation: generation.current };
     if (plugins.find((p) => p.id === command.split(":")[0])?.manifest?.scope === "script") {
       target.scriptId = activePluginTarget();
       if (!target.scriptId) {
         setError("Wait for the active screenplay to finish loading.");
-        return;
+        return "Wait for the active screenplay to finish loading.";
       }
     }
     const requestId = crypto.getRandomValues(new Uint32Array(4)).join("-");
@@ -141,10 +147,14 @@ export function usePlugins() {
       }
     };
     try {
-      await invoke("plugin_run", { request: { requestId, target, command }, events });
+      await invoke("plugin_run", {
+        request: { requestId, target, command, ...(input === undefined ? {} : { input }) },
+        events,
+      });
     } catch (e) {
       const message = preparationError || commandMessage(e);
       if (live() && message) setError(message);
+      return message || "Command cancelled.";
     } finally {
       if (live()) {
         active.current.delete(project.id);
@@ -156,11 +166,19 @@ export function usePlugins() {
 
   useEffect(() => {
     function activate(event: Event) {
-      const key = (event as CustomEvent<string>).detail;
+      const detail = (event as CustomEvent).detail;
+      const key = typeof detail === "string" ? detail : detail?.key;
+      if (typeof key !== "string") return;
+      const complete = detail?.accept?.();
+      if (dynamic[key]?.enabled === false) return complete?.("This command is disabled.");
       const [id, command] = key.split(":");
       const plugin = plugins.find((p) => p.id === id && ["Enabled", "Running"].includes(p.status));
       const item = plugin?.manifest?.commands.find((c) => c.id === command);
-      if (item) void run(key, item.title);
+      if (!item) return complete?.("Command unavailable. Check Plugin Manager.");
+      void run(key, item.title, detail.input).then(
+        (message) => complete?.(message),
+        (error) => complete?.(commandMessage(error)),
+      );
     }
     window.addEventListener("plugin-command", activate);
     return () => window.removeEventListener("plugin-command", activate);
@@ -174,15 +192,19 @@ export function usePlugins() {
         manage: () => void Promise.resolve(openPluginsWindow()).catch((e) => setError(String(e))),
         commands: plugins.flatMap(({ id, status, manifest }) =>
           manifest && (status === "Enabled" || status === "Running")
-            ? manifest.commands.map((command) => {
-                const key = id + ":" + command.id;
-                return {
-                  id: key,
-                  name: command.title,
-                  subtitle: manifest.name,
-                  run: () => void run(key, command.title),
-                };
-              })
+            ? manifest.commands
+                .filter((c) => !c.hidden && dynamic[id + ":" + c.id]?.enabled !== false)
+                .map((command) => {
+                  const key = id + ":" + command.id;
+                  return {
+                    id: key,
+                    name: dynamic[key]?.title || command.title,
+                    subtitle: [manifest.name, command.category, ...(command.keywords || [])]
+                      .filter(Boolean)
+                      .join(" · "),
+                    run: () => void run(key, command.title),
+                  };
+                })
             : [],
         ),
       }

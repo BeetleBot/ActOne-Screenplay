@@ -407,6 +407,15 @@ function AppInner() {
     isDisabled: isModalActive,
   });
 
+  useEffect(()=>{
+    const pane=(event:Event)=>{
+      setIsSidebarOpen(false);
+      closePreview();
+      setActiveRightPane("plugin:"+(event as CustomEvent<string>).detail);
+    };
+    window.addEventListener("plugin-pane",pane);
+    return()=>window.removeEventListener("plugin-pane",pane);
+  },[setActiveRightPane,closePreview]);
   // Mutual exclusivity: only one pane (left or right) can be open at a time
   useEffect(() => {
     if (activeRightPane && isSidebarOpen) {

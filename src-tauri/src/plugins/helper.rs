@@ -17,6 +17,8 @@ pub fn in_worker() -> bool {
 
 #[derive(Serialize, Deserialize)]
 struct Input {
+    #[serde(default)]
+    input: Option<String>,
     header: Option<String>,
     name: String,
     snapshot: Option<String>,
@@ -25,6 +27,7 @@ struct Input {
 }
 #[derive(Serialize, Deserialize)]
 enum Reply {
+    Ui(String, serde_json::Value),
     Extract,
     Done(PluginStore, PluginUiState),
     Failed(String),
@@ -53,6 +56,16 @@ fn receive<T: serde::de::DeserializeOwned>(input: &mut impl BufRead) -> HostResu
     serde_json::from_slice(&bytes).map_err(|e| e.to_string())
 }
 
+pub fn ui_request(op: String, data: String) -> HostResult<String> {
+    if !in_worker() || data.len() > 65536 {
+        return Err("Invalid UI request".into());
+    }
+    send(
+        &mut std::io::stdout(),
+        &Reply::Ui(op, serde_json::from_str(&data).map_err(|e| e.to_string())?),
+    )?;
+    Ok(receive::<serde_json::Value>(&mut std::io::stdin().lock())?.to_string())
+}
 pub fn operation() -> HostResult<()> {
     send(&mut std::io::stdout(), &Reply::Extract)?;
     if receive::<bool>(&mut std::io::stdin().lock())? {
@@ -151,6 +164,9 @@ pub fn plugin_helper() {
     };
     // Native acknowledgements need stdin while command code is executing.
     drop(reader);
+    if let Some(input) = first.input {
+        COMMAND_INPUT.with(|i| *i.borrow_mut() = Some(input))
+    }
     let store = Arc::new(Mutex::new(first.store));
     let ui = Arc::new(Mutex::new(first.ui));
     let snapshot = Arc::new(Mutex::new(first.snapshot));
@@ -198,7 +214,10 @@ pub fn plugin_helper() {
     }
 }
 
+thread_local! {pub static COMMAND_INPUT:std::cell::RefCell<Option<String>>=const{std::cell::RefCell::new(None)};}
 pub struct Worker {
+    input: Option<String>,
+    handler: Option<interface::Handler>,
     cached_body: Option<String>,
     child: Arc<Mutex<Child>>,
     reader: std::io::BufReader<Box<dyn std::io::Read + Send>>,
@@ -212,6 +231,14 @@ impl Drop for Worker {
     }
 }
 impl Worker {
+    pub fn with_input(mut self, input: String) -> Self {
+        self.input = Some(input);
+        self
+    }
+    pub fn with_ui(mut self, handler: interface::Handler) -> Self {
+        self.handler = Some(handler);
+        self
+    }
     pub fn launch(source: &str, manifest: &Manifest, resident: bool) -> HostResult<Self> {
         #[cfg(test)]
         let args = &[
@@ -240,6 +267,8 @@ impl Worker {
             (child, reader, writer)
         };
         let mut worker = Self {
+            input: None,
+            handler: None,
             cached_body: None,
             child: Arc::new(Mutex::new(child)),
             reader: std::io::BufReader::new(Box::new(reader)),
@@ -273,6 +302,7 @@ impl Worker {
         own.status_bar.retain(|v| &v.plugin_id == id);
         own.decorations.retain(|v| &v.plugin_id == id);
         let mut input = Input {
+            input: self.input.take(),
             header: None,
             name: name.into(),
             store: store.lock().unwrap().clone(),
@@ -323,10 +353,28 @@ impl Worker {
         });
         let result = (|| {
             send(&mut self.writer, &input)?;
-            for _ in 0..=16 {
+            let mut exports = 0;
+            for _ in 0..=64 {
                 match receive(&mut self.reader)? {
                     Reply::Failed(e) => return Err(e),
+                    Reply::Ui(op, data) => {
+                        let handler = self.handler.as_ref().ok_or("Interface unavailable")?;
+                        pause.send(true).map_err(|_| CANCEL)?;
+                        let response = match handler(&op, data, &stop) {
+                            Ok(v) => serde_json::json!({"value":v}),
+                            Err(e) => serde_json::json!({"error":e}),
+                        };
+                        if stop.load(Ordering::Acquire) {
+                            return Err(CANCEL.into());
+                        }
+                        pause.send(false).map_err(|_| CANCEL)?;
+                        send(&mut self.writer, &response)?;
+                    }
                     Reply::Extract => {
+                        exports += 1;
+                        if exports > 16 {
+                            return Err("Too many exports".into());
+                        }
                         let sender = tx.as_ref().ok_or("Events cannot start exports")?;
                         let (reply, ack) = mpsc::sync_channel(1);
                         pause.send(true).map_err(|_| CANCEL)?;
@@ -357,7 +405,7 @@ impl Worker {
                         if stop.load(Ordering::Acquire) {
                             return Err(CANCEL.into());
                         }
-                        storage.commit(data)?;
+                        storage.commit_delta(&input.store, data)?;
                         let mut state = ui.lock().unwrap();
                         if stop.load(Ordering::Acquire) {
                             return Err(CANCEL.into());
@@ -470,7 +518,26 @@ fn restrict() -> HostResult<()> {
 #[test]
 #[ignore = "manual Linux resident resource benchmark"]
 fn resident_resources() {
-    let source = include_str!("../../../test-plugins/SceneCount.actPlugin");
+    let source = r#"/* actone
+{
+  "id": "example.scene-count",
+  "name": "Scene Count",
+  "description": "Shows the number of scenes in the active screenplay.",
+  "version": "1.0.0",
+  "minActOneVersion": "0.9.0",
+  "api": 1,
+  "scope": "script",
+  "permissions": ["script.read", "ui.statusBar"],
+  "commands": [{"id":"count","title":"Refresh Scene Count"}]
+}
+*/
+function count() {
+  ActOne.ui.statusBar.set({ id: "count", text: "Scenes: " + ActOne.scenes().length })
+}
+ActOne.command("count", count)
+ActOne.on("scriptChange", count)
+ActOne.on("textChange", count)
+"#;
     let m = package::parse(&[("SceneCount.actPlugin", source.as_bytes())])
         .unwrap()
         .manifest;

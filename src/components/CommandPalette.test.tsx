@@ -574,3 +574,33 @@ it("binds palette requests to their project through preparation, switching, copy
     vi.unstubAllGlobals();
   }
 });
+
+import { PluginPane, present, removePanel } from "../plugins/Surfaces";
+import { acknowledge, nextActivation } from "../plugins/liveScript";
+import playgroundHtml from "../../test-plugins/ui-playground/ui/index.html?raw";
+import playgroundSource from "../../test-plugins/ui-playground/Playground.actPlugin?raw";
+
+it("routes a real Playground button through its hidden command to the active screenplay",async()=>{
+ vi.stubGlobal("__TAURI_INTERNALS__",{});
+ const previous={...fileStateRef};
+ fileStateRef.files=[{id:"file-1",filePath:"/A.actone",scripts:[{id:"script",name:"A",fileName:"a.fountain",type:"fountain"}]}];
+ const manifest=JSON.parse(playgroundSource.slice(playgroundSource.indexOf("{"),playgroundSource.indexOf("*/")));
+ const activation=nextActivation();
+ acknowledge(activation,"script");
+ pluginInvoke.mockImplementation(async method=>method==="plugin_list"?[{id:manifest.id,status:"Enabled",enabled:true,manifest}]:null);
+ const key=manifest.id+":dashboard";
+ const view=render(<><PluginPalette/><PluginPane id={key}/></>);
+ try{
+ await screen.findByText("UI Playground: Open");
+ await act(async()=>present({owner:manifest.id,name:manifest.name,token:12,automatic:false,activation,op:"openPanel",options:{id:"dashboard",html:"ui/index.html",data:{checks:{},report:"{}"}},assets:{"ui/index.html":playgroundHtml},fields:{},key,location:"right"}));
+ const frame=screen.getByTitle("UI Playground") as HTMLIFrameElement;
+ expect(frame.getAttribute("sandbox")).toContain("allow-scripts");
+ expect(frame.getAttribute("srcdoc")).toContain("script-src 'none'");
+ fireEvent.load(frame);
+ const doc=frame.contentDocument!;
+ const btn=doc.querySelector<HTMLButtonElement>('[data-value="theme"]')!;
+ expect(btn).toBeTruthy();
+ fireEvent.click(btn);
+ await waitFor(()=>expect(pluginInvoke).toHaveBeenCalledWith("plugin_run",expect.objectContaining({request:expect.objectContaining({command:"example.playground:test",input:{id:"dashboard",fields:{search:""},value:"theme"}})})));
+ }finally{view.unmount();removePanel(key);Object.assign(fileStateRef,previous);vi.unstubAllGlobals()}
+});

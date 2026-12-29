@@ -15,8 +15,49 @@ use std::{
     time::{Duration, Instant},
 };
 
-const SCENES: &str = include_str!("../../test-plugins/SceneCount.actPlugin");
-const STATS: &str = include_str!("../../test-plugins/ScriptStats.actPlugin");
+const SCENES: &str = r#"/* actone
+{
+  "id": "example.scene-count",
+  "name": "Scene Count",
+  "description": "Shows the number of scenes in the active screenplay.",
+  "version": "1.0.0",
+  "minActOneVersion": "0.9.0",
+  "api": 1,
+  "scope": "script",
+  "permissions": ["script.read", "ui.statusBar"],
+  "commands": [{"id":"count","title":"Refresh Scene Count"}]
+}
+*/
+function count() {
+  ActOne.ui.statusBar.set({ id: "count", text: "Scenes: " + ActOne.scenes().length })
+}
+ActOne.command("count", count)
+ActOne.on("scriptChange", count)
+ActOne.on("textChange", count)
+"#;
+const STATS: &str = r#"/* actone
+{
+  "id": "actone.script-stats",
+  "name": "ActOne Script Stats",
+  "version": "1.0.0",
+  "minActOneVersion": "0.9.0",
+  "api": 1,
+  "scope": "script",
+  "description": "Logs scene, character, dialogue, and line counts for the active screenplay.",
+  "permissions": ["script.read"],
+  "commands": [{"id":"stats","title":"Script Stats: Log Summary"}]
+}
+*/
+ActOne.command("stats", async () => {
+  const lines = ActOne.lines();
+  const scenes = ActOne.scenes();
+  const characters = ActOne.characters();
+  const dialogues = ActOne.dialogues();
+  console.log(
+    `Scenes: ${scenes.length}, Characters: ${characters.length}, Dialogues: ${dialogues.length}, Lines: ${lines.length}`
+  );
+});
+"#;
 const EXTRACT: &str = include_str!("../../plugins/official/BundleExtractor.actPlugin");
 
 fn exchange(source: &str, resident: bool, inputs: Vec<Value>) -> Vec<Value> {

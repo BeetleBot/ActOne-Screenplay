@@ -1,0 +1,123 @@
+import { it, vi, expect, afterEach } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { PluginInterface } from "./PluginInterface";
+import { currentUI, updateUI, clearUI, type Surface } from "./uiState";
+import { nextActivation, acknowledge } from "./liveScript";
+import type { RequestUI } from "./fields";
+const { invoke, handlers } = vi.hoisted(() => ({
+  invoke: vi.fn(async (..._args: unknown[]) => null),
+  handlers: new Map<string, (e: { payload: RequestUI }) => void>(),
+}));
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: async (name: string, fn: (e: { payload: RequestUI }) => void) => {
+    handlers.set(name, fn);
+    return () => handlers.delete(name);
+  },
+}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
+vi.mock("../context", () => ({
+  useUI: () => ({ activeRightPane: null }),
+  useWorkspaceMetadata: () => ({ activeFileId: "project" }),
+}));
+afterEach(() => {
+  cleanup();
+  clearUI("test");
+  vi.unstubAllGlobals();
+});
+it("cancels a prompt on tab switch, empties the old pane and ignores stale input", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+  const activation = nextActivation();
+  acknowledge(activation, "one");
+  const pane: Surface = {
+    op: "openPanel",
+    token: 1,
+    owner: "test",
+    automatic: false,
+    name: "Test",
+    activation,
+    options: { data: { secret: "old" } },
+    key: "test:browser",
+    fields: { filter: "old" },
+    assets: {},
+    location: "right",
+  };
+  updateUI({ panels: [pane] });
+  render(<PluginInterface />);
+  const prompt = { ...pane, op: "confirm", options: { message: "Proceed?" }, token: 10 };
+  const send = (payload: RequestUI) => handlers.get("plugin-ui-request")!({ payload });
+  await act(async () => send(prompt));
+  expect(screen.getByText("Proceed?")).toBeVisible();
+  let next = 0;
+  act(() => {
+    next = nextActivation();
+  });
+  expect(invoke).toHaveBeenCalledWith("plugin_ui_reply", { token: 10, value: null });
+  expect(currentUI().panels[0]).toMatchObject({ inactive: true, fields: {}, options: { data: {} } });
+  expect(currentUI().panels[0].fields.filter).toBeUndefined();
+  act(() => {
+    acknowledge(next, "two");
+    send({ ...prompt, token: 11 });
+  });
+  expect(currentUI().panels[0].activation).toBe(next);
+  expect(invoke).toHaveBeenCalledWith("plugin_ui_reply", { token: 11, value: null });
+});
+
+it("announces event prompts without interrupting typing and restores focus after Escape", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+  render(
+    <>
+      <input aria-label="Script" />
+      <PluginInterface />
+    </>,
+  );
+  const editor = screen.getByLabelText("Script");
+  editor.focus();
+  await act(async () =>
+    handlers.get("plugin-ui-request")!({
+      payload: {
+        op: "alert",
+        owner: "test",
+        token: 91,
+        automatic: true,
+        name: "Demo",
+        activation: null,
+        options: { title: "Saved" },
+      },
+    }),
+  );
+  expect(editor).toHaveFocus();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await act(async () => screen.getByText("Review").click());
+  const dialog = screen.getByRole("dialog", { name: "Demo · Saved" });
+  await act(async () => {
+    dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  });
+  expect(invoke).toHaveBeenCalledWith("plugin_ui_reply", { token: 91, value: null });
+  expect(editor).toHaveFocus();
+});
+
+it("bounds accumulated surface data even when individual messages fit", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+  const pane: Surface = {
+    op: "openPanel",
+    token: 1,
+    owner: "test",
+    automatic: false,
+    name: "Test",
+    activation: null,
+    options: { data: { first: "x".repeat(40000) } },
+    key: "test:browser",
+    fields: {},
+    assets: {},
+    location: "right",
+  };
+  updateUI({ panels: [pane] });
+  render(<PluginInterface />);
+  await act(async () =>
+    handlers.get("plugin-ui-request")!({
+      payload: { ...pane, op: "send", token: 99, options: { id: "browser", data: { second: "y".repeat(40000) } } },
+    }),
+  );
+  expect(invoke).toHaveBeenCalledWith("plugin_ui_reply", { token: 99, value: false });
+  expect(currentUI().panels[0].options.data?.second).toBeUndefined();
+});
