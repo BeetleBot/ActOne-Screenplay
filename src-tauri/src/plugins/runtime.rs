@@ -1,20 +1,160 @@
 use super::package::{EXTRACT, Manifest};
 use rquickjs::{Array, Context, Function, Promise, Runtime, Value};
+use serde::Serialize;
 use std::cell::Cell;
+use std::collections::{BTreeMap, VecDeque};
+use std::fs;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{
-    Arc,
+    Arc, Mutex,
     atomic::{AtomicBool, Ordering},
     mpsc,
 };
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const SLICE: Duration = Duration::from_millis(250);
+const MAX_LOGS: usize = 200;
+const MAX_LOG_LEN: usize = 2048;
+const MAX_PREFS_BYTES: usize = 64 * 1024;
+const MAX_STORAGE_BYTES: usize = 1024 * 1024;
+
 pub type Stop = Arc<AtomicBool>;
 
 pub struct Call {
     pub operation: &'static str,
     pub reply: mpsc::SyncSender<bool>,
+}
+
+#[derive(Clone, Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct LogEntry {
+    pub level: String,
+    pub file: String,
+    pub line: u32,
+    pub message: String,
+    pub timestamp_ms: u64,
+}
+
+pub struct PluginStore {
+    dir: Option<PathBuf>,
+    prefs: BTreeMap<String, String>,
+    storage: BTreeMap<String, String>,
+    logs: VecDeque<LogEntry>,
+}
+
+impl PluginStore {
+    pub fn new(dir: Option<PathBuf>) -> Self {
+        let mut prefs = BTreeMap::new();
+        let mut storage = BTreeMap::new();
+        if let Some(d) = &dir {
+            if let Ok(bytes) = fs::read(d.join("preferences.json")) {
+                if let Ok(map) = serde_json::from_slice(&bytes) {
+                    prefs = map;
+                }
+            }
+            if let Ok(bytes) = fs::read(d.join("storage.json")) {
+                if let Ok(map) = serde_json::from_slice(&bytes) {
+                    storage = map;
+                }
+            }
+        }
+        Self {
+            dir,
+            prefs,
+            storage,
+            logs: VecDeque::new(),
+        }
+    }
+
+    pub fn logs(&self) -> Vec<LogEntry> {
+        self.logs.iter().cloned().collect()
+    }
+
+    pub fn clear_logs(&mut self) {
+        self.logs.clear();
+    }
+
+    pub fn push_log(&mut self, level: String, file: String, line: u32, mut message: String) {
+        if message.len() > MAX_LOG_LEN {
+            message.truncate(MAX_LOG_LEN);
+            message.push_str("…");
+        }
+        let timestamp_ms = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0);
+        if self.logs.len() >= MAX_LOGS {
+            self.logs.pop_front();
+        }
+        self.logs.push_back(LogEntry {
+            level,
+            file,
+            line,
+            message,
+            timestamp_ms,
+        });
+    }
+
+    fn save_map(dir: &Option<PathBuf>, name: &str, map: &BTreeMap<String, String>) {
+        if let Some(d) = dir {
+            let _ = fs::create_dir_all(d);
+            if let Ok(bytes) = serde_json::to_vec(map) {
+                let _ = fs::write(d.join(name), bytes);
+            }
+        }
+    }
+
+    pub fn pref_get(&self, key: &str) -> Option<String> {
+        self.prefs.get(key).cloned()
+    }
+
+    pub fn pref_set(&mut self, key: String, val: String) -> Result<(), String> {
+        let mut next = self.prefs.clone();
+        next.insert(key, val);
+        let total: usize = next.iter().map(|(k, v)| k.len() + v.len()).sum();
+        if total > MAX_PREFS_BYTES {
+            return Err("Preferences quota exceeded (64 KB)".into());
+        }
+        self.prefs = next;
+        Self::save_map(&self.dir, "preferences.json", &self.prefs);
+        Ok(())
+    }
+
+    pub fn pref_delete(&mut self, key: &str) {
+        if self.prefs.remove(key).is_some() {
+            Self::save_map(&self.dir, "preferences.json", &self.prefs);
+        }
+    }
+
+    pub fn storage_get(&self, key: &str) -> Option<String> {
+        self.storage.get(key).cloned()
+    }
+
+    pub fn storage_set(&mut self, key: String, val: String) -> Result<(), String> {
+        let mut next = self.storage.clone();
+        next.insert(key, val);
+        let total: usize = next.iter().map(|(k, v)| k.len() + v.len()).sum();
+        if total > MAX_STORAGE_BYTES {
+            return Err("Plugin storage quota exceeded (1 MB)".into());
+        }
+        self.storage = next;
+        Self::save_map(&self.dir, "storage.json", &self.storage);
+        Ok(())
+    }
+
+    pub fn storage_remove(&mut self, key: &str) {
+        if self.storage.remove(key).is_some() {
+            Self::save_map(&self.dir, "storage.json", &self.storage);
+        }
+    }
+
+    pub fn storage_clear(&mut self) {
+        if !self.storage.is_empty() {
+            self.storage.clear();
+            Self::save_map(&self.dir, "storage.json", &self.storage);
+        }
+    }
 }
 
 // Only Rust constructs a Call. The one-slot channel belongs to this invocation alone.
@@ -24,6 +164,7 @@ pub fn run(
     command: &str,
     stop: Stop,
     tx: mpsc::SyncSender<Call>,
+    store: Arc<Mutex<PluginStore>>,
 ) -> Result<(), String> {
     let rt = Runtime::new().map_err(|e| e.to_string())?;
     rt.set_memory_limit(16 * 1024 * 1024);
@@ -36,6 +177,87 @@ pub fn run(
     })));
     let context = Context::full(&rt).map_err(|e| e.to_string())?;
     let result = context.with(|ctx| {
+        let globals = ctx.globals();
+        let s = store.clone();
+        globals.set(
+            "__host_log",
+            Function::new(
+                ctx.clone(),
+                move |level: String, file: String, line: u32, msg: String| {
+                    if let Ok(mut guard) = s.lock() {
+                        guard.push_log(level, file, line, msg);
+                    }
+                },
+            )?,
+        )?;
+        let s = store.clone();
+        globals.set(
+            "__host_pref_get",
+            Function::new(ctx.clone(), move |key: String| -> Option<String> {
+                s.lock().ok().and_then(|g| g.pref_get(&key))
+            })?,
+        )?;
+        let s = store.clone();
+        globals.set(
+            "__host_pref_set",
+            Function::new(
+                ctx.clone(),
+                move |key: String, val: String| -> rquickjs::Result<()> {
+                    s.lock()
+                        .map_err(|_| rquickjs::Error::Unknown)?
+                        .pref_set(key, val)
+                        .map_err(|_| rquickjs::Error::Exception)
+                },
+            )?,
+        )?;
+        let s = store.clone();
+        globals.set(
+            "__host_pref_delete",
+            Function::new(ctx.clone(), move |key: String| {
+                if let Ok(mut guard) = s.lock() {
+                    guard.pref_delete(&key);
+                }
+            })?,
+        )?;
+        let s = store.clone();
+        globals.set(
+            "__host_storage_get",
+            Function::new(ctx.clone(), move |key: String| -> Option<String> {
+                s.lock().ok().and_then(|g| g.storage_get(&key))
+            })?,
+        )?;
+        let s = store.clone();
+        globals.set(
+            "__host_storage_set",
+            Function::new(
+                ctx.clone(),
+                move |key: String, val: String| -> rquickjs::Result<()> {
+                    s.lock()
+                        .map_err(|_| rquickjs::Error::Unknown)?
+                        .storage_set(key, val)
+                        .map_err(|_| rquickjs::Error::Exception)
+                },
+            )?,
+        )?;
+        let s = store.clone();
+        globals.set(
+            "__host_storage_remove",
+            Function::new(ctx.clone(), move |key: String| {
+                if let Ok(mut guard) = s.lock() {
+                    guard.storage_remove(&key);
+                }
+            })?,
+        )?;
+        let s = store.clone();
+        globals.set(
+            "__host_storage_clear",
+            Function::new(ctx.clone(), move || {
+                if let Ok(mut guard) = s.lock() {
+                    guard.storage_clear();
+                }
+            })?,
+        )?;
+
         let bootstrap: Function = ctx.eval(include_str!("bridge.js"))?;
         let register: Function =
             bootstrap.call((serde_json::to_string(&manifest.commands).unwrap(),))?;

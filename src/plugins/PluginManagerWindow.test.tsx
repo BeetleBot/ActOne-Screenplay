@@ -37,7 +37,7 @@ it("shows metadata, permissions, a placeholder and a working checkbox", async ()
     .mockResolvedValueOnce([{ ...plugin, enabled: true, status: "Enabled" }]);
   render(<PluginManagerWindow />);
   expect(screen.getByRole("heading", { name: "Plugin Manager" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Import Plugin" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Import Plugin" })).toBeEnabled();
   expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
   const control = await screen.findByLabelText("Enable Demo Plugin");
   expect(control).not.toBeChecked();

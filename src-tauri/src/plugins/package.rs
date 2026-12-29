@@ -1,7 +1,9 @@
 use semver::Version;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::{
     collections::HashSet,
+    fs,
     path::{Component, Path},
 };
 
@@ -35,10 +37,11 @@ pub struct Manifest {
     pub assets: Vec<String>,
 }
 
-pub struct Package<'a> {
-    pub entry: &'a str,
-    pub source: &'a str,
+pub struct Package {
+    pub entry: String,
+    pub source: String,
     pub manifest: Manifest,
+    pub digest: String,
 }
 
 fn identifier(id: &str) -> bool {
@@ -63,7 +66,7 @@ fn relative(name: &str) -> bool {
 }
 
 // The caller supplies a bounded inventory of regular files relative to a package root.
-pub fn parse<'a>(files: &[(&'a str, &'a [u8])]) -> Result<Package<'a>, String> {
+pub fn parse(files: &[(&str, &[u8])]) -> Result<Package, String> {
     let mut names = HashSet::new();
     let mut entries = Vec::new();
     let mut total = 0;
@@ -129,11 +132,60 @@ pub fn parse<'a>(files: &[(&'a str, &'a [u8])]) -> Result<Package<'a>, String> {
     if declared.len() + 1 != files.len() {
         return Err(format!("{entry}: undeclared assets"));
     }
+    let mut sorted: Vec<_> = files.iter().copied().collect();
+    sorted.sort_by_key(|(name, _)| *name);
+    let mut hasher = Sha256::new();
+    for (name, bytes) in sorted {
+        hasher.update(name.as_bytes());
+        hasher.update([0]);
+        hasher.update((bytes.len() as u64).to_le_bytes());
+        hasher.update(bytes);
+    }
+    let digest = format!("{:x}", hasher.finalize());
+
     Ok(Package {
-        entry,
-        source,
+        entry: entry.to_string(),
+        source: source.to_string(),
         manifest,
+        digest,
     })
+}
+
+pub fn parse_dir(root: &Path) -> Result<Package, String> {
+    let mut collected: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    let mut total = 0usize;
+    while let Some(dir) = stack.pop() {
+        let entries = fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        for entry in entries {
+            let entry = entry.map_err(|e| format!("{}: {e}", dir.display()))?;
+            let path = entry.path();
+            let meta = fs::symlink_metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            if meta.file_type().is_symlink() {
+                return Err(format!("{}: symlinks are not allowed in plugins", path.display()));
+            }
+            if meta.is_dir() {
+                stack.push(path);
+            } else if meta.is_file() {
+                total = total.saturating_add(meta.len() as usize);
+                if collected.len() >= 128 || total > 8 * 1024 * 1024 {
+                    return Err(format!("{}: package size limit exceeded", root.display()));
+                }
+                let rel = path
+                    .strip_prefix(root)
+                    .map_err(|e| e.to_string())?
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                let bytes = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+                collected.push((rel, bytes));
+            }
+        }
+    }
+    let refs: Vec<(&str, &[u8])> = collected
+        .iter()
+        .map(|(name, bytes)| (name.as_str(), bytes.as_slice()))
+        .collect();
+    parse(&refs)
 }
 
 impl Manifest {
@@ -163,9 +215,9 @@ impl Manifest {
     }
 }
 
-pub fn discover<'a>(
-    packages: impl IntoIterator<Item = Result<Package<'a>, String>>,
-) -> Vec<Result<Package<'a>, String>> {
+pub fn discover(
+    packages: impl IntoIterator<Item = Result<Package, String>>,
+) -> Vec<Result<Package, String>> {
     let mut all: Vec<_> = packages.into_iter().collect();
     let mut seen = HashSet::new();
     let mut duplicates = HashSet::new();

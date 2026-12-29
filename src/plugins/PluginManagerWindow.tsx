@@ -5,6 +5,10 @@ import {
   Button,
   CssBaseline,
   Checkbox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Stack,
   Table,
   TableBody,
@@ -17,6 +21,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { FolderSimplePlusIcon } from "../components/Icons";
 import { TitleBar } from "../components/TitleBar";
 import { desktop, usePluginList } from "./registry";
+
+interface LogEntry {
+  level: string;
+  file: string;
+  line: number;
+  message: string;
+  timestampMs: number;
+}
 
 const permissionNames: Record<string, string> = {
   "project.extractSavedBundle": "Extract the saved project into a folder you choose",
@@ -33,8 +45,11 @@ export function PluginManagerWindow() {
   const { plugins, error, setError, refresh } = usePluginList();
   const [busy, setBusy] = useState(false);
   const [selectedId, setSelectedId] = useState("");
+  const [logsOpen, setLogsOpen] = useState(false);
+  const [logs, setLogs] = useState<LogEntry[]>([]);
   const selected = plugins.find((plugin) => plugin.id === selectedId) ?? plugins[0];
   const details = selected?.manifest;
+  const isLocal = selected?.source.startsWith("Local");
 
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
@@ -43,20 +58,35 @@ export function PluginManagerWindow() {
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, []);
-  async function toggle(id: string, enabled: boolean) {
+  async function runAction(action: () => Promise<void>) {
     if (!desktop()) return;
-    setSelectedId(id);
     setBusy(true);
     setError("");
-
     try {
-      await invoke("plugin_enable", { id, enabled });
+      await action();
       await refresh();
     } catch (e) {
       setError(String(e));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function openLogs() {
+    if (!desktop() || !selected) return;
+    try {
+      const entries = await invoke<LogEntry[]>("plugin_logs", { id: selected.id });
+      setLogs(entries);
+      setLogsOpen(true);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function clearLogs() {
+    if (!desktop() || !selected) return;
+    await invoke("plugin_clear_logs", { id: selected.id });
+    setLogs([]);
   }
 
   return (
@@ -126,7 +156,12 @@ export function PluginManagerWindow() {
                         checked={enabled}
                         disabled={!manifest || busy || status === "Suspended"}
                         slotProps={{ input: { "aria-label": "Enable " + (manifest?.name ?? id) } }}
-                        onChange={(_, checked) => void toggle(id, checked)}
+                        onChange={(_, checked) =>
+                          void runAction(async () => {
+                            setSelectedId(id);
+                            await invoke("plugin_enable", { id, enabled: checked });
+                          })
+                        }
                       />
                       <Box
                         component="button"
@@ -204,18 +239,112 @@ export function PluginManagerWindow() {
       </Box>
       <Box
         component="footer"
-        sx={{ px: 2, py: 1.25, borderTop: 1, borderColor: "divider", display: "flex", justifyContent: "flex-end" }}
+        sx={{
+          px: 2,
+          py: 1.25,
+          borderTop: 1,
+          borderColor: "divider",
+          display: "flex",
+          justifyContent: "space-between",
+          gap: 1,
+          flexWrap: "wrap",
+        }}
       >
+        <Stack direction="row" sx={{ gap: 1 }}>
+          <Button
+            size="small"
+            variant="text"
+            disabled={busy}
+            sx={{ fontSize: 12, height: 28 }}
+            onClick={() => void runAction(() => invoke("plugin_open_folder"))}
+          >
+            Open Plugins Folder
+          </Button>
+          <Button
+            size="small"
+            variant="text"
+            disabled={busy}
+            sx={{ fontSize: 12, height: 28 }}
+            onClick={() => void runAction(() => invoke("plugin_reload", { id: null }))}
+          >
+            Reload
+          </Button>
+          <Button
+            size="small"
+            variant="text"
+            disabled={busy || !selected}
+            sx={{ fontSize: 12, height: 28 }}
+            onClick={() => void openLogs()}
+          >
+            View Logs
+          </Button>
+          {isLocal && (
+            <Button
+              size="small"
+              color="error"
+              variant="text"
+              disabled={busy}
+              sx={{ fontSize: 12, height: 28 }}
+              onClick={() => void runAction(() => invoke("plugin_remove", { id: selected.id }))}
+            >
+              Remove
+            </Button>
+          )}
+        </Stack>
         <Button
-          disabled
           size="small"
           variant="outlined"
+          disabled={busy}
           sx={{ fontSize: 12, height: 28 }}
           startIcon={<FolderSimplePlusIcon sx={{ fontSize: 14 }} />}
+          onClick={() =>
+            void runAction(async () => {
+              const id = await invoke<string | null>("plugin_install_local");
+              if (id) setSelectedId(id);
+            })
+          }
         >
           Import Plugin
         </Button>
       </Box>
+      <Dialog open={logsOpen} onClose={() => setLogsOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ fontSize: 14, py: 1.5 }}>
+          Logs — {details?.name ?? selected?.id}
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 1.5, maxHeight: 320 }}>
+          {logs.length === 0 ? (
+            <Typography sx={{ fontSize: 12, color: "text.secondary" }}>
+              No console output recorded.
+            </Typography>
+          ) : (
+            <Box
+              component="pre"
+              sx={{
+                m: 0,
+                fontSize: 11,
+                fontFamily: "monospace",
+                whiteSpace: "pre-wrap",
+                overflowWrap: "anywhere",
+              }}
+            >
+              {logs
+                .map(
+                  (entry) =>
+                    `[${entry.level}] ${entry.file}:${entry.line} — ${entry.message}`,
+                )
+                .join("\n")}
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ px: 2, py: 1 }}>
+          <Button size="small" onClick={() => void clearLogs()} disabled={logs.length === 0}>
+            Clear
+          </Button>
+          <Button size="small" onClick={() => setLogsOpen(false)}>
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

@@ -2,8 +2,12 @@ use super::*;
 use package::{OFFICIAL, discover, parse};
 use std::time::Instant;
 
-fn bundled() -> Package<'static> {
+fn bundled() -> Package {
     parse(&OFFICIAL[..1]).unwrap()
+}
+
+fn store() -> Arc<Mutex<PluginStore>> {
+    Arc::new(Mutex::new(PluginStore::new(None)))
 }
 
 #[test]
@@ -26,7 +30,7 @@ fn bundled_packages_load_and_await_the_permissioned_call() {
             let (tx, rx) = mpsc::sync_channel(1);
             thread::scope(|s| {
                 let worker = s.spawn(|| {
-                    runtime::run(p.source, &p.manifest, &command.id, Stop::default(), tx)
+                    runtime::run(&p.source, &p.manifest, &command.id, Stop::default(), tx, store())
                 });
                 let call = rx.recv_timeout(Duration::from_secs(2)).unwrap();
                 assert_eq!(call.operation, EXTRACT);
@@ -138,7 +142,7 @@ fn forged_requests_repeated_toggles_and_stop() {
     req.command.push_str("x");
     assert!(h.start(&req).is_err());
     let req = request();
-    let (instance, stop, _, _, _) = h.start(&req).unwrap();
+    let (instance, stop, _, _, _, _) = h.start(&req).unwrap();
     assert!(h.start(&req).is_err());
     let job = &h.jobs[&req.request_id];
     let entry = &h.entries[&id];
@@ -175,7 +179,7 @@ fn forged_requests_repeated_toggles_and_stop() {
             .is_err()
     );
     h.jobs.clear();
-    let (_, stop, _, _, _) = h.start(&req).unwrap();
+    let (_, stop, _, _, _, _) = h.start(&req).unwrap();
     h.shutdown();
     assert!(stop.load(Ordering::Acquire));
 }
@@ -183,7 +187,7 @@ fn forged_requests_repeated_toggles_and_stop() {
 fn execute(body: &str) -> HostResult<()> {
     let source = format!("ActOne.command('extract', async () => {{ {body} }})");
     let (tx, rx) = mpsc::sync_channel(1);
-    let result = runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx);
+    let result = runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx, store());
     assert!(rx.try_recv().is_err());
     result
 }
@@ -207,12 +211,13 @@ fn worker_limits_and_recovery() {
 
 #[test]
 fn stop_during_js_and_native_wait() {
-    for source in ["while(true){}", bundled().source] {
+    for source in ["while(true){}", &bundled().source] {
         let (tx, rx) = mpsc::sync_channel(1);
         let stop = Stop::default();
         let flag = stop.clone();
+        let src = source.to_string();
         let worker =
-            thread::spawn(move || runtime::run(source, &bundled().manifest, "extract", flag, tx));
+            thread::spawn(move || runtime::run(&src, &bundled().manifest, "extract", flag, tx, store()));
         let _pending = rx.recv_timeout(Duration::from_millis(30));
         stop.store(true, Ordering::Release);
         assert!(worker.join().unwrap().is_err());
@@ -264,7 +269,7 @@ fn command_extraction_round_trip_with_a_controlled_picker() {
     let mut host = Host::new(app(), temp.path().join("prefs"), false);
     let req = request();
     host.toggle(&bundled().manifest.id, true).unwrap();
-    let (instance, stop, script, manifest, command) = host.start(&req).unwrap();
+    let (instance, stop, script, manifest, command, _) = host.start(&req).unwrap();
     let host = Arc::new(Mutex::new(host));
     let trusted = host.clone();
     let events = Channel::new(move |_| {
@@ -282,7 +287,7 @@ fn command_extraction_round_trip_with_a_controlled_picker() {
             "await ActOne.project.extractSavedBundle()",
             "await ActOne.project.extractSavedBundle(); await ActOne.project.extractSavedBundle()",
         );
-        runtime::run(&twice, &manifest, &command, flag, tx)
+        runtime::run(&twice, &manifest, &command, flag, tx, store())
     });
     serve_calls(&host, &req, instance, &stop, rx, &events, |name, _| {
         assert_eq!(name, "Project");
@@ -313,7 +318,7 @@ fn id_and_permission_checks_do_not_depend_on_the_official_name() {
     let (tx, rx) = mpsc::sync_channel(1);
     thread::scope(|scope| {
         let worker =
-            scope.spawn(|| runtime::run(&source, &manifest, "extract", Stop::default(), tx));
+            scope.spawn(|| runtime::run(&source, &manifest, "extract", Stop::default(), tx, store()));
         let call = rx.recv_timeout(Duration::from_secs(2)).unwrap();
         assert_eq!(call.operation, EXTRACT);
         call.reply.send(true).unwrap();
@@ -327,7 +332,7 @@ fn job_switches_and_closure_cancel_only_the_bound_request() {
     let mut host = Host::new(app(), temp.path().join("grants"), false);
     host.toggle(&bundled().manifest.id, true).unwrap();
     let req = request();
-    let (_, stop, _, _, _) = host.start(&req).unwrap();
+    let (_, stop, _, _, _, _) = host.start(&req).unwrap();
     let job = host.jobs.get_mut(&req.request_id).unwrap();
     job.phase = Phase::Copying;
     let plugins = Arc::new(Mutex::new(host));
@@ -353,7 +358,7 @@ fn sequential_calls_are_bounded_and_parallel_requests_fail() {
         );
         let (tx, rx) = mpsc::sync_channel(1);
         let worker = thread::spawn(move || {
-            runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx)
+            runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx, store())
         });
         let mut count = 0;
         while let Ok(call) = rx.recv_timeout(Duration::from_secs(2)) {
@@ -381,6 +386,9 @@ fn distinct_packages_run_together_and_old_preparations_expire() {
         package.manifest.id.clone(),
         Entry {
             package,
+            kind: SourceKind::Official,
+            local_dir: None,
+            store: store(),
             enabled: false,
             error: None,
             faults: 0,
@@ -388,14 +396,14 @@ fn distinct_packages_run_together_and_old_preparations_expire() {
     );
     host.toggle(&bundled().manifest.id, true).unwrap();
     host.toggle("sample.tools", true).unwrap();
-    let (old, stop, _, _, _) = host.start(&first).unwrap();
-    let (_, other, _, _, _) = host.start(&second).unwrap();
+    let (old, stop, _, _, _, _) = host.start(&first).unwrap();
+    let (_, other, _, _, _, _) = host.start(&second).unwrap();
     host.toggle(&bundled().manifest.id, false).unwrap();
     assert!(stop.load(Ordering::Acquire));
     assert!(!other.load(Ordering::Acquire));
     host.jobs.remove(&first.request_id);
     host.toggle(&bundled().manifest.id, true).unwrap();
-    let (new, _, _, _, _) = host.start(&first).unwrap();
+    let (new, _, _, _, _, _) = host.start(&first).unwrap();
     let job = host.jobs.get_mut(&first.request_id).unwrap();
     assert!(job.check(old, &first.target).is_err());
     job.check(new, &first.target).unwrap();
@@ -427,13 +435,125 @@ fn changed_bytes_suspend_a_grant_until_approved() {
     let path = dir.path().join("prefs");
     let mut host = Host::new(app(), path.clone(), false);
     let mut package = bundled();
-    package.source = "updated source";
+    package.source = "updated source".to_string();
+    package.digest = "updated-digest".to_string();
     host.grants
-        .insert(package.manifest.id.clone(), grant(&package));
+        .insert(package.manifest.id.clone(), grant(SourceKind::Official, &package));
     fs::write(&path, serde_json::to_vec(&host.grants).unwrap()).unwrap();
     let mut restarted = Host::new(app(), path, false);
     assert!(!restarted.list()[0].enabled);
     assert!(restarted.start(&request()).is_err());
     restarted.toggle(&package.manifest.id, true).unwrap();
     assert!(restarted.start(&request()).is_ok());
+}
+
+#[test]
+fn local_plugin_install_reload_remove_and_shadow_protection() {
+    let dir = tempfile::tempdir().unwrap();
+    let grants_path = dir.path().join("grants.json");
+    let work_dir = tempfile::tempdir().unwrap();
+    let sample = r#"/* actone
+{
+  "id": "author.hello",
+  "name": "Hello Author",
+  "version": "1.0.0",
+  "minActOneVersion": "0.1.0",
+  "api": 1,
+  "scope": "project",
+  "description": "Local test plugin",
+  "permissions": [],
+  "commands": [{ "id": "greet", "title": "Greet" }]
+}
+*/
+ActOne.command("greet", async () => { console.log("hi"); });
+"#;
+    let src_file = work_dir.path().join("Hello.actPlugin");
+    fs::write(&src_file, sample).unwrap();
+
+    let mut host = Host::new(app(), grants_path.clone(), false);
+    let installed_id = host.install_from_path(work_dir.path()).unwrap();
+    assert_eq!(installed_id, "author.hello");
+    assert!(src_file.exists());
+
+    let local_item = host.list().into_iter().find(|p| p.id == "author.hello").unwrap();
+    assert_eq!(local_item.source, "Local · Author");
+    assert!(!local_item.enabled);
+
+    host.toggle("author.hello", true).unwrap();
+    assert!(host.list().into_iter().find(|p| p.id == "author.hello").unwrap().enabled);
+
+    let installed_file = host.local_dir().join("author.hello").join("Hello.actPlugin");
+    fs::write(&installed_file, format!("{sample}\n// edited\n")).unwrap();
+    host.scan_local(Some("author.hello"));
+    let reloaded = host.list().into_iter().find(|p| p.id == "author.hello").unwrap();
+    assert!(!reloaded.enabled);
+    assert_eq!(reloaded.status, "Disabled");
+
+    fs::write(&installed_file, "broken without header").unwrap();
+    host.scan_local(Some("author.hello"));
+    let faulted = host.list().into_iter().find(|p| p.id == "author.hello").unwrap();
+    assert!(!faulted.enabled);
+    assert_eq!(faulted.status, "Faulted");
+    assert!(faulted.error.is_some());
+
+    let restarted = Host::new(app(), grants_path, false);
+    assert!(restarted.list().iter().any(|p| p.id == "author.hello" && p.status == "Faulted"));
+
+    let shadow_dir = tempfile::tempdir().unwrap();
+    let shadow_src = sample.replace("author.hello", &bundled().manifest.id);
+    fs::write(shadow_dir.path().join("Shadow.actPlugin"), shadow_src).unwrap();
+    assert!(host.install_from_path(shadow_dir.path()).is_err());
+
+    host.remove_local("author.hello").unwrap();
+    assert!(!host.list().iter().any(|p| p.id == "author.hello"));
+}
+
+#[test]
+fn plugin_store_preferences_storage_quota_and_bounded_logs() {
+    let dir = tempfile::tempdir().unwrap();
+    let s = Arc::new(Mutex::new(PluginStore::new(Some(dir.path().to_path_buf()))));
+    let mut manifest = bundled().manifest;
+    manifest.permissions = vec![];
+    let source = r#"
+        ActOne.command("extract", async () => {
+            ActOne.preferences.set("theme", { dark: true });
+            if (!ActOne.preferences.get("theme").dark) throw Error("pref mismatch");
+            ActOne.storage.set("k1", "v1");
+            if (ActOne.storage.get("k1") !== "v1") throw Error("storage mismatch");
+            for (let i = 0; i < 205; i++) console.log("msg", i);
+            console.warn("warned");
+        });
+    "#;
+    let (tx, _rx) = mpsc::sync_channel(1);
+    runtime::run(source, &manifest, "extract", Stop::default(), tx, s.clone()).unwrap();
+
+    let guard = s.lock().unwrap();
+    assert_eq!(guard.logs().len(), 200);
+    assert_eq!(guard.logs().last().unwrap().level, "warn");
+    assert_eq!(guard.logs().last().unwrap().message, "warned");
+    drop(guard);
+
+    let big = "x".repeat(1024 * 1024 + 1);
+    assert!(s.lock().unwrap().storage_set("big".into(), big).is_err());
+}
+
+#[test]
+fn runtime_isolation_blocks_native_access_and_recovers() {
+    let mut manifest = bundled().manifest;
+    manifest.permissions = vec![];
+    let check_iso = r#"
+        ActOne.command("extract", async () => {
+            if (typeof require !== "undefined" || typeof process !== "undefined") {
+                throw Error("native access leaked");
+            }
+            if (!Object.isFrozen(ActOne)) throw Error("ActOne not frozen");
+        });
+    "#;
+    let (tx, _rx) = mpsc::sync_channel(1);
+    runtime::run(check_iso, &manifest, "extract", Stop::default(), tx, store()).unwrap();
+
+    let (tx1, _rx1) = mpsc::sync_channel(1);
+    assert!(runtime::run("while(true){}", &manifest, "extract", Stop::default(), tx1, store()).is_err());
+    let (tx2, _rx2) = mpsc::sync_channel(1);
+    runtime::run(check_iso, &manifest, "extract", Stop::default(), tx2, store()).unwrap();
 }

@@ -3,6 +3,44 @@
   let remaining = 16
   const commands = new Map(JSON.parse(metadata).map(({ id }) => [id, null]))
   let running = false
+
+  function callerLocation() {
+    try {
+      const lines = (new Error().stack || "").split("\n")
+      for (const raw of lines.slice(2)) {
+        const match = raw.match(/(?:at\s+.*?\(|at\s+)([^():\s]+):(\d+)/)
+        if (match) return [match[1], Number(match[2]) || 0]
+      }
+    } catch {}
+    return ["plugin", 0]
+  }
+
+  function formatArgs(args) {
+    return args
+      .map(v => {
+        if (typeof v === "string") return v
+        try {
+          return JSON.stringify(v)
+        } catch {
+          return String(v)
+        }
+      })
+      .join(" ")
+  }
+
+  function log(level, args) {
+    const [file, line] = callerLocation()
+    if (typeof globalThis.__host_log === "function") {
+      globalThis.__host_log(level, file, line, formatArgs(args))
+    }
+  }
+
+  globalThis.console = Object.freeze({
+    log: (...args) => log("info", args),
+    warn: (...args) => log("warn", args),
+    error: (...args) => log("error", args),
+  })
+
   globalThis.ActOne = Object.freeze({
     command(id, handler) {
       if (running || commands.get(id) !== null || typeof handler !== "function")
@@ -15,8 +53,44 @@
         remaining--
         return new Promise(resolve => { resume = resolve })
       }
+    }),
+    preferences: Object.freeze({
+      get(key) {
+        if (typeof key !== "string" || !key) throw Error("Invalid preference key")
+        const raw = globalThis.__host_pref_get(key)
+        return raw === null || raw === undefined ? null : JSON.parse(raw)
+      },
+      set(key, value) {
+        if (typeof key !== "string" || !key) throw Error("Invalid preference key")
+        const json = JSON.stringify(value)
+        if (json === undefined) throw Error("Preference value must be JSON-serializable")
+        globalThis.__host_pref_set(key, json)
+      },
+      delete(key) {
+        if (typeof key !== "string" || !key) throw Error("Invalid preference key")
+        globalThis.__host_pref_delete(key)
+      }
+    }),
+    storage: Object.freeze({
+      get(key) {
+        if (typeof key !== "string" || !key) throw Error("Invalid storage key")
+        return globalThis.__host_storage_get(key) ?? null
+      },
+      set(key, value) {
+        if (typeof key !== "string" || !key) throw Error("Invalid storage key")
+        if (typeof value !== "string") throw Error("Storage value must be a string")
+        globalThis.__host_storage_set(key, value)
+      },
+      remove(key) {
+        if (typeof key !== "string" || !key) throw Error("Invalid storage key")
+        globalThis.__host_storage_remove(key)
+      },
+      clear() {
+        globalThis.__host_storage_clear()
+      }
     })
   })
+
   return id => {
     const handler = commands.get(id)
     if (!handler || [...commands.values()].includes(null)) throw Error("Missing handler")

@@ -5,19 +5,19 @@ mod runtime;
 mod tests;
 
 use package::{EXTRACT, Manifest, Package};
-use runtime::{Call, Stop};
+use runtime::{Call, LogEntry, PluginStore, Stop};
 use semver::Version;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     fs::{self, File},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, atomic::Ordering, mpsc},
     thread,
     time::{Duration, Instant},
 };
 use tauri::{Emitter, State, ipc::Channel};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 const CANCEL: &str = "Cancelled";
@@ -36,17 +36,44 @@ pub struct Listing {
     source: &'static str,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SourceKind {
+    Official,
+    Local,
+}
+
+impl SourceKind {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Official => "Official · Bundled",
+            Self::Local => "Local · Author",
+        }
+    }
+
+    fn prefix(self) -> &'static str {
+        match self {
+            Self::Official => "official",
+            Self::Local => "local",
+        }
+    }
+}
+
 struct Entry {
-    package: Package<'static>,
+    package: Package,
+    kind: SourceKind,
+    local_dir: Option<PathBuf>,
+    store: Arc<Mutex<PluginStore>>,
     enabled: bool,
     error: Option<String>,
     faults: u8,
 }
-fn grant(package: &Package<'_>) -> String {
+fn grant(kind: SourceKind, package: &Package) -> String {
     format!(
-        "official:{}:{:x}",
+        "{}:{}:{}:{}",
+        kind.prefix(),
+        package.manifest.id,
         package.manifest.version,
-        Sha256::digest(package.source.as_bytes())
+        package.digest
     )
 }
 
@@ -153,7 +180,9 @@ pub struct Host {
     safe: bool,
     grants: Grants,
     entries: BTreeMap<String, Entry>,
+    official_ids: HashSet<String>,
     errors: Vec<String>,
+    local_errors: Vec<(String, String)>,
     jobs: HashMap<String, Job>,
     outputs: BTreeMap<(u64, u32), (String, PathBuf)>,
     next: u64,
@@ -161,13 +190,34 @@ pub struct Host {
 pub type Plugins = Arc<Mutex<Host>>;
 
 impl Host {
+    fn base_dir(&self) -> PathBuf {
+        self.path
+            .parent()
+            .unwrap_or_else(|| Path::new("."))
+            .join("plugins")
+    }
+
+    fn local_dir(&self) -> PathBuf {
+        self.base_dir().join("local")
+    }
+
+    fn data_dir(&self, id: &str) -> PathBuf {
+        self.base_dir().join("data").join(id)
+    }
+
     pub fn new(app: Version, path: PathBuf, safe: bool) -> Self {
         let grants: Grants = fs::read(&path)
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
         let mut entries = BTreeMap::new();
+        let mut official_ids = HashSet::new();
         let mut errors = vec![];
+        let base_data = path
+            .parent()
+            .unwrap_or_else(|| Path::new("."))
+            .join("plugins")
+            .join("data");
         for item in package::discover(
             package::OFFICIAL
                 .iter()
@@ -178,11 +228,16 @@ impl Host {
                 Err(e) => errors.push(e),
                 Ok(package) => {
                     let m = &package.manifest;
-                    let enabled = grants.get(&m.id) == Some(&grant(&package));
+                    official_ids.insert(m.id.clone());
+                    let enabled = grants.get(&m.id) == Some(&grant(SourceKind::Official, &package));
+                    let store = Arc::new(Mutex::new(PluginStore::new(Some(base_data.join(&m.id)))));
                     entries.insert(
                         m.id.clone(),
                         Entry {
                             package,
+                            kind: SourceKind::Official,
+                            local_dir: None,
+                            store,
                             enabled,
                             error: None,
                             faults: 0,
@@ -191,17 +246,157 @@ impl Host {
                 }
             }
         }
-        Self {
+        let mut host = Self {
             app,
             path,
             safe,
             grants,
             entries,
+            official_ids,
             errors,
+            local_errors: vec![],
             jobs: HashMap::new(),
             outputs: BTreeMap::new(),
             next: 0,
+        };
+        host.scan_local(None);
+        host
+    }
+
+    fn scan_local(&mut self, only_id: Option<&str>) {
+        let local_root = self.local_dir();
+        let Ok(read_dir) = fs::read_dir(&local_root) else {
+            return;
+        };
+        let mut dirs: Vec<PathBuf> = read_dir
+            .filter_map(|e| e.ok().map(|d| d.path()))
+            .filter(|p| {
+                p.is_dir()
+                    || p.extension()
+                        .and_then(|e| e.to_str())
+                        .map(|e| e.eq_ignore_ascii_case("actplugin"))
+                        .unwrap_or(false)
+            })
+            .collect();
+        dirs.sort();
+
+        if only_id.is_none() {
+            self.local_errors.clear();
+            let removed: Vec<String> = self
+                .entries
+                .iter()
+                .filter(|(_, e)| e.kind == SourceKind::Local)
+                .filter(|(_, e)| {
+                    e.local_dir
+                        .as_ref()
+                        .map(|d| !d.exists())
+                        .unwrap_or(true)
+                })
+                .map(|(id, _)| id.clone())
+                .collect();
+            for id in removed {
+                self.stop_jobs_for(&id);
+                self.entries.remove(&id);
+            }
         }
+
+        for dir in dirs {
+            let folder_name = dir
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("unknown")
+                .to_string();
+            if let Some(target_id) = only_id {
+                let matches_existing = self
+                    .entries
+                    .get(target_id)
+                    .and_then(|e| e.local_dir.as_ref())
+                    .map(|d| d == &dir)
+                    .unwrap_or(false);
+                if folder_name != target_id && !matches_existing {
+                    continue;
+                }
+            }
+
+            let parsed = if dir.is_dir() {
+                package::parse_dir(&dir)
+            } else {
+                let name = dir
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("plugin.actPlugin");
+                fs::read(&dir)
+                    .map_err(|e| format!("{}: {e}", dir.display()))
+                    .and_then(|bytes| package::parse(&[(name, &bytes)]))
+            };
+            match parsed {
+                Err(err) => {
+                    if let Some((existing_id, _)) = self
+                        .entries
+                        .iter()
+                        .find(|(_, e)| e.local_dir.as_ref() == Some(&dir))
+                        .map(|(id, _)| (id.clone(), ()))
+                    {
+                        self.stop_jobs_for(&existing_id);
+                        if let Some(entry) = self.entries.get_mut(&existing_id) {
+                            entry.enabled = false;
+                            entry.error = Some(err);
+                        }
+                    } else {
+                        self.local_errors.retain(|(name, _)| name != &folder_name);
+                        self.local_errors.push((folder_name, err));
+                    }
+                }
+                Ok(package) => {
+                    let id = package.manifest.id.clone();
+                    if self.official_ids.contains(&id) {
+                        self.local_errors.retain(|(name, _)| name != &folder_name);
+                        self.local_errors.push((
+                            folder_name,
+                            format!("Local plugin cannot shadow official id {id}"),
+                        ));
+                        continue;
+                    }
+                    self.local_errors.retain(|(name, _)| name != &folder_name);
+                    let expected_grant = grant(SourceKind::Local, &package);
+                    let enabled = self.grants.get(&id) == Some(&expected_grant);
+                    let changed = self
+                        .entries
+                        .get(&id)
+                        .map(|e| e.package.digest != package.digest)
+                        .unwrap_or(true);
+                    if changed {
+                        self.stop_jobs_for(&id);
+                    }
+                    let store = self
+                        .entries
+                        .get(&id)
+                        .map(|e| e.store.clone())
+                        .unwrap_or_else(|| {
+                            Arc::new(Mutex::new(PluginStore::new(Some(self.data_dir(&id)))))
+                        });
+                    self.entries.insert(
+                        id,
+                        Entry {
+                            package,
+                            kind: SourceKind::Local,
+                            local_dir: Some(dir),
+                            store,
+                            enabled,
+                            error: None,
+                            faults: 0,
+                        },
+                    );
+                }
+            }
+        }
+    }
+
+    fn stop_jobs_for(&mut self, id: &str) {
+        for job in self.jobs.values().filter(|j| j.plugin == id) {
+            job.stop.store(true, Ordering::Release);
+        }
+        self.outputs.retain(|_, (owner, _)| owner != id);
     }
 
     fn list(&self) -> Vec<Listing> {
@@ -211,10 +406,10 @@ impl Host {
             let incompatible = m.compatible(&self.app).err();
             let status = if self.safe || incompatible.is_some() {
                 "Suspended"
-            } else if !entry.enabled {
-                "Disabled"
             } else if entry.error.is_some() {
                 "Faulted"
+            } else if !entry.enabled {
+                "Disabled"
             } else if self.jobs.values().any(|j| &j.plugin == id) {
                 "Running"
             } else {
@@ -231,7 +426,7 @@ impl Host {
                 enabled: entry.enabled,
                 status,
                 error,
-                source: "Official · Bundled",
+                source: entry.kind.label(),
             });
         }
         for error in &self.errors {
@@ -242,6 +437,16 @@ impl Host {
                 status: "Faulted",
                 error: Some(error.clone()),
                 source: "Official · Bundled",
+            });
+        }
+        for (name, error) in &self.local_errors {
+            list.push(Listing {
+                id: name.clone(),
+                manifest: None,
+                enabled: false,
+                status: "Faulted",
+                error: Some(error.clone()),
+                source: "Local · Author",
             });
         }
         list
@@ -255,7 +460,10 @@ impl Host {
                 return Err("Restart without --disable-plugins".into());
             }
             entry.package.manifest.compatible(&self.app)?;
-            grants.insert(id.into(), grant(&entry.package));
+            if entry.error.is_some() {
+                return Err(entry.error.clone().unwrap_or_default());
+            }
+            grants.insert(id.into(), grant(entry.kind, &entry.package));
         } else {
             grants.remove(id);
         }
@@ -283,7 +491,7 @@ impl Host {
     fn start(
         &mut self,
         request: &Invocation,
-    ) -> HostResult<(u64, Stop, &'static str, Manifest, String)> {
+    ) -> HostResult<(u64, Stop, String, Manifest, String, Arc<Mutex<PluginStore>>)> {
         if self.safe {
             return Err("Plugins suspended".into());
         }
@@ -339,9 +547,10 @@ impl Host {
         Ok((
             self.next,
             stop,
-            entry.package.source,
+            entry.package.source.clone(),
             entry.package.manifest.clone(),
             command.into(),
+            entry.store.clone(),
         ))
     }
     pub fn shutdown(&mut self) {
@@ -612,7 +821,7 @@ pub async fn plugin_run(
     events: Channel<Event>,
 ) -> Result<(), CommandError> {
     let host = state.inner().clone();
-    let (instance, stop, source, manifest, command) = host
+    let (instance, stop, source, manifest, command, store) = host
         .lock()
         .unwrap()
         .start(&request)
@@ -627,7 +836,7 @@ pub async fn plugin_run(
         let worker = thread::Builder::new()
             .name("plugin-js".into())
             .stack_size(4 * 1024 * 1024)
-            .spawn(move || runtime::run(source, &manifest, &command, worker_stop, tx))
+            .spawn(move || runtime::run(&source, &manifest, &command, worker_stop, tx, store))
             .map_err(|e| e.to_string())?;
         let native = serve_calls(
             &worker_host,
@@ -667,4 +876,178 @@ pub async fn plugin_run(
     drop(h);
     let _ = app.emit("plugins-changed", ());
     result
+}
+
+fn copy_dir_recursive(src: &Path, dst: &Path) -> HostResult<()> {
+    fs::create_dir_all(dst).map_err(|e| e.to_string())?;
+    for entry in fs::read_dir(src).map_err(|e| e.to_string())? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let path = entry.path();
+        let meta = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
+        if meta.file_type().is_symlink() {
+            return Err("Symlinks are not allowed in plugins".into());
+        }
+        let target = dst.join(entry.file_name());
+        if meta.is_dir() {
+            copy_dir_recursive(&path, &target)?;
+        } else if meta.is_file() {
+            fs::copy(&path, &target).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+impl Host {
+    fn install_from_path(&mut self, source_path: &Path) -> HostResult<String> {
+        let pkg = if source_path.is_dir() {
+            package::parse_dir(source_path)?
+        } else if source_path.is_file() {
+            let name = source_path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .ok_or("Invalid file name")?;
+            let bytes = fs::read(source_path).map_err(|e| e.to_string())?;
+            package::parse(&[(name, &bytes)])?
+        } else {
+            return Err("Select a plugin folder or .actPlugin file".into());
+        };
+        let id = pkg.manifest.id.clone();
+        if self.official_ids.contains(&id) {
+            return Err(format!("Local plugin cannot shadow official id {id}"));
+        }
+        let local_root = self.local_dir();
+        fs::create_dir_all(&local_root).map_err(|e| e.to_string())?;
+        let dest = local_root.join(&id);
+        let staging = local_root.join(format!(".staging-{id}"));
+        if staging.exists() {
+            let _ = fs::remove_dir_all(&staging);
+        }
+        if source_path.is_dir() {
+            copy_dir_recursive(source_path, &staging)?;
+        } else {
+            fs::create_dir_all(&staging).map_err(|e| e.to_string())?;
+            fs::copy(source_path, staging.join(&pkg.entry)).map_err(|e| e.to_string())?;
+        }
+        if dest.exists() {
+            fs::remove_dir_all(&dest).map_err(|e| e.to_string())?;
+        }
+        fs::rename(&staging, &dest).map_err(|e| e.to_string())?;
+        self.scan_local(Some(&id));
+        Ok(id)
+    }
+
+    fn remove_local(&mut self, id: &str) -> HostResult<()> {
+        if self.official_ids.contains(id) {
+            return Err("Official bundled plugins cannot be removed".into());
+        }
+        self.stop_jobs_for(id);
+        let mut removed = false;
+        if let Some(entry) = self.entries.get(id) {
+            if entry.kind == SourceKind::Local {
+                if let Some(dir) = &entry.local_dir {
+                    if dir.exists() {
+                        fs::remove_dir_all(dir).map_err(|e| e.to_string())?;
+                    }
+                }
+                removed = true;
+            }
+        }
+        if removed {
+            self.entries.remove(id);
+        }
+        let folder_fallback = self.local_dir().join(id);
+        if folder_fallback.exists() {
+            fs::remove_dir_all(&folder_fallback).map_err(|e| e.to_string())?;
+        }
+        self.local_errors.retain(|(name, _)| name != id);
+        let data = self.data_dir(id);
+        if data.exists() {
+            let _ = fs::remove_dir_all(&data);
+        }
+        if self.grants.remove(id).is_some() {
+            if let Some(dir) = self.path.parent() {
+                let _ = fs::create_dir_all(dir);
+                if let Ok(mut tmp) = tempfile::NamedTempFile::new_in(dir) {
+                    if serde_json::to_writer(&mut tmp, &self.grants).is_ok() {
+                        let _ = tmp.persist(&self.path);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+#[tauri::command]
+pub fn plugin_open_folder(app: tauri::AppHandle, state: State<'_, Plugins>) -> HostResult<()> {
+    let dir = state.lock().unwrap().local_dir();
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn plugin_install_local(
+    app: tauri::AppHandle,
+    state: State<'_, Plugins>,
+) -> HostResult<Option<String>> {
+    let (tx, rx) = mpsc::sync_channel(1);
+    app.dialog()
+        .file()
+        .set_title("Import Plugin")
+        .add_filter("ActOne Plugin", &["actPlugin", "actplugin"])
+        .pick_file(move |path| {
+            let _ = tx.send(path.and_then(|p| p.into_path().ok()));
+        });
+    let Some(picked) = tauri::async_runtime::spawn_blocking(move || rx.recv().ok().flatten())
+        .await
+        .map_err(|e| e.to_string())?
+    else {
+        return Ok(None);
+    };
+    let id = state.lock().unwrap().install_from_path(&picked)?;
+    let _ = app.emit("plugins-changed", ());
+    Ok(Some(id))
+}
+
+#[tauri::command]
+pub fn plugin_reload(
+    app: tauri::AppHandle,
+    state: State<'_, Plugins>,
+    id: Option<String>,
+) -> HostResult<()> {
+    state.lock().unwrap().scan_local(id.as_deref());
+    let _ = app.emit("plugins-changed", ());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn plugin_remove(
+    app: tauri::AppHandle,
+    state: State<'_, Plugins>,
+    id: String,
+) -> HostResult<()> {
+    state.lock().unwrap().remove_local(&id)?;
+    let _ = app.emit("plugins-changed", ());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn plugin_logs(state: State<'_, Plugins>, id: String) -> Vec<LogEntry> {
+    let host = state.lock().unwrap();
+    host.entries
+        .get(&id)
+        .and_then(|e| e.store.lock().ok().map(|s| s.logs()))
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn plugin_clear_logs(state: State<'_, Plugins>, id: String) {
+    let host = state.lock().unwrap();
+    if let Some(entry) = host.entries.get(&id) {
+        if let Ok(mut store) = entry.store.lock() {
+            store.clear_logs();
+        }
+    }
 }
