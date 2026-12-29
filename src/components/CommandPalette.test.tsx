@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
 
 const { editorViewRef, copySceneMock, lineNumberToggle, structureLinesToggle, openFilePathMock, scrollToLineMock, fileStateRef, confirmMock } = vi.hoisted(() => ({
@@ -16,6 +16,14 @@ const { editorViewRef, copySceneMock, lineNumberToggle, structureLinesToggle, op
   },
 }));
 
+const pluginInvoke = vi.hoisted(() => vi.fn());
+vi.mock("@tauri-apps/api/core", async (actual) => ({
+  ...await actual<typeof import("@tauri-apps/api/core")>(),
+  invoke: pluginInvoke,
+  Channel: class { onmessage = vi.fn() },
+}));
+vi.mock("../hooks/useModalWindows", () => ({ useModalWindows: () => ({}) }));
+
 const nativeProjectWindow = vi.hoisted(() => ({
   setDecorations: vi.fn().mockResolvedValue(undefined),
   show: vi.fn().mockResolvedValue(undefined),
@@ -25,7 +33,7 @@ vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => nativeProject
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({ label: "project-settings-main", listen: vi.fn().mockResolvedValue(() => {}) }),
 }));
-vi.mock("@tauri-apps/api/event", () => ({ emitTo: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {}, emitTo: vi.fn().mockResolvedValue(undefined) }));
 
 const mockRecentFiles = [
   { path: "C:/Projects/MovieA.actone", name: "MovieA", lastOpened: Date.now() - 1000 * 60 * 5 },
@@ -34,6 +42,7 @@ const mockRecentFiles = [
 
 import { revisionExtension } from "../editor/revisions/state";
 import { originalPass } from "../editor/revisions/management";
+import { PluginManager, usePlugins } from "../plugins/PluginManager";
 import { CommandPalette } from "./CommandPalette";
 import { ProjectSettingsDialog, ProjectSettingsWindow } from "./ProjectSettingsDialog";
 import * as quickActions from "./QuickActionsModule";
@@ -51,6 +60,8 @@ const mockParsedDoc = {
 };
 
 vi.mock("../context", () => ({
+  useWorkspaceMetadata: () => fileStateRef,
+  useFileActions: () => ({ currentProject: () => fileStateRef.files.find(f => f.id === fileStateRef.activeFileId) }),
   useFile: () => ({
     rawText: "",
     parsedDoc: mockParsedDoc,
@@ -190,6 +201,20 @@ it("lets the user choose between compressed and high quality project images with
 });
 
 describe("CommandPalette Component", () => {
+  it("searches namespaced plugin commands and removes disabled contributions", () => {
+    const run = vi.fn();
+    const manage = vi.fn();
+    const commands = [{ id: "sample.tools:demo", name: "Read the draft", subtitle: "Sample Tools", run }];
+    const view = render(<CommandPalette {...defaultProps} isOpen plugins={{ manage, commands }} />);
+    fireEvent.click(screen.getByText("Plugin Manager"));
+    expect(manage).toHaveBeenCalledOnce();
+    fireEvent.change(screen.getByPlaceholderText(/Type a command or search/i), { target: { value: "Read the draft" } });
+    expect(screen.getByText("Sample Tools")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Read the draft"));
+    expect(run).toHaveBeenCalledOnce();
+    view.rerender(<CommandPalette {...defaultProps} isOpen plugins={{ manage, commands: [] }} />);
+    expect(screen.queryByText("Read the draft")).toBeNull();
+  });
   it("builds document lists only when their category is opened", () => {
     const scenes = vi.spyOn(quickActions, "buildSceneQuickActionItems");
     const characters = vi.spyOn(quickActions, "buildCharacterQuickActionItems");
@@ -483,4 +508,69 @@ describe("CommandPalette Component", () => {
       window.removeEventListener("actone:canvas-reset", resetSpy);
     }
   });
+});
+
+function PluginPalette() {
+  const host = usePlugins();
+  return <>
+    <CommandPalette {...defaultProps} isOpen plugins={host.palette} />
+    <PluginManager host={host} />
+  </>;
+}
+
+it("binds palette requests to their project through preparation, switching, copying and reveal", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  const previous = { ...fileStateRef };
+  fileStateRef.files = [
+    { id: "file-1", filePath: "/A.actone", scripts: [{ name: "Prose", fileName: "text.md", type: "markdown" }] },
+    { id: "file-2", filePath: "/B.actone" },
+  ];
+  const jobs: Array<{
+    request: { requestId: string };
+    events: { onmessage: (event: object) => Promise<void> };
+    finish: () => void;
+  }> = [];
+  pluginInvoke.mockImplementation(async (method, payload) => {
+    if (method === "plugin_list") return [{
+      id: "sample.tools", status: "Enabled",
+      manifest: { name: "Writer Tools", commands: [{ id: "extract", title: "Extract ActOne Bundle" }] },
+    }];
+    if (method === "plugin_run") return new Promise<void>((finish) => jobs.push({ ...payload, finish }));
+  });
+  const view = render(<PluginPalette />);
+  try {
+    async function launch() {
+      fireEvent.change(screen.getByPlaceholderText(/Type a command or search/i), { target: { value: "Extract ActOne Bundle" } });
+      fireEvent.click(await screen.findByText("Extract ActOne Bundle"));
+      const task = jobs[jobs.length - 1];
+      await act(() => task.events.onmessage({ type: "prepare", operation: "project.extractSavedBundle", sequence: 1 }));
+      return task;
+    }
+    const stale = await launch();
+    expect(pluginInvoke).toHaveBeenCalledWith("plugin_saved", expect.objectContaining({ path: "/A.actone", sequence: 1 }));
+    fileStateRef.activeFileId = "file-2";
+    view.rerender(<PluginPalette />);
+    expect(pluginInvoke).toHaveBeenCalledWith("plugin_cancel", { requestId: stale.request.requestId, switched: true });
+    await act(async () => stale.finish());
+    await act(() => stale.events.onmessage({ type: "extracted", files: 1, folder: "A", token: "1-1" }));
+    expect(screen.queryByText("Open Folder")).toBeNull();
+    const copy = await launch();
+    await act(() => copy.events.onmessage({ type: "copying", bytes: 20, total: 100 }));
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
+    fileStateRef.activeFileId = "file-1";
+    view.rerender(<PluginPalette />);
+    const other = await launch();
+    expect(jobs).toHaveLength(3);
+    await act(async () => {
+      await copy.events.onmessage({ type: "extracted", files: 2, folder: "B", token: "2-1" });
+      copy.finish();
+    });
+    fireEvent.click(screen.getByText("Open Folder"));
+    expect(pluginInvoke).toHaveBeenCalledWith("plugin_open", { requestId: "2-1" });
+    await act(async () => other.finish());
+  } finally {
+    view.unmount();
+    Object.assign(fileStateRef, previous);
+    vi.unstubAllGlobals();
+  }
 });

@@ -6,10 +6,6 @@ Welcome to the ActOne documentation. This site covers everything from architectu
 
 ---
 
-## Plans
-
-- [Startup Optimization Plan](startup-optimization.md)
-
 ## Developer Guide
 
 Architecture, setup, and implementation details for developers working on ActOne.

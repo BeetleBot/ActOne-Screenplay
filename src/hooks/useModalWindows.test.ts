@@ -51,3 +51,22 @@ it("opens Breakdowns separately and focuses it on a repeat request", async () =>
     delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
   }
 });
+
+it("opens Plugin Manager with the compact desktop frame and focuses it again", async () => {
+  Object.defineProperty(window, "__TAURI_INTERNALS__", { configurable: true, value: {} });
+  try {
+    const { result } = renderHook(() => useModalWindows());
+    getByLabel.mockResolvedValueOnce(null);
+    await act(async () => { await result.current.openPluginsWindow(); });
+    expect(createWindow).toHaveBeenCalledWith("plugins", expect.objectContaining({
+      url: expect.stringContaining("/?modal=plugins"),
+      decorations: false, resizable: false, width: 500, height: 380,
+    }));
+    const windowRef = { isMinimized: vi.fn().mockResolvedValue(false), setFocus: vi.fn() };
+    getByLabel.mockResolvedValueOnce(windowRef);
+    await act(async () => { await result.current.openPluginsWindow(); });
+    expect(windowRef.setFocus).toHaveBeenCalledOnce();
+  } finally {
+    delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+  }
+});

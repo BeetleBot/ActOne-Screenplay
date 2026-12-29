@@ -1,5 +1,8 @@
 //! Version-4 project codec. Keep legacy shapes compatible with the browser codec.
 mod revisions;
+pub(crate) mod extract;
+#[cfg(test)]
+mod extract_tests;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};

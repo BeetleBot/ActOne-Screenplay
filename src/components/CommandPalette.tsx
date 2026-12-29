@@ -1,3 +1,4 @@
+import type { PalettePlugins } from "../plugins/PluginManager";
 import { removalTarget } from "../editor/revisions/selection";
 import { openRevisions, type RevisionPanel } from "../editor/revisions/management";
 import { BROWSER_SCREENPLAY_ACCEPT } from "../utils/importFormats";
@@ -93,6 +94,7 @@ interface CommandItem {
 }
 
 interface CommandPaletteProps {
+  plugins?: PalettePlugins;
   isOpen: boolean;
   onClose: () => void;
   onOpenPreview: () => void;
@@ -132,6 +134,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
   openTutorialsWindow,
   onOpenAboutWindow,
   onOpenBugReportModal,
+  plugins,
   onFixFormattingResult,
 }) => {
   const theme = useTheme();
@@ -572,6 +575,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
       { id: "settings-paper-letter", name: "Set Paper Size: US Letter", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setPaperSize("letter"); onClose(); } },
       { id: "settings-paper-a4", name: "Set Paper Size: A4", category: "Settings", icon: <SettingsIcon sx={{ fontSize: 16 }} />, action: () => { setPaperSize("a4"); onClose(); } },
     ] : []),
+    ...(plugins ? [{
+      id: "settings-plugins", name: "Plugin Manager", category: "Settings",
+      icon: <SettingsIcon sx={{ fontSize: 16 }} />,
+      action: () => { onClose(); plugins.manage(); },
+    }, ...plugins.commands.map(command => ({
+      id: command.id, name: command.name, category: "Plugins", subtitle: command.subtitle,
+      icon: <SettingsIcon sx={{ fontSize: 16 }} />,
+      action: () => { onClose(); command.run(); },
+    }))] : []),
     { id: "settings-theme-manager", name: "Open Theme Manager...", category: "Settings", icon: <ColorLensIcon sx={{ fontSize: 16 }} />, action: () => { onOpenThemeManagerModal(); onClose(); } },
 
     // Help

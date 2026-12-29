@@ -2,6 +2,7 @@ import { useCallback, useRef } from "react";
 import { logger } from "../utils/logger";
 
 interface ModalWindowsHook {
+  openPluginsWindow: () => void;
   openSettingsWindow: (tab?: string) => void;
   openThemeManagerWindow: () => void;
   openXrayWindow: () => void;
@@ -96,9 +97,9 @@ export function useModalWindows(): ModalWindowsHook {
     }
   }, []);
 
-  const openBreakdownsWindow = useCallback(async () => {
+  const openToolWindow = useCallback(async (label: "breakdowns" | "plugins") => {
     if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
-    const label = "breakdowns";
+    const plugins = label === "plugins";
     if (windowsRef.current.get(label)) return;
     windowsRef.current.set(label, true);
     try {
@@ -109,13 +110,11 @@ export function useModalWindows(): ModalWindowsHook {
         await existing.setFocus();
       } else {
         const child = new WebviewWindow(label, {
-          url: resolveUrl("/?modal=breakdowns"),
-          title: "ActOne – Breakdowns",
-          width: 1000,
-          height: 680,
-          minWidth: 480,
-          minHeight: 380,
-          resizable: true,
+          url: resolveUrl("/?modal=" + label),
+          title: plugins ? "ActOne – Plugin Manager" : "ActOne – Breakdowns",
+          width: plugins ? 500 : 1000,
+          height: plugins ? 380 : 680,
+          ...(plugins ? { resizable: false } : { minWidth: 480, minHeight: 380, resizable: true }),
           decorations: false,
         });
         await new Promise<void>((resolve, reject) => {
@@ -124,11 +123,15 @@ export function useModalWindows(): ModalWindowsHook {
         });
       }
     } catch (error) {
-      logger.error("modalWindows", "Failed to open Breakdowns", error);
+      logger.error("modalWindows", "Failed to open " + label, error);
+      if (plugins) throw error;
     } finally {
       windowsRef.current.delete(label);
     }
   }, []);
+
+  const openPluginsWindow = useCallback(() => openToolWindow("plugins"), [openToolWindow]);
+  const openBreakdownsWindow = useCallback(() => openToolWindow("breakdowns"), [openToolWindow]);
 
   const openTutorialsWindow = useCallback(async () => {
     if (windowsRef.current.get("tutorials")) return;
@@ -140,7 +143,7 @@ export function useModalWindows(): ModalWindowsHook {
   }, []);
 
   const closeAllWindows = useCallback(async () => {
-    const labels = ["settings", "theme-manager", "xray", "breakdowns", "tutorials", "export", "about"];
+    const labels = ["settings", "plugins", "theme-manager", "xray", "breakdowns", "tutorials", "export", "about"];
     const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
     for (const label of labels) {
       windowsRef.current.delete(label);
@@ -157,5 +160,5 @@ export function useModalWindows(): ModalWindowsHook {
     }
   }, []);
 
-  return { openSettingsWindow, openThemeManagerWindow, openXrayWindow, openBreakdownsWindow, openTutorialsWindow, closeAllWindows };
+  return { openSettingsWindow, openPluginsWindow, openThemeManagerWindow, openXrayWindow, openBreakdownsWindow, openTutorialsWindow, closeAllWindows };
 }

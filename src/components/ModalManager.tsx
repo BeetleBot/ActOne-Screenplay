@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 const ExportScriptWindow = lazy(() => import('./ExportScriptWindow').then(module => ({ default: module.ExportScriptWindow })));
 const StructureImportModal = lazy(() => import('./StructureImportModal').then(module => ({ default: module.StructureImportModal })));
+import { PluginManager, usePlugins } from '../plugins/PluginManager';
 import { CommandPalette } from './CommandPalette';
 const TitlePageEditorModal = lazy(() => import('./TitlePageEditorModal').then(module => ({ default: module.TitlePageEditorModal })));
 const BugReportModal = lazy(() => import('./BugReportModal').then(module => ({ default: module.BugReportModal })));
@@ -66,6 +67,7 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
   setShowShortcutsModal,
 }) => {
   const exportFile = useFile();
+  const plugins = usePlugins();
   const exportUI = useUI();
   const [aboutWindowError, setAboutWindowError] = useState("");
   const [exportScriptWindowError, setExportScriptWindowError] = useState("");
@@ -88,8 +90,10 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
 
   return (
     <>
+      <ErrorBoundary name="plugins"><PluginManager host={plugins} /></ErrorBoundary>
       <ErrorBoundary name="command-palette">
         <CommandPalette
+          plugins={plugins.palette}
           isOpen={isPaletteOpen}
           onClose={() => setIsPaletteOpen(false)}
           onOpenPreview={onOpenPreview}

@@ -33,6 +33,10 @@ cosmic-text = "0.12.1"
 unicode-properties = "0.1"
 font-kit = "0.14"
 zip = "2"
+rquickjs = "0.15"
+semver = "1"
+tempfile = "3"
+unicode-normalization = "0.1"
 dunce = "1.0"
 tauri-plugin-clipboard-manager = "~2.0"
 tauri-plugin-prevent-default = { version = "5", features = ["platform-windows"] }
@@ -68,3 +72,5 @@ strip = "symbols"
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", features = ["fs"] }

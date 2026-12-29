@@ -49,6 +49,8 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 - Clear Scene Numbers
 
 ### Settings
+
+- **Plugin Manager** opens a separate desktop window with the same title bar as Settings. Select a plugin to read its description, source and permissions. The list shows its version and status. Switch a plugin on to add its commands to the palette. Switch it off to remove them. **Import Plugin** is a disabled placeholder.
 - Open Settings...
 - Open Spellcheck Settings...
 - Set Font: Courier Prime / Courier Prime Sans
@@ -61,6 +63,14 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 - Interactive Tutorial...
 - Fountain Syntax Guide (fountain.io)
 - Report a Bug (Discord)
+
+### Plugins
+
+Press **Ctrl+K**, choose **Plugin Manager** and enable **ActOne Bundle Extractor**. Return to a screenplay, prose or canvas tab in the project and choose **Extract ActOne Bundle** from **Ctrl+K**. The operation covers every file in the saved project.
+
+For a new project, choose **Save As** and finish saving first. If you have unsaved changes, **Extract Last Saved** uses the existing copy on disk. **Save and Extract** saves the project before copying. **Cancel** stops the operation.
+
+Choose a parent folder. For example, extracting `Draft.actone` creates `Draft`, then `Draft (2)` if the first name is taken. Existing folders stay intact. Choose **Open Folder** after extraction to see the files. Once copying starts you can switch projects and start another extraction. Return to the original project to see its progress or cancel the copy.
 
 ## Canvas Mode
 

@@ -5,7 +5,7 @@ import type { FountainDocument } from "../parser";
 import { isProseScript } from "../utils/scriptMode";
 
 export type FileActions = Pick<FileContextProps,
-"persistScriptRevisions" | "prepareDocument" | "setRawText" | "updateFileScriptContent" | "openFile" | "saveFile" | "saveFileAs" | "selectFile" | "newFile" | "importAsActoneProject" | "closeFile" | "closeOthers" | "closeAll" | "openFilePath" | "removeFromRecent" | "updateSettings" | "setActiveScript" | "addScript" | "importScript" | "importScriptFromPath" | "renameScript" | "duplicateScript" | "deleteScript" | "moveScript" | "openSnapshotAsNewProject">;
+"currentProject" | "persistScriptRevisions" | "prepareDocument" | "setRawText" | "updateFileScriptContent" | "openFile" | "saveFile" | "saveFileAs" | "selectFile" | "newFile" | "importAsActoneProject" | "closeFile" | "closeOthers" | "closeAll" | "openFilePath" | "removeFromRecent" | "updateSettings" | "setActiveScript" | "addScript" | "importScript" | "importScriptFromPath" | "renameScript" | "duplicateScript" | "deleteScript" | "moveScript" | "openSnapshotAsNewProject">;
 
 export interface FileTab {
   id: string;
@@ -72,6 +72,7 @@ export function FileSubscriptions({ value, children }: { value: FileContextProps
   latest.current = value;
   // Stable action delegates always use the latest committed file operations.
   const actions = useMemo<FileActions>(() => ({
+    currentProject: () => latest.current.currentProject(),
     prepareDocument: () => latest.current.prepareDocument(),
     persistScriptRevisions: (...args) => latest.current.persistScriptRevisions(...args),
     setRawText: (...args) => latest.current.setRawText(...args),

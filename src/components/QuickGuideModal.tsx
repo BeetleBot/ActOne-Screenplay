@@ -340,6 +340,18 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                 </Typography>
               </Box>
 
+              {typeof window !== "undefined" && "__TAURI_INTERNALS__" in window &&
+                "plugin manager actone bundle extractor extract saved folder".includes(search.trim().toLowerCase()) && (
+                <Box sx={{ mb: 1.5, p: 1.5, border: 1, borderColor: "divider" }}>
+                  <Typography component="h3" sx={{ fontSize: 13, fontWeight: 700 }}>Extract an ActOne bundle</Typography>
+                  <Typography variant="body2" sx={{ mt: 0.5 }}>
+                    Press Ctrl+K, choose Plugin Manager and enable ActOne Bundle Extractor. From a screenplay, prose or canvas tab,
+                    press Ctrl+K again and choose Extract ActOne Bundle. Save a new project first. With unsaved changes, choose
+                    Extract Last Saved or Save and Extract. Choose Cancel to stop. Pick a parent folder. ActOne creates a project folder and adds (2),
+                    (3) and so on if the name is taken. Choose Open Folder to see your files.
+                  </Typography>
+                </Box>
+              )}
               {filteredQuickActions.map((item) => (
                 <Box
                   key={item.prefix}

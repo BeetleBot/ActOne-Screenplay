@@ -77,9 +77,10 @@ export interface FileContextProps {
   documentLoadError: string | null;
   setRawText: (text: string, target?: DocumentTarget) => void;
   openFile: () => Promise<void>;
-  saveFile: () => Promise<void>;
+  currentProject: () => Pick<ScreenplayFile, "id" | "filePath" | "isDirty" | "isSaving"> | undefined;
+  saveFile: (targetFileId?: string, onWritten?: () => void) => Promise<void>;
   persistScriptRevisions: (fileId: string, scriptId: string, expectedContent: string, revisions: ScriptInfo["revisions"]) => Promise<boolean>;
-  saveFileAs: (targetFileId?: string, suggestedName?: string) => Promise<string | null>;
+  saveFileAs: (targetFileId?: string, suggestedName?: string, projectOnly?: boolean) => Promise<string | null>;
   selectFile: (id: string) => void;
   newFile: (initialContent?: string) => void;
   importAsActoneProject: (initialContent: string, scriptName?: string, promptSaveImmediate?: boolean) => Promise<void>;
@@ -2005,6 +2006,13 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setRawText,
         updateFileScriptContent,
         openFile,
+        currentProject: () => {
+          flushPendingEditorEdits();
+          const file = filesRef.current.find(f => f.id === activeFileIdRef.current);
+          if (!file) return;
+          const { id, filePath, isDirty, isSaving } = file;
+          return { id, filePath, isDirty, isSaving };
+        },
         saveFile,
         saveFileAs,
         persistScriptRevisions,

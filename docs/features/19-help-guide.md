@@ -40,6 +40,10 @@ User documentation lives in the project's GitHub wiki repository, `ActOne-Screen
 
 The guide also explains that ActOne follows the operating system’s reduced-motion accessibility preference. CSS and MUI motion use the shared tokens in [Animations.md](../Animations.md).
 
+## Plugin commands
+
+The desktop Quick Actions tab also includes the saved project extraction workflow and its search terms. See [Command Palette](13-command-palette.md#plugins).
+
 ## Live Theme integration guide
 
 The Quick Guide includes a Live Theme tab with setup steps for Matugen, Pywal/Pywal16, Windows Accent and external JSON files. The same guide is accessible from Theme Manager when Live Theme is selected.

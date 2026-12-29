@@ -153,6 +153,7 @@ fn install_panic_hook(path: PathBuf) {
 mod live_theme;
 mod character_rename;
 pub mod actone;
+mod plugins;
 mod revisions;
 pub mod file_formats;
 // Reference implementations for parity tests; React owns live UI state.
@@ -1350,6 +1351,7 @@ pub fn run() {
                 .with_denylist(&[
                     "welcome",
                     "settings",
+                    "plugins",
                     "theme-manager",
                     "xray",
                     "breakdowns",
@@ -1373,6 +1375,11 @@ pub fn run() {
             prevent.build()
         })
         .setup(move |app| {
+            app.manage(std::sync::Arc::new(Mutex::new(plugins::Host::new(
+                app.package_info().version.clone(),
+                app.path().app_config_dir()?.join("plugin-grants.json"),
+                std::env::args_os().any(|arg| arg == "--disable-plugins"),
+            ))));
             let panic_path = app.path().app_data_dir().unwrap_or_else(|_| PathBuf::from("."))
                 .join("actone-panics.log");
             install_panic_hook(panic_path);
@@ -1449,6 +1456,12 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            plugins::plugin_list,
+            plugins::plugin_enable,
+            plugins::plugin_run,
+            plugins::plugin_saved,
+            plugins::plugin_cancel,
+            plugins::plugin_open,
             character_rename::find_character_rename_matches,
             revisions::revision_generations,
             revisions::plan_revisions,
@@ -1559,6 +1572,7 @@ pub fn run() {
                     let _ = app_handle.save_window_state(StateFlags::all());
                 }
                 tauri::RunEvent::ExitRequested { .. } => {
+                    app_handle.state::<plugins::Plugins>().lock().unwrap().shutdown();
                     // Cancel all active background AI/streaming processes
                     urai::cancel_all();
 
