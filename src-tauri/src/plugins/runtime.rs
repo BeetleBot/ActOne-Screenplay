@@ -1,4 +1,4 @@
-use super::package::{EXTRACT, Manifest};
+use super::package::{EXTRACT, Manifest, SCRIPT_READ};
 use rquickjs::{Array, Context, Function, Promise, Runtime, Value};
 use serde::Serialize;
 use std::cell::Cell;
@@ -165,6 +165,7 @@ pub fn run(
     stop: Stop,
     tx: mpsc::SyncSender<Call>,
     store: Arc<Mutex<PluginStore>>,
+    snapshot: Option<Arc<Mutex<Option<String>>>>,
 ) -> Result<(), String> {
     let rt = Runtime::new().map_err(|e| e.to_string())?;
     rt.set_memory_limit(16 * 1024 * 1024);
@@ -255,6 +256,20 @@ pub fn run(
                 if let Ok(mut guard) = s.lock() {
                     guard.storage_clear();
                 }
+            })?,
+        )?;
+
+        let can_read_script = manifest.permissions.iter().any(|p| p == SCRIPT_READ);
+        globals.set(
+            "__host_script_snapshot",
+            Function::new(ctx.clone(), move || -> rquickjs::Result<Option<String>> {
+                if !can_read_script {
+                    return Err(rquickjs::Error::Exception);
+                }
+                Ok(snapshot
+                    .as_ref()
+                    .and_then(|s| s.lock().ok())
+                    .and_then(|g| g.clone()))
             })?,
         )?;
 

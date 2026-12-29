@@ -14,4 +14,15 @@ declare const ActOne: {
     readonly remove: (key: string) => void;
     readonly clear: () => void;
   };
+  readonly lines: () => readonly unknown[];
+  readonly lineById: (id: string) => unknown | null;
+  readonly scenes: () => readonly unknown[];
+  readonly outline: () => { readonly sections: readonly unknown[]; readonly scenes: readonly unknown[] };
+  readonly sections: () => readonly unknown[];
+  readonly synopses: () => readonly unknown[];
+  readonly characters: () => readonly unknown[];
+  readonly dialogues: () => readonly unknown[];
+  readonly currentLine: () => unknown | null;
+  readonly currentScene: () => unknown | null;
+  readonly selection: () => { readonly from: number; readonly to: number; readonly lineIds: readonly string[] };
 };

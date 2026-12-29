@@ -1468,6 +1468,7 @@ pub fn run() {
             plugins::plugin_remove,
             plugins::plugin_logs,
             plugins::plugin_clear_logs,
+            plugins::plugin_set_script_snapshot,
             character_rename::find_character_rename_matches,
             revisions::revision_generations,
             revisions::plan_revisions,

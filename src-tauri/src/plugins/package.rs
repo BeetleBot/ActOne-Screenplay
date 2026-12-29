@@ -8,10 +8,17 @@ use std::{
 };
 
 pub const EXTRACT: &str = "project.extractSavedBundle";
-pub const OFFICIAL: &[(&str, &[u8])] = &[(
-    "BundleExtractor.actPlugin",
-    include_bytes!("../../../plugins/official/BundleExtractor.actPlugin"),
-)];
+pub const SCRIPT_READ: &str = "script.read";
+pub const OFFICIAL: &[(&str, &[u8])] = &[
+    (
+        "BundleExtractor.actPlugin",
+        include_bytes!("../../../plugins/official/BundleExtractor.actPlugin"),
+    ),
+    (
+        "ScriptStats.actPlugin",
+        include_bytes!("../../../plugins/official/ScriptStats.actPlugin"),
+    ),
+];
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(deny_unknown_fields)]
@@ -202,14 +209,17 @@ impl Manifest {
                 self.api
             ));
         }
-        if self.scope != "project" {
+        if self.scope != "project" && self.scope != "script" {
             return Err(format!("Unsupported scope: {}", self.scope));
         }
-        if self.permissions.len() > 1 || self.permissions.iter().any(|p| p != EXTRACT) {
-            return Err(format!(
-                "Unsupported or repeated permissions: {:?}",
-                self.permissions
-            ));
+        let mut seen = HashSet::new();
+        for p in &self.permissions {
+            if (p != EXTRACT && p != SCRIPT_READ) || !seen.insert(p) {
+                return Err(format!(
+                    "Unsupported or repeated permissions: {:?}",
+                    self.permissions
+                ));
+            }
         }
         Ok(())
     }

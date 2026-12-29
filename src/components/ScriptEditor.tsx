@@ -1,8 +1,12 @@
 import { useUrAITransform } from "./ai/UrAITransform";
-import React, { useRef, useMemo } from "react";
+import React, { useEffect, useRef, useMemo } from "react";
 import { useFile, useUI, useCustomModal } from "../context";
 import { usePromptConfig } from "../hooks/usePromptConfig";
+import { invoke } from "@tauri-apps/api/core";
 import { useScriptCodeMirror } from "../editor";
+import { lineIdsField } from "../editor/lineIds";
+import { buildScreenplaySnapshot } from "../plugins/screenplaySnapshot";
+import { desktop } from "../plugins/registry";
 import { logger } from "../utils/logger";
 import { CoreEditor, type MenuSelectionSnap } from "./editor/CoreEditor";
 import { type ContextMenuItem, type ContextMenuItemDef } from "./ContextMenu";
@@ -40,6 +44,39 @@ export const ScriptEditor = React.memo(() => {
   const { prompt: showPrompt } = useCustomModal();
 
   const viewRef = useScriptCodeMirror(containerRef);
+
+  useEffect(() => {
+    if (!desktop()) return;
+    const view = viewRef.current;
+    if (!view || !parsedDoc || !activeFileId) {
+      void invoke("plugin_set_script_snapshot", { scriptId: null, snapshotJson: null });
+      return;
+    }
+    const lineIds = view.state.field(lineIdsField, false);
+    if (!lineIds) return;
+    const sel = view.state.selection.main;
+    const scriptId = `${activeFileId}:${activeScriptIndex}`;
+    const snapshot = buildScreenplaySnapshot({
+      scriptId,
+      doc: parsedDoc,
+      lineIds,
+      selection: { from: sel.from, to: sel.to },
+    });
+    if (snapshot) {
+      void invoke("plugin_set_script_snapshot", {
+        scriptId,
+        snapshotJson: JSON.stringify(snapshot),
+      });
+    }
+  }, [parsedDoc, activeFileId, activeScriptIndex, viewRef]);
+
+  useEffect(() => {
+    return () => {
+      if (desktop()) {
+        void invoke("plugin_set_script_snapshot", { scriptId: null, snapshotJson: null });
+      }
+    };
+  }, []);
 
   const promptConfig = usePromptConfig();
   const transform = useUrAITransform(promptConfig);

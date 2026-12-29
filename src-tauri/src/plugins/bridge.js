@@ -88,8 +88,61 @@
       clear() {
         globalThis.__host_storage_clear()
       }
-    })
+    }),
+    lines() {
+      const snap = readSnapshot()
+      return snap ? snap.lines : []
+    },
+    lineById(id) {
+      if (typeof id !== "string" || !id) return null
+      const snap = readSnapshot()
+      return snap ? (snap.lines.find(l => l.id === id) ?? null) : null
+    },
+    scenes() {
+      const snap = readSnapshot()
+      return snap ? snap.scenes : []
+    },
+    outline() {
+      const snap = readSnapshot()
+      return snap ? { sections: snap.sections, scenes: snap.scenes } : { sections: [], scenes: [] }
+    },
+    sections() {
+      const snap = readSnapshot()
+      return snap ? snap.sections : []
+    },
+    synopses() {
+      const snap = readSnapshot()
+      return snap ? snap.synopses : []
+    },
+    characters() {
+      const snap = readSnapshot()
+      return snap ? snap.characters : []
+    },
+    dialogues() {
+      const snap = readSnapshot()
+      return snap ? snap.dialogues : []
+    },
+    currentLine() {
+      const snap = readSnapshot()
+      if (!snap || !snap.currentLineId) return null
+      return snap.lines.find(l => l.id === snap.currentLineId) ?? null
+    },
+    currentScene() {
+      const snap = readSnapshot()
+      if (!snap || !snap.currentSceneId) return null
+      return snap.scenes.find(s => s.id === snap.currentSceneId) ?? null
+    },
+    selection() {
+      const snap = readSnapshot()
+      return snap ? snap.selection : { from: 0, to: 0, lineIds: [] }
+    }
   })
+
+  function readSnapshot() {
+    if (typeof globalThis.__host_script_snapshot !== "function") return null
+    const raw = globalThis.__host_script_snapshot()
+    return raw ? JSON.parse(raw) : null
+  }
 
   return id => {
     const handler = commands.get(id)

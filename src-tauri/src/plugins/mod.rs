@@ -185,6 +185,8 @@ pub struct Host {
     local_errors: Vec<(String, String)>,
     jobs: HashMap<String, Job>,
     outputs: BTreeMap<(u64, u32), (String, PathBuf)>,
+    active_script_id: Option<String>,
+    active_snapshot: Arc<Mutex<Option<String>>>,
     next: u64,
 }
 pub type Plugins = Arc<Mutex<Host>>;
@@ -257,6 +259,8 @@ impl Host {
             local_errors: vec![],
             jobs: HashMap::new(),
             outputs: BTreeMap::new(),
+            active_script_id: None,
+            active_snapshot: Arc::new(Mutex::new(None)),
             next: 0,
         };
         host.scan_local(None);
@@ -491,7 +495,15 @@ impl Host {
     fn start(
         &mut self,
         request: &Invocation,
-    ) -> HostResult<(u64, Stop, String, Manifest, String, Arc<Mutex<PluginStore>>)> {
+    ) -> HostResult<(
+        u64,
+        Stop,
+        String,
+        Manifest,
+        String,
+        Arc<Mutex<PluginStore>>,
+        Arc<Mutex<Option<String>>>,
+    )> {
         if self.safe {
             return Err("Plugins suspended".into());
         }
@@ -551,6 +563,7 @@ impl Host {
             entry.package.manifest.clone(),
             command.into(),
             entry.store.clone(),
+            self.active_snapshot.clone(),
         ))
     }
     pub fn shutdown(&mut self) {
@@ -821,7 +834,7 @@ pub async fn plugin_run(
     events: Channel<Event>,
 ) -> Result<(), CommandError> {
     let host = state.inner().clone();
-    let (instance, stop, source, manifest, command, store) = host
+    let (instance, stop, source, manifest, command, store, snapshot) = host
         .lock()
         .unwrap()
         .start(&request)
@@ -836,7 +849,17 @@ pub async fn plugin_run(
         let worker = thread::Builder::new()
             .name("plugin-js".into())
             .stack_size(4 * 1024 * 1024)
-            .spawn(move || runtime::run(&source, &manifest, &command, worker_stop, tx, store))
+            .spawn(move || {
+                runtime::run(
+                    &source,
+                    &manifest,
+                    &command,
+                    worker_stop,
+                    tx,
+                    store,
+                    Some(snapshot),
+                )
+            })
             .map_err(|e| e.to_string())?;
         let native = serve_calls(
             &worker_host,
@@ -1049,5 +1072,27 @@ pub fn plugin_clear_logs(state: State<'_, Plugins>, id: String) {
         if let Ok(mut store) = entry.store.lock() {
             store.clear_logs();
         }
+    }
+}
+
+#[tauri::command]
+pub fn plugin_set_script_snapshot(
+    state: State<'_, Plugins>,
+    script_id: Option<String>,
+    snapshot_json: Option<String>,
+) {
+    let mut host = state.lock().unwrap();
+    if host.active_script_id != script_id {
+        for job in host.jobs.values() {
+            job.stop.store(true, Ordering::Release);
+        }
+        host.active_script_id = script_id.clone();
+    }
+    if let Ok(mut guard) = host.active_snapshot.lock() {
+        *guard = if script_id.is_some() {
+            snapshot_json
+        } else {
+            None
+        };
     }
 }

@@ -1,3 +1,4 @@
+import { lineIdsField } from "./lineIds";
 import { useEffect, useMemo, useRef } from "react";
 import { EditorState, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
@@ -239,6 +240,7 @@ export function useScriptCodeMirror(containerRef: React.RefObject<HTMLDivElement
     fountainKeymap,
     autocompletion({ override: [fountainCompletionSource], activateOnTyping: false }),
     lineTypesField,
+    lineIdsField,
     characterRenameHistory(metadata => onRenameMetadata.current(metadata)),
     cachedCharactersField,
     cachedLocationsField,

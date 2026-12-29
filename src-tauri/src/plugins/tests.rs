@@ -12,10 +12,10 @@ fn store() -> Arc<Mutex<PluginStore>> {
 
 #[test]
 fn bundle_copy_example_has_a_compatible_manifest() {
-    let source = include_bytes!("../../../plugins/BundleCopyTest.actPlugin");
-    let package = parse(&[("BundleCopyTest.actPlugin", source)]).unwrap();
+    let source = include_bytes!("../../../plugins/official/BundleExtractor.actPlugin");
+    let package = parse(&[("BundleExtractor.actPlugin", source)]).unwrap();
     package.manifest.compatible(&app()).unwrap();
-    assert_eq!(package.manifest.id, "example.bundle-copy-test");
+    assert_eq!(package.manifest.id, "actone.bundle-extractor");
 }
 fn app() -> Version {
     Version::parse(env!("CARGO_PKG_VERSION")).unwrap()
@@ -30,13 +30,15 @@ fn bundled_packages_load_and_await_the_permissioned_call() {
             let (tx, rx) = mpsc::sync_channel(1);
             thread::scope(|s| {
                 let worker = s.spawn(|| {
-                    runtime::run(&p.source, &p.manifest, &command.id, Stop::default(), tx, store())
+                    runtime::run(&p.source, &p.manifest, &command.id, Stop::default(), tx, store(), None)
                 });
-                let call = rx.recv_timeout(Duration::from_secs(2)).unwrap();
-                assert_eq!(call.operation, EXTRACT);
-                thread::sleep(Duration::from_millis(300));
-                assert!(!worker.is_finished());
-                call.reply.send(true).unwrap();
+                if p.manifest.permissions.iter().any(|perm| perm == EXTRACT) {
+                    let call = rx.recv_timeout(Duration::from_secs(2)).unwrap();
+                    assert_eq!(call.operation, EXTRACT);
+                    thread::sleep(Duration::from_millis(300));
+                    assert!(!worker.is_finished());
+                    call.reply.send(true).unwrap();
+                }
                 worker.join().unwrap().unwrap();
             })
         }
@@ -142,7 +144,7 @@ fn forged_requests_repeated_toggles_and_stop() {
     req.command.push_str("x");
     assert!(h.start(&req).is_err());
     let req = request();
-    let (instance, stop, _, _, _, _) = h.start(&req).unwrap();
+    let (instance, stop, _, _, _, _, _) = h.start(&req).unwrap();
     assert!(h.start(&req).is_err());
     let job = &h.jobs[&req.request_id];
     let entry = &h.entries[&id];
@@ -179,7 +181,7 @@ fn forged_requests_repeated_toggles_and_stop() {
             .is_err()
     );
     h.jobs.clear();
-    let (_, stop, _, _, _, _) = h.start(&req).unwrap();
+    let (_, stop, _, _, _, _, _) = h.start(&req).unwrap();
     h.shutdown();
     assert!(stop.load(Ordering::Acquire));
 }
@@ -187,7 +189,7 @@ fn forged_requests_repeated_toggles_and_stop() {
 fn execute(body: &str) -> HostResult<()> {
     let source = format!("ActOne.command('extract', async () => {{ {body} }})");
     let (tx, rx) = mpsc::sync_channel(1);
-    let result = runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx, store());
+    let result = runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx, store(), None);
     assert!(rx.try_recv().is_err());
     result
 }
@@ -217,7 +219,7 @@ fn stop_during_js_and_native_wait() {
         let flag = stop.clone();
         let src = source.to_string();
         let worker =
-            thread::spawn(move || runtime::run(&src, &bundled().manifest, "extract", flag, tx, store()));
+            thread::spawn(move || runtime::run(&src, &bundled().manifest, "extract", flag, tx, store(), None));
         let _pending = rx.recv_timeout(Duration::from_millis(30));
         stop.store(true, Ordering::Release);
         assert!(worker.join().unwrap().is_err());
@@ -269,7 +271,7 @@ fn command_extraction_round_trip_with_a_controlled_picker() {
     let mut host = Host::new(app(), temp.path().join("prefs"), false);
     let req = request();
     host.toggle(&bundled().manifest.id, true).unwrap();
-    let (instance, stop, script, manifest, command, _) = host.start(&req).unwrap();
+    let (instance, stop, script, manifest, command, _, _) = host.start(&req).unwrap();
     let host = Arc::new(Mutex::new(host));
     let trusted = host.clone();
     let events = Channel::new(move |_| {
@@ -287,7 +289,7 @@ fn command_extraction_round_trip_with_a_controlled_picker() {
             "await ActOne.project.extractSavedBundle()",
             "await ActOne.project.extractSavedBundle(); await ActOne.project.extractSavedBundle()",
         );
-        runtime::run(&twice, &manifest, &command, flag, tx, store())
+        runtime::run(&twice, &manifest, &command, flag, tx, store(), None)
     });
     serve_calls(&host, &req, instance, &stop, rx, &events, |name, _| {
         assert_eq!(name, "Project");
@@ -318,7 +320,7 @@ fn id_and_permission_checks_do_not_depend_on_the_official_name() {
     let (tx, rx) = mpsc::sync_channel(1);
     thread::scope(|scope| {
         let worker =
-            scope.spawn(|| runtime::run(&source, &manifest, "extract", Stop::default(), tx, store()));
+            scope.spawn(|| runtime::run(&source, &manifest, "extract", Stop::default(), tx, store(), None));
         let call = rx.recv_timeout(Duration::from_secs(2)).unwrap();
         assert_eq!(call.operation, EXTRACT);
         call.reply.send(true).unwrap();
@@ -332,7 +334,7 @@ fn job_switches_and_closure_cancel_only_the_bound_request() {
     let mut host = Host::new(app(), temp.path().join("grants"), false);
     host.toggle(&bundled().manifest.id, true).unwrap();
     let req = request();
-    let (_, stop, _, _, _, _) = host.start(&req).unwrap();
+    let (_, stop, _, _, _, _, _) = host.start(&req).unwrap();
     let job = host.jobs.get_mut(&req.request_id).unwrap();
     job.phase = Phase::Copying;
     let plugins = Arc::new(Mutex::new(host));
@@ -358,7 +360,7 @@ fn sequential_calls_are_bounded_and_parallel_requests_fail() {
         );
         let (tx, rx) = mpsc::sync_channel(1);
         let worker = thread::spawn(move || {
-            runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx, store())
+            runtime::run(&source, &bundled().manifest, "extract", Stop::default(), tx, store(), None)
         });
         let mut count = 0;
         while let Ok(call) = rx.recv_timeout(Duration::from_secs(2)) {
@@ -396,14 +398,14 @@ fn distinct_packages_run_together_and_old_preparations_expire() {
     );
     host.toggle(&bundled().manifest.id, true).unwrap();
     host.toggle("sample.tools", true).unwrap();
-    let (old, stop, _, _, _, _) = host.start(&first).unwrap();
-    let (_, other, _, _, _, _) = host.start(&second).unwrap();
+    let (old, stop, _, _, _, _, _) = host.start(&first).unwrap();
+    let (_, other, _, _, _, _, _) = host.start(&second).unwrap();
     host.toggle(&bundled().manifest.id, false).unwrap();
     assert!(stop.load(Ordering::Acquire));
     assert!(!other.load(Ordering::Acquire));
     host.jobs.remove(&first.request_id);
     host.toggle(&bundled().manifest.id, true).unwrap();
-    let (new, _, _, _, _, _) = host.start(&first).unwrap();
+    let (new, _, _, _, _, _, _) = host.start(&first).unwrap();
     let job = host.jobs.get_mut(&first.request_id).unwrap();
     assert!(job.check(old, &first.target).is_err());
     job.check(new, &first.target).unwrap();
@@ -525,7 +527,7 @@ fn plugin_store_preferences_storage_quota_and_bounded_logs() {
         });
     "#;
     let (tx, _rx) = mpsc::sync_channel(1);
-    runtime::run(source, &manifest, "extract", Stop::default(), tx, s.clone()).unwrap();
+    runtime::run(source, &manifest, "extract", Stop::default(), tx, s.clone(), None).unwrap();
 
     let guard = s.lock().unwrap();
     assert_eq!(guard.logs().len(), 200);
@@ -550,10 +552,32 @@ fn runtime_isolation_blocks_native_access_and_recovers() {
         });
     "#;
     let (tx, _rx) = mpsc::sync_channel(1);
-    runtime::run(check_iso, &manifest, "extract", Stop::default(), tx, store()).unwrap();
+    runtime::run(check_iso, &manifest, "extract", Stop::default(), tx, store(), None).unwrap();
 
     let (tx1, _rx1) = mpsc::sync_channel(1);
-    assert!(runtime::run("while(true){}", &manifest, "extract", Stop::default(), tx1, store()).is_err());
+    assert!(runtime::run("while(true){}", &manifest, "extract", Stop::default(), tx1, store(), None).is_err());
     let (tx2, _rx2) = mpsc::sync_channel(1);
-    runtime::run(check_iso, &manifest, "extract", Stop::default(), tx2, store()).unwrap();
+    runtime::run(check_iso, &manifest, "extract", Stop::default(), tx2, store(), None).unwrap();
+}
+
+#[test]
+fn script_read_api_and_permission_gating() {
+    let mut manifest = bundled().manifest;
+    manifest.permissions = vec![];
+    let snap = Arc::new(Mutex::new(Some(
+        r#"{"apiVersion":1,"scriptId":"s1","generation":1,"revision":1,"titlePage":{},"lines":[{"id":"l1","lineNumber":1,"kind":"scene_heading","rawText":"INT. ROOM - DAY","displayText":"INT. ROOM - DAY","from":0,"to":15,"sceneId":"scene:l1","sectionId":null,"dual":false}],"scenes":[{"id":"scene:l1","heading":"INT. ROOM - DAY","lineId":"l1","lineNumber":1,"from":0,"to":15,"sectionId":null}],"sections":[],"synopses":[],"characters":[],"dialogues":[],"currentLineId":"l1","currentSceneId":"scene:l1","selection":{"from":0,"to":0,"lineIds":["l1"]}}"#.to_string(),
+    )));
+    let read_code = r#"
+        ActOne.command("extract", async () => {
+            if (ActOne.lines().length !== 1) throw Error("expected 1 line");
+            if (ActOne.lineById("l1").displayText !== "INT. ROOM - DAY") throw Error("bad lineById");
+            if (ActOne.currentScene().heading !== "INT. ROOM - DAY") throw Error("bad currentScene");
+        });
+    "#;
+    let (tx1, _rx1) = mpsc::sync_channel(1);
+    assert!(runtime::run(read_code, &manifest, "extract", Stop::default(), tx1, store(), Some(snap.clone())).is_err());
+
+    manifest.permissions = vec![package::SCRIPT_READ.into()];
+    let (tx2, _rx2) = mpsc::sync_channel(1);
+    runtime::run(read_code, &manifest, "extract", Stop::default(), tx2, store(), Some(snap)).unwrap();
 }

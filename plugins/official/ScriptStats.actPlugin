@@ -1,0 +1,27 @@
+/* actone
+{
+  "id": "actone.script-stats",
+  "name": "ActOne Script Stats",
+  "version": "1.0.0",
+  "minActOneVersion": "0.9.0",
+  "api": 1,
+  "scope": "script",
+  "description": "Logs scene, character, dialogue, and line counts for the active screenplay.",
+  "permissions": ["script.read"],
+  "commands": [
+    {
+      "id": "stats",
+      "title": "Script Stats: Log Summary"
+    }
+  ]
+}
+*/
+ActOne.command("stats", async () => {
+  const lines = ActOne.lines();
+  const scenes = ActOne.scenes();
+  const characters = ActOne.characters();
+  const dialogues = ActOne.dialogues();
+  console.log(
+    `Scenes: ${scenes.length}, Characters: ${characters.length}, Dialogues: ${dialogues.length}, Lines: ${lines.length}`
+  );
+});
