@@ -112,8 +112,8 @@ export function useModalWindows(): ModalWindowsHook {
         const child = new WebviewWindow(label, {
           url: resolveUrl("/?modal=" + label),
           title: plugins ? "ActOne – Plugin Manager" : "ActOne – Breakdowns",
-          width: plugins ? 500 : 1000,
-          height: plugins ? 380 : 680,
+          width: plugins ? 680 : 1000,
+          height: plugins ? 460 : 680,
           ...(plugins ? { resizable: false } : { minWidth: 480, minHeight: 380, resizable: true }),
           decorations: false,
         });

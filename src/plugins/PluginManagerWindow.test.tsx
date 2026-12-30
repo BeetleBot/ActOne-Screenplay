@@ -42,7 +42,7 @@ it("shows metadata, permissions, import controls and a working checkbox", async 
   const control = await screen.findByLabelText("Enable Demo Plugin");
   expect(control).not.toBeChecked();
   expect(screen.getByText(plugin.source)).toBeInTheDocument();
-  expect(screen.getByRole("cell", { name: "1.1.0" })).toBeVisible();
+  expect(screen.getByText("1.1.0")).toBeVisible();
   expect(screen.getByText("Description")).toBeVisible();
   expect(screen.getByText(plugin.manifest.description)).toBeVisible();
   expect(screen.queryByText("Run Demo")).toBeNull();
@@ -136,7 +136,7 @@ it("dismisses the options with Escape and displays picker errors without changin
   expect(screen.getByRole("button", { name: "Import Plugin" })).toBeEnabled();
 });
 
-it("opens a dedicated page and saves preferences for the selected plugin only", async () => {
+it("shows settings in the right pane with a back arrow and saves preferences", async () => {
   const demo = {
     ...plugin,
     manifest: {
@@ -150,13 +150,21 @@ it("opens a dedicated page and saves preferences for the selected plugin only", 
   render(<PluginManagerWindow />);
   fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
   expect(await screen.findByText("Demo Plugin settings")).toBeInTheDocument();
-  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.getByRole("list", { name: "Installed plugins" })).toBeInTheDocument();
+  expect(screen.queryByText("Description")).toBeNull();
   expect(screen.getByText("Show on status bar")).toBeInTheDocument();
   fireEvent.change(screen.getByDisplayValue("20"), { target: { value: "30" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  expect(await screen.findByRole("table")).toBeInTheDocument();
+  expect(await screen.findByText("Description")).toBeInTheDocument();
   expect(invoke).toHaveBeenCalledWith("plugin_options", { id: plugin.id, values: { goal: "30" } });
   expect(screen.queryByText("Show on status bar")).toBeNull();
+
+  // Back arrow returns to plugin details without saving
+  vi.mocked(invoke).mockResolvedValueOnce({ goal: "30" });
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  expect(await screen.findByText("Demo Plugin settings")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Back to plugin details" }));
+  expect(await screen.findByText("Description")).toBeInTheDocument();
 });
 
 it("cancels third-party import before opening the file picker", async () => {
@@ -180,4 +188,31 @@ it("requires confirmation before resetting permissions for every plugin", async 
     fireEvent.click(await screen.findByRole("button", { name: choice }));
   }
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("plugin_reset_grants"));
+});
+
+it("triggers logs, reload, open folder, and remove actions from the details pane", async () => {
+  const localPlugin = { ...plugin, id: "local.plugin", source: "Local · Author" };
+  vi.mocked(invoke).mockImplementation(async (command) => {
+    if (command === "plugin_list") return [localPlugin];
+    if (command === "plugin_logs") {
+      return [{ level: "info", file: "index.js", line: 3, message: "Plugin ready", timestampMs: 1 }];
+    }
+    return null;
+  });
+  render(<PluginManagerWindow />);
+  await screen.findByLabelText("Enable Demo Plugin");
+
+  fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("plugin_reload", { id: null }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Open Plugins Folder" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("plugin_open_folder"));
+
+  fireEvent.click(screen.getByRole("button", { name: "View Logs" }));
+  expect(await screen.findByRole("dialog", { name: "Logs — Demo Plugin" })).toHaveTextContent("Plugin ready");
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("plugin_remove", { id: localPlugin.id }));
 });

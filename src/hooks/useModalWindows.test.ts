@@ -60,7 +60,7 @@ it("opens Plugin Manager with the compact desktop frame and focuses it again", a
     await act(async () => { await result.current.openPluginsWindow(); });
     expect(createWindow).toHaveBeenCalledWith("plugins", expect.objectContaining({
       url: expect.stringContaining("/?modal=plugins"),
-      decorations: false, resizable: false, width: 500, height: 380,
+      decorations: false, resizable: false, width: 680, height: 460,
     }));
     const windowRef = { isMinimized: vi.fn().mockResolvedValue(false), setFocus: vi.fn() };
     getByLabel.mockResolvedValueOnce(windowRef);

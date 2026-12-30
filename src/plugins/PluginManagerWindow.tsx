@@ -13,18 +13,16 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
+  List,
+  ListItem,
   Stack,
   TextField,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
   Typography,
 } from "@mui/material";
 import { emit } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
-import { FolderSimplePlusIcon, KeyboardArrowDownIcon } from "../components/Icons";
+import { ArrowBackIcon, FolderSimplePlusIcon, KeyboardArrowDownIcon } from "../components/Icons";
 import { TitleBar } from "../components/TitleBar";
 import { desktop, usePluginList } from "./registry";
 
@@ -135,365 +133,419 @@ export function PluginManagerWindow() {
     setLogs([]);
   }
 
-  if (settings && selected?.id === settings.id && details)
-    return (
-      <Box sx={{ display: "flex", flexDirection: "column", height: "100vh" }}>
-        <CssBaseline />
-        <TitleBar title="Plugin Manager" onClose={close} />
-        <Stack component="main" spacing={2} sx={{ p: 2, overflow: "auto" }}>
-          <Button size="small" sx={{ alignSelf: "flex-start" }} onClick={() => setSettings(null)}>
-            Back to plugins
-          </Button>
-          <Typography variant="h6">{details.name} settings</Typography>
-          <Typography variant="body2" color="text.secondary">
-            Shortcut and visibility changes apply immediately.
-          </Typography>
-          {details.scope === "script" &&
-            details.commands
-              .filter((c) => !c.hidden)
-              .map((c) => {
-                const key = "plugin.shortcut." + selected.id + ":" + c.id;
-                return (
-                  <TextField
-                    key={key}
-                    select
-                    size="small"
-                    label={c.title + " shortcut"}
-                    defaultValue={localStorage.getItem(key) ?? c.shortcut ?? ""}
-                    onChange={(e) => {
-                      localStorage.setItem(key, e.target.value);
-                      if (desktop()) void emit("plugins-changed");
-                    }}
-                  >
-                    <MenuItem value="">None</MenuItem>
-                    {Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (letter) => (
-                      <MenuItem key={letter} value={"Ctrl+Alt+Shift+" + letter}>
-                        Ctrl+Alt+Shift+{letter}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                );
-              })}
-          {details.permissions
-            .filter((p) => p.startsWith("ui.") && p !== "ui.statusBar")
-            .map((p) => (
-              <label key={selected.id + p}>
-                <Checkbox
-                  size="small"
-                  defaultChecked={localStorage.getItem("plugin.mute." + selected.id + "." + p) !== "1"}
-                  onChange={(_, on) => {
-                    localStorage.setItem("plugin.mute." + selected.id + "." + p, on ? "0" : "1");
-                    if (desktop()) void emit("plugins-changed");
-                  }}
-                />
-                {permissionNames[p] || p}
-              </label>
-            ))}
-          {details.permissions.includes("ui.statusBar") && (
-            <label key={selected.id}>
-              <Checkbox
-                size="small"
-                defaultChecked={localStorage.getItem("plugin.hidden." + selected.id) !== "1"}
-                onChange={(_, checked) => {
-                  localStorage.setItem("plugin.hidden." + selected.id, checked ? "0" : "1");
-                  if (desktop()) {
-                    void emit("plugin-ui-changed");
-                    void emit("plugins-changed");
-                  }
-                }}
-              />{" "}
-              Show on status bar
-            </label>
-          )}
+  const isViewingSettings = Boolean(settings && selected?.id === settings.id && details);
+  const hasSettings =
+    !!details &&
+    (!!details.settings?.length ||
+      details.permissions.some((p) => p.startsWith("ui.")) ||
+      (details.scope === "script" && details.commands.some((c) => !c.hidden)));
 
-          {!!details.settings?.length && (
-            <>
-              <Typography variant="subtitle2">Preferences</Typography>
-              <PluginForm
-                inline
-                initial={settings.values}
-                request={{
-                  owner: selected.id,
-                  name: details.name,
-                  op: "openSettings",
-                  options: { fields: details.settings },
-                  activation: null,
-                  automatic: false,
-                  token: 0,
-                }}
-                finish={() => setSettings(null)}
-              />
-            </>
-          )}
-        </Stack>
-      </Box>
-    );
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden" }}>
       <CssBaseline />
       <TitleBar title="Plugin Manager" onClose={close} />
+      {error && (
+        <Alert severity="error" onClose={() => setError("")} sx={{ mx: 2, mt: 1, mb: 0.5 }}>
+          {error}
+        </Alert>
+      )}
       <Box
         component="main"
-        sx={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, px: 2, pb: 1.5, gap: 1.5 }}
+        sx={{
+          display: "flex",
+          flex: 1,
+          minHeight: 0,
+          overflow: "hidden",
+          borderTop: 1,
+          borderColor: "divider",
+        }}
       >
-        {error && (
-          <Alert severity="error" onClose={() => setError("")}>
-            {error}
-          </Alert>
-        )}
+        {/* Left pane: scrollable plugin list + import button at bottom */}
         <Box
           sx={{
-            flex: 1,
-            minHeight: 78,
-            overflow: "auto",
-            border: 1,
+            width: 280,
+            flexShrink: 0,
+            display: "flex",
+            flexDirection: "column",
+            minHeight: 0,
+            borderRight: 1,
             borderColor: "divider",
-            bgcolor: "background.paper",
+            bgcolor: "background.default",
           }}
         >
-          <Table
-            stickyHeader
-            size="small"
-            aria-label="Installed plugins"
+          <Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
+            <List dense disablePadding aria-label="Installed plugins">
+              {plugins.map(({ id, manifest, enabled, status }) => {
+                const isSelected = selected?.id === id;
+                return (
+                  <ListItem
+                    key={id}
+                    disablePadding
+                    onClick={() => {
+                      setSelectedId(id);
+                      if (settings && settings.id !== id) setSettings(null);
+                    }}
+                    sx={{
+                      px: 1,
+                      py: 0.25,
+                      borderBottom: 1,
+                      borderColor: "divider",
+                      bgcolor: isSelected ? "action.selected" : undefined,
+                      cursor: "default",
+                      "&:hover": { bgcolor: isSelected ? "action.selected" : "action.hover" },
+                      "&:focus-within": { outline: "1px solid", outlineColor: "primary.main", outlineOffset: -1 },
+                    }}
+                  >
+                    <Checkbox
+                      size="small"
+                      sx={{ p: 0.5, mr: 0.5 }}
+                      checked={enabled}
+                      disabled={!manifest || busy || status === "Suspended"}
+                      slotProps={{ input: { "aria-label": "Enable " + (manifest?.name ?? id) } }}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(_, checked) =>
+                        void runAction(async () => {
+                          setSelectedId(id);
+                          await invoke("plugin_enable", { id, enabled: checked });
+                        })
+                      }
+                    />
+                    <Box
+                      component="button"
+                      type="button"
+                      aria-pressed={isSelected}
+                      aria-controls="plugin-details"
+                      title={manifest?.name ?? id}
+                      sx={{
+                        flex: 1,
+                        minWidth: 0,
+                        height: 30,
+                        textAlign: "left",
+                        p: 0,
+                        border: 0,
+                        background: "transparent",
+                        color: enabled ? "text.primary" : "text.secondary",
+                        font: "inherit",
+                        fontSize: 12,
+                        fontWeight: isSelected ? 600 : 500,
+                        overflow: "hidden",
+                        whiteSpace: "nowrap",
+                        textOverflow: "ellipsis",
+                        cursor: "default",
+                      }}
+                    >
+                      {manifest?.name ?? id}
+                    </Box>
+                  </ListItem>
+                );
+              })}
+            </List>
+            {!plugins.length && !error && (
+              <Typography role="status" sx={{ p: 1.5, fontSize: 12, color: "text.secondary" }}>
+                Loading plugins…
+              </Typography>
+            )}
+          </Box>
+          <Box
             sx={{
-              tableLayout: "fixed",
-              "& .MuiTableCell-root": { fontSize: 12, py: 0, px: 1.25, height: 32, borderColor: "divider" },
-              "& .MuiTableCell-head": {
-                height: 26,
-                fontSize: 11,
-                fontWeight: 600,
-                color: "text.secondary",
-                bgcolor: "background.default",
-                "& + th": { borderLeft: 1, borderColor: "divider" },
-              },
+              p: 1.25,
+              borderTop: 1,
+              borderColor: "divider",
+              bgcolor: "background.default",
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
             }}
           >
-            <TableHead>
-              <TableRow>
-                <TableCell>Plugin</TableCell>
-                <TableCell sx={{ width: 80 }}>Version</TableCell>
-                <TableCell sx={{ width: 92 }}>Status</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {plugins.map(({ id, manifest, enabled, status }) => (
-                <TableRow
-                  key={id}
-                  hover
-                  selected={selected?.id === id}
-                  onClick={() => setSelectedId(id)}
-                  sx={{
-                    cursor: "default",
-                    "&:focus-within": { outline: "1px solid", outlineColor: "primary.main", outlineOffset: -1 },
-                  }}
-                >
-                  <TableCell>
-                    <Stack direction="row" sx={{ alignItems: "center", gap: 0.5 }}>
-                      <Checkbox
-                        size="small"
-                        sx={{ p: 0.75, ml: -0.75 }}
-                        checked={enabled}
-                        disabled={!manifest || busy || status === "Suspended"}
-                        slotProps={{ input: { "aria-label": "Enable " + (manifest?.name ?? id) } }}
-                        onChange={(_, checked) =>
-                          void runAction(async () => {
-                            setSelectedId(id);
-                            await invoke("plugin_enable", { id, enabled: checked });
-                          })
-                        }
-                      />
-                      <Box
-                        component="button"
-                        type="button"
-                        aria-pressed={selected?.id === id}
-                        aria-controls="plugin-details"
-                        title={manifest?.name ?? id}
-                        sx={{
-                          flex: 1,
-                          minWidth: 0,
-                          height: 31,
-                          textAlign: "left",
-                          p: 0,
-                          border: 0,
-                          background: "transparent",
-                          color: "inherit",
-                          font: "inherit",
-                          fontWeight: 600,
-                          overflow: "hidden",
-                          whiteSpace: "nowrap",
-                          textOverflow: "ellipsis",
-                          cursor: "default",
-                        }}
-                      >
-                        {manifest?.name ?? id}
-                      </Box>
-                    </Stack>
-                  </TableCell>
-                  <TableCell>{manifest?.version ?? "—"}</TableCell>
-                  <TableCell sx={{ color: enabled ? "text.primary" : "text.secondary" }}>{status}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          {!plugins.length && !error && (
-            <Typography role="status" sx={{ p: 1, fontSize: 12 }}>
-              Loading plugins…
-            </Typography>
-          )}
+            <Button
+              size="small"
+              variant="text"
+              disabled={busy}
+              aria-label="Open Plugins Folder"
+              title="Open Plugins Folder"
+              sx={{ fontSize: 12, height: 28, whiteSpace: "nowrap", flexShrink: 0 }}
+              onClick={() => void runAction(() => invoke("plugin_open_folder"))}
+            >
+              Open Folder
+            </Button>
+            <ButtonGroup
+              size="small"
+              variant="outlined"
+              disabled={busy}
+              aria-label="Plugin import"
+              sx={{ flex: 1, minWidth: 0, "& .MuiButton-root": { fontSize: 12, height: 28 } }}
+            >
+              <Button
+                startIcon={<FolderSimplePlusIcon sx={{ fontSize: 14 }} />}
+                onClick={() => importPlugin("file")}
+                sx={{ flex: 1, minWidth: 0, whiteSpace: "nowrap" }}
+              >
+                Import Plugin
+              </Button>
+              <Button
+                aria-label="Plugin import options"
+                title="Import a plugin file or folder"
+                aria-haspopup="menu"
+                aria-expanded={Boolean(importAnchor)}
+                aria-controls={importAnchor ? "plugin-import-menu" : undefined}
+                onClick={(event) => setImportAnchor(event.currentTarget)}
+                sx={{ "&&": { minWidth: 28, px: 0.5 } }}
+              >
+                <KeyboardArrowDownIcon sx={{ fontSize: 16 }} />
+              </Button>
+            </ButtonGroup>
+            <Menu
+              id="plugin-import-menu"
+              anchorEl={importAnchor}
+              open={Boolean(importAnchor)}
+              onClose={() => setImportAnchor(null)}
+              anchorOrigin={{ vertical: "top", horizontal: "right" }}
+              transformOrigin={{ vertical: "bottom", horizontal: "right" }}
+            >
+              <MenuItem onClick={() => importPlugin("file")}>Import Plugin File…</MenuItem>
+              <MenuItem onClick={() => importPlugin("folder")}>Import Plugin Folder…</MenuItem>
+              <MenuItem
+                sx={{ borderTop: 1, borderColor: "divider" }}
+                onClick={() => {
+                  setImportAnchor(null);
+                  setResetting(true);
+                }}
+              >
+                Reset Plugin Permissions…
+              </MenuItem>
+            </Menu>
+          </Box>
         </Box>
+
+        {/* Right pane: plugin details (or settings) + action buttons */}
         <Box
           component="section"
           id="plugin-details"
           aria-label="Plugin details"
-          sx={{ overflow: "auto", minHeight: 0, maxHeight: "55%", fontSize: 12, lineHeight: 1.5 }}
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            minHeight: 0,
+            bgcolor: "background.paper",
+          }}
         >
-          {details && (
+          {isViewingSettings && details ? (
+            <Stack spacing={1.5} sx={{ flex: 1, minHeight: 0, overflow: "auto", p: 2 }}>
+              <Stack direction="row" sx={{ alignItems: "center", gap: 0.75 }}>
+                <IconButton
+                  size="small"
+                  aria-label="Back to plugin details"
+                  title="Back to plugin details"
+                  onClick={() => setSettings(null)}
+                  sx={{ ml: -0.75 }}
+                >
+                  <ArrowBackIcon sx={{ fontSize: 16 }} />
+                </IconButton>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 15 }}>
+                  {details.name} settings
+                </Typography>
+              </Stack>
+              <Typography variant="body2" color="text.secondary" sx={{ fontSize: 12 }}>
+                Shortcut and visibility changes apply immediately.
+              </Typography>
+              {details.scope === "script" &&
+                details.commands
+                  .filter((c) => !c.hidden)
+                  .map((c) => {
+                    const key = "plugin.shortcut." + selected.id + ":" + c.id;
+                    return (
+                      <TextField
+                        key={key}
+                        select
+                        size="small"
+                        label={c.title + " shortcut"}
+                        defaultValue={localStorage.getItem(key) ?? c.shortcut ?? ""}
+                        onChange={(e) => {
+                          localStorage.setItem(key, e.target.value);
+                          if (desktop()) void emit("plugins-changed");
+                        }}
+                      >
+                        <MenuItem value="">None</MenuItem>
+                        {Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (letter) => (
+                          <MenuItem key={letter} value={"Ctrl+Alt+Shift+" + letter}>
+                            Ctrl+Alt+Shift+{letter}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    );
+                  })}
+              {details.permissions
+                .filter((p) => p.startsWith("ui.") && p !== "ui.statusBar")
+                .map((p) => (
+                  <Box component="label" key={selected.id + p} sx={{ display: "flex", alignItems: "center", fontSize: 12 }}>
+                    <Checkbox
+                      size="small"
+                      defaultChecked={localStorage.getItem("plugin.mute." + selected.id + "." + p) !== "1"}
+                      onChange={(_, on) => {
+                        localStorage.setItem("plugin.mute." + selected.id + "." + p, on ? "0" : "1");
+                        if (desktop()) void emit("plugins-changed");
+                      }}
+                    />
+                    {permissionNames[p] || p}
+                  </Box>
+                ))}
+              {details.permissions.includes("ui.statusBar") && (
+                <Box component="label" key={selected.id} sx={{ display: "flex", alignItems: "center", fontSize: 12 }}>
+                  <Checkbox
+                    size="small"
+                    defaultChecked={localStorage.getItem("plugin.hidden." + selected.id) !== "1"}
+                    onChange={(_, checked) => {
+                      localStorage.setItem("plugin.hidden." + selected.id, checked ? "0" : "1");
+                      if (desktop()) {
+                        void emit("plugin-ui-changed");
+                        void emit("plugins-changed");
+                      }
+                    }}
+                  />
+                  Show on status bar
+                </Box>
+              )}
+
+              {!!details.settings?.length && settings && (
+                <>
+                  <Typography variant="subtitle2" sx={{ fontSize: 12, fontWeight: 600 }}>
+                    Preferences
+                  </Typography>
+                  <PluginForm
+                    inline
+                    initial={settings.values}
+                    request={{
+                      owner: selected.id,
+                      name: details.name,
+                      op: "openSettings",
+                      options: { fields: details.settings },
+                      activation: null,
+                      automatic: false,
+                      token: 0,
+                    }}
+                    finish={() => setSettings(null)}
+                  />
+                </>
+              )}
+            </Stack>
+          ) : (
             <>
+              <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", p: 2, fontSize: 12, lineHeight: 1.5 }}>
+                {selected ? (
+                  <>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 15, mb: 1.25 }}>
+                      {details?.name ?? selected.id}
+                    </Typography>
+                    {details && (
+                      <Box
+                        component="dl"
+                        sx={{
+                          display: "grid",
+                          gridTemplateColumns: "max-content 1fr",
+                          gap: "6px 16px",
+                          m: 0,
+                          "& dt": { color: "text.secondary" },
+                          "& dd": { m: 0, overflowWrap: "anywhere" },
+                        }}
+                      >
+                        <dt>Description</dt>
+                        <dd>{details.description || "No description provided"}</dd>
+                        <dt>Version</dt>
+                        <dd>{details.version || "—"}</dd>
+                        <dt>Status</dt>
+                        <Box component="dd" sx={{ color: selected.enabled ? "text.primary" : "text.secondary" }}>
+                          {selected.status}
+                        </Box>
+                        <dt>Source</dt>
+                        <dd>{selected.source}</dd>
+                        <dt>Permissions</dt>
+                        <dd>{details.permissions.map((p) => permissionNames[p] ?? p).join(", ") || "None"}</dd>
+                      </Box>
+                    )}
+                    {selected.error && (
+                      <Alert severity="warning" sx={{ mt: 1.5, fontSize: 12, py: 0 }}>
+                        {selected.error}
+                      </Alert>
+                    )}
+                  </>
+                ) : (
+                  <Typography sx={{ fontSize: 12, color: "text.secondary" }}>
+                    Select a plugin to view its details.
+                  </Typography>
+                )}
+              </Box>
               <Box
-                component="dl"
+                component="footer"
                 sx={{
-                  display: "grid",
-                  gridTemplateColumns: "max-content 1fr",
-                  gap: "4px 16px",
-                  m: 0,
-                  "& dt": { color: "text.secondary" },
-                  "& dd": { m: 0, overflowWrap: "anywhere" },
+                  px: 2,
+                  py: 1.25,
+                  borderTop: 1,
+                  borderColor: "divider",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 1,
+                  flexWrap: "wrap",
                 }}
               >
-                <dt>Description</dt>
-                <dd>{details.description || "No description provided"}</dd>
-                <dt>Source</dt>
-                <dd>{selected.source}</dd>
-                <dt>Permissions</dt>
-                <dd>{details.permissions.map((p) => permissionNames[p] ?? p).join(", ") || "None"}</dd>
+                <Stack direction="row" sx={{ gap: 0.75, flexWrap: "wrap" }}>
+                  {hasSettings && (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      disabled={busy}
+                      sx={{ fontSize: 12, height: 28 }}
+                      onClick={async () => {
+                        try {
+                          const values = details?.settings?.length
+                            ? await invoke<Record<string, unknown>>("plugin_options", { id: selected.id })
+                            : {};
+                          setSettings({ id: selected.id, values });
+                        } catch (e) {
+                          setError(String(e));
+                        }
+                      }}
+                    >
+                      Settings
+                    </Button>
+                  )}
+                  <Button
+                    size="small"
+                    variant="text"
+                    disabled={busy || !selected}
+                    sx={{ fontSize: 12, height: 28 }}
+                    onClick={() => void openLogs()}
+                  >
+                    View Logs
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="text"
+                    disabled={busy}
+                    sx={{ fontSize: 12, height: 28 }}
+                    onClick={() => void runAction(() => invoke("plugin_reload", { id: null }))}
+                  >
+                    Reload
+                  </Button>
+                </Stack>
+                {isLocal && (
+                  <Button
+                    size="small"
+                    color="error"
+                    variant="text"
+                    disabled={busy}
+                    sx={{ fontSize: 12, height: 28 }}
+                    onClick={() => void runAction(() => invoke("plugin_remove", { id: selected.id }))}
+                  >
+                    Remove
+                  </Button>
+                )}
               </Box>
-              {details.settings?.length ||
-              details.permissions.some((p) => p.startsWith("ui.")) ||
-              (details.scope === "script" && details.commands.some((c) => !c.hidden)) ? (
-                <Button
-                  size="small"
-                  variant="outlined"
-                  sx={{ mt: 1 }}
-                  disabled={busy}
-                  onClick={async () => {
-                    try {
-                      const values = details.settings?.length
-                        ? await invoke<Record<string, unknown>>("plugin_options", { id: selected.id })
-                        : {};
-                      setSettings({ id: selected.id, values });
-                    } catch (e) {
-                      setError(String(e));
-                    }
-                  }}
-                >
-                  Settings
-                </Button>
-              ) : null}
             </>
           )}
-          {selected?.error && (
-            <Alert severity="warning" sx={{ mt: 1, fontSize: 12, py: 0 }}>
-              {selected.error}
-            </Alert>
-          )}
         </Box>
-      </Box>
-      <Box
-        component="footer"
-        sx={{
-          px: 2,
-          py: 1.25,
-          borderTop: 1,
-          borderColor: "divider",
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 1,
-          flexWrap: "wrap",
-        }}
-      >
-        <Stack direction="row" sx={{ gap: 1 }}>
-          <Button
-            size="small"
-            variant="text"
-            disabled={busy}
-            sx={{ fontSize: 12, height: 28 }}
-            onClick={() => void runAction(() => invoke("plugin_open_folder"))}
-          >
-            Open Plugins Folder
-          </Button>
-          <Button
-            size="small"
-            variant="text"
-            disabled={busy}
-            sx={{ fontSize: 12, height: 28 }}
-            onClick={() => void runAction(() => invoke("plugin_reload", { id: null }))}
-          >
-            Reload
-          </Button>
-          <Button
-            size="small"
-            variant="text"
-            disabled={busy || !selected}
-            sx={{ fontSize: 12, height: 28 }}
-            onClick={() => void openLogs()}
-          >
-            View Logs
-          </Button>
-          {isLocal && (
-            <Button
-              size="small"
-              color="error"
-              variant="text"
-              disabled={busy}
-              sx={{ fontSize: 12, height: 28 }}
-              onClick={() => void runAction(() => invoke("plugin_remove", { id: selected.id }))}
-            >
-              Remove
-            </Button>
-          )}
-        </Stack>
-        <ButtonGroup
-          size="small"
-          variant="outlined"
-          disabled={busy}
-          aria-label="Plugin import"
-          sx={{ "& .MuiButton-root": { fontSize: 12, height: 28 } }}
-        >
-          <Button startIcon={<FolderSimplePlusIcon sx={{ fontSize: 14 }} />} onClick={() => importPlugin("file")}>
-            Import Plugin
-          </Button>
-          <Button
-            aria-label="Plugin import options"
-            title="Import a plugin file or folder"
-            aria-haspopup="menu"
-            aria-expanded={Boolean(importAnchor)}
-            aria-controls={importAnchor ? "plugin-import-menu" : undefined}
-            onClick={(event) => setImportAnchor(event.currentTarget)}
-            sx={{ "&&": { minWidth: 28, px: 0.5 } }}
-          >
-            <KeyboardArrowDownIcon sx={{ fontSize: 16 }} />
-          </Button>
-        </ButtonGroup>
-        <Menu
-          id="plugin-import-menu"
-          anchorEl={importAnchor}
-          open={Boolean(importAnchor)}
-          onClose={() => setImportAnchor(null)}
-          anchorOrigin={{ vertical: "top", horizontal: "right" }}
-          transformOrigin={{ vertical: "bottom", horizontal: "right" }}
-        >
-          <MenuItem onClick={() => importPlugin("file")}>Import Plugin File…</MenuItem>
-          <MenuItem onClick={() => importPlugin("folder")}>Import Plugin Folder…</MenuItem>
-          <MenuItem
-            sx={{ borderTop: 1, borderColor: "divider" }}
-            onClick={() => {
-              setImportAnchor(null);
-              setResetting(true);
-            }}
-          >
-            Reset Plugin Permissions…
-          </MenuItem>
-        </Menu>
       </Box>
       {resetting && (
         <PluginForm
