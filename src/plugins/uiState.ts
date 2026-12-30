@@ -89,7 +89,7 @@ export function task(r: RequestUI) {
   return !state.cancelled.includes(key);
 }
 export function themeTokens() {
-  const s = getComputedStyle(document.documentElement);
+  const s = getComputedStyle(document.body || document.documentElement);
   return Object.fromEntries(
     [
       "bg-app",

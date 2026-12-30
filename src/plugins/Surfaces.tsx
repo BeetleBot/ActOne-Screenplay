@@ -173,16 +173,18 @@ function Content({ surface: s, act }: { surface: Surface; act: (a: Action) => vo
     if (s.location === "popover" && !s.automatic)
       doc.querySelector<HTMLElement>("button:not([disabled]),input:not([disabled]),select,textarea")?.focus();
     const sync = () => {
+      const root = getComputedStyle(document.body || document.documentElement);
       for (const [name, value] of Object.entries(themeTokens())) doc.documentElement.style.setProperty(name, value);
-      doc.documentElement.style.colorScheme = getComputedStyle(document.documentElement).colorScheme;
+      doc.documentElement.style.colorScheme = root.colorScheme;
       doc.documentElement.style.setProperty(
         "--on-accent",
-        getComputedStyle(document.documentElement).getPropertyValue("--text-on-accent") || "#fff",
+        root.getPropertyValue("--text-on-accent") || "#fff",
       );
     };
     sync();
     const observer = new MutationObserver(sync);
     observer.observe(document.documentElement, { attributes: true });
+    if (document.body) observer.observe(document.body, { attributes: true });
     doc.documentElement.scrollTop = s.scrollTop ?? 0;
     const scroll = () => handler.current({ kind: "state", scrollTop: doc.documentElement.scrollTop });
     doc.addEventListener("scroll", scroll);
