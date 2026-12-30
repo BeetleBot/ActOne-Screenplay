@@ -39,4 +39,4 @@ A dockable tool needs both window and panel grants. Hiding a control does not re
 - **Preview corrections** — `["script.read","script.write"]`. The host supplies the batch confirmation.
 - **Create a dialogue script from a picker** — `["script.read","script.create","ui.window"]`. Add `ui.notifications` if you call notify.
 
-Local import asks for confirmation before opening the file or folder picker. Confirmation alone does not enable a plugin. Changes to the grant identity require fresh approval. See [recovery and reset](../features/25-plugins.md#recover-without-opening-a-project).
+Local import asks for confirmation before opening the file or folder picker. Confirmation alone does not enable a plugin. Changes to the grant identity require fresh approval. See [recovery and reset](../features/25-plugins.md#state-transitions).

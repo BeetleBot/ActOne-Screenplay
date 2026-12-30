@@ -1,17 +1,26 @@
-# ActOne plugins · API v1
+# ActOne plugin host · contributor guide
 
-A plugin is a JavaScript file with a short JSON header. Write it in a text editor, import it into ActOne and run it from the Command Palette. The Rust host runs JavaScript in QuickJS and provides access to specific operations through `ActOne`.
+This directory documents the host implementation and the API v1 contract for ActOne contributors. Keep author tutorials in the [ActOnePlugins wiki](https://github.com/BeetleBot/ActOnePlugins/wiki) and everyday instructions in the [ActOne Screenplay wiki](https://github.com/BeetleBot/ActOne-Screenplay/wiki/Plugins).
 
-| I want to… | Start here |
+## Where to make a change
+
+| Concern | Start here |
 | --- | --- |
-| Install, disable or recover a plugin | [Plugin Manager for writers](../features/25-plugins.md) |
-| Build my first command | [Copy the working scene counter](guides/building-your-first-plugin.md) |
-| Change a plugin and run it again | [Package, import and reload](getting-started.md) |
-| Understand exactly what a plugin can do | [Permissions](permissions.md) and [API v1 compatibility](api-v1.md) |
-| Start from working code | [Six example packages](examples/README.md) |
-| Fix a missing command or blank window | [Troubleshooting](guides/debugging.md) |
+| Package validation and installation | [Manifest parser](../../src-tauri/src/plugins/package.rs) · [Host lifecycle](../../src-tauri/src/plugins/mod.rs) |
+| QuickJS methods and isolation | [Bridge](../../src-tauri/src/plugins/bridge.js) · [Runtime](../../src-tauri/src/plugins/runtime.rs) · [Worker](../../src-tauri/src/plugins/helper.rs) |
+| Permission checks and UI dispatch | [Rust authorization](../../src-tauri/src/plugins/interface.rs) · [React dispatcher](../../src/plugins/PluginInterface.tsx) |
+| Active script and transactions | [Snapshot](../../src/plugins/screenplaySnapshot.ts) · [Validated edits](../../src/plugins/scriptEdit.ts) |
+| Manager and recovery | [Feature implementation](../features/25-plugins.md) · [Manager window](../../src/plugins/PluginManagerWindow.tsx) |
+| Public contract | [API v1](api-v1.md) · [Manifest](manifest.md) · [Permissions](permissions.md) · [SDK](../../plugins/sdk/actone-plugin.d.ts) |
 
-## Author reference
+## Change checklist
+
+1. Check compatibility before changing a method, payload or permission. Keep the Rust authorization check and frontend validation aligned.
+2. Update the SDK and [reference examples](examples/README.md). The [scene counter fixture](guides/building-your-first-plugin.md) runs directly from its Markdown code block.
+3. Exercise the relevant worker and frontend tests. Include denial, cancellation, tab-switch and recovery cases where applicable.
+4. Update the appropriate wiki and in-app help for user-visible changes. Record release evidence separately from API guarantees.
+
+## API reference for maintainers
 
 Choose **script** scope for the active screenplay. Choose **project** scope for saved bundle extraction. A script tool follows the screenplay the writer is editing. It cannot use the screenplay API to enumerate another tab’s contents.
 
