@@ -90,6 +90,11 @@ export function PluginManagerWindow() {
       const result = await fetchCatalog();
       setItems(result.plugins);
       setWarning(result.warning ?? "");
+      if (!result.warning) {
+        for (const item of result.plugins) {
+          if (item.migrate) await installCatalog(item);
+        }
+      }
     } catch (e) {
       setWarning(String(e));
     } finally {

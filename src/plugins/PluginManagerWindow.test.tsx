@@ -235,6 +235,13 @@ const remote: CatalogItem = {
   migrate: false,
 };
 
+it("restores a matching previously bundled plugin when the manager opens", async () => {
+  vi.mocked(fetchCatalog).mockResolvedValueOnce({ plugins: [{ ...remote, migrate: true }], warning: null });
+  vi.mocked(invoke).mockResolvedValue([]);
+  render(<PluginManagerWindow />);
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("plugin_install_catalog", { id: plugin.id, digest: "new" }));
+});
+
 it("installs from Discover without granting permissions", async () => {
   vi.mocked(fetchCatalog).mockResolvedValueOnce({ plugins: [remote], warning: null });
   vi.mocked(invoke).mockResolvedValue([]);

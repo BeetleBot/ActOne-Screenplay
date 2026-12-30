@@ -353,7 +353,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                   <Typography variant="body2" sx={{mt:1}}>
                     Open Plugin Manager from the bottom of the welcome screen or press Ctrl+K in the editor.
                     Open Discover to browse official and community plugins. Choose Install, review permissions in Installed and check the box to enable a plugin.
-                    Installed plugins work offline. ActOne checks for updates at startup once a day. Choose Check for updates to refresh sooner.
+                    Installed plugins work offline. Opening Plugin Manager checks GitHub for plugins. If you have any plugins installed, ActOne also checks for updates once a day at startup, even if all plugins are disabled. Choose Check for updates to refresh sooner.
                     In Updates, choose Update or Update all, or turn on automatic downloads. An update can appear even if the version number stays the same.
                     Reinstall downloads a fresh copy. Review changed plugins and enable them again.
                     If a command times out or runs out of memory, check for updates and try a shorter script.

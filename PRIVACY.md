@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** December 19, 2026
+**Last updated:** December 30, 2026
 
 **ActOne** is a cross-platform screenplay editor. This privacy policy explains how we handle your data.
 
@@ -9,7 +9,7 @@
 **ActOne does not collect, store, transmit, or share personal data except as described below.**
 
 - ActOne does not require an account or registration and does not track user behavior.
-- No personal information is requested or collected.
+- ActOne uses GitHub for [plugin catalog and update checks](#plugin-catalog-and-updates).
 - ActOne includes automatic crash reporting described in the [Crash Reporting](#crash-reporting) section below.
 
 ## Local Storage
@@ -38,11 +38,20 @@ UrAI is an optional AI assistant. ActOne does **not** host a model or provide a 
 
 UrAI sends the screenplay material needed for the request. When you explicitly ask UrAI to read the whole screenplay and grant access, it sends scene text in parts to the selected provider. Generated scene summaries and the overview are saved locally to reuse completed work. Provider configuration and API keys are stored in localStorage and are sent to the configured provider endpoint when a request is made. Do not configure a remote provider if keeping screenplay content local is a requirement.
 
+## Plugin Catalog and Updates
+
+If you have no plugins installed, ActOne only contacts GitHub for plugins when you open or use Plugin Manager. If you have at least one plugin installed, even if disabled, ActOne also checks the public catalog for updates at startup. After a successful startup check, ActOne waits 24 hours before checking automatically again. If a check fails, ActOne may retry the next time you open the app. Opening Plugin Manager, choosing **Check for updates**, or reinstalling a plugin also refreshes the catalog.
+
+ActOne downloads the same [catalog](https://raw.githubusercontent.com/BeetleBot/ActOnePlugins/dist/Dist/registry.json) for everyone and compares versions on your device. These requests do not send your installed plugin list, screenplay content, file paths, or settings. GitHub receives your IP address and the requested file path. When ActOne downloads a plugin, the package path can identify which plugin and version you requested.
+
+Automatic update downloads are off by default. You can change this in Plugin Manager. Turning downloads off still allows catalog checks. If you previously enabled a bundled official plugin, ActOne may automatically download the identical version when you open Plugin Manager. ActOne stores the catalog, downloaded plugins, and update preferences locally. Installed plugins work offline.
+
 ## Third-Party Services
 
 The only dependencies that interact with external resources are:
 
 - **Tauri's `opener` plugin**: used to open files with your operating system's default application (e.g., opening a PDF in your PDF viewer). This is a purely local operation.
+- **GitHub** hosts the [plugin catalog and downloads](#plugin-catalog-and-updates).
 - **UrAI providers** you configure (see [UrAI Providers](#urai-providers)).
 - **Crash reporting & User bug reporting** (see below).
 

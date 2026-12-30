@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Manifest } from "./registry";
+import type { Manifest, Plugin } from "./registry";
 
 export interface CatalogItem {
   manifest: Manifest & { id: string };
@@ -22,18 +22,16 @@ export const installCatalog = (item: CatalogItem) =>
 export async function checkStartup() {
   const last = "plugin.lastCheck";
   if (Date.now() - Number(localStorage.getItem(last)) < 86400000) return "";
+  const installed = await invoke<Plugin[]>("plugin_list");
+  if (!installed.some((plugin) => plugin.manifest)) return "";
   const catalog = await fetchCatalog();
   if (catalog.warning) return "";
   const auto = localStorage.getItem(autoUpdateKey) === "1";
-  const pending = catalog.plugins.filter((item) => item.update || item.migrate);
-  let updated = 0;
-  for (const item of pending) {
-    if (item.migrate || auto) {
-      await installCatalog(item);
-      if (item.update) updated++;
-    }
+  const pending = catalog.plugins.filter((item) => item.update);
+  if (auto) {
+    for (const item of pending) await installCatalog(item);
   }
   localStorage.setItem(last, String(Date.now()));
-  if (updated) return "Plugins updated. Review permissions in Plugin Manager to enable them.";
-  return pending.some((item) => item.update) ? "Plugin updates available in Plugin Manager." : "";
+  if (auto && pending.length) return "Plugins updated. Review permissions in Plugin Manager to enable them.";
+  return pending.length ? "Plugin updates available in Plugin Manager." : "";
 }
