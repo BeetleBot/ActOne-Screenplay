@@ -849,6 +849,59 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
           },
         },
       },
+      MuiDialogTitle: {
+        styleOverrides: {
+          root: {
+            padding: '14px 20px',
+            fontSize: '0.95rem',
+            fontWeight: 650,
+            lineHeight: 1.4,
+            overflowWrap: 'anywhere',
+          },
+        },
+      },
+      MuiDialogContent: {
+        styleOverrides: {
+          root: {
+            minWidth: 0,
+            minHeight: 0,
+            overflowWrap: 'anywhere',
+            padding: '16px 20px',
+            '.MuiDialogTitle-root + &:not(.MuiDialogContent-dividers):has(+ .MuiDialogActions-root)': {
+              paddingTop: 16,
+              borderTop: `1px solid ${c.border}`,
+            },
+            '.MuiDialogTitle-root + &': { backgroundColor: c.app ?? c.editor },
+          },
+        },
+      },
+      MuiDialogContentText: {
+        styleOverrides: {
+          root: { fontSize: '0.85rem', lineHeight: 1.55, whiteSpace: 'pre-line', color: c.text },
+        },
+      },
+      MuiDialogActions: {
+        defaultProps: { disableSpacing: true },
+        styleOverrides: {
+          root: {
+            padding: '12px 20px',
+            flexWrap: 'wrap',
+            gap: 8,
+            '.MuiDialogContent-root:not(.MuiDialogContent-dividers) + &': {
+              borderTop: `1px solid ${c.border}`,
+            },
+            '& > .MuiButton-root': {
+              maxWidth: '100%',
+              minWidth: 'min(76px, 100%)',
+              minHeight: 32,
+              whiteSpace: 'normal',
+              overflowWrap: 'anywhere',
+              lineHeight: 1.4,
+              fontSize: '0.8125rem',
+            },
+          },
+        },
+      },
       MuiPaper: {
         styleOverrides: {
           root: { backgroundImage: 'none', borderRadius: 0 },

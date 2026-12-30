@@ -445,29 +445,8 @@ export function PluginForm({
           if (op !== "dialog") void submit();
         }}
       >
-        <DialogTitle
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 1,
-            pl: 2,
-            pr: 1,
-            py: 0.75,
-            borderBottom: 1,
-            borderColor: "divider",
-          }}
-        >
-          <Box
-            component="span"
-            sx={{
-              flex: 1,
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-              overflowWrap: "anywhere",
-            }}
-          >
+        <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, pr: 1.5, py: 1.25 }}>
+          <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
             {dialogTitle}
           </Box>
           <IconButton size="small" aria-label="Close dialog" onClick={cancel}>
@@ -475,11 +454,8 @@ export function PluginForm({
           </IconButton>
         </DialogTitle>
         <DialogContent
+          dividers
           sx={{
-            overflowWrap: "anywhere",
-            px: 2.25,
-            py: 2.25,
-            "&&": { pt: 2.25 },
             "& .MuiInputLabel-root": {
               position: "static",
               transform: "none",
@@ -526,12 +502,14 @@ export function PluginForm({
                       fontSize: 12,
                     }}
                   >
-                    <Box component="dt" sx={{ flex: 1 }}>
+                    <Box component="dt" sx={{ flex: "1 1 50%", minWidth: 0 }}>
                       {detail.label}
                     </Box>
                     <Box
                       component="dd"
                       sx={{
+                        minWidth: 0,
+                        maxWidth: "60%",
                         fontVariantNumeric: "tabular-nums",
                         fontWeight: 600,
                         color: Number(detail.value) === 0 ? "text.secondary" : "text.primary",
@@ -589,18 +567,7 @@ export function PluginForm({
             {error && <Alert severity="error">{error}</Alert>}
           </Stack>
         </DialogContent>
-        <DialogActions
-          disableSpacing
-          sx={{
-            flexWrap: "wrap",
-            px: 2,
-            py: 1.25,
-            gap: 1,
-            borderTop: 1,
-            borderColor: "divider",
-            "& .MuiButton-root": { fontSize: 12, minHeight: 30, py: 0.5, px: 1.5, boxShadow: "none" },
-          }}
-        >
+        <DialogActions>
           {op === "openSettings" && <Button onClick={() => set(defaults(fields))}>Restore Defaults</Button>}
           {op !== "alert" && <Button onClick={cancel}>{o.cancelText || "Cancel"}</Button>}
           {op === "dialog" ? (

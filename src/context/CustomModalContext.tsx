@@ -7,6 +7,15 @@ import DialogActions from "@mui/material/DialogActions";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 
+const dialogPaper = {
+  sx: {
+    m: 2,
+    width: "calc(100% - 32px)",
+    maxWidth: 440,
+    maxHeight: "calc(100% - 32px)",
+  },
+};
+
 export interface ButtonOption {
   value: string;
   label: string;
@@ -114,32 +123,19 @@ export const CustomModalProvider: React.FC<{ children: React.ReactNode }> = ({ c
       <Dialog
         open={confirmOpen}
         onClose={() => handleConfirmClose("cancel")}
-        slotProps={{
-          paper: {
-            sx: {
-              borderRadius: '0px',
-              minWidth: 320,
-              maxWidth: 440,
-              p: 0.5,
-              bgcolor: "background.paper",
-              color: "text.primary",
-              backgroundImage: "none",
-              border: "1px solid",
-              borderColor: "divider",
-              boxShadow: "0 16px 40px rgba(0, 0, 0, 0.45)",
-            },
-          },
-        }}
+        fullWidth
+        maxWidth={false}
+        slotProps={{ paper: dialogPaper }}
       >
-        <DialogTitle sx={{ fontWeight: 700, fontSize: "0.95rem", color: "text.primary", pt: 1.5, px: 2, pb: 0.5 }}>
+        <DialogTitle>
           {confirmOpts?.title}
         </DialogTitle>
-        <DialogContent sx={{ px: 2, py: 1 }}>
-          <DialogContentText sx={{ fontSize: "0.82rem", color: "text.secondary" }}>
+        <DialogContent dividers>
+          <DialogContentText>
             {confirmOpts?.message}
           </DialogContentText>
         </DialogContent>
-        <DialogActions sx={{ px: 2, pb: 1.5, pt: 1, gap: 0.75 }}>
+        <DialogActions>
           {confirmOpts?.buttons.map((btn) => (
             <Button
               key={btn.value}
@@ -147,7 +143,6 @@ export const CustomModalProvider: React.FC<{ children: React.ReactNode }> = ({ c
               variant={btn.variant || "outlined"}
               color={btn.color || "primary"}
               size="small"
-              sx={{ fontSize: "0.78rem", px: 2 }}
             >
               {btn.label}
             </Button>
@@ -159,29 +154,16 @@ export const CustomModalProvider: React.FC<{ children: React.ReactNode }> = ({ c
       <Dialog
         open={promptOpen}
         onClose={handlePromptCancel}
-        slotProps={{
-          paper: {
-            sx: {
-              borderRadius: '0px',
-              minWidth: 320,
-              maxWidth: 420,
-              p: 0.5,
-              bgcolor: "background.paper",
-              color: "text.primary",
-              backgroundImage: "none",
-              boxShadow: "0 16px 40px rgba(0, 0, 0, 0.45)",
-              border: "1px solid",
-              borderColor: "divider",
-            },
-          },
-        }}
+        fullWidth
+        maxWidth={false}
+        slotProps={{ paper: dialogPaper }}
       >
-        <DialogTitle sx={{ fontWeight: 700, fontSize: "0.95rem", letterSpacing: "0.01em", pt: 1.5, pb: 0.5, px: 2, color: "text.primary" }}>
+        <DialogTitle>
           {promptOpts?.title}
         </DialogTitle>
-        <DialogContent sx={{ px: 2, py: 1 }}>
+        <DialogContent dividers>
           {promptOpts?.message && (
-            <DialogContentText sx={{ mb: 1.5, fontSize: "0.82rem", color: "text.secondary" }}>
+            <DialogContentText sx={{ mb: 1.5 }}>
               {promptOpts?.message}
             </DialogContentText>
           )}
@@ -217,13 +199,13 @@ export const CustomModalProvider: React.FC<{ children: React.ReactNode }> = ({ c
             }}
           />
         </DialogContent>
-        <DialogActions sx={{ px: 2, pb: 1.5, pt: 1, gap: 0.75 }}>
+        <DialogActions>
           <Button
             onClick={handlePromptCancel}
             variant="text"
             color="inherit"
             size="small"
-            sx={{ fontSize: "0.78rem", px: 2, fontWeight: 500, color: "text.secondary" }}
+            sx={{ color: "text.secondary" }}
           >
             Cancel
           </Button>
@@ -232,11 +214,6 @@ export const CustomModalProvider: React.FC<{ children: React.ReactNode }> = ({ c
             variant="contained"
             color="primary"
             size="small"
-            sx={{
-              fontSize: "0.78rem",
-              px: 2.5,
-              fontWeight: 600,
-            }}
           >
             OK
           </Button>

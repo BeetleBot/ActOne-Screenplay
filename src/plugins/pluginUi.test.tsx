@@ -492,6 +492,26 @@ it("scopes menu actions to the source, owner and enabled commands", () => {
 });
 
 import { createTheme, ThemeProvider } from "@mui/material/styles";
+import { createActOneTheme, themes } from "../theme/muiTheme";
+
+it("wraps third-party dialog content and returns the full custom button label", () => {
+  const finish = vi.fn();
+  const message = "A_long_filename_".repeat(12);
+  const label = "Create_another_copy_".repeat(5);
+  render(
+    <ThemeProvider theme={createActOneTheme(themes[0])}>
+      <PluginForm request={{ ...r, op: "dialog", options: { message, buttons: [label] } }} finish={finish} />
+    </ThemeProvider>,
+  );
+  const body = screen.getByText(message).closest(".MuiDialogContent-root");
+  expect(body).toHaveClass("MuiDialogContent-dividers");
+  expect(body).toHaveStyle({ overflowWrap: "anywhere" });
+  const action = screen.getByRole("button", { name: label });
+  expect(action.parentElement).toHaveStyle({ flexWrap: "wrap" });
+  expect(action).toHaveStyle({ overflowWrap: "anywhere" });
+  fireEvent.click(action);
+  expect(finish).toHaveBeenCalledWith(label);
+});
 import { PluginPane, PluginWindow, syncWindows } from "./Surfaces";
 import playground from "../../test-plugins/ui-playground/ui/index.html?raw";
 

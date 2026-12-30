@@ -117,7 +117,7 @@ Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and
 - Map navigation and cursor positions between the parsed snapshot and the live editor document while parsing is pending.
 
 - **Buttons:** `borderRadius 0`, `contained` solid chosen accent with automatically contrasting text, `outlined` `1px solid border`, `hover color-mix(accent 8%, transparent)`. Disable ripple (`MuiButtonBase:518`).
-- **Dialogs:** `1px solid border` `0 16px 40px -8px rgba(0,0,0,0.25)` (`muiTheme.ts:609`).
+- **Dialogs** use a 1px theme border and the shared floating shadow. Use DialogTitle, DialogContent and DialogActions in that order. Confirmation, prompt and plugin forms use DialogContent with dividers, a contrasting body surface and a wrapping action row. Long filenames, plugin labels and report values wrap within the available width. Keep vertical scrolling in the body and avoid fixed minimum paper widths or reserved scrollbar gutters. See [MUI theme](../src/theme/muiTheme.ts).
 - **Paper/Popover/Menu:** `1px solid border` `0 8px 24px rgba(0,0,0,0.12)`; MenuItem `12px/5-7px 10px margin 2px 6px 6px`.
 - **Inputs:** `bg dropdown` `1px solid border`, focus `1px inset accent`.
 - **Tooltips:** App-rendered tooltip surfaces have square corners and use the theme tooltip colours. Native tooltips follow the host system appearance.

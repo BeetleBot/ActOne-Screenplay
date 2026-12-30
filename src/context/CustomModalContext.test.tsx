@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
+import { ThemeProvider } from "@mui/material";
+import { createActOneTheme, themes } from "../theme/muiTheme";
 import { CustomModalProvider, useCustomModal } from "./CustomModalContext";
 import { UIProvider } from "./UIContext";
 
@@ -25,6 +27,29 @@ describe("CustomModalContext", () => {
   });
 
   describe("Confirm Modal Flow", () => {
+    it("wraps an unbroken document name between the title and the action row", () => {
+      const filename = "The_Road_To_Barnaby_Before_revisions_CAPTAIN_TOM_Dialogue";
+      function Example() {
+        const { confirm } = useCustomModal();
+        return <button onClick={() => confirm({
+          title: "Delete Document",
+          message: filename,
+          buttons: [{ label: "Cancel", value: "cancel" }],
+        })}>Open</button>;
+      }
+      render(
+        <ThemeProvider theme={createActOneTheme(themes[0])}>
+          <CustomModalProvider><Example /></CustomModalProvider>
+        </ThemeProvider>
+      );
+      fireEvent.click(screen.getByText("Open"));
+      const body = screen.getByText(filename).parentElement!;
+      expect(body).toHaveClass("MuiDialogContent-dividers");
+      expect(body).toHaveStyle({ overflowWrap: "anywhere" });
+      expect(body.previousElementSibling).toHaveTextContent("Delete Document");
+      expect(body.nextElementSibling).toHaveTextContent("Cancel");
+    });
+
     it("renders confirm dialog with title, message, and buttons", async () => {
       function TestComponent() {
         const { confirm } = useCustomModal();
