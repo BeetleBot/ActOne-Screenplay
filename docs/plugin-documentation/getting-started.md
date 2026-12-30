@@ -10,7 +10,7 @@ Create a folder (e.g. `my-tool/`) with a single `.actPlugin` file containing an 
 
 - See [DailyWordCount](../../test-plugins/daily-word-count/Main.actPlugin) or [Playground.actPlugin](../../test-plugins/ui-playground/Playground.actPlugin) for working examples.
 - Reference [actone-plugin.d.ts](../../plugins/sdk/actone-plugin.d.ts) in your editor for `ActOne` API autocomplete.
-- Local plugin IDs cannot shadow official bundled plugin IDs (such as `actone.bundle-extractor`).
+- Local plugins cannot use the reserved `actone.` prefix or shadow installed catalog IDs.
 
 ## 2. Import and enable
 

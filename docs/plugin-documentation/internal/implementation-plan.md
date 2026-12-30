@@ -6,7 +6,7 @@ Phase 0–4 code and automated checks cover the bundled extractor. The desktop r
 
 | Phase | Implementation and evidence | Outstanding verification |
 |---|---|---|
-| 0 — Runtime | The [QuickJS worker](../../../src-tauri/src/plugins/runtime.rs) enforces a 16 MiB heap, 512 KiB JS stack and 250 ms execution slices. Loop, promise churn, memory pressure, cancellation and recovery tests pass. The locked rquickjs, core and sys 0.15.0 manifests and vendored engine license specify MIT. | Confirm license inclusion and dependencies in release artifacts. Compare size, launch, idle RSS and typing with a clean packaged build. |
+| 0 — Runtime | The [QuickJS worker](../../../src-tauri/src/plugins/runtime.rs) enforces a 16 MiB heap, 512 KiB JS stack, 2-second command slices and 250 ms background event slices. Loop, promise churn, memory pressure, cancellation and recovery tests pass. The locked rquickjs, core and sys 0.15.0 manifests and vendored engine license specify MIT. | Confirm license inclusion and dependencies in release artifacts. Compare size, launch, idle RSS and typing with a clean packaged build. |
 | 1 — Packages | [Package validation](../../../src-tauri/src/plugins/package.rs) checks SemVer, API, scope and permissions. Restart tests cover changed source grants, downgrade and safe startup. | Local installation, updates and reload belong to phase 5. |
 | 2 — Host | [Dispatcher](../../../src-tauri/src/plugins/mod.rs) supports bounded sequential calls, typed command errors and independent jobs across projects. Tests cover two registered jobs, selective disablement, stale instances, delayed replies and repeated extraction. | Verify process containment before enabling third-party code in phase 5. |
 | 3 — Extraction | [Archive tests](../../../src-tauri/src/actone/extract_tests.rs) cover streaming, byte preservation, collisions, malformed entries, limits, cancellation and disk-full cleanup. | Verify publication through the Flatpak folder portal. |
@@ -108,7 +108,7 @@ Start with a complete command that works on both desktops. Phases 2 and 3 can pr
 
 Support `Name.actPlugin` as plain JavaScript or a folder containing `Name.actPlugin` plus relative assets. Read a bounded metadata comment without executing the source. Validate a strict schema, unique IDs, supported API major, entry file, asset paths, sizes, permissions and contribution types. Reject ambiguous packages and report the offending file and field. Never auto-run code found inside a screenplay bundle.
 
-The first official package is embedded at build time for offline use. See [BundleExtractor.actPlugin](../../../plugins/official/BundleExtractor.actPlugin).
+Official packages install from the signed catalog for offline use. See [BundleExtractor.actPlugin](https://github.com/BeetleBot/ActOnePlugins/blob/main/Plugins/Official/BundleExtractor/BundleExtractor.actPlugin).
 
 ```js
 /* actone

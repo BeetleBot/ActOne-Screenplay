@@ -58,7 +58,13 @@ ActOne.command("stats", async () => {
   );
 });
 "#;
-const EXTRACT: &str = include_str!("../../plugins/official/BundleExtractor.actPlugin");
+const EXTRACT: &str = r#"/* actone
+{"id":"actone.test-probe","name":"Permission probe","version":"1.0.0",
+"minActOneVersion":"0.9.0","api":1,"scope":"project",
+"permissions":["project.extractSavedBundle"],"commands":[{"id":"extract","title":"Test RPC"}]}
+*/
+ActOne.command("extract", () => ActOne.project.extractSavedBundle())
+"#;
 
 fn exchange(source: &str, resident: bool, inputs: Vec<Value>) -> Vec<Value> {
     let manifest: Value = serde_json::from_str(

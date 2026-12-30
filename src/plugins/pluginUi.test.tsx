@@ -491,8 +491,43 @@ it("scopes menu actions to the source, owner and enabled commands", () => {
   window.removeEventListener("plugin-command", listener);
 });
 
-import { PluginWindow, syncWindows } from "./Surfaces";
+import { createTheme, ThemeProvider } from "@mui/material/styles";
+import { PluginPane, PluginWindow, syncWindows } from "./Surfaces";
 import playground from "../../test-plugins/ui-playground/ui/index.html?raw";
+
+it("updates Playground colors on a stylesheet-only theme switch without replacing the search field", () => {
+  const key = "demo:playground";
+  const style = document.createElement("style");
+  document.head.append(style);
+  const pane = (color: string) => (
+    <ThemeProvider theme={createTheme({ palette: { primary: { main: color } } })}>
+      <PluginPane id={key} />
+    </ThemeProvider>
+  );
+  try {
+    updateUI({ panels: [{
+      ...r, key, location: "right", fields: {}, assets: { "ui/index.html": playground },
+      options: { title: "Playground", html: "ui/index.html" },
+    }] });
+    style.textContent = "body { --bg-sidebar: #073642; }";
+    const view = render(pane("#073642"));
+    const frame = screen.getByTitle("Playground") as HTMLIFrameElement;
+    fireEvent.load(frame);
+    const doc = frame.contentDocument!;
+    const search = doc.querySelector<HTMLInputElement>("[data-filter]")!;
+    search.value = "Dialogs";
+    expect(doc.documentElement.style.getPropertyValue("--bg-sidebar")).toBe("#073642");
+    style.textContent = "body { --bg-sidebar: #29272c; }";
+    view.rerender(pane("#29272c"));
+    expect(doc.documentElement.style.getPropertyValue("--bg-sidebar")).toBe("#29272c");
+    expect(frame.contentDocument?.querySelector("[data-filter]")).toBe(search);
+    expect(search.value).toBe("Dialogs");
+  } finally {
+    cleanup();
+    style.remove();
+    removePanel(key);
+  }
+});
 
 vi.mock("../components/TitleBar", () => ({ TitleBar: () => null }));
 it("delivers a floating Playground click and returns the result through the window channel", async () => {

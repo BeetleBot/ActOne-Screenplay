@@ -66,7 +66,7 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 ### Plugins
 See [Plugin Manager integration](25-plugins.md) for installation, settings and recovery behavior.
 
-Press **Ctrl+K**, choose **Plugin Manager** and enable **ActOne Bundle Extractor**. Return to a screenplay, prose or canvas tab in the project and choose **Extract ActOne Bundle** from **Ctrl+K**. The operation covers every file in the saved project.
+Press **Ctrl+K**, open **Plugin Manager → Discover**, install **ActOne Bundle Extractor** and enable it in **Installed**. Return to a screenplay, prose or canvas tab in the project and choose **Extract ActOne Bundle** from **Ctrl+K**. The operation covers every file in the saved project.
 
 Enable **Fountain Fix** in Plugin Manager to clean screenplay layout from **Ctrl+K**. It collapses blank lines inside dialogue, normalizes spacing between elements, trims forced syntax prefixes and inline note spacing, and preserves action paragraphs and title-page metadata. Changes are applied as one undoable edit, then a result dialog reports lines removed, dialogue blank lines collapsed, syntax prefixes trimmed, and inline note spaces trimmed.
 

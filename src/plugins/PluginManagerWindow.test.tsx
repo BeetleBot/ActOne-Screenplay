@@ -1,3 +1,7 @@
+vi.mock("./catalog", async (original) => ({
+  ...(await original<typeof import("./catalog")>()),
+  fetchCatalog: vi.fn(async () => ({ plugins: [], warning: null })),
+}));
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PluginManagerWindow } from "./PluginManagerWindow";
@@ -9,7 +13,7 @@ vi.mock("../components/TitleBar", () => ({ TitleBar: ({ title }: { title: string
 
 const plugin = {
   id: "example.plugin",
-  source: "Official · Bundled",
+  source: "Official",
   status: "Disabled",
   enabled: false,
   manifest: {
@@ -38,6 +42,7 @@ it("shows metadata, permissions, import controls and a working checkbox", async 
   render(<PluginManagerWindow />);
   expect(screen.getByRole("heading", { name: "Plugin Manager" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Import Plugin" })).toBeEnabled();
+  expect(screen.getByText("Import Plugin", { selector: "button" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
   const control = await screen.findByLabelText("Enable Demo Plugin");
   expect(control).not.toBeChecked();
@@ -134,6 +139,7 @@ it("dismisses the options with Escape and displays picker errors without changin
   fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Missing ui/index.html");
   expect(screen.getByRole("button", { name: "Import Plugin" })).toBeEnabled();
+  expect(screen.getByText("Import Plugin", { selector: "button" })).toBeVisible();
 });
 
 it("shows settings in the right pane with a back arrow and saves preferences", async () => {
@@ -215,4 +221,76 @@ it("triggers logs, reload, open folder, and remove actions from the details pane
 
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("plugin_remove", { id: localPlugin.id }));
+});
+
+import { fetchCatalog, type CatalogItem } from "./catalog";
+
+const remote: CatalogItem = {
+  manifest: { ...plugin.manifest, id: plugin.id },
+  author: "Test writer",
+  source: "Community",
+  digest: "new",
+  error: null,
+  update: false,
+  migrate: false,
+};
+
+it("installs from Discover without granting permissions", async () => {
+  vi.mocked(fetchCatalog).mockResolvedValueOnce({ plugins: [remote], warning: null });
+  vi.mocked(invoke).mockResolvedValue([]);
+  render(<PluginManagerWindow />);
+  fireEvent.click(screen.getByRole("tab", { name: "Discover" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Install" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("plugin_install_catalog", { id: plugin.id, digest: "new" }));
+  expect(invoke).not.toHaveBeenCalledWith("plugin_enable", expect.anything());
+});
+
+it("offers update and reinstall for a changed package at the same version", async () => {
+  vi.mocked(fetchCatalog).mockResolvedValueOnce({ plugins: [{ ...remote, update: true }], warning: null });
+  vi.mocked(invoke).mockResolvedValue([{ ...plugin, digest: "old" }]);
+  render(<PluginManagerWindow />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Updates (1)" }));
+  expect(screen.getByText(/Code changed at the same version/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Reinstall" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Update" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("plugin_install_catalog", { id: plugin.id, digest: "new" }));
+});
+
+it("reinstalls identical bytes and reports a failed download", async () => {
+  vi.mocked(fetchCatalog)
+    .mockResolvedValueOnce({ plugins: [remote], warning: null })
+    .mockResolvedValueOnce({ plugins: [remote], warning: null });
+  vi.mocked(invoke).mockImplementation(async (command) => {
+    if (command === "plugin_install_catalog") throw Error("Download failed");
+    return [{ ...plugin, digest: "new" }];
+  });
+  render(<PluginManagerWindow />);
+  fireEvent.click(await screen.findByRole("button", { name: "Reinstall" }));
+  expect(await screen.findByText(/Download failed/)).toBeVisible();
+  expect(screen.getByLabelText("Enable Demo Plugin")).toBeEnabled();
+});
+
+it("checks again after an offline launch and blocks incompatible installs", async () => {
+  vi.mocked(fetchCatalog)
+    .mockRejectedValueOnce(Error("Offline"))
+    .mockResolvedValueOnce({ plugins: [{ ...remote, error: "Requires ActOne 2" }], warning: null });
+  vi.mocked(invoke).mockResolvedValue([]);
+  render(<PluginManagerWindow />);
+  await screen.findByText(/Offline/);
+  fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Discover" }));
+  expect(await screen.findByRole("button", { name: "Install" })).toBeDisabled();
+  expect(screen.getByText("Requires ActOne 2")).toBeVisible();
+});
+
+it("refreshes the digest before reinstalling from an open manager", async () => {
+  vi.mocked(fetchCatalog)
+    .mockResolvedValueOnce({ plugins: [remote], warning: null })
+    .mockResolvedValueOnce({ plugins: [{ ...remote, digest: "later" }], warning: null });
+  vi.mocked(invoke).mockResolvedValue([{ ...plugin, digest: "new" }]);
+  render(<PluginManagerWindow />);
+  fireEvent.click(await screen.findByRole("button", { name: "Reinstall" }));
+  await waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith("plugin_install_catalog", { id: plugin.id, digest: "later" }),
+  );
 });

@@ -1,3 +1,4 @@
+import { PluginUpdateNotice } from "./plugins/PluginUpdateNotice";
 import { lazy, Suspense, useState } from "react";
 import Dialog from "@mui/material/Dialog";
 import { UIProvider } from "./context/UIContext";
@@ -17,6 +18,7 @@ function Welcome() {
   const [showTutorialsModal, setShowTutorialsModal] = useState(false);
   return (
     <>
+      <PluginUpdateNotice />
       <WelcomeScreenWindow files={files} standalone onOpenTutorials={() => setShowTutorialsModal(true)} />
       {showTutorialsModal && (
           <Dialog

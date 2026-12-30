@@ -55,6 +55,7 @@ pollster = "0.4"
 tokio = { version = "1.53.1", features = ["rt-multi-thread", "macros", "time"] }
 keyring = { version = "3.6.3", features = ["windows-native", "sync-secret-service", "crypto-rust"] }
 sha2 = "0.10"
+ring = "0.17"
 crc32fast = "1"
 chrono = "0.4"
 unicode-segmentation = "1"
@@ -76,3 +77,6 @@ tauri = { version = "2", features = ["test"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 rustix = { version = "1", features = ["fs"] }
+
+[features]
+catalog-integration = []

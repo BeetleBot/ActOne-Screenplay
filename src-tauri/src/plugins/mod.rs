@@ -1,4 +1,5 @@
 use crate::actone::extract;
+pub mod catalog;
 mod helper;
 pub mod interface;
 mod package;
@@ -37,18 +38,21 @@ pub struct Listing {
     status: &'static str,
     error: Option<String>,
     source: &'static str,
+    digest: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum SourceKind {
     Official,
+    Community,
     Local,
 }
 
 impl SourceKind {
     fn label(self) -> &'static str {
         match self {
-            Self::Official => "Official · Bundled",
+            Self::Official => "Official",
+            Self::Community => "Community",
             Self::Local => "Local · Author",
         }
     }
@@ -56,6 +60,7 @@ impl SourceKind {
     fn prefix(self) -> &'static str {
         match self {
             Self::Official => "official",
+            Self::Community => "community",
             Self::Local => "local",
         }
     }
@@ -185,7 +190,6 @@ pub struct Host {
     safe: bool,
     grants: Grants,
     entries: BTreeMap<String, Entry>,
-    official_ids: HashSet<String>,
     errors: Vec<String>,
     local_errors: Vec<(String, String)>,
     replies: interface::Replies,
@@ -224,45 +228,13 @@ impl Host {
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
-        let mut entries = BTreeMap::new();
-        let mut official_ids = HashSet::new();
-        let mut errors = vec![];
-        let base_data = path
-            .parent()
-            .unwrap_or_else(|| Path::new("."))
-            .join("plugins")
-            .join("data");
-        for item in package::discover(package::OFFICIAL.iter().map(|files| package::parse(files))) {
-            match item {
-                Err(e) => errors.push(e),
-                Ok(package) => {
-                    let m = &package.manifest;
-                    official_ids.insert(m.id.clone());
-                    let enabled = grants.get(&m.id) == Some(&grant(SourceKind::Official, &package));
-                    let store = Arc::new(Mutex::new(PluginStore::new(Some(base_data.join(&m.id)))));
-                    entries.insert(
-                        m.id.clone(),
-                        Entry {
-                            package,
-                            kind: SourceKind::Official,
-                            local_dir: None,
-                            store,
-                            enabled,
-                            error: None,
-                            faults: 0,
-                        },
-                    );
-                }
-            }
-        }
         let mut host = Self {
             app,
             path,
             safe,
             grants,
-            entries,
-            official_ids,
-            errors,
+            entries: BTreeMap::new(),
+            errors: vec![],
             local_errors: vec![],
             replies: HashMap::new(),
             jobs: HashMap::new(),
@@ -277,6 +249,7 @@ impl Host {
             residents: HashMap::new(),
             next: 0,
         };
+        host.load_catalog_installs();
         host.scan_local(None);
         host
     }
@@ -372,7 +345,7 @@ impl Host {
                 }
                 Ok(package) => {
                     let id = package.manifest.id.clone();
-                    if self.official_ids.contains(&id) {
+                    if self.reserved_id(&id) {
                         self.local_errors.retain(|(name, _)| name != &folder_name);
                         self.local_errors.push((
                             folder_name,
@@ -452,22 +425,25 @@ impl Host {
                 status,
                 error,
                 source: entry.kind.label(),
+                digest: Some(entry.package.digest.clone()),
             });
         }
         for error in &self.errors {
             list.push(Listing {
                 id: error.clone(),
                 manifest: None,
+                digest: None,
                 enabled: false,
                 status: "Faulted",
                 error: Some(error.clone()),
-                source: "Official · Bundled",
+                source: "Plugin catalog",
             });
         }
         for (name, error) in &self.local_errors {
             list.push(Listing {
                 id: name.clone(),
                 manifest: None,
+                digest: None,
                 enabled: false,
                 status: "Faulted",
                 error: Some(error.clone()),
@@ -1002,7 +978,7 @@ impl Host {
             files,
         } = inventory;
         let id = pkg.manifest.id.clone();
-        if self.official_ids.contains(&id) {
+        if self.reserved_id(&id) {
             return Err(format!("Local plugin cannot shadow official id {id}"));
         }
         let local_root = self.local_dir();
@@ -1058,8 +1034,8 @@ impl Host {
     }
 
     fn remove_local(&mut self, id: &str) -> HostResult<()> {
-        if self.official_ids.contains(id) {
-            return Err("Official bundled plugins cannot be removed".into());
+        if self.entries.get(id).is_some_and(|e| e.kind != SourceKind::Local) {
+            return self.remove_catalog(id);
         }
         let entry = self.entries.get(id).ok_or("Unknown local plugin")?;
         let dir = entry

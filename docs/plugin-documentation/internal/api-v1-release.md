@@ -62,7 +62,7 @@ Run on a scratch project using the same hardware, fixture and build profile for 
 | Linux / WebKitGTK | Awaiting maintainer verification |
 | Flatpak / WebKitGTK | Awaiting maintainer verification |
 
-1. Start with a clean profile. Check the welcome-screen Plugin Manager before opening a project. Confirm plugins are disabled.
+1. Start with a clean profile. Check the welcome-screen Plugin Manager before opening a project. Confirm Installed is empty, then install from Discover and verify the plugin starts disabled.
 2. Import a standalone file and a folder. Decline one warning and accept the other. Verify permission review, restart, update with changed bytes, reapproval and local removal.
 3. Use two scripts and a prose tab. Switch during a preview. Confirm no cross-tab edit, then apply a batch, undo, redo, save and reopen.
 4. Open, dock and close a tool repeatedly. Check the live theme, keyboard, picker and title bar. Edit for a sustained session with several plugins. Record memory, queued events and recovery after a plugin error.

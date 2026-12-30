@@ -1,7 +1,11 @@
 import { PluginForm } from "./fields";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Alert,
+  Tabs,
+  Tab,
+  FormControlLabel,
+  Switch,
   Box,
   Button,
   ButtonGroup,
@@ -25,6 +29,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { ArrowBackIcon, FolderSimplePlusIcon, KeyboardArrowDownIcon } from "../components/Icons";
 import { TitleBar } from "../components/TitleBar";
 import { desktop, usePluginList } from "./registry";
+
+import { autoUpdateKey, fetchCatalog, installCatalog, type CatalogItem } from "./catalog";
+
+type View = "Installed" | "Discover" | "Updates";
 
 interface LogEntry {
   level: string;
@@ -70,9 +78,65 @@ export function PluginManagerWindow() {
   const [pendingImport, setPendingImport] = useState<"file" | "folder" | null>(null);
   const [logsOpen, setLogsOpen] = useState(false);
   const [logs, setLogs] = useState<LogEntry[]>([]);
-  const selected = plugins.find((plugin) => plugin.id === selectedId) ?? plugins[0];
+  const [view, setView] = useState<View>("Installed");
+  const [items, setItems] = useState<CatalogItem[]>([]);
+  const [checking, setChecking] = useState(true);
+  const [warning, setWarning] = useState("");
+  const [auto, setAuto] = useState(() => localStorage.getItem(autoUpdateKey) === "1");
+  const check = useCallback(async () => {
+    if (!desktop()) return;
+    setChecking(true);
+    try {
+      const result = await fetchCatalog();
+      setItems(result.plugins);
+      setWarning(result.warning ?? "");
+    } catch (e) {
+      setWarning(String(e));
+    } finally {
+      setChecking(false);
+    }
+  }, []);
+  useEffect(() => {
+    void check();
+  }, [check]);
+
+  const updates = items.filter(
+    (item) => item.update && plugins.some((p) => p.id === item.manifest.id && p.digest !== item.digest),
+  );
+  const browsing = view !== "Installed";
+  const rows = browsing
+    ? (view === "Updates" ? updates : items).map((item) => ({
+        id: item.manifest.id,
+        manifest: item.manifest,
+        source: item.source,
+        enabled: false,
+        error: item.error,
+        status: plugins.some((p) => p.id === item.manifest.id) ? "Installed" : "Available",
+      }))
+    : plugins;
+  const selected = rows.find((plugin) => plugin.id === selectedId) ?? rows[0];
   const details = selected?.manifest;
-  const isLocal = selected?.source.startsWith("Local");
+  const remote = items.find((item) => item.manifest.id === selected?.id);
+  const installed = plugins.find((p) => p.id === selected?.id);
+  const hasUpdate = updates.some((item) => item === remote);
+  function install(batch: CatalogItem[], reinstall = false) {
+    void runAction(async () => {
+      if (reinstall) {
+        const result = await fetchCatalog();
+        setItems(result.plugins);
+        setWarning(result.warning ?? "");
+        if (result.warning) throw Error("Reconnect to reinstall the latest copy.");
+        const latest = result.plugins.find((item) => item.manifest.id === batch[0].manifest.id);
+        if (!latest) throw Error("This plugin is no longer available.");
+        if (latest.error) throw Error(latest.error);
+        await installCatalog(latest);
+      } else {
+        for (const item of batch) await installCatalog(item);
+      }
+      setSelectedId(batch[0].manifest.id);
+      setView("Installed");
+    });
+  }
 
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
@@ -144,6 +208,49 @@ export function PluginManagerWindow() {
     <Box sx={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden" }}>
       <CssBaseline />
       <TitleBar title="Plugin Manager" onClose={close} />
+      <Stack direction="row" sx={{ alignItems: "center", px: 1, gap: 1, flexWrap: "wrap" }}>
+        <Tabs
+          value={view}
+          onChange={(_, next: View) => {
+            setView(next);
+            setSettings(null);
+          }}
+        >
+          <Tab value="Installed" label="Installed" />
+          <Tab value="Discover" label="Discover" />
+          <Tab value="Updates" label={updates.length ? "Updates (" + updates.length + ")" : "Updates"} />
+        </Tabs>
+        <Box sx={{ flex: 1 }} />
+        {view === "Updates" && updates.length > 1 && (
+          <Button disabled={busy || checking} onClick={() => install(updates)}>
+            Update all
+          </Button>
+        )}
+        <Button size="small" disabled={busy || checking} onClick={() => void check()}>
+          {checking ? "Checking…" : "Check for updates"}
+        </Button>
+      </Stack>
+      {view === "Updates" && (
+        <FormControlLabel
+          sx={{ mx: 2, mb: 1 }}
+          control={
+            <Switch
+              size="small"
+              checked={auto}
+              onChange={(_, on) => {
+                setAuto(on);
+                localStorage.setItem(autoUpdateKey, on ? "1" : "0");
+              }}
+            />
+          }
+          label="Download updates automatically at startup. Review changes before enabling."
+        />
+      )}
+      {warning && (
+        <Alert severity="warning" onClose={() => setWarning("")}>
+          {warning}
+        </Alert>
+      )}
       {error && (
         <Alert severity="error" onClose={() => setError("")} sx={{ mx: 2, mt: 1, mb: 0.5 }}>
           {error}
@@ -163,7 +270,7 @@ export function PluginManagerWindow() {
         {/* Left pane: scrollable plugin list + import button at bottom */}
         <Box
           sx={{
-            width: 280,
+            width: 302,
             flexShrink: 0,
             display: "flex",
             flexDirection: "column",
@@ -174,8 +281,8 @@ export function PluginManagerWindow() {
           }}
         >
           <Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
-            <List dense disablePadding aria-label="Installed plugins">
-              {plugins.map(({ id, manifest, enabled, status }) => {
+            <List dense disablePadding aria-label={view + " plugins"}>
+              {rows.map(({ id, manifest, enabled, status }) => {
                 const isSelected = selected?.id === id;
                 return (
                   <ListItem
@@ -196,20 +303,22 @@ export function PluginManagerWindow() {
                       "&:focus-within": { outline: "1px solid", outlineColor: "primary.main", outlineOffset: -1 },
                     }}
                   >
-                    <Checkbox
-                      size="small"
-                      sx={{ p: 0.5, mr: 0.5 }}
-                      checked={enabled}
-                      disabled={!manifest || busy || status === "Suspended"}
-                      slotProps={{ input: { "aria-label": "Enable " + (manifest?.name ?? id) } }}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={(_, checked) =>
-                        void runAction(async () => {
-                          setSelectedId(id);
-                          await invoke("plugin_enable", { id, enabled: checked });
-                        })
-                      }
-                    />
+                    {!browsing && (
+                      <Checkbox
+                        size="small"
+                        sx={{ p: 0.5, mr: 0.5 }}
+                        checked={enabled}
+                        disabled={!manifest || busy || status === "Suspended"}
+                        slotProps={{ input: { "aria-label": "Enable " + (manifest?.name ?? id) } }}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(_, checked) =>
+                          void runAction(async () => {
+                            setSelectedId(id);
+                            await invoke("plugin_enable", { id, enabled: checked });
+                          })
+                        }
+                      />
+                    )}
                     <Box
                       component="button"
                       type="button"
@@ -240,9 +349,17 @@ export function PluginManagerWindow() {
                 );
               })}
             </List>
-            {!plugins.length && !error && (
+            {!rows.length && !error && (
               <Typography role="status" sx={{ p: 1.5, fontSize: 12, color: "text.secondary" }}>
-                Loading plugins…
+                {browsing
+                  ? checking
+                    ? "Checking…"
+                    : warning
+                      ? "Catalog unavailable"
+                      : view === "Updates"
+                        ? "No updates available"
+                        : "No plugins available"
+                  : "No plugins installed. Open Discover to get started."}
               </Typography>
             )}
           </Box>
@@ -278,7 +395,7 @@ export function PluginManagerWindow() {
               <Button
                 startIcon={<FolderSimplePlusIcon sx={{ fontSize: 14 }} />}
                 onClick={() => importPlugin("file")}
-                sx={{ flex: 1, minWidth: 0, whiteSpace: "nowrap" }}
+                sx={{ flex: 1, minWidth: "max-content", whiteSpace: "nowrap", textTransform: "none" }}
               >
                 Import Plugin
               </Button>
@@ -379,7 +496,11 @@ export function PluginManagerWindow() {
               {details.permissions
                 .filter((p) => p.startsWith("ui.") && p !== "ui.statusBar")
                 .map((p) => (
-                  <Box component="label" key={selected.id + p} sx={{ display: "flex", alignItems: "center", fontSize: 12 }}>
+                  <Box
+                    component="label"
+                    key={selected.id + p}
+                    sx={{ display: "flex", alignItems: "center", fontSize: 12 }}
+                  >
                     <Checkbox
                       size="small"
                       defaultChecked={localStorage.getItem("plugin.mute." + selected.id + "." + p) !== "1"}
@@ -459,10 +580,51 @@ export function PluginManagerWindow() {
                           {selected.status}
                         </Box>
                         <dt>Source</dt>
-                        <dd>{selected.source}</dd>
+                        <dd>
+                          {selected.source}
+                          {remote && !selected.source.startsWith("Local") && " · " + remote.author}
+                        </dd>
+                        {hasUpdate && remote && (
+                          <>
+                            <dt>Update</dt>
+                            <dd>
+                              {installed?.manifest?.version === remote.manifest.version
+                                ? "Code changed at the same version"
+                                : installed?.manifest?.version + " → " + remote.manifest.version}
+                            </dd>
+                          </>
+                        )}
                         <dt>Permissions</dt>
                         <dd>{details.permissions.map((p) => permissionNames[p] ?? p).join(", ") || "None"}</dd>
                       </Box>
+                    )}
+                    {remote && !installed?.source.startsWith("Local") && (
+                      <Stack direction="row" sx={{ mt: 2, gap: 1 }}>
+                        {(!installed || hasUpdate) && (
+                          <Button
+                            variant="contained"
+                            disabled={busy || checking || !!remote.error}
+                            onClick={() => install([remote])}
+                          >
+                            {installed ? "Update" : "Install"}
+                          </Button>
+                        )}
+                        {installed && (
+                          <Button
+                            variant="outlined"
+                            disabled={busy || checking || !!remote.error}
+                            onClick={() => install([remote], true)}
+                          >
+                            Reinstall
+                          </Button>
+                        )}
+                      </Stack>
+                    )}
+                    {remote?.error && !browsing && <Alert severity="warning">{remote.error}</Alert>}
+                    {remote && !selected.enabled && !selected.error && (
+                      <Typography sx={{ mt: 1, fontSize: 12 }}>
+                        Review permissions and enable the plugin in Installed after downloading.
+                      </Typography>
                     )}
                     {selected.error && (
                       <Alert severity="warning" sx={{ mt: 1.5, fontSize: 12, py: 0 }}>
@@ -476,73 +638,75 @@ export function PluginManagerWindow() {
                   </Typography>
                 )}
               </Box>
-              <Box
-                component="footer"
-                sx={{
-                  px: 2,
-                  py: 1.25,
-                  borderTop: 1,
-                  borderColor: "divider",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 1,
-                  flexWrap: "wrap",
-                }}
-              >
-                <Stack direction="row" sx={{ gap: 0.75, flexWrap: "wrap" }}>
-                  {hasSettings && (
+              {!browsing && (
+                <Box
+                  component="footer"
+                  sx={{
+                    px: 2,
+                    py: 1.25,
+                    borderTop: 1,
+                    borderColor: "divider",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 1,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <Stack direction="row" sx={{ gap: 0.75, flexWrap: "wrap" }}>
+                    {hasSettings && (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        disabled={busy}
+                        sx={{ fontSize: 12, height: 28 }}
+                        onClick={async () => {
+                          try {
+                            const values = details?.settings?.length
+                              ? await invoke<Record<string, unknown>>("plugin_options", { id: selected.id })
+                              : {};
+                            setSettings({ id: selected.id, values });
+                          } catch (e) {
+                            setError(String(e));
+                          }
+                        }}
+                      >
+                        Settings
+                      </Button>
+                    )}
                     <Button
                       size="small"
-                      variant="outlined"
+                      variant="text"
+                      disabled={busy || !selected}
+                      sx={{ fontSize: 12, height: 28 }}
+                      onClick={() => void openLogs()}
+                    >
+                      View Logs
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="text"
                       disabled={busy}
                       sx={{ fontSize: 12, height: 28 }}
-                      onClick={async () => {
-                        try {
-                          const values = details?.settings?.length
-                            ? await invoke<Record<string, unknown>>("plugin_options", { id: selected.id })
-                            : {};
-                          setSettings({ id: selected.id, values });
-                        } catch (e) {
-                          setError(String(e));
-                        }
-                      }}
+                      onClick={() => void runAction(() => invoke("plugin_reload", { id: null }))}
                     >
-                      Settings
+                      Reload
+                    </Button>
+                  </Stack>
+                  {selected?.manifest && (
+                    <Button
+                      size="small"
+                      color="error"
+                      variant="text"
+                      disabled={busy}
+                      sx={{ fontSize: 12, height: 28 }}
+                      onClick={() => void runAction(() => invoke("plugin_remove", { id: selected.id }))}
+                    >
+                      Remove
                     </Button>
                   )}
-                  <Button
-                    size="small"
-                    variant="text"
-                    disabled={busy || !selected}
-                    sx={{ fontSize: 12, height: 28 }}
-                    onClick={() => void openLogs()}
-                  >
-                    View Logs
-                  </Button>
-                  <Button
-                    size="small"
-                    variant="text"
-                    disabled={busy}
-                    sx={{ fontSize: 12, height: 28 }}
-                    onClick={() => void runAction(() => invoke("plugin_reload", { id: null }))}
-                  >
-                    Reload
-                  </Button>
-                </Stack>
-                {isLocal && (
-                  <Button
-                    size="small"
-                    color="error"
-                    variant="text"
-                    disabled={busy}
-                    sx={{ fontSize: 12, height: 28 }}
-                    onClick={() => void runAction(() => invoke("plugin_remove", { id: selected.id }))}
-                  >
-                    Remove
-                  </Button>
-                )}
-              </Box>
+                </Box>
+              )}
             </>
           )}
         </Box>

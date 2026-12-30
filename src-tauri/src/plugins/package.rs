@@ -14,23 +14,6 @@ pub const SCRIPT_WRITE: &str = "script.write";
 pub const SCRIPT_CREATE: &str = "script.create";
 pub const STATUS_BAR: &str = "ui.statusBar";
 pub const DECORATIONS: &str = "ui.decorations";
-pub const OFFICIAL: &[&[(&str, &[u8])]] = &[
-    &[(
-        "BundleExtractor.actPlugin",
-        include_bytes!("../../../plugins/official/BundleExtractor.actPlugin"),
-    )],
-    &[(
-        "FountainFix.actPlugin",
-        include_bytes!("../../../plugins/official/FountainFix.actPlugin"),
-    )],
-    &[
-        (
-            "EveryLineByCharacter.actPlugin",
-            include_bytes!("../../../plugins/official/every-line-by-character/EveryLineByCharacter.actPlugin"),
-        ),
-    ],
-];
-
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Command {
@@ -69,7 +52,7 @@ pub struct Manifest {
 }
 
 pub struct Package {
-    pub entry: String,
+
     pub source: String,
     pub manifest: Manifest,
     pub digest: String,
@@ -191,7 +174,7 @@ pub fn parse(files: &[(&str, &[u8])]) -> Result<Package, String> {
         .collect();
 
     Ok(Package {
-        entry: entry.to_string(),
+
         source: source.to_string(),
         manifest,
         digest,
@@ -371,6 +354,7 @@ impl Manifest {
     }
 }
 
+#[cfg(test)]
 pub fn discover(
     packages: impl IntoIterator<Item = Result<Package, String>>,
 ) -> Vec<Result<Package, String>> {
@@ -386,7 +370,7 @@ pub fn discover(
         if let Ok(p) = item
             && duplicates.contains(&p.manifest.id)
         {
-            *item = Err(format!("{}: duplicate id {}", p.entry, p.manifest.id));
+            *item = Err(format!("duplicate id {}", p.manifest.id));
         }
     }
     all

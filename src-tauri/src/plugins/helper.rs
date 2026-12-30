@@ -348,13 +348,14 @@ impl Worker {
                     waiting = value;
                     start = Instant::now();
                 }
-                if cancelled.load(Ordering::Acquire)
-                    || (!waiting && start.elapsed() > Duration::from_secs(2))
-                {
+                // Leave time for IPC and QuickJS to report its own deadline first.
+                let overdue = !waiting && start.elapsed() > runtime::WORKER_TIMEOUT;
+                if cancelled.load(Ordering::Acquire) || overdue {
                     let _ = child.lock().unwrap().kill();
-                    break;
+                    return overdue;
                 }
             }
+            false
         });
         let result = (|| {
             send(&mut self.writer, &input)?;
@@ -461,7 +462,9 @@ impl Worker {
             Err("Too many plugin operations".into())
         })();
         drop(end);
-        let _ = timer.join();
+        if timer.join().unwrap_or(false) && !stop.load(Ordering::Acquire) {
+            return Err("Plugin worker timed out and was stopped.".into());
+        }
         result
     }
 }

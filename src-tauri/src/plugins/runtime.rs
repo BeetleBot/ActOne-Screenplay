@@ -13,7 +13,12 @@ use std::sync::{
 };
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-const SLICE: Duration = Duration::from_millis(250);
+const COMMAND_SLICE: Duration = Duration::from_secs(2);
+const EVENT_SLICE: Duration = Duration::from_millis(250);
+pub(super) const WORKER_TIMEOUT: Duration = Duration::from_secs(3);
+const MEMORY_ERROR: &str = "Plugin ran out of memory (16 MiB). Try a shorter screenplay.";
+const SCRIPT_ERROR: &str =
+    "Plugin JavaScript failed. Check for a plugin update or contact the author.";
 const MAX_LOGS: usize = 200;
 const MAX_LOG_LEN: usize = 2048;
 const MAX_PREFS_BYTES: usize = 64 * 1024;
@@ -293,11 +298,22 @@ pub fn execute(
     let rt = Runtime::new().map_err(|e| e.to_string())?;
     rt.set_memory_limit(16 * 1024 * 1024);
     rt.set_max_stack_size(512 * 1024);
-    let deadline = Rc::new(Cell::new(Instant::now() + SLICE));
+    // Only resident workers process automatic events. A host wait starts a new slice.
+    let slice = if resident.is_some() {
+        EVENT_SLICE
+    } else {
+        COMMAND_SLICE
+    };
+    let timed_out = Rc::new(Cell::new(false));
+    let expired = timed_out.clone();
+    let deadline = Rc::new(Cell::new(Instant::now() + slice));
     let clock = deadline.clone();
     let interrupted = stop.clone();
     rt.set_interrupt_handler(Some(Box::new(move || {
-        interrupted.load(Ordering::Acquire) || Instant::now() >= clock.get()
+        if Instant::now() >= clock.get() {
+            expired.set(true);
+        }
+        interrupted.load(Ordering::Acquire) || expired.get()
     })));
     let context = Context::full(&rt).map_err(|e| e.to_string())?;
     let result = context.with(|ctx| {
@@ -494,7 +510,7 @@ pub fn execute(
                 ctx.clone(),
                 move |op: String, data: String| -> rquickjs::Result<String> {
                     let response = super::helper::ui_request(op, data);
-                    ui_clock.set(Instant::now() + SLICE);
+                    ui_clock.set(Instant::now() + slice);
                     response.map_err(|_| rquickjs::Error::Exception)
                 },
             )?,
@@ -507,9 +523,11 @@ pub fn execute(
             let dispatch: Function = globals.get("__host_dispatch_event")?;
             let mut event = command.to_owned();
             loop {
-                deadline.set(Instant::now() + SLICE);
+                deadline.set(Instant::now() + slice);
                 let done: Promise = dispatch.call((event,))?;
-                ctx.drain_jobs().map_err(|_| rquickjs::Error::Exception)?;
+                if let Err(job) = ctx.drain_jobs() {
+                    return Err(ctx.throw(job.into_value(&ctx)?));
+                }
                 done.finish::<()>()?;
                 match next() {
                     Some(name) => event = name,
@@ -522,7 +540,9 @@ pub fn execute(
         let done: Promise = invocation.get(0)?;
         let next: Function = invocation.get(1)?;
         loop {
-            ctx.drain_jobs().map_err(|_| rquickjs::Error::Exception)?;
+            if let Err(job) = ctx.drain_jobs() {
+                return Err(ctx.throw(job.into_value(&ctx)?));
+            }
             if done.result::<Value>().is_some() {
                 return done.finish::<()>();
             }
@@ -548,16 +568,36 @@ pub fn execute(
                     }
                 }
             }
-            deadline.set(Instant::now() + SLICE);
+            deadline.set(Instant::now() + slice);
             resolve.call::<_, ()>(())?;
         }
     });
-    result.map_err(|_| {
+    result.map_err(|error| {
         if stop.load(Ordering::Acquire) {
-            "Cancelled".into()
-        } else {
-            "Plugin command failed or exceeded its execution limits. Disable and re-enable it to retry.".into()
+            return "Cancelled".into();
         }
+        if timed_out.get() {
+            return if slice == EVENT_SLICE {
+                "Plugin background event timed out after 250 ms.".into()
+            } else {
+                "Plugin command timed out after 2 seconds. Try a shorter screenplay.".into()
+            };
+        }
+        // Never surface arbitrary exception text, which can contain screenplay data.
+        if matches!(error, rquickjs::Error::Allocation) {
+            return MEMORY_ERROR.into();
+        }
+        if error.is_exception() {
+            let message = context.with(|ctx| ctx.catch().as_exception().and_then(|e| e.message()));
+            match message.as_deref() {
+                Some(text) if text.starts_with("out of memory") => return MEMORY_ERROR.into(),
+                Some("stack overflow") => {
+                    return "Plugin JavaScript exceeded the 512 KiB stack limit.".into();
+                }
+                _ => {}
+            }
+        }
+        SCRIPT_ERROR.into()
     })
 }
 

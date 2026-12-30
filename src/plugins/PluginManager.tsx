@@ -1,3 +1,4 @@
+import { PluginUpdateNotice } from "./PluginUpdateNotice";
 import { usePluginSlice, updateUI } from "./uiState";
 import { activePluginTarget } from "./liveScript";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -233,6 +234,7 @@ export function PluginManager({ host }: { host: ReturnType<typeof usePlugins> })
   const { error, clearError, job, result, dismiss } = host;
   return (
     <>
+      <PluginUpdateNotice />
       <Dialog open={!!job?.copying && !result} aria-labelledby="plugin-progress" fullWidth maxWidth="xs">
         <DialogTitle id="plugin-progress">Extracting {job?.name}</DialogTitle>
         <DialogContent>

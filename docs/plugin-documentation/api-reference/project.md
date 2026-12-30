@@ -14,4 +14,4 @@ Extraction includes the saved bundle’s files across the project. It does not f
 
 Cancellation or a failed save stops the export. The host cleans up its own temporary output. Never assume an extraction succeeded just because the command started.
 
-[Complete bundled example](../../../plugins/official/BundleExtractor.actPlugin) · [Permissions](../permissions.md)
+[Complete official example](https://github.com/BeetleBot/ActOnePlugins/blob/main/Plugins/Official/BundleExtractor/BundleExtractor.actPlugin) · [Permissions](../permissions.md)

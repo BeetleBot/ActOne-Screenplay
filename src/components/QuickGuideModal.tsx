@@ -341,17 +341,23 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
               </Box>
 
               {typeof window !== "undefined" && "__TAURI_INTERNALS__" in window &&
-                "plugin manager reset permissions disable all plugins actone bundle extractor extract saved folder import plugin file import plugin folder settings right pane dock pop out progress tasks windows fountain fix formatting".includes(search.trim().toLowerCase()) && (
+                "plugin manager discover installed updates reinstall check for updates automatic downloads timeout timed out memory javascript failed reset permissions disable all plugins actone bundle extractor extract saved folder import plugin file import plugin folder settings right pane dock pop out progress tasks windows fountain fix formatting".includes(search.trim().toLowerCase()) && (
                 <Box sx={{ mb: 1.5, p: 1.5, border: 1, borderColor: "divider" }}>
                   <Typography component="h3" sx={{ fontSize: 13, fontWeight: 700 }}>Extract an ActOne bundle</Typography>
                   <Typography variant="body2" sx={{ mt: 0.5 }}>
-                    Press Ctrl+K, choose Plugin Manager and enable ActOne Bundle Extractor. From a screenplay, prose or canvas tab,
+                    Press Ctrl+K, choose Plugin Manager, open Discover and install ActOne Bundle Extractor. Enable it in Installed. From a screenplay, prose or canvas tab,
                     press Ctrl+K again and choose Extract ActOne Bundle. Save a new project first. With unsaved changes, choose
                     Extract Last Saved or Save and Extract. Choose Cancel to stop. Pick a parent folder. ActOne creates a project folder and adds (2),
                     (3) and so on if the name is taken. Choose Open Folder to see your files.
                   </Typography>
                   <Typography variant="body2" sx={{mt:1}}>
                     Open Plugin Manager from the bottom of the welcome screen or press Ctrl+K in the editor.
+                    Open Discover to browse official and community plugins. Choose Install, review permissions in Installed and check the box to enable a plugin.
+                    Installed plugins work offline. ActOne checks for updates at startup once a day. Choose Check for updates to refresh sooner.
+                    In Updates, choose Update or Update all, or turn on automatic downloads. An update can appear even if the version number stays the same.
+                    Reinstall downloads a fresh copy. Review changed plugins and enable them again.
+                    If a command times out or runs out of memory, check for updates and try a shorter script.
+                    If the plugin reports a JavaScript error, tell the author which command you ran. After repeated failures, uncheck the plugin and check it again to retry.
                     Uncheck a plugin to disable it. To stop all plugins, open the arrow next to Import Plugin,
                     choose Reset Plugin Permissions and confirm Disable all plugins. Your projects and preferences are kept.
                   </Typography>
@@ -359,6 +365,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                     For a single file, choose Import Plugin. For a plugin with supporting files, open the arrow beside Import Plugin,
                     choose Import Plugin Folder. Review the third-party notice and choose Continue to select the file or folder. Only install plugins you
                     trust and review their permissions before enabling them.
+                    Open plugin panels follow theme changes immediately, even while Quick Settings stays open.
                     Screenplay tools follow the active script. In the separate Every Line by a Character window, search for a name and choose Dialogue with scene headings or Full scenes. Create Script saves a separate script. Full scenes include action and everyone’s dialogue where the character speaks. Review proposed batch edits before applying them. Undo reverses the entire batch. Enable Fountain Fix and run it from Ctrl+K to normalize spacing, dialogue blocks, syntax prefixes, inline notes and title-page layout as one undoable edit. Use Ctrl+K or right-click in the editor to run a command. Some tools open in the right pane. Choose Pop out or Dock to move a tool when available. Click progress in the status bar to see tasks and cancel supported ones. Right-click a status item to hide it. In Plugin Manager, select a plugin and open Settings to change its settings, shortcuts or visible controls.
                   </Typography>
                 </Box>

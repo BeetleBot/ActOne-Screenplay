@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useTheme } from "@mui/material/styles";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PersonIcon } from "../components/Icons";
 import { RadioGroup, Radio, FormControlLabel, Autocomplete, TextField, Box, Button, Typography } from "@mui/material";
 import { WebviewWindow, getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -167,11 +168,10 @@ function Content({ surface: s, act }: { surface: Surface; act: (a: Action) => vo
   const [doc, set] = useState<Document | null>(null);
   const handler = useRef(act);
   handler.current = act;
-  useEffect(() => {
+  const theme = useTheme();
+  // CssBaseline changes the host stylesheet without mutating body attributes.
+  useLayoutEffect(() => {
     if (!doc) return;
-    renderContent(doc, s);
-    if (s.location === "popover" && !s.automatic)
-      doc.querySelector<HTMLElement>("button:not([disabled]),input:not([disabled]),select,textarea")?.focus();
     const sync = () => {
       const root = getComputedStyle(document.body || document.documentElement);
       for (const [name, value] of Object.entries(themeTokens())) doc.documentElement.style.setProperty(name, value);
@@ -185,6 +185,14 @@ function Content({ surface: s, act }: { surface: Surface; act: (a: Action) => vo
     const observer = new MutationObserver(sync);
     observer.observe(document.documentElement, { attributes: true });
     if (document.body) observer.observe(document.body, { attributes: true });
+    return () => observer.disconnect();
+  }, [doc, theme]);
+
+  useEffect(() => {
+    if (!doc) return;
+    renderContent(doc, s);
+    if (s.location === "popover" && !s.automatic)
+      doc.querySelector<HTMLElement>("button:not([disabled]),input:not([disabled]),select,textarea")?.focus();
     doc.documentElement.scrollTop = s.scrollTop ?? 0;
     const scroll = () => handler.current({ kind: "state", scrollTop: doc.documentElement.scrollTop });
     doc.addEventListener("scroll", scroll);
@@ -249,7 +257,6 @@ function Content({ surface: s, act }: { surface: Surface; act: (a: Action) => vo
     for (const control of controls) control.addEventListener("click", click);
     doc.addEventListener("input", input);
     return () => {
-      observer.disconnect();
       doc.removeEventListener("scroll", scroll);
       doc.removeEventListener("keydown", keyboard);
       for (const control of controls) control.removeEventListener("click", click);
