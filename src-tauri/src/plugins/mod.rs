@@ -477,6 +477,30 @@ impl Host {
         list
     }
 
+    fn persist_grants(path: &Path, grants: &Grants) -> HostResult<()> {
+        let dir = path
+            .parent()
+            .ok_or("Missing plugin settings directory")?;
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
+        serde_json::to_writer(&mut tmp, &grants).map_err(|e| e.to_string())?;
+        tmp.persist(path).map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn reset_grants(&mut self) -> HostResult<()> {
+        Self::persist_grants(&self.path, &Grants::new())?;
+        self.grants.clear();
+        self.shutdown();
+        self.replies.clear();
+        let mut ui = self.ui_state.lock().unwrap();
+        for (id, entry) in &mut self.entries {
+            entry.enabled = false;
+            ui.remove_plugin(id);
+        }
+        Ok(())
+    }
+
     fn toggle(&mut self, id: &str, enabled: bool) -> HostResult<()> {
         let entry = self.entries.get_mut(id).ok_or("Unknown plugin")?;
         let mut grants = self.grants.clone();
@@ -492,14 +516,7 @@ impl Host {
         } else {
             grants.remove(id);
         }
-        let dir = self
-            .path
-            .parent()
-            .ok_or("Missing plugin settings directory")?;
-        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
-        serde_json::to_writer(&mut tmp, &grants).map_err(|e| e.to_string())?;
-        tmp.persist(&self.path).map_err(|e| e.to_string())?;
+        Self::persist_grants(&self.path, &grants)?;
         self.grants = grants;
         entry.enabled = enabled;
         entry.error = None;
@@ -611,6 +628,17 @@ impl Host {
         }
         self.outputs.clear();
     }
+}
+
+#[tauri::command]
+pub fn plugin_reset_grants(window: tauri::WebviewWindow, state: State<'_, Plugins>) -> HostResult<()> {
+    if window.label() != "plugins" {
+        return Err(STALE.into());
+    }
+    state.lock().unwrap().reset_grants()?;
+    window.emit("plugins-changed", ()).map_err(|e| e.to_string())?;
+    let _ = window.emit("plugin-ui-changed", ());
+    Ok(())
 }
 
 #[tauri::command]

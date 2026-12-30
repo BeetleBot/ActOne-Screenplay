@@ -28,10 +28,6 @@ pub const OFFICIAL: &[&[(&str, &[u8])]] = &[
             "EveryLineByCharacter.actPlugin",
             include_bytes!("../../../plugins/official/every-line-by-character/EveryLineByCharacter.actPlugin"),
         ),
-        (
-            "ui/index.html",
-            include_bytes!("../../../plugins/official/every-line-by-character/ui/index.html"),
-        ),
     ],
 ];
 
@@ -346,6 +342,8 @@ impl Manifest {
         for p in &self.permissions {
             if (p != EXTRACT
                 && p != SCRIPT_READ
+                && p != "script.navigate"
+                && p != "script.select"
                 && p != SCRIPT_WRITE
                 && p != SCRIPT_CREATE
                 && p != STATUS_BAR

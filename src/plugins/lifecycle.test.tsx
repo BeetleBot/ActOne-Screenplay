@@ -42,11 +42,7 @@ it("creates a new fountain script through a plugin request", async () => {
       },
     }),
   );
-  expect(addScript).toHaveBeenCalledWith(
-    "ALICE - Every Line",
-    "fountain",
-    "INT. ROOM - DAY #1#\n\nALICE\nHello.\n",
-  );
+  expect(addScript).toHaveBeenCalledWith("ALICE - Every Line", "fountain", "INT. ROOM - DAY #1#\n\nALICE\nHello.\n");
   expect(invoke).toHaveBeenCalledWith("plugin_ui_reply", { token: 31, value: "ALICE - Every Line" });
 });
 
@@ -146,4 +142,55 @@ it("bounds accumulated surface data even when individual messages fit", async ()
   );
   expect(invoke).toHaveBeenCalledWith("plugin_ui_reply", { token: 99, value: false });
   expect(currentUI().panels[0].options.data?.second).toBeUndefined();
+});
+
+import { registerPluginEditHandler } from "./scriptEdit";
+it("rechecks a batch after review and returns cancellation without writing", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+  const activation = nextActivation();
+  acknowledge(activation, "draft");
+  const commit = vi.fn();
+  const off = registerPluginEditHandler((request) => {
+    if (request.preview) return { ok: true, preview: [{ line: 1, before: "Original", after: "First change" }] };
+    commit();
+    return { ok: false, code: "stale", error: "Changed" };
+  });
+  try {
+    render(<PluginInterface />);
+    for (const token of [300, 301]) {
+      await act(async () =>
+        handlers.get("plugin-ui-request")!({
+          payload: {
+            token,
+            owner: "test",
+            name: "Tool",
+            activation,
+            automatic: false,
+            op: "editRanges",
+            options: {
+              scriptId: "draft",
+              expectedActivation: activation,
+              generation: 1,
+              revision: 0,
+              edits: [
+                { from: 0, to: 1, text: "Y" },
+                { from: 2, to: 3, text: "Z" },
+              ],
+            },
+          },
+        }),
+      );
+      expect(screen.getByText("Original")).toBeVisible();
+      expect(screen.getByText("Line 1")).toBeVisible();
+      expect(screen.getByText("First change")).toBeVisible();
+      await act(async () => screen.getByText(token === 300 ? "Cancel" : "Apply edits").click());
+      expect(invoke).toHaveBeenCalledWith("plugin_ui_reply", {
+        token,
+        value: expect.objectContaining({ code: token === 300 ? "cancelled" : "stale" }),
+      });
+    }
+    expect(commit).toHaveBeenCalledOnce();
+  } finally {
+    off();
+  }
 });

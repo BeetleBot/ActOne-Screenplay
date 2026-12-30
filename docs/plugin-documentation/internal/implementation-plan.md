@@ -253,7 +253,7 @@ Build one trusted React/MUI renderer for runtime forms and manifest settings. Su
 
 #### 9D — Plugin settings and preferences
 
-- Add declarative grouped settings to the manifest. Show **Settings…** in Plugin Manager when a schema exists. Allow an authorized plugin command or status item to open the same dialog. Provide Save, Cancel and Restore Defaults.
+- Add declarative grouped settings to the manifest. Open a dedicated Settings page in Plugin Manager for shortcuts, visibility and preferences. Allow an authorized plugin command or status item to open a settings dialog. Provide Save, Cancel and Restore Defaults.
 - Start with global per-plugin settings backed by existing preferences, outside screenplay bundles. Expose validated get/set operations and a settings-change event after successful persistence. Preserve compatible values across updates, handle renamed or removed fields and report invalid schemas without activating broken code. Keep unrelated plugin storage intact.
 - Reserve project, script and session scopes for future design. Document precedence, migration and portability before enabling them. Use daily goal, reset time, display choices and reminder preferences as a real example.
 
@@ -397,6 +397,8 @@ The first 17 points describe capabilities and constraints. Point 18 organizes de
 
 ## Phase 10 — Add validated screenplay editing
 
+See the [editing API](../api-reference/screenplay.md#editing-from-a-command).
+
 1. Separate navigation, selection and write permissions. Start with line selection, scrolling, replacement and batched edits. Resolve opaque handles against the active project, script, generation, ID and expected version at commit time.
 2. Send edit proposals to the trusted editor. Reject invalid ranges, overlapping edits, stale content, read-only documents and closed targets. Return structured conflicts so authors can refresh. Never redirect an old edit to the current cursor or another script.
 3. Apply a batch through one CodeMirror transaction with normal undo grouping, dirty state, revision tracking, autosave and parser updates. Tag the source plugin so listeners can suppress their own echoes. Bound recursive edit loops. Offer a preview for bulk changes.
@@ -404,6 +406,8 @@ The first 17 points describe capabilities and constraints. Point 18 organizes de
 **Exit gate D** — Test with a small line-editing fixture. One undo restores a batch. A stale operation cannot edit a different document, even after switching back. Verify revision tracking, read-only mode, concurrent typing, undo/redo and save/reopen.
 
 ## Phase 11 — Stabilize and release API v1
+
+The [API v1 contract](../api-v1.md), [release matrix and measurements](api-v1-release.md) and [tracker](phase-11-tasks.md) record the current implementation. Grant reset is available in Plugin Manager from the welcome screen. Packaged acceptance remains a separate maintainer check.
 
 - Freeze documented API names, permission meanings, event ordering, error codes, schema versions and compatibility policy. Maintain an example suite and run it against every supported API major. Keep breaking changes behind a new major version.
 - Run packaged Windows, Linux and Flatpak checks. Compare cold start, disabled overhead, JS heap, worker memory, long editing sessions, event backlog, archive throughput and cancellation against agreed budgets. Stress test repeated open/close and recovery after a faulty plugin.

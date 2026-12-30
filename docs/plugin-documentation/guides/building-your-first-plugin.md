@@ -21,4 +21,4 @@ ActOne.command("count", async () => {
 })
 ```
 
-Use **Plugin Manager → Import Plugin**, select the file and enable it. Open a screenplay and run **Count scenes** through Ctrl+K. Switch to a second screenplay and rerun the command. The count should reflect the new script. See [Debugging](debugging.md) if the command is missing.
+Use **Plugin Manager → Import Plugin**, choose **Continue**, select the file and enable **Scene Total**. Open a screenplay and run **Count scenes** through Ctrl+K. Switch to a second screenplay and rerun the command. The count should reflect the new script. See [Debugging](debugging.md) if the command is missing.

@@ -11,6 +11,7 @@ import {
   DialogTitle,
   Divider,
   FormControlLabel,
+  IconButton,
   MenuItem,
   Radio,
   Stack,
@@ -19,7 +20,7 @@ import {
   Typography,
 } from "@mui/material";
 import { invoke } from "@tauri-apps/api/core";
-import { CheckIcon } from "../components/Icons";
+import { CloseIcon } from "../components/Icons";
 import { desktop } from "./registry";
 
 export interface Field {
@@ -47,6 +48,7 @@ export interface Options {
   label?: string;
   placeholder?: string;
   value?: unknown;
+  modes?: string[];
   options?: string[];
   fields?: Field[];
   buttons?: string[];
@@ -79,6 +81,11 @@ export interface Options {
   alwaysOnTop?: boolean;
   text?: string;
   scriptId?: string;
+  generation?: number;
+  expectedActivation?: number;
+  lineId?: string;
+  edits?: import("./scriptEdit").Edit[];
+  preview?: boolean;
   revision?: number;
 }
 export interface RequestUI {
@@ -200,11 +207,15 @@ export async function pick(op: string, o: Options) {
   return path ? { name: path.split(/[\\/]/).pop(), kind: op === "chooseFolder" ? "folder" : "file" } : null;
 }
 export function PluginForm({
+  preview,
+  inline = false,
   request,
   initial,
   finish,
 }: {
   request: RequestUI;
+  preview?: import("./scriptEdit").EditPreview[];
+  inline?: boolean;
   initial?: Record<string, unknown>;
   finish: (v: unknown) => void;
 }) {
@@ -215,7 +226,7 @@ export function PluginForm({
     ? [
         {
           id: "result",
-          label: o.label || o.title,
+          label: o.label || o.title || (op === "prompt" ? "Text" : "Choose an option"),
           type: op === "prompt" ? "text" : op.toLowerCase(),
           value: o.value,
           options: o.options,
@@ -252,7 +263,6 @@ export function PluginForm({
         <Autocomplete
           key={key}
           multiple={multiple}
-          disablePortal
           size="small"
           openOnFocus
           options={choices(f)}
@@ -263,7 +273,15 @@ export function PluginForm({
             paper: { sx: { maxHeight: 224, mt: 0.5 } },
             listbox: { sx: { maxHeight: 224, overflowY: "auto", py: 0.5 } },
           }}
-          renderInput={(params) => <TextField {...params} label={label} placeholder={f.placeholder} />}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label={label}
+              autoFocus={one}
+              placeholder={f.placeholder}
+              slotProps={{ ...params.slotProps, inputLabel: { ...params.slotProps.inputLabel, shrink: true } }}
+            />
+          )}
         />
       );
     }
@@ -325,6 +343,7 @@ export function PluginForm({
         size="small"
         fullWidth
         label={label}
+        autoFocus={op === "prompt"}
         required={f.required}
         placeholder={f.placeholder}
         multiline={f.type === "textarea"}
@@ -376,123 +395,212 @@ export function PluginForm({
     }
     finish(one ? values.result : form ? values : true);
   }
-  const dialogTitle = name && o.title && name !== o.title ? name + " · " + o.title : name || o.title || "";
+  if (inline)
+    return (
+      <Stack
+        component="form"
+        spacing={2}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        {fields.map(render)}
+        {error && <Alert severity="error">{error}</Alert>}
+        <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+          <Button onClick={() => set(defaults(fields))}>Restore Defaults</Button>
+          <Button variant="contained" type="submit">
+            Save
+          </Button>
+        </Stack>
+      </Stack>
+    );
+  const dialogTitle = name && o.title && name !== o.title ? name + " · " + o.title : name || o.title || "Plugin";
+  const report = !!o.details?.length;
   return (
     <Dialog
       open
       onClose={cancel}
       fullWidth
-      maxWidth="xs"
+      maxWidth={false}
       aria-label={dialogTitle}
       slotProps={{
         paper: {
           sx: {
-            maxWidth: one ? 380 : 460,
-            border: "1px solid",
-            borderColor: "divider",
-            bgcolor: "background.paper",
+            maxWidth: preview ? 640 : report || fields.length > 1 ? 460 : 400,
+            width: "calc(100% - 32px)",
+            m: 2,
+            maxHeight: "calc(100% - 32px)",
+            boxShadow: "var(--shadow-floating)",
             backgroundImage: "none",
           },
         },
       }}
     >
-      <form
+      <Box
+        component="form"
+        sx={{ display: "flex", flexDirection: "column", minHeight: 0 }}
         onSubmit={(e) => {
           e.preventDefault();
-          void submit();
+          if (op !== "dialog") void submit();
         }}
       >
         <DialogTitle
           sx={{
-            px: 2.5,
-            pt: 2,
-            pb: 1.25,
-            fontSize: 15,
-            fontWeight: 700,
-            lineHeight: 1.3,
-            borderBottom: "1px solid",
+            display: "flex",
+            alignItems: "center",
+            gap: 1,
+            pl: 2,
+            pr: 1,
+            py: 0.75,
+            borderBottom: 1,
             borderColor: "divider",
           }}
         >
-          {dialogTitle}
+          <Box
+            component="span"
+            sx={{
+              flex: 1,
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: "0.06em",
+              textTransform: "uppercase",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {dialogTitle}
+          </Box>
+          <IconButton size="small" aria-label="Close dialog" onClick={cancel}>
+            <CloseIcon sx={{ fontSize: 16 }} />
+          </IconButton>
         </DialogTitle>
-        <DialogContent sx={{ overflowWrap: "anywhere", px: 2.5, py: 1.75 }}>
-          <Stack spacing={1.5} sx={{ pt: 0 }}>
-            {o.message && !o.details?.length && (
-              <Typography sx={{ whiteSpace: "pre-wrap" }}>{o.message}</Typography>
+        <DialogContent
+          sx={{
+            overflowWrap: "anywhere",
+            px: 2.25,
+            py: 2.25,
+            "&&": { pt: 2.25 },
+            "& .MuiInputLabel-root": {
+              position: "static",
+              transform: "none",
+              maxWidth: "100%",
+              whiteSpace: "normal",
+              fontSize: 12,
+              fontWeight: 600,
+              lineHeight: 1.4,
+              color: "text.primary",
+              mb: 0.75,
+            },
+            "& .MuiInputLabel-root + .MuiInputBase-root": { mt: 0 },
+            "& .MuiOutlinedInput-notchedOutline legend": { maxWidth: 0 },
+            "& .MuiInputBase-root, & .MuiFormControlLabel-label": { fontSize: 13 },
+            "& fieldset:not(.MuiOutlinedInput-notchedOutline)": {
+              border: 1,
+              borderColor: "divider",
+              minWidth: 0,
+              m: 0,
+            },
+          }}
+        >
+          <Stack spacing={1.75}>
+            {o.message && (
+              <Typography
+                sx={{ fontSize: 13, lineHeight: 1.55, fontWeight: report ? 600 : 400, whiteSpace: "pre-wrap" }}
+              >
+                {o.message}
+              </Typography>
             )}
-            {!!o.details?.length && (
-              <Box sx={{ border: "1px solid", borderColor: "divider", bgcolor: "background.paper", overflow: "hidden" }}>
-                {o.summary && (
-                  <Box
+            {o.summary && <Typography sx={{ fontSize: 12, color: "text.secondary" }}>{o.summary}</Typography>}
+            {report && (
+              <Box component="dl" sx={{ border: 1, borderColor: "divider" }}>
+                {o.details?.map((detail, index) => (
+                  <Stack
+                    key={index}
+                    direction="row"
+                    spacing={2}
                     sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 1.5,
-                      p: 1.5,
-                      bgcolor: "action.hover",
-                      borderBottom: "1px solid",
-                      borderColor: "divider",
+                      alignItems: "baseline",
+                      px: 1.5,
+                      py: 1,
+                      bgcolor: index % 2 ? "action.hover" : "transparent",
+                      fontSize: 12,
                     }}
                   >
-                    <Box
-                      sx={{
-                        width: 36,
-                        height: 36,
-                        bgcolor: "primary.main",
-                        color: "primary.contrastText",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <CheckIcon sx={{ fontSize: 20 }} />
-                    </Box>
-                    <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Typography sx={{ fontWeight: 800, fontSize: 15, lineHeight: 1.2 }}>{o.message}</Typography>
-                      <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mt: 0.25 }}>
-                        {o.summary}
-                      </Typography>
-                    </Box>
-                  </Box>
-                )}
-                {o.details.map((detail, index) => (
-                  <Box
-                    key={detail.label + index}
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 2,
-                      p: 1.25,
-                      borderBottom: index < o.details!.length - 1 ? "1px solid" : "none",
-                      borderColor: "divider",
-                    }}
-                  >
-                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12 }}>
+                    <Box component="dt" sx={{ flex: 1 }}>
                       {detail.label}
-                    </Typography>
-                    <Typography
-                      variant="body2"
+                    </Box>
+                    <Box
+                      component="dd"
                       sx={{
-                        fontFamily: "monospace",
-                        fontWeight: 700,
-                        fontSize: 12,
-                        color: Number(detail.value) > 0 ? "primary.main" : "text.secondary",
+                        fontVariantNumeric: "tabular-nums",
+                        fontWeight: 600,
+                        color: Number(detail.value) === 0 ? "text.secondary" : "text.primary",
                       }}
                     >
                       {detail.value}
-                    </Typography>
-                  </Box>
+                    </Box>
+                  </Stack>
                 ))}
               </Box>
             )}
+            {preview?.map(({ line, before, after }, index) => (
+              <Box key={index} sx={{ border: 1, borderColor: "divider" }}>
+                <Typography sx={{ px: 1.5, py: 0.75, fontSize: 11, fontWeight: 700, bgcolor: "action.hover" }}>
+                  Line {line}
+                </Typography>
+                {(
+                  [
+                    ["Before", before],
+                    ["After", after],
+                  ] as const
+                ).map(([label, text]) => (
+                  <Box
+                    key={label}
+                    sx={{
+                      display: "grid",
+                      gridTemplateColumns: "52px minmax(0,1fr)",
+                      gap: 1,
+                      px: 1.5,
+                      py: 1,
+                      borderTop: 1,
+                      borderColor: "divider",
+                    }}
+                  >
+                    <Typography
+                      sx={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: label === "After" ? "primary.main" : "text.secondary",
+                      }}
+                    >
+                      {label}
+                    </Typography>
+                    <Box
+                      component="code"
+                      sx={{ fontFamily: "var(--font-editor)", fontSize: 13, whiteSpace: "pre-wrap" }}
+                    >
+                      {text || <em>Empty</em>}
+                    </Box>
+                  </Box>
+                ))}
+              </Box>
+            ))}
             {fields.map(render)}
             {error && <Alert severity="error">{error}</Alert>}
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ flexWrap: "wrap", px: 2.5, pt: 0.5, pb: 2, gap: 1 }}>
+        <DialogActions
+          disableSpacing
+          sx={{
+            flexWrap: "wrap",
+            px: 2,
+            py: 1.25,
+            gap: 1,
+            borderTop: 1,
+            borderColor: "divider",
+            "& .MuiButton-root": { fontSize: 12, minHeight: 30, py: 0.5, px: 1.5, boxShadow: "none" },
+          }}
+        >
           {op === "openSettings" && <Button onClick={() => set(defaults(fields))}>Restore Defaults</Button>}
           {op !== "alert" && <Button onClick={cancel}>{o.cancelText || "Cancel"}</Button>}
           {op === "dialog" ? (
@@ -507,7 +615,7 @@ export function PluginForm({
             </Button>
           )}
         </DialogActions>
-      </form>
+      </Box>
     </Dialog>
   );
 }

@@ -22,7 +22,8 @@ type PluginEventName =
   | "projectClose";
 interface PluginEvent {
   readonly type: PluginEventName;
-  readonly origin: "editor";
+  readonly origin: "editor" | "plugin";
+  readonly pluginId?: string;
   readonly activation?: number;
   readonly sequence?: number;
   readonly resync: boolean;
@@ -78,6 +79,7 @@ interface PluginOptions {
   label?: string;
   placeholder?: string;
   value?: unknown;
+  modes?: string[];
   options?: string[];
   fields?: PluginField[];
   buttons?: string[];
@@ -130,7 +132,27 @@ interface PluginStatus {
   tooltip?: string;
   command?: string;
 }
+interface PluginLine {
+  readonly id: string;
+  readonly lineNumber: number;
+  readonly rawText: string;
+  readonly displayText: string;
+  readonly kind: string;
+  readonly from: number;
+  readonly to: number;
+  readonly sceneId: string | null;
+  readonly sectionId: string | null;
+  readonly dual: boolean;
+}
+interface PluginLineHandle {
+  readonly id: string;
+  select(): PluginEditResult;
+  scrollIntoView(): PluginEditResult;
+  replace(text: string): PluginEditResult;
+}
+type PluginEdit = { lineId: string; text: string } | { from: number; to: number; text: string };
 interface PluginEditResult {
+  code?: string;
   ok: boolean;
   error?: string;
 }
@@ -153,6 +175,9 @@ declare const ActOne: {
   readonly scriptId: () => string | null;
   readonly scriptName: () => string | null;
   readonly revision: () => number | null;
+  readonly line: (id: string) => PluginLineHandle | null;
+  readonly edit: (edits: PluginEdit[], options?: { preview?: boolean }) => PluginEditResult;
+  readonly replaceSelection: (text: string) => PluginEditResult;
   readonly replaceScript: (text: string) => PluginEditResult;
   readonly createScript: (name: string, text: string) => string | null;
   readonly on: (name: PluginEventName, handler: (event: PluginEvent) => void | Promise<void>) => { dispose(): void };
@@ -185,15 +210,15 @@ declare const ActOne: {
     readonly statusBar: { set(item: PluginStatus): void; remove(id: string): void };
     readonly decorations: { set(revision: number, ranges: PluginMark[]): void; clear(): void };
   };
-  readonly lines: () => readonly unknown[];
-  readonly lineById: (id: string) => unknown | null;
+  readonly lines: () => readonly PluginLine[];
+  readonly lineById: (id: string) => PluginLine | null;
   readonly scenes: () => readonly unknown[];
   readonly outline: () => { readonly sections: readonly unknown[]; readonly scenes: readonly unknown[] };
   readonly sections: () => readonly unknown[];
   readonly synopses: () => readonly unknown[];
   readonly characters: () => readonly unknown[];
   readonly dialogues: () => readonly unknown[];
-  readonly currentLine: () => unknown | null;
+  readonly currentLine: () => PluginLine | null;
   readonly currentScene: () => unknown | null;
   readonly selection: () => { readonly from: number; readonly to: number; readonly lineIds: readonly string[] };
 };

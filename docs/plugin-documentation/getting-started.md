@@ -1,6 +1,6 @@
 # Authoring Local Plugins
 
-See [Plugin interfaces](guides/custom-interfaces.md) for dialogs, settings, windows and right panes.
+Start with the [working scene counter](guides/building-your-first-plugin.md). See [Plugin interfaces](guides/custom-interfaces.md) for dialogs, settings, windows and right panes.
 
 ActOne supports local `.actPlugin` packages for rapid development in an external editor.
 
@@ -14,9 +14,9 @@ Create a folder (e.g. `my-tool/`) with a single `.actPlugin` file containing an 
 
 ## 2. Import and enable
 
-1. Open **Plugin Manager** in ActOne.
+1. Open **Plugin Manager** in the welcome screen’s bottom bar or from Ctrl+K in the editor.
 2. For one standalone file, click **Import Plugin**. For a package with supporting files, open the arrow beside it, choose **Import Plugin Folder…** and select the directory directly containing the entry. The menu also offers **Import Plugin File…**.
-3. Review the selected plugin's permissions and check its box to enable it. ActOne installs a copy, so editing or removing the installation leaves your original files alone.
+3. Choose **Continue** on the third-party notice to open the picker. Review the selected plugin's permissions and check its box to enable it. ActOne installs a copy, so editing or removing the installation leaves your original files alone.
 
 Try the [UI Playground folder](../../test-plugins/ui-playground). Select the folder itself, enable **UI Playground**, open a screenplay and run **UI Playground: Open** in the Command Palette. In Plugin Manager, use **Open Plugins Folder** to check that its `ui/` assets were copied.
 
@@ -40,6 +40,6 @@ Import [Daily Word Count](../../test-plugins/daily-word-count) to try a live too
 
 ### Event ordering and resynchronization
 
-Each screenplay activation gets a new token, including a return to the same tab. For subscribers with `script.read`, events provide `activation`, `sequence`, `revision` and `scriptId`. Several event names can share one sequence. The current origin is `editor`. Treat `resync` as a signal to discard derived state and reread the snapshot. Treat returned screenplay arrays and objects as read-only. Snapshot data is cached across selection changes.
+Each screenplay activation gets a new token, including a return to the same tab. For subscribers with `script.read`, events provide `activation`, `sequence`, `revision` and `scriptId`. Several event names can share one sequence. A plugin text edit can carry `origin: "plugin"` and `pluginId`. Other events use `origin: "editor"`. Treat `resync` as a signal to discard derived state and reread the snapshot. Treat returned screenplay arrays and objects as read-only. Snapshot data is cached across selection changes.
 
 The editor waits for 140 ms of quiet and matching parser text. A cursor-only frame requires an acknowledged full body for that activation and revision. The host rejects out-of-order frames and queues distinct pending event names for each resident. Workers collect updates over 60 ms and sleep when idle. A switch closes the old activation, cancels script jobs and clears contributions. A project extraction runs independently.

@@ -39,6 +39,7 @@ it("matches a full snapshot for every cursor position and reuses screenplay data
 it.skipIf(process.env.ACTONE_PLUGIN_BENCH !== "1")(
   "measures transaction and snapshot costs on 5000 lines",
   async () => {
+    const { writeSync } = await import("node:fs");
     const { EditorState } = await import("@codemirror/state");
     const { lineIdsField } = await import("../editor/lineIds");
     const { pluginMarks } = await import("./contributions");
@@ -89,13 +90,16 @@ it.skipIf(process.env.ACTONE_PLUGIN_BENCH !== "1")(
     results.cursor = cursor;
     for (const [key, times] of Object.entries(results)) {
       times.sort((a, b) => a - b);
-      console.log(
-        key,
-        "p50/p95/p99 ms",
-        [0.5, 0.95, 0.99].map((q) => times[Math.ceil(q * times.length) - 1].toFixed(4)).join("/"),
+      writeSync(
+        1,
+        [
+          key,
+          "p50/p95/p99 ms",
+          [0.5, 0.95, 0.99].map((q) => times[Math.ceil(q * times.length) - 1].toFixed(4)).join("/"),
+        ].join(" ") + "\n",
       );
     }
-    console.log("JSON lengths", size, small);
+    writeSync(1, `JSON lengths ${size} ${small}\n`);
     expect(small).toBeLessThan(size / 100);
   },
   30000,

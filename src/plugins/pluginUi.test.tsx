@@ -1,5 +1,5 @@
 import { it, expect, vi, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, waitFor, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { PluginForm, validFields, defaults, type RequestUI } from "./fields";
 import { currentUI, task, clearUI, type Surface } from "./uiState";
 import { renderContent, displayData } from "./Surfaces";
@@ -192,14 +192,14 @@ it("validates and routes revision-bound script replacement requests", async () =
     validateRequest({
       ...r,
       op: "replaceScript",
-      options: { text: "x".repeat(70000), scriptId: "[\"p\",\"s\"]", revision: 4 },
+      options: { text: "x".repeat(70000), scriptId: '["p","s"]', revision: 4 },
     }),
   ).toBe(true);
   expect(validateRequest({ ...r, op: "replaceScript", options: { text: "x", scriptId: "s" } })).toBe(false);
   expect(validateRequest({ ...r, op: "replaceScript", options: { text: "x", scriptId: "s", revision: 1 } })).toBe(true);
-  expect(
-    validateRequest({ ...r, op: "createScript", options: { name: "New Script", text: "x".repeat(70000) } }),
-  ).toBe(true);
+  expect(validateRequest({ ...r, op: "createScript", options: { name: "New Script", text: "x".repeat(70000) } })).toBe(
+    true,
+  );
   expect(validateRequest({ ...r, op: "createScript", options: { name: "New Script" } })).toBe(false);
   const { applyPluginEdit, registerPluginEditHandler } = await import("./scriptEdit");
   const seen: unknown[] = [];
@@ -208,16 +208,17 @@ it("validates and routes revision-bound script replacement requests", async () =
     return { ok: true };
   });
   try {
-    expect(
-      await applyPluginEdit({ owner: "demo", activation: 3, scriptId: "s", revision: 4, text: "Hello" }),
-    ).toEqual({ ok: true });
+    expect(await applyPluginEdit({ owner: "demo", activation: 3, scriptId: "s", revision: 4, text: "Hello" })).toEqual({
+      ok: true,
+    });
     expect(seen).toHaveLength(1);
   } finally {
     unregister();
   }
-  expect(
-    await applyPluginEdit({ owner: "demo", activation: 3, scriptId: "s", revision: 4, text: "Hello" }),
-  ).toEqual({ ok: false, error: "No active screenplay editor." });
+  expect(await applyPluginEdit({ owner: "demo", activation: 3, scriptId: "s", revision: 4, text: "Hello" })).toEqual({
+    ok: false,
+    error: "No active screenplay editor.",
+  });
 });
 it("exports only the theme token allowlist and follows changes", () => {
   const style = document.documentElement.style;
@@ -253,6 +254,7 @@ const native = vi.hoisted(() => ({
   hide: vi.fn(async () => {}),
 }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
+  getCurrentWebviewWindow: () => ({ label: native.create.mock.calls.at(-1)?.[0], onMoved: async () => () => {} }),
   WebviewWindow: class {
     constructor(label: string, opts: unknown) {
       native.create(label, opts);
@@ -487,4 +489,145 @@ it("scopes menu actions to the source, owner and enabled commands", () => {
   contextActions([plugin], {}, "outlineItem", undefined, 21)[0].action();
   expect(listener.mock.calls[0][0].detail.input.lineNumber).toBe(21);
   window.removeEventListener("plugin-command", listener);
+});
+
+import { PluginWindow, syncWindows } from "./Surfaces";
+import playground from "../../test-plugins/ui-playground/ui/index.html?raw";
+
+vi.mock("../components/TitleBar", () => ({ TitleBar: () => null }));
+it("delivers a floating Playground click and returns the result through the window channel", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", { invoke: async () => null });
+  native.create.mockClear();
+  const key = "demo:dashboard";
+  const receive = vi.fn((e: Event) => {
+    const detail = (e as CustomEvent).detail;
+    const complete = detail.accept();
+    const panels = currentUI().panels.map((p) => ({
+      ...p,
+      options: { ...p.options, data: { result: "Theme received" } },
+    }));
+    updateUI({ panels });
+    syncWindows();
+    complete();
+  });
+  window.addEventListener("plugin-command", receive);
+  try {
+    await present({
+      ...r,
+      key,
+      location: "window",
+      assets: { "ui/index.html": playground },
+      fields: {},
+      options: { title: "Dashboard", html: "ui/index.html", id: "dashboard" },
+    });
+    render(<PluginWindow />);
+    const frame = (await screen.findByTitle("Dashboard")) as HTMLIFrameElement;
+    fireEvent.load(frame);
+    const doc = frame.contentDocument!;
+    await act(async () => {
+      fireEvent.click(doc.querySelector('[data-value="theme"]')!);
+    });
+    await waitFor(() => expect(receive).toHaveBeenCalledTimes(1));
+    expect((receive.mock.calls[0][0] as CustomEvent).detail.input.value).toEqual("theme");
+    await waitFor(() => expect(doc.querySelector('[data-text="result"]')?.textContent).toBe("Theme received"));
+  } finally {
+    window.removeEventListener("plugin-command", receive);
+    cleanup();
+    removePanel(key);
+    vi.unstubAllGlobals();
+  }
+});
+
+import { PickerWindowContent } from "./Surfaces";
+it("searches a separate ActOne picker and submits only a chosen character", async () => {
+  const act = vi.fn();
+  const surface: Surface = {
+    ...r,
+    key: "demo:choose",
+    location: "window",
+    assets: {},
+    fields: {},
+    op: "openWindow",
+    options: {
+      id: "choose",
+      type: "picker",
+      label: "Character",
+      options: ["ALICE", "BOB"],
+      command: "create",
+      submitText: "Create Script",
+    },
+  };
+  render(<PickerWindowContent surface={surface} act={act} busy={false} />);
+  const input = screen.getByRole("combobox", { name: "Character" });
+  const submit = screen.getByRole("button", { name: "Create Script" });
+  expect(submit).toBeDisabled();
+  fireEvent.change(input, { target: { value: "ali" } });
+  expect(submit).toBeDisabled();
+  fireEvent.click(await screen.findByRole("option", { name: "ALICE" }));
+  fireEvent.click(submit);
+  expect(act).toHaveBeenCalledWith({ kind: "command", command: "create", value: "ALICE" });
+  fireEvent.click(screen.getByText("Cancel"));
+  expect(act).toHaveBeenLastCalledWith({ kind: "close" });
+});
+it("closes a shared confirmation without approving it", () => {
+  const finish = vi.fn();
+  render(<PluginForm request={{ ...r, op: "confirm", options: { message: "Proceed?" } }} finish={finish} />);
+  fireEvent.click(screen.getByRole("button", { name: "Close dialog" }));
+  expect(finish).toHaveBeenCalledWith(false);
+});
+
+it("delivers the character picker to the separate window without an HTML frame", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", { invoke: async () => null });
+  native.create.mockClear();
+  const key = "demo:every-line";
+  const receive = vi.fn((e: Event) => {
+    (e as CustomEvent).detail.accept()();
+  });
+  window.addEventListener("plugin-command", receive);
+  try {
+    localStorage.setItem("plugin-size:" + key, "644,460");
+    await present({
+      ...r,
+      op: "openWindow",
+      key,
+      location: "window",
+      assets: {},
+      fields: {},
+      options: {
+        type: "picker",
+        modes: ["Dialogue with scene headings", "Full scenes"],
+        title: "Every Line by a Character",
+        summary: "Interstellar",
+        id: "every-line",
+        options: ["ALICE", "BOB"],
+        label: "Character",
+        command: "create",
+        submitText: "Create Script",
+        resizable: false,
+        width: 440,
+        height: 326,
+      },
+    });
+    expect(native.create.mock.calls.at(-1)?.[1]).toMatchObject({ width: 440, height: 326 });
+    render(<PluginWindow />);
+    const picker = await screen.findByRole("combobox", { name: "Character" });
+    expect(screen.getByText("Interstellar")).toBeVisible();
+    expect(document.querySelector("iframe")).toBeNull();
+    fireEvent.change(picker, { target: { value: "bob" } });
+    fireEvent.click(await screen.findByRole("option", { name: "BOB" }));
+    expect(screen.getByLabelText("Dialogue with scene headings")).toBeChecked();
+    fireEvent.click(screen.getByLabelText("Full scenes"));
+    fireEvent.click(screen.getByRole("button", { name: "Create Script" }));
+    await waitFor(() => expect(receive).toHaveBeenCalledTimes(1));
+    expect((receive.mock.calls[0][0] as CustomEvent).detail.input).toMatchObject({
+      value: "BOB",
+      fields: { mode: "Full scenes" },
+    });
+  } finally {
+    localStorage.removeItem("plugin-size:" + key);
+    window.removeEventListener("plugin-command", receive);
+    cleanup();
+    removePanel(key);
+    vi.unstubAllGlobals();
+  }
 });

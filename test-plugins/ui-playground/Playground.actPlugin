@@ -1,8 +1,8 @@
 /* actone
 {
   "id":"example.playground","name":"UI Playground","description":"Test ActOne's native controls, windows, right pane and screenplay tools.",
-  "version":"1.0.1","api":1,"minActOneVersion":"0.9.0","scope":"script",
-  "permissions":["script.read","ui.dialog","ui.notifications","ui.statusBar","ui.automatic","ui.panel","ui.window","ui.popover","ui.picker","ui.commands","ui.decorations","project.extractSavedBundle"],
+  "version":"1.1.0","api":1,"minActOneVersion":"0.9.0","scope":"script",
+  "permissions":["script.read","script.navigate","script.select","script.write","ui.dialog","ui.notifications","ui.statusBar","ui.automatic","ui.panel","ui.window","ui.popover","ui.picker","ui.commands","ui.decorations","project.extractSavedBundle"],
   "commands":[{"id":"open","title":"UI Playground: Open","shortcut":"Ctrl+Alt+Shift+U"},{"id":"test","title":"Run test","hidden":true},{"id":"ping","title":"UI Playground: Ping","when":"selection"},{"id":"outline","title":"Inspect scene","when":"outlineItem"},{"id":"script","title":"Inspect active script","when":"scriptTab"},{"id":"status","title":"Inspect status","when":"statusItem"}],
   "assets":["ui/index.html","ui/style.css","ui/tool.html"],
   "settings":[{"type":"group","label":"Test preferences","fields":[{"id":"goal","label":"Daily goal","type":"number","default":500,"min":1,"max":99999},{"id":"alerts","label":"Reminders","type":"switch","default":true}]}]
@@ -36,7 +36,33 @@ const fields=[
 ]
 const options=["Alice","Maya","Sam"]
 const item={id:"sample",text:"Playground",tooltip:"Click to ping",command:"example.playground:ping"}
+function targetLine() {
+  const line=ActOne.lines().find(item=>item.rawText?.trim())
+  return line && ActOne.line(line.id)
+}
 const actions={
+ scrollLine:()=>targetLine()?.scrollIntoView() ?? "Write a line first.",
+ selectLine:()=>targetLine()?.select() ?? "Write a line first.",
+ replaceLine:async()=>{
+   const line=targetLine()
+   if(!line)return "Write a line first."
+   const text=await ui.prompt({label:"Replace first nonempty line",value:ActOne.lineById(line.id).rawText})
+   return text===null?"Cancelled":line.replace(text)
+ },
+ replaceSelection:async()=>{
+   const {from,to}=ActOne.selection()
+   if(from===to)return "Select some text in the screenplay first."
+   const text=await ui.prompt({label:"Replacement for selected text"})
+   return text===null?"Cancelled":ActOne.replaceSelection(text)
+ },
+ previewBatch:()=>{
+   const edits=ActOne.lines().filter(line=>line.rawText?.trim()).slice(0,2)
+     .map(line=>({lineId:line.id,text:line.rawText+" [test]"}))
+   return edits.length===2?ActOne.edit(edits,{preview:true}):"Write two lines first."
+ },
+ overlap:()=>ActOne.edit([{from:0,to:0,text:"X"},{from:0,to:0,text:"Y"}]),
+ invalidRange:()=>ActOne.edit([{from:-1,to:0,text:"X"}]),
+
  selectionTools:()=>ui.toolbar({anchor:"selection",items:[{label:"Ping selection",command:"ping"}]}),
  contexts:()=> "Open the menu on the active script, an outline scene or the status item. Choose Inspect.",
  searchChoices:()=>ui.multiSelect({searchable:true,options:ActOne.characters().map(c=>c.name).concat(options)}),
@@ -109,7 +135,7 @@ ActOne.command("test",async input=>{
 })
 ActOne.on("save",async()=>{if(storage.get("arm")){storage.remove("arm");await ui.alert("Save event received")}})
 for(const name of ["textChange","scriptChange","themeChange","save","selectionChange","sceneChange","outlineChange","settingsChange","panelShow","panelHide","windowFocus","windowClose"])ActOne.on(name,e=>{
- ui.send("dashboard",{event:name+" · "+e.origin+" · activation "+e.activation+" · sequence "+e.sequence+" · revision "+e.revision+(e.resync?" · resync":"")})
+ ui.send("dashboard",{event:name+" · "+(e.pluginId||e.origin)+" · activation "+e.activation+" · sequence "+e.sequence+" · revision "+e.revision+(e.resync?" · resync":"")})
  if(name==="scriptChange"||name==="textChange"){
  ui.send("browser",{scenes:scenes()});ui.send("pane",{scenes:ActOne.characters().map(c=>c.name)})
  }

@@ -1,0 +1,28 @@
+/* actone
+{
+  "id":"example.line-editing",
+  "name":"Line Editing",
+  "description":"Navigate to the first line or preview uppercase changes to the first two nonempty lines.",
+  "version":"1.0.0","minActOneVersion":"0.9.0","api":1,"scope":"script",
+  "permissions":["script.read","script.navigate","script.select","script.write","ui.notifications"],
+  "commands":[
+    {"id":"show","title":"Line Editing: Show first line"},
+    {"id":"select","title":"Line Editing: Select first line"},
+    {"id":"uppercase","title":"Line Editing: Preview uppercase lines"}
+  ]
+}
+*/
+function report(result) {
+  if (!result?.ok) return ActOne.ui.notify(result?.error || "Open a screenplay first.")
+}
+function first() {
+  return ActOne.line(ActOne.lines()[0]?.id)
+}
+ActOne.command("show", () => report(first()?.scrollIntoView()))
+ActOne.command("select", () => report(first()?.select()))
+ActOne.command("uppercase", () => {
+  const edits = ActOne.lines().filter(line => line.rawText.trim()).slice(0, 2)
+    .map(line => ({lineId: line.id, text: line.rawText.toUpperCase()}))
+  if (!edits.length) return ActOne.ui.notify("Write a line first.")
+  return report(ActOne.edit(edits, {preview:true}))
+})

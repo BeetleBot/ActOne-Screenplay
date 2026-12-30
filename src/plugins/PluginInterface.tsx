@@ -10,6 +10,8 @@ import { clearUI, currentUI, eventUI, firePlugin, keyOf, task, themeTokens, upda
 import { FloatingContent, present, removePanel, surfaceAction, syncWindows } from "./Surfaces";
 import { applyPluginEdit } from "./scriptEdit";
 interface Prompt {
+  preview?: import("./scriptEdit").EditPreview[];
+  approve?: () => void;
   r: RequestUI;
   initial?: Record<string, unknown>;
 }
@@ -31,6 +33,9 @@ const grants: Record<string, string> = {
   commandState: "ui.commands",
   toolbar: "ui.decorations",
   suggestions: "ui.decorations",
+  scrollLine: "script.navigate",
+  selectLine: "script.select",
+  editRanges: "script.write",
   replaceScript: "script.write",
   createScript: "script.create",
 };
@@ -84,15 +89,37 @@ export function validateRequest(r: RequestUI) {
     if (o[k] != null && typeof o[k] !== "number") return false;
   for (const k of ["resizable", "maximizable", "alwaysOnTop"] as const)
     if (o[k] != null && typeof o[k] !== "boolean") return false;
-  if (r.op === "replaceScript" && (typeof o.text !== "string" || typeof o.scriptId !== "string" || typeof o.revision !== "number"))
+  if (
+    r.op === "replaceScript" &&
+    (typeof o.text !== "string" || typeof o.scriptId !== "string" || typeof o.revision !== "number")
+  )
     return false;
-  if (r.op === "createScript" && (typeof o.text !== "string" || typeof o.name !== "string"))
-    return false;
+  if (r.op === "createScript" && (typeof o.text !== "string" || typeof o.name !== "string")) return false;
   if (
     o.items &&
     (!Array.isArray(o.items) ||
       o.items.length > 12 ||
       !o.items.every((x) => typeof x?.label === "string" && typeof x.command === "string"))
+  )
+    return false;
+  if (
+    o.type === "picker" &&
+    (!o.id ||
+      r.op !== "openWindow" ||
+      o.html != null ||
+      !o.options?.length ||
+      !o.command ||
+      !/^[a-z][a-z0-9.-]*$/.test(o.command))
+  )
+    return false;
+  if (
+    o.modes !== undefined &&
+    (o.type !== "picker" ||
+      !Array.isArray(o.modes) ||
+      !o.modes.length ||
+      o.modes.length > 6 ||
+      new Set(o.modes).size !== o.modes.length ||
+      !o.modes.every((m) => typeof m === "string" && m.trim() && m.length <= 80))
   )
     return false;
   if (o.id && !/^[a-zA-Z0-9.-]{1,96}$/.test(o.id)) return false;
@@ -156,6 +183,9 @@ export function PluginInterface() {
     function revoke() {
       for (const r of pending.values()) if (r.activation != null) finish(r, null);
       toast((q) => q.filter((r) => r.activation == null));
+      for (const panel of currentUI().panels) {
+        if (panel.activation != null && panel.options.type === "picker") removePanel(panel.key);
+      }
       const u = currentUI();
       updateUI({
         commands: {},
@@ -225,6 +255,46 @@ export function PluginInterface() {
           toast((q) => q.filter((t) => t.owner !== owner));
           return done(true);
         }
+        if (op === "scrollLine" || op === "selectLine" || op === "editRanges") {
+          const request = {
+            owner,
+            activation: r.activation,
+            scriptId: o.scriptId || "",
+            revision: o.revision ?? -1,
+            generation: o.generation,
+            expectedActivation: o.expectedActivation,
+            op,
+            lineId: o.lineId,
+            edits: o.edits,
+          } as const;
+          const commit = async () => {
+            if (!pending.has(r.token) || !active(r)) return done();
+            return done(await applyPluginEdit(request));
+          };
+          if (op === "editRanges" && (o.preview || (o.edits?.length ?? 0) > 1)) {
+            const result = await applyPluginEdit({ ...request, preview: true });
+            if (!result.ok) return done(result);
+            if (!pending.has(r.token) || !active(r)) return done();
+            const dialog = {
+              ...r,
+              op: "confirm",
+              options: { title: "Review screenplay edits", confirmText: "Apply edits" },
+            };
+            set((q) => [
+              ...q,
+              {
+                r: dialog,
+                preview: result.preview,
+                approve: () => {
+                  set((list) => list.filter((p) => p.r.token !== r.token));
+                  void commit();
+                },
+              },
+            ]);
+            return;
+          }
+          return commit();
+        }
         if (op === "replaceScript") {
           const result = await applyPluginEdit({
             owner,
@@ -287,19 +357,22 @@ export function PluginInterface() {
           return done(true);
         }
         if (["openWindow", "openPanel", "popover"].includes(op)) {
-          const assets = await invoke<Record<string, string>>("plugin_ui_assets", { id: owner });
+          const picker = o.type === "picker";
+          const assets = picker ? {} : await invoke<Record<string, string>>("plugin_ui_assets", { id: owner });
           const plugin = (await invoke<Plugin[]>("plugin_list")).find((p) => p.id === owner);
           if (
             stopped ||
             !pending.has(r.token) ||
             !active(r) ||
             !plugin?.enabled ||
-            !o.html?.endsWith(".html") ||
-            !Object.hasOwn(assets, o.html)
+            (picker
+              ? !plugin.manifest?.commands.some((c) => c.id === o.command)
+              : !o.html?.endsWith(".html") || !Object.hasOwn(assets, o.html))
           )
             return done(false);
           const permissions = plugin.manifest?.permissions || [];
           const movable =
+            !picker &&
             permissions.includes("ui.panel") &&
             permissions.includes("ui.window") &&
             !muted(owner, "ui.panel") &&
@@ -434,7 +507,12 @@ export function PluginInterface() {
             key={first.r.token}
             request={first.r}
             initial={first.initial}
-            finish={(v) => finish(first.r, v)}
+            preview={first.preview}
+            finish={(v) =>
+              first.approve && v === true
+                ? first.approve()
+                : finish(first.r, first.approve ? { ok: false, code: "cancelled", error: "Edit cancelled." } : v)
+            }
           />
         )
       )}

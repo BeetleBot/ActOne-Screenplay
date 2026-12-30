@@ -1459,6 +1459,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             plugins::plugin_list,
             plugins::plugin_enable,
+            plugins::plugin_reset_grants,
             plugins::plugin_run,
             plugins::plugin_saved,
             plugins::plugin_cancel,

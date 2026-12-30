@@ -580,27 +580,83 @@ import { acknowledge, nextActivation } from "../plugins/liveScript";
 import playgroundHtml from "../../test-plugins/ui-playground/ui/index.html?raw";
 import playgroundSource from "../../test-plugins/ui-playground/Playground.actPlugin?raw";
 
-it("routes a real Playground button through its hidden command to the active screenplay",async()=>{
- vi.stubGlobal("__TAURI_INTERNALS__",{});
- const previous={...fileStateRef};
- fileStateRef.files=[{id:"file-1",filePath:"/A.actone",scripts:[{id:"script",name:"A",fileName:"a.fountain",type:"fountain"}]}];
- const manifest=JSON.parse(playgroundSource.slice(playgroundSource.indexOf("{"),playgroundSource.indexOf("*/")));
- const activation=nextActivation();
- acknowledge(activation,"script");
- pluginInvoke.mockImplementation(async method=>method==="plugin_list"?[{id:manifest.id,status:"Enabled",enabled:true,manifest}]:null);
- const key=manifest.id+":dashboard";
- const view=render(<><PluginPalette/><PluginPane id={key}/></>);
- try{
- await screen.findByText("UI Playground: Open");
- await act(async()=>present({owner:manifest.id,name:manifest.name,token:12,automatic:false,activation,op:"openPanel",options:{id:"dashboard",html:"ui/index.html",data:{checks:{},report:"{}"}},assets:{"ui/index.html":playgroundHtml},fields:{},key,location:"right"}));
- const frame=screen.getByTitle("UI Playground") as HTMLIFrameElement;
- expect(frame.getAttribute("sandbox")).toContain("allow-scripts");
- expect(frame.getAttribute("srcdoc")).toContain("script-src 'none'");
- fireEvent.load(frame);
- const doc=frame.contentDocument!;
- const btn=doc.querySelector<HTMLButtonElement>('[data-value="theme"]')!;
- expect(btn).toBeTruthy();
- fireEvent.click(btn);
- await waitFor(()=>expect(pluginInvoke).toHaveBeenCalledWith("plugin_run",expect.objectContaining({request:expect.objectContaining({command:"example.playground:test",input:{id:"dashboard",fields:{search:""},value:"theme"}})})));
- }finally{view.unmount();removePanel(key);Object.assign(fileStateRef,previous);vi.unstubAllGlobals()}
+it("routes a real Playground button through its hidden command to the active screenplay", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  const previous = { ...fileStateRef };
+  fileStateRef.files = [
+    {
+      id: "file-1",
+      filePath: "/A.actone",
+      scripts: [{ id: "script", name: "A", fileName: "a.fountain", type: "fountain" }],
+    },
+  ];
+  const manifest = JSON.parse(playgroundSource.slice(playgroundSource.indexOf("{"), playgroundSource.indexOf("*/")));
+  const activation = nextActivation();
+  acknowledge(activation, "script");
+  pluginInvoke.mockImplementation(async (method) =>
+    method === "plugin_list" ? [{ id: manifest.id, status: "Enabled", enabled: true, manifest }] : null,
+  );
+  const key = manifest.id + ":dashboard";
+  const view = render(
+    <>
+      <PluginPalette />
+      <PluginPane id={key} />
+    </>,
+  );
+  try {
+    await screen.findByText("UI Playground: Open");
+    await act(async () =>
+      present({
+        owner: manifest.id,
+        name: manifest.name,
+        token: 12,
+        automatic: false,
+        activation,
+        op: "openPanel",
+        options: { id: "dashboard", html: "ui/index.html", data: { checks: {}, report: "{}" } },
+        assets: { "ui/index.html": playgroundHtml },
+        fields: {},
+        key,
+        location: "right",
+      }),
+    );
+    const frame = screen.getByTitle("UI Playground") as HTMLIFrameElement;
+    expect(frame.getAttribute("sandbox")).toContain("allow-scripts");
+    expect(frame.getAttribute("srcdoc")).toContain("script-src 'none'");
+    fireEvent.load(frame);
+    const doc = frame.contentDocument!;
+    const report = doc.querySelector<HTMLElement>('[data-text="report"]')!;
+    const toggle = doc.querySelector<HTMLButtonElement>('[data-action="report"]')!;
+    expect(report.hidden).toBe(true);
+    fireEvent.click(toggle);
+    expect(report.hidden).toBe(false);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const requests = () => pluginInvoke.mock.calls.filter(([method]) => method === "plugin_run");
+    const count = requests().length;
+    const buttons = Array.from(doc.querySelectorAll<HTMLButtonElement>("[data-command]"));
+    expect(buttons.length).toBeGreaterThan(70);
+    for (const [index, btn] of buttons.entries()) {
+      await act(async () => {
+        fireEvent.click(btn);
+      });
+      expect(requests()).toHaveLength(count + index + 1);
+      expect(requests().at(-1)?.[1].request).toMatchObject({
+        command: "example.playground:test",
+        input: { id: "dashboard", fields: { search: "" }, value: btn.dataset.value },
+      });
+    }
+    pluginInvoke.mockImplementation(async (method) => {
+      if (method === "plugin_run") throw { kind: "denied", message: "Permission denied" };
+      return [{ id: manifest.id, status: "Enabled", enabled: true, manifest }];
+    });
+    await act(async () => {
+      fireEvent.click(doc.querySelector('[data-value="theme"]')!);
+    });
+    expect(doc.querySelector('[data-text="result"]')?.textContent).toBe("Permission denied");
+  } finally {
+    view.unmount();
+    removePanel(key);
+    Object.assign(fileStateRef, previous);
+    vi.unstubAllGlobals();
+  }
 });

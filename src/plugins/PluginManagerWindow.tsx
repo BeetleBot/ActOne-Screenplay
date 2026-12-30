@@ -1,4 +1,4 @@
-import { SettingsButton } from "./fields";
+import { PluginForm } from "./fields";
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -14,6 +14,7 @@ import {
   DialogContent,
   DialogTitle,
   Stack,
+  TextField,
   Table,
   TableBody,
   TableCell,
@@ -45,7 +46,9 @@ const permissionNames: Record<string, string> = {
   "ui.popover": "Show floating controls",
   "ui.commands": "Change command availability",
   "script.read": "Read the active screenplay and selection",
-  "script.write": "Replace the active screenplay text",
+  "script.navigate": "Scroll to screenplay lines",
+  "script.select": "Select screenplay lines",
+  "script.write": "Edit or replace the active screenplay text",
   "script.create": "Create new screenplay files in the project",
   "ui.statusBar": "Show items on the status bar",
   "ui.decorations": "Underline text and show hints in the editor",
@@ -63,7 +66,10 @@ export function PluginManagerWindow() {
   const { plugins, error, setError, refresh } = usePluginList();
   const [importAnchor, setImportAnchor] = useState<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
+  const [settings, setSettings] = useState<{ id: string; values: Record<string, unknown> } | null>(null);
   const [selectedId, setSelectedId] = useState("");
+  const [resetting, setResetting] = useState(false);
+  const [pendingImport, setPendingImport] = useState<"file" | "folder" | null>(null);
   const [logsOpen, setLogsOpen] = useState(false);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const selected = plugins.find((plugin) => plugin.id === selectedId) ?? plugins[0];
@@ -72,11 +78,21 @@ export function PluginManagerWindow() {
 
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented && !importAnchor && !logsOpen) void close();
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !importAnchor &&
+        !logsOpen &&
+        !pendingImport &&
+        !resetting
+      ) {
+        if (settings) setSettings(null);
+        else void close();
+      }
     };
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
-  }, [importAnchor, logsOpen]);
+  }, [importAnchor, logsOpen, settings, pendingImport, resetting]);
   async function runAction(action: () => Promise<void>) {
     if (!desktop()) return;
     setBusy(true);
@@ -93,6 +109,9 @@ export function PluginManagerWindow() {
 
   function importPlugin(kind: "file" | "folder") {
     setImportAnchor(null);
+    setPendingImport(kind);
+  }
+  function installLocal(kind: "file" | "folder") {
     void runAction(async () => {
       const id = await invoke<string | null>("plugin_install_local", { kind });
       if (id) setSelectedId(id);
@@ -116,6 +135,99 @@ export function PluginManagerWindow() {
     setLogs([]);
   }
 
+  if (settings && selected?.id === settings.id && details)
+    return (
+      <Box sx={{ display: "flex", flexDirection: "column", height: "100vh" }}>
+        <CssBaseline />
+        <TitleBar title="Plugin Manager" onClose={close} />
+        <Stack component="main" spacing={2} sx={{ p: 2, overflow: "auto" }}>
+          <Button size="small" sx={{ alignSelf: "flex-start" }} onClick={() => setSettings(null)}>
+            Back to plugins
+          </Button>
+          <Typography variant="h6">{details.name} settings</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Shortcut and visibility changes apply immediately.
+          </Typography>
+          {details.scope === "script" &&
+            details.commands
+              .filter((c) => !c.hidden)
+              .map((c) => {
+                const key = "plugin.shortcut." + selected.id + ":" + c.id;
+                return (
+                  <TextField
+                    key={key}
+                    select
+                    size="small"
+                    label={c.title + " shortcut"}
+                    defaultValue={localStorage.getItem(key) ?? c.shortcut ?? ""}
+                    onChange={(e) => {
+                      localStorage.setItem(key, e.target.value);
+                      if (desktop()) void emit("plugins-changed");
+                    }}
+                  >
+                    <MenuItem value="">None</MenuItem>
+                    {Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (letter) => (
+                      <MenuItem key={letter} value={"Ctrl+Alt+Shift+" + letter}>
+                        Ctrl+Alt+Shift+{letter}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                );
+              })}
+          {details.permissions
+            .filter((p) => p.startsWith("ui.") && p !== "ui.statusBar")
+            .map((p) => (
+              <label key={selected.id + p}>
+                <Checkbox
+                  size="small"
+                  defaultChecked={localStorage.getItem("plugin.mute." + selected.id + "." + p) !== "1"}
+                  onChange={(_, on) => {
+                    localStorage.setItem("plugin.mute." + selected.id + "." + p, on ? "0" : "1");
+                    if (desktop()) void emit("plugins-changed");
+                  }}
+                />
+                {permissionNames[p] || p}
+              </label>
+            ))}
+          {details.permissions.includes("ui.statusBar") && (
+            <label key={selected.id}>
+              <Checkbox
+                size="small"
+                defaultChecked={localStorage.getItem("plugin.hidden." + selected.id) !== "1"}
+                onChange={(_, checked) => {
+                  localStorage.setItem("plugin.hidden." + selected.id, checked ? "0" : "1");
+                  if (desktop()) {
+                    void emit("plugin-ui-changed");
+                    void emit("plugins-changed");
+                  }
+                }}
+              />{" "}
+              Show on status bar
+            </label>
+          )}
+
+          {!!details.settings?.length && (
+            <>
+              <Typography variant="subtitle2">Preferences</Typography>
+              <PluginForm
+                inline
+                initial={settings.values}
+                request={{
+                  owner: selected.id,
+                  name: details.name,
+                  op: "openSettings",
+                  options: { fields: details.settings },
+                  activation: null,
+                  automatic: false,
+                  token: 0,
+                }}
+                finish={() => setSettings(null)}
+              />
+            </>
+          )}
+        </Stack>
+      </Box>
+    );
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden" }}>
       <CssBaseline />
@@ -255,63 +367,28 @@ export function PluginManagerWindow() {
                 <dt>Permissions</dt>
                 <dd>{details.permissions.map((p) => permissionNames[p] ?? p).join(", ") || "None"}</dd>
               </Box>
-              {details.scope === "script" &&
-                details.commands
-                  .filter((c) => !c.hidden)
-                  .map((c) => {
-                    const key = "plugin.shortcut." + selected.id + ":" + c.id;
-                    return (
-                      <label key={key} style={{ display: "block" }}>
-                        {c.title} shortcut{" "}
-                        <select
-                          defaultValue={localStorage.getItem(key) ?? c.shortcut ?? ""}
-                          onChange={(e) => {
-                            localStorage.setItem(key, e.target.value);
-                            if (desktop()) void emit("plugins-changed");
-                          }}
-                        >
-                          <option value="">None</option>
-                          {Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (letter) => (
-                            <option key={letter}>Ctrl+Alt+Shift+{letter}</option>
-                          ))}
-                        </select>
-                      </label>
-                    );
-                  })}
-              {!!details.settings?.length && (
-                <SettingsButton key={selected.id} owner={selected.id} name={details.name} fields={details.settings} />
-              )}
-              {details.permissions
-                .filter((p) => p.startsWith("ui.") && p !== "ui.statusBar")
-                .map((p) => (
-                  <label key={selected.id + p}>
-                    <Checkbox
-                      size="small"
-                      defaultChecked={localStorage.getItem("plugin.mute." + selected.id + "." + p) !== "1"}
-                      onChange={(_, on) => {
-                        localStorage.setItem("plugin.mute." + selected.id + "." + p, on ? "0" : "1");
-                        if (desktop()) void emit("plugins-changed");
-                      }}
-                    />
-                    {permissionNames[p] || p}
-                  </label>
-                ))}
-              {details.permissions.includes("ui.statusBar") && (
-                <label key={selected.id}>
-                  <Checkbox
-                    size="small"
-                    defaultChecked={localStorage.getItem("plugin.hidden." + selected.id) !== "1"}
-                    onChange={(_, checked) => {
-                      localStorage.setItem("plugin.hidden." + selected.id, checked ? "0" : "1");
-                      if (desktop()) {
-                        void emit("plugin-ui-changed");
-                        void emit("plugins-changed");
-                      }
-                    }}
-                  />{" "}
-                  Show on status bar
-                </label>
-              )}
+              {details.settings?.length ||
+              details.permissions.some((p) => p.startsWith("ui.")) ||
+              (details.scope === "script" && details.commands.some((c) => !c.hidden)) ? (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  sx={{ mt: 1 }}
+                  disabled={busy}
+                  onClick={async () => {
+                    try {
+                      const values = details.settings?.length
+                        ? await invoke<Record<string, unknown>>("plugin_options", { id: selected.id })
+                        : {};
+                      setSettings({ id: selected.id, values });
+                    } catch (e) {
+                      setError(String(e));
+                    }
+                  }}
+                >
+                  Settings
+                </Button>
+              ) : null}
             </>
           )}
           {selected?.error && (
@@ -407,8 +484,61 @@ export function PluginManagerWindow() {
         >
           <MenuItem onClick={() => importPlugin("file")}>Import Plugin File…</MenuItem>
           <MenuItem onClick={() => importPlugin("folder")}>Import Plugin Folder…</MenuItem>
+          <MenuItem
+            sx={{ borderTop: 1, borderColor: "divider" }}
+            onClick={() => {
+              setImportAnchor(null);
+              setResetting(true);
+            }}
+          >
+            Reset Plugin Permissions…
+          </MenuItem>
         </Menu>
       </Box>
+      {resetting && (
+        <PluginForm
+          request={{
+            op: "confirm",
+            owner: "actone",
+            name: "Reset plugin permissions?",
+            token: 0,
+            activation: null,
+            automatic: false,
+            options: {
+              message:
+                "This stops running plugin tasks and disables every plugin. Your projects, installed plugins and preferences are kept.",
+              summary: "Enable the plugins you trust again when you’re ready.",
+              confirmText: "Disable all plugins",
+            },
+          }}
+          finish={(approved) => {
+            setResetting(false);
+            if (approved === true) void runAction(() => invoke("plugin_reset_grants"));
+          }}
+        />
+      )}
+      {pendingImport && (
+        <PluginForm
+          request={{
+            op: "confirm",
+            owner: "actone",
+            name: "Import third-party plugin?",
+            token: 0,
+            activation: null,
+            automatic: false,
+            options: {
+              message:
+                "This plugin comes from a third party. Its creator is solely responsible for how it works and for providing support.",
+              summary: "Only continue if you trust the creator.",
+              confirmText: "Continue",
+            },
+          }}
+          finish={(approved) => {
+            setPendingImport(null);
+            if (approved === true) installLocal(pendingImport);
+          }}
+        />
+      )}
       <Dialog open={logsOpen} onClose={() => setLogsOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontSize: 14, py: 1.5 }}>Logs — {details?.name ?? selected?.id}</DialogTitle>
         <DialogContent dividers sx={{ p: 1.5, maxHeight: 320 }}>

@@ -12,7 +12,7 @@ import { DropOverlay } from "./DropOverlay";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useModalWindows } from "../hooks/useModalWindows";
 import { useStoreUpdateCheck } from "../hooks/useStoreUpdateCheck";
-import { Box, Typography, useTheme, alpha, IconButton, Tooltip, Popover } from "@mui/material";
+import { Button, Box, Typography, useTheme, alpha, IconButton, Tooltip, Popover } from "@mui/material";
 import { logger } from "../utils/logger";
 import { ThemeLogo } from "./ThemeLogo";
 import { ThemeSwatchButton } from "./ThemeSwatch";
@@ -75,7 +75,7 @@ function RecentThumbnail({ src, fileType }: { src?: string; fileType: ReturnType
 
 export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standalone = false, onOpenTutorials, files, editor }) => {
   const { recentFiles, removeFromRecent } = files;
-  const { openTutorialsWindow, openSettingsWindow } = useModalWindows();
+  const { openTutorialsWindow, openSettingsWindow, openPluginsWindow } = useModalWindows();
   const { theme: currentThemeId, setTheme, customThemes } = useAppTheme();
   const [themeAnchorEl, setThemeAnchorEl] = React.useState<HTMLElement | null>(null);
   const appVersion = __APP_VERSION__;
@@ -576,6 +576,12 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
             </IconButton>
           </Tooltip>
 
+          {standalone && typeof window !== "undefined" && "__TAURI_INTERNALS__" in window && (
+            <Button size="small" onClick={() => void Promise.resolve(openPluginsWindow()).catch(error => logger.error("welcome", "Plugin Manager failed", error))}
+              sx={{ minWidth: 0, px: 1, py: 0.35, fontSize: 11, color: "text.secondary", textTransform: "none" }}>
+              Plugin Manager
+            </Button>
+          )}
           <Tooltip title="Settings">
             <IconButton
               onClick={() => openSettingsWindow()}

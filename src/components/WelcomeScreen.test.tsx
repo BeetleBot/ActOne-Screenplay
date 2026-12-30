@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { WelcomeScreenWindow } from "./WelcomeScreen";
 import { invoke } from "@tauri-apps/api/core";
@@ -25,9 +25,11 @@ vi.mock("../hooks/useStoreUpdateCheck", () => ({
   }),
 }));
 
+const openPluginsWindow = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock("../hooks/useModalWindows", () => ({
   useModalWindows: () => ({
     openTutorialsWindow: vi.fn(),
+    openPluginsWindow,
   }),
 }));
 
@@ -76,12 +78,12 @@ vi.mock("../context/ThemeContext", () => ({
 }));
 
 describe("WelcomeScreenWindow", () => {
-  beforeAll(() => {
+  beforeEach(() => {
     vi.stubGlobal("__APP_VERSION__", "test-version");
     vi.stubGlobal("__APP_CHANNEL__", "beta");
   });
 
-  afterAll(() => {
+  afterEach(() => {
     vi.unstubAllGlobals();
   });
 
@@ -106,6 +108,17 @@ describe("WelcomeScreenWindow", () => {
   it("renders the version number in status bar", () => {
     render(<WelcomeScreenWindow files={files} editor={files} />);
     expect(screen.getByText("vtest-version [beta]")).toBeInTheDocument();
+  });
+
+  it("opens Plugin Manager from the desktop welcome screen without a project", () => {
+    vi.stubGlobal("__TAURI_INTERNALS__", {});
+    try {
+      render(<WelcomeScreenWindow standalone files={files} editor={files} />);
+      fireEvent.click(screen.getByRole("button", { name: "Plugin Manager" }));
+      expect(openPluginsWindow).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("renders the ActOne Screenplay title", () => {

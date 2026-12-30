@@ -15,3 +15,24 @@ Use UTF-16 offsets with an exclusive end. Store identifiers together with the sc
 With `script.write`, call `ActOne.replaceScript(text)` from a command to replace the active screenplay with the packaged revision. The host applies one undoable edit only when the document is editable and has not changed since the snapshot was read. It returns `{ok:true}` or `{ok:false,error}`. See [Fountain Fix](../../../plugins/official/FountainFix.actPlugin).
 
 With `script.create`, call `ActOne.createScript(name, text)` to add a new Fountain file to the active project. It returns the unique script name or null. See [Every Line by a Character](../../../plugins/official/every-line-by-character/EveryLineByCharacter.actPlugin).
+
+## Editing from a command
+
+Use a script-scoped command with `script.read` and the permission for each operation. Resolve a fresh line handle for each invocation.
+
+```js
+const first = ActOne.lines()[0]
+const line = first && ActOne.line(first.id)
+if (line) {
+  const result = line.scrollIntoView()
+  if (!result.ok) console.warn(result.error)
+}
+```
+
+- `script.navigate` allows `line.scrollIntoView()`. `script.select` allows `line.select()`.
+- `script.write` allows `line.replace(text)`, `ActOne.replaceSelection(text)` and `ActOne.edit(edits, {preview: true})`.
+- Supply 1–200 non-overlapping edits against the same snapshot. Each is `{lineId, text}` or `{from, to, text}`. Offsets count UTF-16 code units, with an exclusive end. Avoid splitting surrogate pairs or sharing a start offset.
+- Multiple edits always require confirmation. The editor checks the active document, activation, generation and revision again before committing. Selection edits also require the original range. On failure, inspect `ok`, `code` and `error`. Ask the writer to retry with a fresh snapshot.
+- One batch creates one undo step and uses the editor revision and save machinery. Event listeners cannot issue edits.
+
+See [Line Editing](../../../test-plugins/line-editing/LineEditing.actPlugin) for a batch example.

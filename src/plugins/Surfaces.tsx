@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Box, Button, Typography } from "@mui/material";
+import { PersonIcon } from "../components/Icons";
+import { RadioGroup, Radio, FormControlLabel, Autocomplete, TextField, Box, Button, Typography } from "@mui/material";
 import { WebviewWindow, getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { TitleBar } from "../components/TitleBar";
@@ -99,9 +100,7 @@ function syncSelectOptions(doc: Document, data: Record<string, unknown>) {
     const key = select.dataset.options || "";
     if (!Object.hasOwn(data, key) || !Array.isArray(data[key])) continue;
     const previous = select.value;
-    const values = (data[key] as unknown[])
-      .filter((value): value is string => typeof value === "string")
-      .slice(0, 500);
+    const values = (data[key] as unknown[]).filter((value): value is string => typeof value === "string").slice(0, 500);
     select.replaceChildren(
       ...values.map((value) => {
         const option = doc.createElement("option");
@@ -352,10 +351,13 @@ export async function present(s: Surface) {
       const o = s.options;
       const clamp = (n: unknown, min: number, max: number, fallback: number) =>
         typeof n === "number" ? Math.max(min, Math.min(n, max)) : fallback;
-      const pref = localStorage
-        .getItem("plugin-size:" + key)
-        ?.split(",")
-        .map(Number);
+      const pref =
+        o.resizable === false
+          ? undefined
+          : localStorage
+              .getItem("plugin-size:" + key)
+              ?.split(",")
+              .map(Number);
       const width = clamp(pref?.[0] || o.width, 280, 1600, 680),
         height = clamp(pref?.[1] || o.height, 220, 1100, 520);
       const saved = localStorage.getItem("plugin-position:" + key);
@@ -365,8 +367,8 @@ export async function present(s: Surface) {
       const win = new WebviewWindow(label, {
         url: "/?modal=plugin-ui",
         title: o.title || s.name,
-        width: clamp(pref?.[0] || o.width, 280, 1600, 680),
-        height: clamp(pref?.[1] || o.height, 220, 1100, 520),
+        width,
+        height,
         resizable: o.resizable !== false,
         maximizable: o.maximizable !== false,
         alwaysOnTop: o.alwaysOnTop === true,
@@ -468,6 +470,128 @@ export function PluginPane({ id }: { id: string }) {
     </Box>
   );
 }
+export function PickerWindowContent({
+  surface,
+  act,
+  busy,
+}: {
+  surface: Surface;
+  act: (a: Action) => void;
+  busy: boolean;
+}) {
+  const o = surface.options;
+  const choices = o.options || [];
+  const [value, select] = useState<string | null>(choices.length === 1 ? choices[0] : null);
+  const [mode, setMode] = useState(o.modes?.[0]);
+  const [query, search] = useState(value ?? "");
+  const ready = !busy && value !== null && query === value && choices.includes(value);
+  const status = o.data?.status;
+  const cancel = () => act({ kind: "close" });
+  return (
+    <Box
+      component="form"
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        flex: 1,
+        minHeight: 0,
+        bgcolor: "background.default",
+        color: "text.primary",
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !e.defaultPrevented) cancel();
+      }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ready) act({ kind: "command", command: o.command, value, ...(mode ? { fields: { mode } } : {}) });
+      }}
+    >
+      <Box sx={{ px: 2.5, py: 2, flex: 1, overflow: "auto" }}>
+        {o.summary && (
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+            <PersonIcon sx={{ fontSize: 18, color: "primary.main" }} />
+            <Typography noWrap title={o.summary} sx={{ fontWeight: 700, fontSize: 14 }}>
+              {o.summary}
+            </Typography>
+          </Box>
+        )}
+        <Typography sx={{ fontSize: 13, color: "text.secondary", lineHeight: 1.5, mb: 2 }}>{o.message}</Typography>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", mb: 0.75 }}>
+          <Typography component="label" htmlFor="plugin-picker" sx={{ fontSize: 12, fontWeight: 600 }}>
+            {o.label || "Select"}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {choices.length} available
+          </Typography>
+        </Box>
+        <Autocomplete
+          id="plugin-picker"
+          size="small"
+          options={choices}
+          value={value}
+          inputValue={query}
+          onChange={(_, v) => select(v)}
+          onInputChange={(_, v) => search(v)}
+          disabled={busy}
+          noOptionsText="No matches"
+          slotProps={{ listbox: { sx: { maxHeight: "34vh", fontSize: 13, py: 0.5 } } }}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              autoFocus
+              placeholder={o.placeholder}
+              sx={{ "& .MuiInputBase-root": { fontSize: 13, bgcolor: "background.paper" } }}
+            />
+          )}
+        />
+        {o.modes && (
+          <Box sx={{ mt: 2 }}>
+            <Typography id="picker-mode" sx={{ fontSize: 12, fontWeight: 600, mb: 0.5 }}>
+              Include
+            </Typography>
+            <RadioGroup aria-labelledby="picker-mode" value={mode} onChange={(_, v) => setMode(v)}>
+              {o.modes.map((m) => (
+                <FormControlLabel
+                  key={m}
+                  disabled={busy}
+                  value={m}
+                  control={<Radio size="small" sx={{ py: 0.5 }} />}
+                  label={m}
+                  sx={{ ml: -1, "& .MuiFormControlLabel-label": { fontSize: 13 } }}
+                />
+              ))}
+            </RadioGroup>
+          </Box>
+        )}
+        {typeof status === "string" && (
+          <Typography role="status" sx={{ mt: 1, fontSize: 12, color: "text.secondary" }}>
+            {status}
+          </Typography>
+        )}
+      </Box>
+      <Box
+        sx={{
+          display: "flex",
+          gap: 1,
+          justifyContent: "flex-end",
+          borderTop: 1,
+          borderColor: "divider",
+          bgcolor: "background.paper",
+          px: 2.5,
+          py: 1.5,
+        }}
+      >
+        <Button size="small" color="inherit" onClick={cancel}>
+          Cancel
+        </Button>
+        <Button size="small" variant="contained" disableElevation type="submit" disabled={!ready}>
+          {o.submitText || "Select"}
+        </Button>
+      </Box>
+    </Box>
+  );
+}
+
 export function PluginWindow() {
   const [s, set] = useState<Surface>();
   const channel = useRef<BroadcastChannel | null>(null);
@@ -481,8 +605,14 @@ export function PluginWindow() {
     channel.current = c;
     c.onmessage = (e) => {
       if (e.data.request && e.data.request === latest.current) {
+        setBusy(false);
         showFeedback(e.data.feedback);
         return;
+      }
+      if (e.data.surface) {
+        setBusy(false);
+        showFeedback("");
+        latest.current = undefined;
       }
       set(
         (prev) => e.data.surface ?? (prev && e.data.patch ? { ...prev, ...e.data.patch, assets: prev.assets } : prev),
@@ -525,8 +655,27 @@ export function PluginWindow() {
       void off?.then((fn) => fn?.());
     };
   }, [s?.key]);
+  const [busy, setBusy] = useState(false);
+  function dispatch(a: Action) {
+    if (!s) return;
+    const request = a.kind === "command" ? crypto.randomUUID() : undefined;
+    if (request) {
+      latest.current = request;
+      setBusy(true);
+      showFeedback(s.options.type === "picker" ? "" : "Running " + (a.value || a.command) + "…");
+    }
+    channel.current?.postMessage({ ...a, request, token: s.token, activation: s.activation });
+  }
   return (
-    <Box sx={{ display: "flex", height: "100vh", flexDirection: "column" }}>
+    <Box
+      sx={{
+        display: "flex",
+        height: "100vh",
+        flexDirection: "column",
+        bgcolor: "background.default",
+        color: "text.primary",
+      }}
+    >
       <TitleBar
         title={s?.options.title || s?.name || "ActOne"}
         hideMaximize={s?.options.resizable === false || s?.options.maximizable === false}
@@ -534,6 +683,11 @@ export function PluginWindow() {
           if (desktop()) void getCurrentWebviewWindow().close();
         }}
       />
+      {!s && (
+        <Typography role="status" sx={{ p: 2, fontSize: 13 }}>
+          Loading plugin…
+        </Typography>
+      )}
       {feedback && (
         <Typography role="status" sx={{ px: 2, py: 1 }}>
           {feedback}
@@ -549,19 +703,14 @@ export function PluginWindow() {
       {s &&
         (s.inactive ? (
           <p>Open a screenplay to continue.</p>
+        ) : s.options.type === "picker" ? (
+          <PickerWindowContent key={s.token} surface={s} act={dispatch} busy={busy} />
+        ) : !s.options.html ? (
+          <Typography role="alert" sx={{ p: 2 }}>
+            This window could not load. Close it and reopen the plugin.
+          </Typography>
         ) : (
-          <Content
-            key={s.key}
-            surface={s}
-            act={(a) => {
-              const request = a.kind === "command" ? crypto.randomUUID() : undefined;
-              if (request) {
-                latest.current = request;
-                showFeedback("Running " + (a.value || a.command) + "…");
-              }
-              channel.current?.postMessage({ ...a, request, token: s.token, activation: s.activation });
-            }}
-          />
+          <Content key={s.key} surface={s} act={dispatch} />
         ))}
     </Box>
   );

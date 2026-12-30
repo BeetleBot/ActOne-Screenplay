@@ -8,7 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useScriptCodeMirror } from "../editor";
 import { lineIdsField } from "../editor/lineIds";
 import { nextActivation, acknowledge, moveCursor } from "../plugins/liveScript";
-import { registerPluginEditHandler } from "../plugins/scriptEdit";
+import { executeEditorRequest, pluginOrigin, registerPluginEditHandler } from "../plugins/scriptEdit";
 import { flushPendingEditorEdits } from "../editor/pendingEdits";
 import { buildScreenplaySnapshot } from "../plugins/screenplaySnapshot";
 import {usePluginSlice,eventUI} from "../plugins/uiState";
@@ -118,22 +118,7 @@ export const ScriptEditor = React.memo(() => {
     const clearPluginEdit = registerPluginEditHandler((request) => {
       const view = viewRef.current;
       if (!view) return { ok: false, error: "No active screenplay editor." };
-      if (view.state.readOnly) return { ok: false, error: "The active screenplay is read-only." };
-      if (!scriptKey || request.scriptId !== scriptKey || request.activation !== activation)
-        return { ok: false, error: "The active screenplay changed. Run the command again." };
-      const ids = view.state.field(lineIdsField, false);
-      if (!ids || ids.revision !== request.revision)
-        return { ok: false, error: "The screenplay changed. Run the command again." };
-      const current = view.state.doc.toString();
-      if (request.text === current) return { ok: true };
-      if (request.text.length > 1024 * 1024)
-        return { ok: false, error: "The replacement text is too large." };
-      view.dispatch({
-        changes: { from: 0, to: current.length, insert: request.text },
-        userEvent: "input.plugin",
-      });
-      flushPendingEditorEdits();
-      return { ok: true };
+      return executeEditorRequest(view,request,scriptKey,activation,flushPendingEditorEdits);
     });
     async function draw() {
       const seq = ++serial;
@@ -199,7 +184,7 @@ export const ScriptEditor = React.memo(() => {
         sequence: serial,
         scriptId: scriptKey,
         snapshotJson: full ? JSON.stringify(body) : null,
-        cursor: { currentLineId, currentSceneId, selection: cursor, revision: snapshot.revision },
+        cursor: { currentLineId, currentSceneId, selection: cursor, revision: snapshot.revision, pluginId:pluginOrigin.get(view.state.doc) },
         event: [...pending].join(","),
       })
         .then((ok) => {

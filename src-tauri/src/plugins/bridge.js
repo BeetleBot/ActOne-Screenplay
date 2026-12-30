@@ -47,6 +47,13 @@
     return reply.value
   }
   const request = op => async options => ask(op,typeof options==="string"?{message:options}:options)
+  function editorRequest(op, snap, payload) {
+    if (!running) throw Error("Editor operations require a command")
+    if (!snap) return {ok:false,code:"inactive",error:"Open a screenplay first."}
+    return ask(op, {...payload, scriptId:snap.scriptId, generation:snap.generation,
+      expectedActivation:snap.metadata?.activation, revision:snap.revision}) ??
+      {ok:false,code:"unavailable",error:"Editor request expired or was denied."}
+  }
   globalThis.ActOne = Object.freeze({
     command(id, handler) {
       if (running || commands.get(id) !== null || typeof handler !== "function")
@@ -165,6 +172,25 @@
         }
       })
     },
+    line(id) {
+      const snap = readSnapshot()
+      const line = snap?.lines.find(item => item.id === id)
+      if (!line) return null
+      const target = {lineId:id}
+      return Object.freeze({
+        id,
+        select: () => editorRequest("selectLine",snap,target),
+        scrollIntoView: () => editorRequest("scrollLine",snap,target),
+        replace: text => editorRequest("editRanges",snap,{edits:[{lineId:id,text}]})
+      })
+    },
+    replaceSelection(text) {
+      const snap=readSnapshot()
+      return editorRequest("editRanges",snap,{edits:[{selection:true,from:snap?.selection.from,to:snap?.selection.to,text}]})
+    },
+    edit(edits, options={}) {
+      return editorRequest("editRanges",readSnapshot(),{edits,preview:options.preview===true})
+    },
     replaceScript(text) {
       if (!running || typeof text !== "string" || text.length > 1048576) throw Error("Invalid script edit")
       const snap = readSnapshot()
@@ -252,7 +278,7 @@
     }
     const meta = snapshot?.metadata
     const event = Object.freeze({ type: eventName, revision: snapshot?.revision, scriptId: snapshot?.scriptId,
-      origin: "editor", activation: meta?.activation, sequence: meta?.sequence,
+      origin: eventName==="textChange" && meta?.cursor?.pluginId ? "plugin" : "editor", pluginId:eventName==="textChange"?meta?.cursor?.pluginId:undefined, activation: meta?.activation, sequence: meta?.sequence,
       resync: !!meta && (meta.resync || meta.sequence > lastSequence + 1) })
     if (meta) lastSequence = meta.sequence
     for (const fn of [...set]) {

@@ -18,7 +18,9 @@ pub fn permission(op: &str) -> HostResult<&'static str> {
         "openFile" | "chooseFolder" | "saveFile" => "ui.picker",
         "toolbar" | "suggestions" => "ui.decorations",
         "commandState" => "ui.commands",
-        "replaceScript" => "script.write",
+        "scrollLine" => "script.navigate",
+        "selectLine" => "script.select",
+        "editRanges" | "replaceScript" => "script.write",
         "createScript" => "script.create",
         "theme" | "settings" | "openSettings" | "send" | "surface" | "reset" => "",
         _ => return Err("Unknown UI operation".into()),
@@ -27,6 +29,18 @@ pub fn permission(op: &str) -> HostResult<&'static str> {
 pub fn authorize(m: &Manifest, op: &str, automatic: bool) -> HostResult<()> {
     let grant = permission(op)?;
     let has = |key: &str| m.permissions.iter().any(|p| p == key);
+    if matches!(
+        op,
+        "editRanges" | "selectLine" | "scrollLine" | "replaceScript" | "createScript"
+    ) && automatic
+    {
+        return Err("Editor operations require a command".into());
+    }
+    if matches!(op, "editRanges" | "selectLine" | "scrollLine")
+        && (m.scope != "script" || !has("script.read"))
+    {
+        return Err("Active screenplay access required".into());
+    }
     if !grant.is_empty() && !has(grant) {
         return Err(format!("Missing {grant} permission"));
     }

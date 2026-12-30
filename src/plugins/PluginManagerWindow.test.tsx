@@ -96,6 +96,11 @@ it.each([
     fireEvent.click(screen.getByRole("button", { name: "Plugin import options" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: action }));
   }
+  expect(await screen.findByRole("dialog", { name: "Import third-party plugin?" })).toHaveTextContent(
+    "solely responsible",
+  );
+  expect(invoke).not.toHaveBeenCalledWith("plugin_install_local", expect.anything());
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(await screen.findByRole("button", { name: "New Tool" })).toHaveAttribute("aria-pressed", "true");
   expect(invoke).toHaveBeenCalledWith("plugin_install_local", { kind });
   expect(screen.getByLabelText("Enable New Tool")).not.toBeChecked();
@@ -109,6 +114,7 @@ it("keeps the selected plugin when the folder picker is cancelled", async () => 
   fireEvent.click(await screen.findByRole("button", { name: "Other" }));
   fireEvent.click(screen.getByRole("button", { name: "Plugin import options" }));
   fireEvent.click(await screen.findByRole("menuitem", { name: /Folder/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
   await waitFor(() => expect(invoke).toHaveBeenCalledTimes(3));
   expect(await screen.findByRole("button", { name: "Other" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.queryByRole("alert")).toBeNull();
@@ -125,6 +131,53 @@ it("dismisses the options with Escape and displays picker errors without changin
   expect(invoke).toHaveBeenCalledTimes(1);
   fireEvent.click(button);
   fireEvent.click(await screen.findByRole("menuitem", { name: /Folder/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Missing ui/index.html");
   expect(screen.getByRole("button", { name: "Import Plugin" })).toBeEnabled();
+});
+
+it("opens a dedicated page and saves preferences for the selected plugin only", async () => {
+  const demo = {
+    ...plugin,
+    manifest: {
+      ...plugin.manifest,
+      scope: "script",
+      permissions: ["ui.statusBar"],
+      settings: [{ id: "goal", type: "text", label: "Goal" }],
+    },
+  };
+  vi.mocked(invoke).mockResolvedValueOnce([demo]).mockResolvedValueOnce({ goal: "20" }).mockResolvedValueOnce(null);
+  render(<PluginManagerWindow />);
+  fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
+  expect(await screen.findByText("Demo Plugin settings")).toBeInTheDocument();
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.getByText("Show on status bar")).toBeInTheDocument();
+  fireEvent.change(screen.getByDisplayValue("20"), { target: { value: "30" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByRole("table")).toBeInTheDocument();
+  expect(invoke).toHaveBeenCalledWith("plugin_options", { id: plugin.id, values: { goal: "30" } });
+  expect(screen.queryByText("Show on status bar")).toBeNull();
+});
+
+it("cancels third-party import before opening the file picker", async () => {
+  vi.mocked(invoke).mockResolvedValue([plugin]);
+  render(<PluginManagerWindow />);
+  await screen.findByLabelText("Enable Demo Plugin");
+  fireEvent.click(screen.getByRole("button", { name: "Import Plugin" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(invoke).toHaveBeenCalledTimes(1);
+});
+
+it("requires confirmation before resetting permissions for every plugin", async () => {
+  vi.mocked(invoke).mockResolvedValue([plugin]);
+  render(<PluginManagerWindow />);
+  await screen.findByLabelText("Enable Demo Plugin");
+  for (const choice of ["Cancel", "Disable all plugins"]) {
+    fireEvent.click(screen.getByRole("button", { name: "Plugin import options" }));
+    fireEvent.click(await screen.findByText("Reset Plugin Permissions…"));
+    expect(invoke).not.toHaveBeenCalledWith("plugin_reset_grants");
+    fireEvent.click(await screen.findByRole("button", { name: choice }));
+  }
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("plugin_reset_grants"));
 });
