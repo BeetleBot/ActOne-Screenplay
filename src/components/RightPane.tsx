@@ -37,28 +37,47 @@ export const RightPane: React.FC<RightPaneProps> = ({
 
   useEffect(() => {
     if (!isDragging) return;
-    const handleMove = (e: MouseEvent) => {
-      const newWidth = Math.max(240, Math.min(700, window.innerWidth - e.clientX));
-      setRightPaneWidth(newWidth);
-    };
     const handleUp = () => {
       setIsDragging(false);
-      document.body.style.cursor = "default";
     };
-    document.addEventListener("mousemove", handleMove);
-    document.addEventListener("mouseup", handleUp);
+    window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
+    window.addEventListener("blur", handleUp);
     document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    const iframes = Array.from(document.querySelectorAll("iframe"));
+    for (const frame of iframes) frame.style.pointerEvents = "none";
     return () => {
-      document.removeEventListener("mousemove", handleMove);
-      document.removeEventListener("mouseup", handleUp);
+      window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleUp);
+      window.removeEventListener("blur", handleUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      for (const frame of iframes) frame.style.pointerEvents = "";
     };
-  }, [isDragging, setRightPaneWidth]);
+  }, [isDragging]);
 
   return (
     <>
       <Box
         className="right-pane-resizer"
-        onMouseDown={() => setIsDragging(true)}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setIsDragging(true);
+        }}
+        onPointerMove={(e) => {
+          if (!isDragging) return;
+          const newWidth = Math.max(240, Math.min(700, window.innerWidth - e.clientX));
+          setRightPaneWidth(newWidth);
+        }}
+        onPointerUp={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          }
+          setIsDragging(false);
+        }}
+        onPointerCancel={() => setIsDragging(false)}
         sx={{
           width: isOpen ? 4 : 0,
           cursor: "col-resize",
