@@ -6,7 +6,7 @@ The pane supplies ActOne's computed statistics for explicit statistics requests.
 
 UrAI helps with brainstorming, understanding screenplay context, translation, and rephrasing. The desktop application runs inference orchestration in Rust; React handles interaction and editor previews. It does not autonomously author or modify screenplays.
 
-`UrAIChatPane` connects assistant-ui to the existing Rust bridge for conversation, streaming, cancellation, retry, and history. It reads the active editor buffer after screenplay access is granted and renders scene references as navigation buttons. An explicit whole-screenplay request starts Rust indexing. Scene summaries are stored by document, provider, model, printed label, and source text. An overview is reused only for an identical scene sequence. A new explicit read after an edit reuses completed unchanged scenes. See `URAI-CHAT-TASKS.md` at the project root for progress and desktop verification.
+`UrAIChatPane` connects assistant-ui to the existing Rust bridge for conversation, streaming, cancellation, retry, and history. It reads the active editor buffer after screenplay access is granted and renders scene references as navigation buttons. An explicit whole-screenplay request starts Rust indexing. Scene summaries are stored by document, provider, model, printed label, and source text. An overview is reused only for an identical scene sequence. A new explicit read after an edit reuses completed unchanged scenes.
 
 ## Architecture
 
@@ -62,7 +62,7 @@ Checkpoints and conversations are local plaintext application data. API secrets 
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, and `cargo test --manifest-path src-tauri/Cargo.toml --locked`. Tests cover native wire decoding, HTTP request/error handling, permissions, budgets, keyed results, checkpoint recovery, preview acceptance/stale revisions, bridge cleanup and archive compatibility.
 
-See `docs/URAI-TASKS.md` for actual completed checks and remaining platform/real-model verification. Passing mock/fixture tests does not establish linguistic quality. No live model is bundled. Test with representative local and OpenAI models, and review Tamil/mixed-language samples with a fluent reader before asserting production translation quality.
+Passing mock/fixture tests does not establish linguistic quality. No live model is bundled. Test with representative local and OpenAI models, and review Tamil/mixed-language samples with a fluent reader before asserting production translation quality.
 
 ## Local indexing
 

@@ -1,10 +1,12 @@
 # Plugin Manager integration
 
-[Host architecture](../plugin-documentation/internal/architecture.md) · [Permissions](../plugin-documentation/permissions.md) · [Recovery tests](../../src-tauri/src/plugins/tests.rs)
+[Host architecture](../plugin-documentation/README.md) · [Permissions](https://github.com/BeetleBot/ActOnePlugins/wiki/Permissions) · [Recovery tests](../../src-tauri/src/plugins/tests.rs)
 
 ## Plugin content themes
 
 `Content` in `src/plugins/Surfaces.tsx` copies allowlisted CSS variables into the iframe on MUI theme changes before paint. CssBaseline updates stylesheet rules, so observing host attributes alone misses theme switches. Keep theme synchronization separate from content rendering to preserve input and scroll state.
+
+The frame receives the 12 variables exported by `themeTokens()` in [uiState.ts](../../src/plugins/uiState.ts), the computed color scheme and a frame-only `--on-accent` derived from `--text-on-accent`. The layout effect handles MUI changes and the observer handles root and body attribute changes. The [right pane](../../src/components/RightPane.tsx) captures pointer drags and temporarily disables iframe hit testing. Release pointer state on completion, cancellation and teardown.
 
 ## Window lifecycle
 
@@ -17,6 +19,8 @@ The desktop [welcome screen](../../src/components/WelcomeScreen.tsx) and editor 
 `plugin_catalog` verifies the UTF-8 payload before reading metadata, rejects older serials and caches the verified envelope under `plugins/registry.json` in the app config directory. A failed refresh may show the cached catalog with a warning. At startup, check the local `plugin_list` first. Skip GitHub unless at least one entry has a manifest. Disabled plugins count, diagnostic rows do not. Only a successful startup check sets the 24-hour timer in local storage. Opening Plugin Manager, checking manually and reinstalling fetch the same public registry independently. Compare versions locally and keep request disclosures in [the privacy policy](../../PRIVACY.md#plugin-catalog-and-updates) current. A matching previous official grant permits downloading its exact package when Plugin Manager opens with a fresh catalog. Otherwise the writer installs from Discover. Automatic updates are opt-in.
 
 `plugin_install_catalog` resolves an ID and digest against the verified catalog, checks the ZIP hash and parses bounded entries in memory. The package fingerprint uses sorted UTF-8 filenames, a zero byte, little-endian u64 data lengths and raw data. A different digest at equal version is an update. Reinstall downloads even an identical package. Older versions are blocked. Replacements use an atomic file swap under `plugins/catalog/<id>.plugin`. The file contains a compact signed envelope, newline and ZIP bytes, allowing offline verification on restart. Changed bytes invalidate authorization. Local imports continue to use `plugins/local`.
+
+The registry response is bounded to 2 MiB and the ZIP download to 9 MiB. The installer compares the cached proof again after downloading, before committing. A concurrent refresh that changes the proof requires a retry. [Startup checks](../../src/plugins/catalog.ts) use `plugin.lastCheck` and `plugin.autoUpdate`. A saved-catalog warning skips startup downloads and migration. The [manager](../../src/plugins/PluginManagerWindow.tsx) restores matching missing official packages after a fresh check.
 
 ## State transitions
 
@@ -32,7 +36,7 @@ The desktop [welcome screen](../../src/components/WelcomeScreen.tsx) and editor 
 
 ## Verification
 
-Run `npm test -- src/components/WelcomeScreen.test.tsx src/plugins/PluginManagerWindow.test.tsx` and `cargo test --manifest-path src-tauri/Cargo.toml --locked --lib plugins::`. Check that a failed grant write leaves the previous in-memory state intact. Follow the [packaged checklist](../plugin-documentation/internal/api-v1-release.md#packaged-desktop-checklist) separately.
+Run `npm test -- src/components/WelcomeScreen.test.tsx src/plugins/PluginManagerWindow.test.tsx` and `cargo test --manifest-path src-tauri/Cargo.toml --locked --lib plugins::`. Check that a failed grant write leaves the previous in-memory state intact. See [platform verification](../plugin-documentation/README.md#platform-verification).
 
 
 For cross-repository tests on Linux, run from the app root with a sibling checkout and Python 3, Node and OpenSSL installed.

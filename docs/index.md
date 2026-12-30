@@ -1,8 +1,8 @@
 # ActOne Documentation
 
-Welcome to the ActOne documentation. This site covers everything from architecture and development to feature usage and API references.
+Engineering reference for the desktop editor. See the [desktop wiki](https://github.com/BeetleBot/ActOne-Screenplay/wiki) for writing workflows and the [plugin wiki](https://github.com/BeetleBot/ActOnePlugins/wiki) for authoring guides.
 
-> **Design System:** The warm **Arc / Craft** visual language is authoritative in [`DESIGN.md`](../DESIGN.md) — 5 elevation levels, radius/shadow/motion tokens, and full shell/overlay/panel specifications (implemented in `src/index.css`, `src/constants.ts`, `src/theme/muiTheme.ts`).
+> **Design System:** The warm **Arc / Craft** visual language is authoritative in [`DESIGN.md`](DESIGN.md) — 5 elevation levels, radius/shadow/motion tokens, and full shell/overlay/panel specifications (implemented in `src/index.css`, `src/constants.ts`, `src/theme/muiTheme.ts`).
 
 ---
 
@@ -90,10 +90,15 @@ Frontend API and data format documentation.
 
 ## Feature Documentation
 
-End-user documentation for every feature in ActOne.
+Implementation details and expected behavior by subsystem.
 
 | Document | Description |
 |----------|-------------|
+| [Plugin host](plugin-documentation/README.md) | Package parsing, authorization, worker isolation and editor integration |
+| [Plugin Manager](features/25-plugins.md) | Catalog verification, updates, migration and recovery |
+| [Canvas](features/24-canvas.md) | Canvas documents and persistence |
+| [Timeline](features/24-timeline-view.md) | Timeline rendering and navigation |
+| [Error reporting](features/22-error-reporting.md) | Diagnostics and reporting |
 | [Editor](features/01-editor.md) | Core editing features, syntax highlighting, smart typing |
 | [Autocomplete](features/02-autocomplete.md) | Ghost text suggestions for characters, transitions, etc. |
 | [Sidebar Panels](features/03-sidebar.md) | 8 sidebar tabs (46px grouped dock, pill active) + Header pill tabs, Search/UrAI floating panes |
@@ -120,7 +125,7 @@ End-user documentation for every feature in ActOne.
 
 ## Quick Links
 
-- **Source:** `src/` — React/TypeScript frontend (85+ files)
-- **Backend:** `src-tauri/src/` — Rust backend (7 modules, 51 commands)
+- **Source:** `src/` — React/TypeScript frontend
+- **Backend:** `src-tauri/src/` — Rust backend
 - **Build scripts:** `Release/` — Linux and Windows packaging
 - **Config:** `package.json`, `vite.config.ts`, `tsconfig.json`, `tauri.conf.json`

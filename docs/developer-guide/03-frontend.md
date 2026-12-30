@@ -128,7 +128,7 @@ ErrorBoundary
 
 ### UrAI Panel
 
-`UrAIChatPane.tsx` uses assistant-ui's external store runtime and connects `useAIChat()` to the active document identity in `FileContext`. The new pane starts in its own history namespace. See `URAI-CHAT-TASKS.md` at the project root for rollout status.
+`UrAIChatPane.tsx` uses assistant-ui's external store runtime and connects `useAIChat()` to the active document identity in `FileContext`. The new pane starts in its own history namespace.
 
 The panel provides:
 

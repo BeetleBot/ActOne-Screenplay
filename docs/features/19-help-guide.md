@@ -42,7 +42,7 @@ The guide also explains that ActOne follows the operating system’s reduced-mot
 
 ## Plugin commands
 
-The desktop Quick Actions tab also includes the saved project extraction workflow and its search terms. See [Command Palette](13-command-palette.md#plugins).
+The Quick Actions tab in [QuickGuideModal](../../src/components/QuickGuideModal.tsx) covers catalog installation, update checks, local imports, permissions, extraction and screenplay tools. Keep search terms synchronized with manager labels. See [Command Palette](13-command-palette.md#plugins).
 
 ## Live Theme integration guide
 

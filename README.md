@@ -62,6 +62,7 @@ Download the latest Windows and Linux builds from:
 - Open the Command Palette with **Ctrl+K** and choose **About ActOne** for the installed version, release notes, copyable support details, and a searchable list of the major libraries and what they do in a separate window.
 - [Desktop user guide and contributor overview](https://github.com/BeetleBot/ActOne-Screenplay/wiki)
 - [Developer documentation](docs/index.md)
+- [Plugin catalog](https://github.com/BeetleBot/ActOnePlugins) · [Author guide](https://github.com/BeetleBot/ActOnePlugins/wiki) · [API reference](https://github.com/BeetleBot/ActOnePlugins/wiki/API-Reference)
 - Fountain syntax: <https://fountain.io/>
 - Press `F1` for the desktop Quick Guide, then select **Wiki** for the full manual.
 

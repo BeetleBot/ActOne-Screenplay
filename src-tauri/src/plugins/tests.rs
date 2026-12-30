@@ -1951,10 +1951,9 @@ fn api_v1_resources() {
 
 #[cfg(target_os = "linux")]
 #[test]
-fn api_v1_quickstart_runs_as_printed() {
-    let tutorial = include_str!("../../../docs/plugin-documentation/guides/building-your-first-plugin.md");
-    let source = tutorial.split_once("```js\n").unwrap().1.split_once("\n```").unwrap().0;
-    let package = parse(&[("SceneTotal.actPlugin", source.as_bytes())]).unwrap();
+fn script_command_displays_scene_count_from_snapshot() {
+    let source = include_bytes!("fixtures/SceneTotal.actPlugin");
+    let package = parse(&[("SceneTotal.actPlugin", source)]).unwrap();
     let manifest = package.manifest;
     manifest.compatible(&app()).unwrap();
     let grants = manifest.clone();

@@ -64,17 +64,10 @@ The palette groups commands by category (defined in `src/components/CommandPalet
 - Report a Bug (Discord)
 
 ### Plugins
-See [Plugin Manager integration](25-plugins.md) for installation, settings and recovery behavior.
 
-Press **Ctrl+K**, open **Plugin Manager → Discover**, install **ActOne Bundle Extractor** and enable it in **Installed**. Return to a screenplay, prose or canvas tab in the project and choose **Extract ActOne Bundle** from **Ctrl+K**. The operation covers every file in the saved project.
+[CommandPalette](../../src/components/CommandPalette.tsx) accepts an optional `PalettePlugins` object from [PluginManager](../../src/plugins/PluginManager.tsx). When present, the palette adds `settings-plugins` under Settings and maps the supplied actions into the Plugins category. The management action closes the palette before opening the manager. Keep command IDs qualified by plugin ID so equal local IDs from different packages remain distinct.
 
-Enable **Fountain Fix** in Plugin Manager to clean screenplay layout from **Ctrl+K**. It collapses blank lines inside dialogue, normalizes spacing between elements, trims forced syntax prefixes and inline note spacing, and preserves action paragraphs and title-page metadata. Changes are applied as one undoable edit, then a result dialog reports lines removed, dialogue blank lines collapsed, syntax prefixes trimmed, and inline note spaces trimmed.
-
-Enable **Every Line by a Character** and run it from **Ctrl+K** to open a separate, themed ActOne window with a searchable character picker populated from the active screenplay. Cue variants such as `@COOPER`, `COOPER (V.O.)` and `COOPER (ON PHONE)` are grouped under one character. Choose **Dialogue with scene headings** for the character’s cues, parentheticals and dialogue under numbered headings. Choose **Full scenes** to copy each scene where the character speaks once, preserving original headings, action, other speakers and formatting. A mention in action alone does not qualify. **Create Script** opens a new Fountain file ending in `_Dialogue` or `_Scenes`. Content after a `# Boneyard` section is excluded.
-
-For a new project, choose **Save As** and finish saving first. If you have unsaved changes, **Extract Last Saved** uses the existing copy on disk. **Save and Extract** saves the project before copying. **Cancel** stops the operation.
-
-Choose a parent folder. For example, extracting `Draft.actone` creates `Draft`, then `Draft (2)` if the first name is taken. Existing folders stay intact. Choose **Open Folder** after extraction to see the files. Once copying starts you can switch projects and start another extraction. Return to the original project to see its progress or cancel the copy.
+Script commands follow the active screenplay. Project extraction can run from a screenplay, prose or canvas tab. Preserve project identity across asynchronous saves, folder selection and cancellation. See [host dispatch](../plugin-documentation/README.md#project-extraction) and [manager state transitions](25-plugins.md#state-transitions).
 
 ## Canvas Mode
 
