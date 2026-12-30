@@ -81,7 +81,7 @@ describe("FileContext", () => {
     let opening!: Promise<void>;
     await act(async () => { opening = result.current.openFilePath("C:/scripts/future.actone"); });
     expect(await screen.findByText(/last saved in a newer version of ActOne/)).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "OK" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open Anyway" }));
     await act(async () => { await opening; });
     expect(invoke).not.toHaveBeenCalledWith("save_actone_bundle", expect.anything());
     await act(async () => { await result.current.duplicateScript(0, "Copy", false); });
@@ -128,7 +128,7 @@ describe("FileContext", () => {
     let opening!: Promise<void>;
     await act(async () => { opening = result.current.openFilePath(path); });
     expect(await screen.findByText(/Invalid revision record/)).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "OK" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open Anyway" }));
     await act(async () => { await opening; });
     expect(result.current.rawText).toBe("Readable");
     expect(result.current.filePath).toBeNull();

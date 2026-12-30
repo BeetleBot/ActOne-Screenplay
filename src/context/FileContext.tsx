@@ -679,15 +679,23 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-  const inspectProject = async (bundle: import("../utils/actone").ActoneBundle) => {
+  const getProjectWarning = (bundle: import("../utils/actone").ActoneBundle) => {
     const newer = newerProject(bundle.appVersion);
-    if (newer || bundle.compatibilityIssue) {
+    if (!newer && !bundle.compatibilityIssue) return null;
+    return {
+      title: newer ? "Newer version of ActOne" : "Project compatibility",
+      message: [
+        newer ? newerProjectMessage : "",
+        bundle.compatibilityIssue ? bundle.compatibilityIssue + ". Opened as a copy. Please use Save As to keep the original project intact." : "",
+      ].filter(Boolean).join("\n\n"),
+    };
+  };
+
+  const inspectProject = async (bundle: import("../utils/actone").ActoneBundle) => {
+    const warning = getProjectWarning(bundle);
+    if (warning) {
       await confirm({
-        title: newer ? "Newer version of ActOne" : "Project compatibility",
-        message: [
-          newer ? newerProjectMessage : "",
-          bundle.compatibilityIssue ? bundle.compatibilityIssue + ". Opened as a copy. Please use Save As to keep the original project intact." : "",
-        ].filter(Boolean).join("\n\n"),
+        ...warning,
         buttons: [{ value: "ok", label: "OK", variant: "contained" }],
       });
     }
@@ -791,13 +799,15 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     let compatibilityIssue: string | undefined;
+    let projectWarning: { title: string; message: string } | null = null;
     let settings: Record<string, unknown>;
     let scripts: ScriptInfo[];
     const bundleName = path.split(/[/\\]/).pop()?.replace(/\.(actone|zip|actone\.zip)$/i, "") || "Untitled";
 
     try {
       const bundle = await readProject(path, bundleName);
-      scripts = await inspectProject(bundle);
+      projectWarning = getProjectWarning(bundle);
+      scripts = bundle.scripts.map(script => script.revisions ? { ...script, savedRevisions: script.revisions } : script);
       settings = bundle.settings;
       compatibilityIssue = bundle.compatibilityIssue;
     } catch (e) {
@@ -827,7 +837,9 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const isDefault = currentActive && !currentActive.filePath &&
                       (currentActive.rawText === "" || !currentActive.isDirty);
 
+    let openedFileId: string;
     if (isDefault && currentActive) {
+      openedFileId = activeFileId;
       const updatedFile: ScreenplayFile = {
         ...currentActive,
         filePath: compatibilityIssue ? null : normalizedPath,
@@ -850,6 +862,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       addToRecent(normalizedPath, settings);
     } else {
       const newId = generateUUID();
+      openedFileId = newId;
       const newFileObj: ScreenplayFile = {
         id: newId,
         filePath: compatibilityIssue ? null : normalizedPath,
@@ -873,6 +886,18 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setActiveScriptIndexState(restoredScriptIndex);
       activeScriptIndexRef.current = restoredScriptIndex;
       addToRecent(normalizedPath, settings);
+    }
+
+    if (projectWarning) {
+      void confirm({
+        ...projectWarning,
+        buttons: [
+          { value: "close", label: "Close", variant: "outlined" },
+          { value: "open", label: "Open Anyway", variant: "contained" },
+        ],
+      }).then(choice => {
+        if (choice === "close") closeFile(openedFileId);
+      });
     }
   };
 
