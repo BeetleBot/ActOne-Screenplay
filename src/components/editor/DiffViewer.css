@@ -361,3 +361,10 @@
   .diff-sources { padding-bottom: 6px; }
   .diff-actions { padding-block: 6px; }
 }
+
+@container (max-width: 560px) {
+  .diff-header, .diff-header > .MuiStack-root, .diff-review, .diff-decisions, .diff-modes { flex-wrap: wrap; }
+  .diff-workspace { min-height: 300px; }
+  .diff-decisions p { flex-basis: 100%; }
+  .diff-review { overflow: auto; max-height: 45%; }
+}

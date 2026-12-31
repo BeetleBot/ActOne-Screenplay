@@ -101,9 +101,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
     }
   };
 
-  // Calculate right padding based on controls layout
   const showMaximize = isResizable && !hideMaximize;
-  const controlsWidth = (isModal ? 46 : showMaximize ? 140 : 94) + (updateAvailable && installUpdate ? 80 : 0);
 
   return (
     <Box
@@ -120,7 +118,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
         borderBottom: "none",
         bgcolor: "transparent",
         position: 'relative',
-        pr: `${controlsWidth}px`,
+        pr: 1,
         cursor: "default",
       }}
     >
@@ -131,17 +129,20 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           alignItems: "center", 
           height: "100%", 
           gap: 1.25, 
+          minWidth: 0,
           pl: 2,
         }}
       >
         <Typography 
           data-tauri-drag-region
+          title={title}
           variant="caption" 
           sx={{ 
             fontWeight: 700, 
             fontSize: 11, 
             color: "text.primary", 
-            letterSpacing: "0.04em",
+            letterSpacing: "0.04em", lineHeight: 1.15, overflowWrap: "anywhere",
+            maxHeight: "100%", overflow: "auto",
           }}
         >
           {title.toUpperCase()}
@@ -154,9 +155,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           alignItems: 'center', 
           gap: 0.5,
           flexShrink: 0,
-          position: 'absolute',
-          right: 8,
-          top: 0,
+          position: 'relative',
           height: '100%',
           bgcolor: 'inherit',
           zIndex: 11,

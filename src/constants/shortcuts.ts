@@ -155,6 +155,9 @@ export const SHORTCUTS_REGISTRY: ShortcutItem[] = [
   { id: "redo", label: "Redo", category: "Editor & Formatting", keys: ["Ctrl", "Y"] },
 
   // ===== Zoom & Interface =====
+  { id: "app-zoom-in", label: "Increase Application Scale", category: "Zoom & Interface", keys: ["Ctrl", "Alt", "="] },
+  { id: "app-zoom-out", label: "Decrease Application Scale", category: "Zoom & Interface", keys: ["Ctrl", "Alt", "-"] },
+  { id: "app-zoom-reset", label: "Reset Application Scale", category: "Zoom & Interface", keys: ["Ctrl", "Alt", "0"] },
   { id: "zoom-in", label: "Zoom In Editor", category: "Zoom & Interface", keys: ["Ctrl", "="] },
   { id: "zoom-out", label: "Zoom Out Editor", category: "Zoom & Interface", keys: ["Ctrl", "-"] },
   { id: "reset-zoom", label: "Reset Editor Zoom", category: "Zoom & Interface", keys: ["Ctrl", "0"] },

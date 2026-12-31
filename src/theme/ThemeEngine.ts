@@ -1,3 +1,4 @@
+import { normalizeScale } from "../constants/interfaceSizes";
 import { compileTheme, themeIsDark, isHexColor, automaticInk, blend } from "./paletteEngine";
 import { resolveThemeConfig, type CustomTheme } from "./themeUtils";
 import { invoke } from "@tauri-apps/api/core";
@@ -24,7 +25,7 @@ function cached(): ThemeState {
   try {
     state.themeId = localStorage.getItem("actone-theme-id") || state.themeId;
     const scale = Number(localStorage.getItem("actone-app-scale"));
-    if (Number.isFinite(scale) && scale > 0) state.appScale = scale;
+    state.appScale = normalizeScale(scale);
     state.customThemes = localStorage.getItem("actone-custom-themes") || "[]";
   } catch { /* Storage may be disabled. */ }
   return state;
@@ -60,7 +61,7 @@ function fromNative(state: NativeThemeState): ThemeState {
       customThemes = JSON.stringify([...custom.filter(t => t.id !== "live"), { id: "live", name: "Live Theme", colors, isDark: themeIsDark(colors) }]);
     } catch { /* Retain existing themes. */ }
   }
-  return { themeId: state.theme_id, appScale: state.app_scale, customThemes, liveSource: state.live_source || defaultLiveSource(), liveMode: state.live_mode || "workspace", liveStatus: state.live_status || "waiting", livePywalPath: state.live_pywal_path || "" };
+  return { themeId: state.theme_id, appScale: normalizeScale(state.app_scale), customThemes, liveSource: state.live_source || defaultLiveSource(), liveMode: state.live_mode || "workspace", liveStatus: state.live_status || "waiting", livePywalPath: state.live_pywal_path || "" };
 }
 
 
@@ -87,6 +88,7 @@ export function getThemeState(): ThemeState { return currentState ?? fallback();
 export function resetThemeEngine(): void { unlisten?.(); unlisten = null; currentState = null; initializing = null; revision++; }
 
 export async function setThemeState(partial: Partial<ThemeState>): Promise<void> {
+  if (partial.appScale !== undefined) partial = { ...partial, appScale: normalizeScale(partial.appScale) };
   revision++;
   publish({ ...(currentState ?? cached()), ...partial });
   if (!isNative()) return;

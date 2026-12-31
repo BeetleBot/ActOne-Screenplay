@@ -151,7 +151,7 @@ export function XrayContent({ data, onClose, timedOut }: XrayContentProps) {
   return (
     <Box
       sx={{
-        height: "100vh",
+        height: "100%",
         minWidth: 0,
         minHeight: 0,
         overflow: "hidden",
@@ -275,7 +275,7 @@ function CharacterEditModal({ charName, profile, onClose, onSave }: CharacterEdi
           size="small"
         />
 
-        <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 2 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(125px, 100%), 1fr))", gap: 2 }}>
           <FormControl size="small">
             <InputLabel>Role</InputLabel>
             <Select value={role} label="Role" onChange={(e) => setRole(e.target.value)}>
@@ -535,7 +535,7 @@ export const XrayWindow: React.FC = () => {
       <MuiThemeProvider theme={muiTheme}>
         <CssBaseline />
         <WindowResizeHandles />
-        <Box sx={{ height: "100vh", overflow: "hidden" }}>
+        <Box sx={{ height: "100%", overflow: "hidden" }}>
           <XrayContent data={data} onClose={handleClose} timedOut={timedOut} />
         </Box>
       </MuiThemeProvider>

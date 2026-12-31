@@ -124,7 +124,7 @@ export const HeaderBar = React.memo(() => {
             minWidth: 0,
             display: 'flex',
             alignItems: 'center',
-            overflow: 'hidden',
+            overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none',
             pl: 0,
             pr: 0.5,
             gap: 0.75,

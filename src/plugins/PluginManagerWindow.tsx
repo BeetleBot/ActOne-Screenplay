@@ -210,11 +210,11 @@ export function PluginManagerWindow() {
       (details.scope === "script" && details.commands.some((c) => !c.hidden)));
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden" }}>
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
       <CssBaseline />
       <TitleBar title="Plugin Manager" onClose={close} />
       <Stack direction="row" sx={{ alignItems: "center", px: 1, gap: 1, flexWrap: "wrap" }}>
-        <Tabs
+        <Tabs variant="scrollable" allowScrollButtonsMobile sx={{ maxWidth: "100%" }}
           value={view}
           onChange={(_, next: View) => {
             setView(next);
@@ -267,7 +267,12 @@ export function PluginManagerWindow() {
           display: "flex",
           flex: 1,
           minHeight: 0,
-          overflow: "hidden",
+          overflow: "auto",
+          "@media (max-width: 650px)": {
+            flexDirection: "column",
+            "& > :first-child": { width: "100%", flex: "0 0 max(180px, 45%)" },
+            "& > #plugin-details": { flex: "1 0 max(320px, 80%)", overflow: "auto" },
+          },
           borderTop: 1,
           borderColor: "divider",
         }}
@@ -375,7 +380,7 @@ export function PluginManagerWindow() {
               borderColor: "divider",
               bgcolor: "background.default",
               display: "flex",
-              alignItems: "center",
+              alignItems: "center", flexWrap: "wrap",
               gap: 1,
             }}
           >
@@ -395,7 +400,7 @@ export function PluginManagerWindow() {
               variant="outlined"
               disabled={busy}
               aria-label="Plugin import"
-              sx={{ flex: 1, minWidth: 0, "& .MuiButton-root": { fontSize: 12, height: 28 } }}
+              sx={{ flex: "1 0 158px", minWidth: 0, "& .MuiButton-root": { fontSize: 12, height: 28 } }}
             >
               <Button
                 startIcon={<FolderSimplePlusIcon sx={{ fontSize: 14 }} />}

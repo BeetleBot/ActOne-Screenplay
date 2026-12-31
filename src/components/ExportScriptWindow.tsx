@@ -311,6 +311,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
       maxWidth={false}
       disableScrollLock
       sx={{
+        "& .MuiDialog-container": { minWidth: 0, minHeight: 0 },
         '& .MuiDialog-paper': {
           borderRadius: 0,
           width: "100%",
@@ -347,6 +348,8 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
             sx={{
               p: "3px",
               gap: "4px",
+              flexWrap: "wrap",
+              "& .MuiToggleButton-root": { width: "auto", flex: "1 0 auto", px: 1 },
               borderRadius: '0px',
               bgcolor: (t) => alpha(t.palette.text.primary, 0.05),
               border: "1px solid",
@@ -392,7 +395,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
       )}
 
       {/* Settings Card Content Area */}
-      <Box sx={{ flex: 1, overflow: "auto", px: 2, py: isProse ? 1.5 : 0.5, display: "flex", flexDirection: "column", gap: 1.5 }}>
+      <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", "& > *": { flexShrink: 0 }, px: 2, py: isProse ? 1.5 : 0.5, display: "flex", flexDirection: "column", gap: 1.5 }}>
         {/* Document Header Card */}
         <Box
           sx={{
@@ -494,6 +497,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap", flexShrink: 0,
           gap: 1.5,
         }}
       >

@@ -40,7 +40,6 @@ Manages UI chrome state and editor preferences:
 | `typewriterMode` | `boolean` | Cursor-centered scroll mode |
 | `activeTab` | `string` | Current sidebar tab ID |
 | `zoomLevel` | `number` | Editor zoom percentage (default 120, range 50-400, step 10) |
-| `appScale` | `number` | UI scale percentage (50-300, step 5) |
 | `autocompleteEnabled` | `boolean` | Ghost text suggestions |
 | `smartQuotesEnabled` | `boolean` | Auto curly quotes |
 | `matchParenthesesEnabled` | `boolean` | Auto-close brackets |
@@ -229,7 +228,7 @@ Writing sprint tracker:
 | Recent files | `localStorage` | Recent files list |
 | Custom themes | `localStorage` | `actone-custom-themes` key |
 | App preferences | Rust backend | `actone-prefs.json` |
-| Theme state | Rust backend | `actone-theme.json` |
+| Theme state | Rust backend | `actone-theme.json` includes `app_scale` (80–150, default 100). ThemeEngine publishes `appScale` to each window. |
 | File content | File system | Via Tauri IPC commands |
 | Bundle metadata | `.actone` ZIP | Inside bundle (characters, todos, etc.) |
 | Per-script settings | Inside bundle | Keyed by script filename |

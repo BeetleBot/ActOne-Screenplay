@@ -83,16 +83,16 @@ describe("ThemeEngine", () => {
     it("invokes get_theme_state from Tauri when available", async () => {
       vi.mocked(tauriCore.invoke).mockResolvedValueOnce({
         theme_id: "sunset",
-        app_scale: 110,
+        app_scale: 200,
         custom_themes: "[]",
       });
 
       const state = await initThemeEngine();
       expect(tauriCore.invoke).toHaveBeenCalledWith("get_theme_state");
       expect(state.themeId).toBe("sunset");
-      expect(state.appScale).toBe(110);
+      expect(state.appScale).toBe(150);
       expect(localStorage.getItem("actone-theme-id")).toBe("sunset");
-      expect(localStorage.getItem("actone-app-scale")).toBe("110");
+      expect(localStorage.getItem("actone-app-scale")).toBe("150");
     });
 
     it("returns existing currentState on second call without re-invoking", async () => {
@@ -137,9 +137,9 @@ describe("ThemeEngine", () => {
       });
 
       expect(getThemeState().themeId).toBe("dark");
-      expect(getThemeState().appScale).toBe(120);
+      expect(getThemeState().appScale).toBe(125);
       expect(localStorage.getItem("actone-theme-id")).toBe("dark");
-      expect(listenerFn).toHaveBeenCalledWith(expect.objectContaining({ themeId: "dark", appScale: 120 }));
+      expect(listenerFn).toHaveBeenCalledWith(expect.objectContaining({ themeId: "dark", appScale: 125 }));
     });
   });
 
@@ -154,13 +154,13 @@ describe("ThemeEngine", () => {
 
       vi.mocked(tauriCore.invoke).mockResolvedValueOnce(undefined);
 
-      await setThemeState({ themeId: "mint", appScale: 105 });
+      await setThemeState({ themeId: "mint", appScale: 90 });
       expect(tauriCore.invoke).toHaveBeenCalledWith("set_theme_state", {
         themeId: "mint",
-        appScale: 105,
+        appScale: 90,
       });
       expect(localStorage.getItem("actone-theme-id")).toBe("mint");
-      expect(localStorage.getItem("actone-app-scale")).toBe("105");
+      expect(localStorage.getItem("actone-app-scale")).toBe("90");
     });
 
     it("updates local state directly if Tauri invoke fails", async () => {

@@ -14,6 +14,7 @@ const BreakdownsWindow = lazy(() => import("./components/BreakdownsWindow").then
 const XrayWindow = lazy(() => import("./components/XrayWindow").then(module => ({ default: module.XrayWindow })));
 const TutorialsWindow = lazy(() => import("./components/TutorialsWindow").then(module => ({ default: module.TutorialsWindow })));
 import "./index.css";
+import { installApplicationScale } from "./applicationScale";
 import { WindowLoading } from "./components/WindowLoading";
 import { logger } from "./utils/logger";
 import { captureError, flushErrorReports, setSystemDiagnostics, wasJustCaughtByBoundary, isTransientTauriTeardownError } from "./utils/errorReport";
@@ -86,6 +87,9 @@ const modalWrapper = (children: React.ReactNode) => (
   </UIProvider>
 );
 
+const welcome = "__TAURI_INTERNALS__" in window && !modalParam && !params.has("action");
+installApplicationScale(modalParam || (welcome ? "welcome" : "main"));
+
 let rootElement: React.ReactNode;
 if (modalParam === "crash") {
   const report = readCrashWindowReport();
@@ -113,7 +117,7 @@ if (modalParam === "crash") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="xray-window"><XrayWindow /></ErrorBoundary>);
 } else if (modalParam === "tutorials") {
   rootElement = modalWrapper(<ErrorBoundary fullScreen name="tutorials-window"><TutorialsWindow /></ErrorBoundary>);
-} else if ("__TAURI_INTERNALS__" in window && !modalParam && !params.has("action")) {
+} else if (welcome) {
   rootElement = <WelcomeApp />;
 } else {
   rootElement = <App />;

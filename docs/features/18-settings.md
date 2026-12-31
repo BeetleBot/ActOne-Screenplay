@@ -8,6 +8,7 @@ Settings is a standalone Tauri window with five **pill-segmented tabs** (General
 
 | Setting | Options | Description |
 |---------|---------|-------------|
+| Application Scale | Compact (80%), Small (90%), Standard (100%, default), Large (125%), Extra Large (150%) | The slider previews the size name while dragging and scales all windows on release, independently of Editor Zoom. Ctrl+Alt+= and Ctrl+Alt+− step through presets. Ctrl+Alt+0 resets to Standard. |
 | Paper Size | `letter` / `a4` | Default paper size used by the editor and export pipeline |
 | Auto-save | On or off | Automatically saves files with an existing path |
 | Auto-save interval | 30 seconds, 1 minute, 2 minutes, or 5 minutes | Interval used when auto-save is enabled |

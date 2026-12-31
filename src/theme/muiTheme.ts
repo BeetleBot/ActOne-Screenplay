@@ -588,7 +588,6 @@ export function getEditorVars(t: ThemeConfig, _appScale: number = 100, fountainC
   const structureLines = getThemeStructureLines(t);
   const sceneVars = Object.fromEntries(Object.entries(scenePalette).flatMap(([name, color]) => [[`--scene-color-${name}`, color], [`--scene-ink-${name}`, automaticInk(color)]]));
   return {
-    '--app-scale': '100%',
     '--bg-app': c.app ?? c.editor,
     '--bg-sidebar': c.sidebar,
     '--bg-timeline': timelineBackground,
@@ -840,6 +839,11 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
         styleOverrides: {
           paper: {
             animation: "actone-float var(--duration-smooth) var(--ease-glide) both",
+            "@media (max-width: 480px), (max-height: 420px)": {
+              "&:not(.MuiDialog-paperFullScreen)": {
+                margin: 8, maxWidth: "calc(100% - 16px)", maxHeight: "calc(100% - 16px)", overflow: "auto",
+              },
+            },
             borderRadius: 0,
             outline: 'none',
             border: '1px solid',

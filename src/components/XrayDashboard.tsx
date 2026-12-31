@@ -216,7 +216,7 @@ export function XrayDashboard({
     <>
       <Box
         sx={{
-          flexShrink: 0,
+          flexShrink: 0, maxHeight: "32%", overflow: "auto",
           flexWrap: "wrap",
           px: 2.5,
           pt: 1,

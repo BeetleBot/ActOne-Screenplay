@@ -1,5 +1,5 @@
 .about-window {
-  height: 100dvh;
+  height: 100%;
   display: flex;
   flex-direction: column;
   background: var(--bg-app);
@@ -288,6 +288,10 @@
 }
 
 @media (max-width: 460px) {
+  .about-brand, .about-footer, .about-footer > div { flex-wrap: wrap; }
+  .about-grid { flex: none; }
+  .about-main { overflow-wrap: anywhere; }
+
   .about-support-btn {
   border-radius: 0 !important;
   padding-block: 8px !important;

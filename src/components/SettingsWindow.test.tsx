@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, screen, fireEvent, waitFor, act, cleanup } from "@testing-library/react";
 import { SettingsWindow } from "./SettingsWindow";
+import { setThemeState } from "../theme/ThemeEngine";
 import { resetPrefsEngine } from "../theme/AppPrefsEngine";
 import { invoke } from "@tauri-apps/api/core";
 import { STORAGE_KEYS } from "../constants";
@@ -63,6 +64,26 @@ describe("SettingsWindow", () => {
   afterEach(() => {
     cleanup();
     resetPrefsEngine();
+  });
+
+  it("changes and resets application scale independently of editor zoom", async () => {
+    localStorage.setItem(STORAGE_KEYS.APP_SCALE, "125");
+    localStorage.setItem(STORAGE_KEYS.ZOOM_LEVEL, "180");
+    render(<SettingsWindow />);
+    const control = screen.getByRole("slider", { name: "Application Scale" });
+    expect(control).toHaveAttribute("aria-valuetext", "Large");
+    const track = control.closest(".MuiSlider-root")!;
+    track.hasPointerCapture = () => false;
+    vi.spyOn(track, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 120, 20));
+    fireEvent.pointerDown(track, { pointerType: "mouse", pointerId: 1, isPrimary: true, clientX: 120, buttons: 1 });
+    expect(screen.getByText("Extra Large")).toBeInTheDocument();
+    expect(setThemeState).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document, { pointerType: "mouse", pointerId: 1, isPrimary: true, clientX: 120 });
+    expect(setThemeState).toHaveBeenLastCalledWith({ appScale: 150 });
+    fireEvent.pointerDown(track, { pointerType: "mouse", pointerId: 1, isPrimary: true, clientX: 60, buttons: 1 });
+    fireEvent.pointerUp(document, { pointerType: "mouse", pointerId: 1, isPrimary: true, clientX: 60 });
+    expect(setThemeState).toHaveBeenLastCalledWith({ appScale: 100 });
+    expect(localStorage.getItem(STORAGE_KEYS.ZOOM_LEVEL)).toBe("180");
   });
 
   it("persists a changed setting and restores it after a fresh mount without localStorage", async () => {

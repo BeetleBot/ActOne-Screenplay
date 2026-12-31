@@ -58,7 +58,7 @@
   display: grid;
   flex: 1;
   min-height: 0;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 224px), 1fr));
   grid-auto-rows: 190px;
   gap: 10px;
   margin: 0;
@@ -66,16 +66,12 @@
   list-style: none;
 }
 
-@media (max-width: 640px) {
-  .welcome-recent-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 440px) {
-  .welcome-recent-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
+@media (max-width: 540px), (max-height: 430px) {
+  .welcome-panes { padding: 0 10px 8px; }
+  .welcome-actions-pane { padding-top: 0; }
+  .welcome-brand { padding-inline-end: 0; margin-bottom: 6px; }
+  .welcome-brand h1 { font-size: 17px; }
+  .welcome-action-band button { padding: 4px 6px; font-size: 11px; }
 }
 
 .welcome-recent {

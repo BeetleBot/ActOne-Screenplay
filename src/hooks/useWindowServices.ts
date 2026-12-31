@@ -65,7 +65,6 @@ export function useWindowServices(activeFileId = "") {
           paperSize: readLS(STORAGE_KEYS.PAPER_SIZE) ?? DEFAULTS[STORAGE_KEYS.PAPER_SIZE] as string,
           typewriterMode: readBool(STORAGE_KEYS.TYPEWRITER_MODE),
           zoomLevel: parseInt(readLS(STORAGE_KEYS.ZOOM_LEVEL) ?? String(DEFAULTS[STORAGE_KEYS.ZOOM_LEVEL]), 10),
-          appScale: parseInt(readLS(STORAGE_KEYS.APP_SCALE) ?? String(DEFAULTS[STORAGE_KEYS.APP_SCALE]), 10),
           autocompleteEnabled: readBool(STORAGE_KEYS.AUTOCOMPLETE_ENABLED),
           smartQuotesEnabled: readBool(STORAGE_KEYS.SMART_QUOTES_ENABLED),
           matchParenthesesEnabled: readBool(STORAGE_KEYS.MATCH_PARENTHESES_ENABLED),

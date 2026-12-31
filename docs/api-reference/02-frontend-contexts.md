@@ -170,7 +170,6 @@ interface UIContextValue {
     typewriterMode: boolean;
     activeTab: string;
     zoomLevel: number;
-    appScale: number;
     autocompleteEnabled: boolean;
     smartQuotesEnabled: boolean;
     matchParenthesesEnabled: boolean;

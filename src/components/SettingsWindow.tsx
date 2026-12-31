@@ -28,6 +28,7 @@ import { TitleBar } from "./TitleBar";
 import { RestartAltIcon, AddIcon, DeleteIcon, EditIcon, CheckIcon, ContentCopyIcon, SupportHeartIcon } from "./Icons";
 import { createActOneTheme } from "../theme";
 import { resolveThemeConfig, type CustomTheme } from "../theme/themeUtils";
+import { interfaceSizes, normalizeScale } from "../constants/interfaceSizes";
 import { initThemeEngine, setThemeState as engineSetTheme, onThemeChanged } from "../theme/ThemeEngine";
 import { initPrefsEngine, setPrefs, onPrefsChanged } from "../theme/AppPrefsEngine";
 import { STORAGE_KEYS, FOUNTAIN_SYNTAX_RULES } from "../constants";
@@ -502,7 +503,6 @@ export const SettingsWindow: React.FC = () => {
     emitUpdate(STORAGE_KEYS.PAPER_SIZE, String(DEFAULTS[STORAGE_KEYS.PAPER_SIZE]));
     emitUpdate(STORAGE_KEYS.TYPEWRITER_MODE, Boolean(DEFAULTS[STORAGE_KEYS.TYPEWRITER_MODE]));
     emitUpdate(STORAGE_KEYS.ZOOM_LEVEL, Number(DEFAULTS[STORAGE_KEYS.ZOOM_LEVEL]));
-    emitUpdate(STORAGE_KEYS.APP_SCALE, Number(DEFAULTS[STORAGE_KEYS.APP_SCALE]));
     emitUpdate(STORAGE_KEYS.AUTOCOMPLETE_ENABLED, Boolean(DEFAULTS[STORAGE_KEYS.AUTOCOMPLETE_ENABLED]));
     emitUpdate(STORAGE_KEYS.SMART_QUOTES_ENABLED, Boolean(DEFAULTS[STORAGE_KEYS.SMART_QUOTES_ENABLED]));
     emitUpdate(STORAGE_KEYS.MATCH_PARENTHESES_ENABLED, Boolean(DEFAULTS[STORAGE_KEYS.MATCH_PARENTHESES_ENABLED]));
@@ -530,7 +530,6 @@ export const SettingsWindow: React.FC = () => {
     emitUpdate(STORAGE_KEYS.PAPER_SIZE, String(DEFAULTS[STORAGE_KEYS.PAPER_SIZE]));
     emitUpdate(STORAGE_KEYS.TYPEWRITER_MODE, Boolean(DEFAULTS[STORAGE_KEYS.TYPEWRITER_MODE]));
     emitUpdate(STORAGE_KEYS.ZOOM_LEVEL, Number(DEFAULTS[STORAGE_KEYS.ZOOM_LEVEL]));
-    emitUpdate(STORAGE_KEYS.APP_SCALE, Number(DEFAULTS[STORAGE_KEYS.APP_SCALE]));
     emitUpdate(STORAGE_KEYS.AUTOCOMPLETE_ENABLED, Boolean(DEFAULTS[STORAGE_KEYS.AUTOCOMPLETE_ENABLED]));
     emitUpdate(STORAGE_KEYS.SMART_QUOTES_ENABLED, Boolean(DEFAULTS[STORAGE_KEYS.SMART_QUOTES_ENABLED]));
     emitUpdate(STORAGE_KEYS.MATCH_PARENTHESES_ENABLED, Boolean(DEFAULTS[STORAGE_KEYS.MATCH_PARENTHESES_ENABLED]));
@@ -589,7 +588,6 @@ export const SettingsWindow: React.FC = () => {
           setPaperSize(d.paperSize);
           setTypewriterMode(d.typewriterMode);
           setZoomLevel(d.zoomLevel);
-          setAppScale(d.appScale);
           setAutocompleteEnabled(d.autocompleteEnabled);
           setSmartQuotesEnabled(d.smartQuotesEnabled);
           setMatchParenthesesEnabled(d.matchParenthesesEnabled);
@@ -673,9 +671,6 @@ export const SettingsWindow: React.FC = () => {
     }
     if (prefs[STORAGE_KEYS.ZOOM_LEVEL] !== undefined && prefs[STORAGE_KEYS.ZOOM_LEVEL] !== String(zoomLevel)) {
       setZoomLevel(parseInt(prefs[STORAGE_KEYS.ZOOM_LEVEL], 10));
-    }
-    if (prefs[STORAGE_KEYS.APP_SCALE] !== undefined && prefs[STORAGE_KEYS.APP_SCALE] !== String(appScale)) {
-      setAppScale(parseInt(prefs[STORAGE_KEYS.APP_SCALE], 10));
     }
     if (
       prefs[STORAGE_KEYS.AUTOCOMPLETE_ENABLED] !== undefined &&
@@ -834,14 +829,15 @@ export const SettingsWindow: React.FC = () => {
   }, []);
 
   const currentThemeConfig = resolveThemeConfig(themeId, customThemes, systemDark);
+  const sizeIndex = interfaceSizes.findIndex(size => size.scale === normalizeScale(appScale));
   const muiTheme = createActOneTheme(currentThemeConfig, appScale, fountainColorsEnabled);
 
   return (
     <MuiThemeProvider theme={muiTheme}>
       <CssBaseline />
-      <Box sx={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden" }}>
+      <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
         <TitleBar title="Settings" onClose={handleClose} />
-        <Box sx={{ px: 2, py: 1.25 }}>
+        <Box sx={{ px: 2, py: 1.25, flexShrink: 0 }}>
           <ToggleButtonGroup
             value={activeTab}
             exclusive
@@ -851,6 +847,8 @@ export const SettingsWindow: React.FC = () => {
             sx={{
               p: "3px",
               gap: "4px",
+              flexWrap: "wrap",
+              "& .MuiToggleButton-root": { flex: "1 0 auto", width: "auto", px: 1 },
               borderRadius: '0px',
               bgcolor: (t) => alpha(t.palette.text.primary, 0.05),
               border: "1px solid",
@@ -905,6 +903,25 @@ export const SettingsWindow: React.FC = () => {
                 >
                   LAYOUT & SCALE
                 </Typography>
+                <Box sx={{ display: "flex", justifyContent: "space-between", mb: 0.25 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500, fontSize: 12 }}>
+                    Application Scale
+                  </Typography>
+                  <Typography variant="body2" color="primary" sx={{ fontWeight: 600, fontSize: 12 }}>
+                    {interfaceSizes[sizeIndex].label}
+                  </Typography>
+                </Box>
+                <Slider
+                  size="small"
+                  min={0}
+                  max={interfaceSizes.length - 1}
+                  step={1}
+                  value={sizeIndex}
+                  onChange={(_, value) => setAppScale(interfaceSizes[value as number].scale)}
+                  onChangeCommitted={(_, value) => void engineSetTheme({ appScale: interfaceSizes[value as number].scale })}
+                  aria-label="Application Scale"
+                  getAriaValueText={value => interfaceSizes[value].label}
+                />
                 <Box sx={{ display: "flex", gap: 1.5 }}>
                   <Select
                     fullWidth
@@ -1221,7 +1238,7 @@ export const SettingsWindow: React.FC = () => {
                 >
                   DISPLAY
                 </Typography>
-                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", columnGap: 1.5, rowGap: 0.5 }}>
+                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 175px), 1fr))", columnGap: 1.5, rowGap: 0.5 }}>
                   <FormControlLabel
                     control={
                       <Switch
@@ -2710,7 +2727,6 @@ interface SettingsInitData {
   paperSize: string;
   typewriterMode: boolean;
   zoomLevel: number;
-  appScale: number;
   autocompleteEnabled: boolean;
   smartQuotesEnabled: boolean;
   matchParenthesesEnabled: boolean;

@@ -679,7 +679,8 @@ export function PluginWindow() {
     <Box
       sx={{
         display: "flex",
-        height: "100vh",
+        height: "100%",
+        overflow: "auto",
         flexDirection: "column",
         bgcolor: "background.default",
         color: "text.primary",

@@ -172,7 +172,7 @@ export const TutorialsWindow: React.FC<TutorialsWindowProps> = ({ isModal = fals
   return (
     <MuiThemeProvider theme={muiTheme}>
       <CssBaseline />
-      <Box sx={{ height: isModal ? "100%" : "100vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <TitleBar
           title="Tutorials"
           isModal={isModal}
@@ -187,9 +187,9 @@ export const TutorialsWindow: React.FC<TutorialsWindowProps> = ({ isModal = fals
             }
           }}
         />
-        <Box sx={{ display: "flex", flex: 1, overflow: "hidden" }}>
+        <Box sx={{ display: "flex", flex: 1, overflow: "hidden", "@media (max-width: 415px)": { flexDirection: "column" } }}>
           {/* Left pane — categories */}
-          <Box sx={{ width: 130, flexShrink: 0, borderRight: "1px solid", borderColor: "divider", py: 1, display: "flex", flexDirection: "column", gap: 0.5, px: 1 }}>
+          <Box sx={{ width: 130, overflow: "auto", "@media (max-width: 415px)": { width: "100%", flexDirection: "row", py: 0 }, flexShrink: 0, borderRight: "1px solid", borderColor: "divider", py: 1, display: "flex", flexDirection: "column", gap: 0.5, px: 1 }}>
             {TUTORIAL_SECTIONS.map((sec) => (
               <Button
                 key={sec.id}
@@ -227,8 +227,8 @@ export const TutorialsWindow: React.FC<TutorialsWindowProps> = ({ isModal = fals
                   opacity: tutorial.comingSoon ? 0.6 : 1,
                 }}
               >
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1 }}>
-                  <Box sx={{ flex: 1 }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 1 }}>
+                  <Box sx={{ flex: "1 1 180px", overflowWrap: "anywhere" }}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: 13, mb: 0.5 }}>
                       {tutorial.title}
                       {tutorial.comingSoon && (

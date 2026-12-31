@@ -246,6 +246,9 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
       <Box
         sx={{
           position: "absolute",
+          "@media (max-width: 540px), (max-height: 430px)": {
+            position: "static", justifyContent: "flex-end", p: 0.5, flexShrink: 0,
+          },
           top: 10,
           right: 10,
           zIndex: 30,
@@ -430,7 +433,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          height: 28,
+          flexWrap: "wrap",
           minHeight: 28,
           borderTop: "none",
           bgcolor: "transparent",
@@ -486,7 +489,7 @@ export const WelcomeScreenWindow: React.FC<WelcomeScreenWindowProps> = ({ standa
           </Typography>
         </Box>
 
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+        <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5 }}>
           <Box
             className="clickable"
             onClick={() => {

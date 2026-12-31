@@ -33,7 +33,7 @@ Updates theme configuration. Persists to file and emits `theme:state-changed` ev
 ```typescript
 invoke<void>("set_theme_state", {
     themeId?: string,        // New theme ID (optional)
-    appScale?: number,       // New scale percentage (optional)
+    appScale?: number,       // Application scale percentage (80–150, optional)
     customThemes?: string,   // New custom themes JSON (optional)
     liveSource?: string,     // Live Theme provider (optional)
     liveMode?: string,       // synchronization scope (optional)

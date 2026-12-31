@@ -3,7 +3,6 @@ import { WindowResizeHandles } from "../WindowResizeHandles";
 import { DiffViewer } from "./DiffViewer";
 import "./RevisionHeader.css";
 import type { Comparison, ViewerAction } from "../../editor/revisions/comparison";
-import { LogicalSize } from "@tauri-apps/api/dpi";
 import { PassLabel } from "./PassLabel";
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogTitle, DialogContent, DialogActions, Alert, Box, Button, ButtonBase, Checkbox, FormControlLabel, IconButton, Menu, MenuItem, Paper, Stack, Switch, Select, TextField, Tooltip, Typography } from "@mui/material";
@@ -172,7 +171,7 @@ function Review({ data, send, operation }: Props & { operation: Operation }) {
         {picker("Revision pass", pass, setPass)}
       </>}
       {operation === "commit" && <>
-        <Box sx={{ ...card, overflow: "hidden", flexShrink: 0 }}>
+        <Box sx={{ ...card, overflow: "auto", flexShrink: 0 }}>
           <Stack direction="row" sx={{ py: 1.5 }}>
             <Typography sx={metric}><strong>{total}</strong> revised {total === 1 ? "line" : "lines"}</Typography>
             <Typography sx={{ ...metric, borderLeft: "1px solid", borderColor: "divider" }}>
@@ -241,10 +240,10 @@ function Options({ data, send, embedded }: Props) {
       {error && <Alert severity="error" action={!passes.length && <Button onClick={() => send("retry")}>Retry</Button>}>{error}</Alert>}
       {data.manage && <BaselineManager data={data} send={send} close={back} />}
       {operation ? <Review key={operation} data={data} send={send} operation={operation} /> :
-      data.comparison ? <DiffViewer data={data} send={send} /> : <Stack sx={{ px: 2.25, py: 1.75, gap: 1.5, minHeight: "100%", boxSizing: "border-box" }}>
+      data.comparison ? <DiffViewer data={data} send={send} /> : <Stack sx={{ px: 2.25, py: 1.75, gap: 1.5, "& > .MuiStack-root": { flexWrap: "wrap" }, minHeight: "100%", boxSizing: "border-box" }}>
         <Stack direction="row" sx={{ alignItems: "center", gap: 1.25 }}>
           <DescriptionIcon sx={{ fontSize: 20, color: "text.secondary" }} />
-          <Typography component="h2" noWrap title={data.script} sx={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 650, letterSpacing: "-.015em" }}>{data.script}</Typography>
+          <Typography component="h2" noWrap title={data.script} sx={{ flex: "1 1 110px", minWidth: 0, fontSize: 16, fontWeight: 650, letterSpacing: "-.015em" }}>{data.script}</Typography>
           <Box className="revision-tools" role="group" aria-label="Revision tools">
           <Tooltip title="Open Diff Viewer">
             <IconButton size="small" aria-label="Diff Viewer" onClick={() => send("compare")}><OpenInNewIcon sx={{ fontSize: 17 }} /></IconButton>
@@ -279,14 +278,14 @@ function Options({ data, send, embedded }: Props) {
             disabled={busy || !passes.length} onChange={() => send("track")} />} />
           {picker("Active Pass", passes.length ? active : 0, id => send({ pass: id }))}
         </Box>
-        {settings && <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", pl: 1.5, bgcolor: "action.hover" }}>
+        {settings && <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(140px, 100%), 1fr))", pl: 1.5, bgcolor: "action.hover" }}>
           {(Object.keys(preferences) as (keyof Display)[]).map(k =>
             <FormControlLabel key={k} label={preferences[k]} control={<Checkbox size="small" checked={display[k]}
               onChange={e => send({ option: k, checked: e.target.checked })} />} />)}
           <FormControlLabel label="Active pass only" control={<Checkbox size="small" checked={single}
             onChange={e => send({ single: e.target.checked })} />} />
         </Box>}
-        <Box sx={{ ...card, overflow: "hidden", flexShrink: 0 }}>
+        <Box sx={{ ...card, overflow: "auto", flexShrink: 0 }}>
           <Box sx={{ display: "grid", gridTemplateColumns: columns, gap: 1, px: 1, alignItems: "center",
             bgcolor: "action.hover", color: "text.secondary", fontSize: 11, fontWeight: 600 }}>
             <Checkbox size="small" disabled={busy || !passes.length} checked={all} indeterminate={!all && visible.length > 0}
@@ -345,13 +344,6 @@ export function RevisionWindow() {
   const [data, setData] = useState<OptionsState>();
   const comparing = new URLSearchParams(window.location.search).get("modal") === "diff-viewer";
   const { event, updates, hello } = channels(comparing);
-  const connected = !!data;
-  useEffect(() => {
-    if (!connected || comparing || !("__TAURI_INTERNALS__" in window)) return;
-    const win = getCurrentWebviewWindow();
-    void win.setSize(new LogicalSize(width, height))
-      .then(() => win.center()).catch(() => {});
-  }, [comparing, connected]);
   const owner = new URLSearchParams(window.location.search).get("owner") || "main";
   useEffect(() => {
     const child = getCurrentWebviewWindow();
@@ -395,7 +387,7 @@ export function RevisionOptions({ data, send }: Props) {
         url: "/?modal=" + label + "&owner=" + encodeURIComponent(parent.label),
         title: comparing ? "Diff Viewer" : "Revision Options", parent,
         width: comparing ? 1120 : width, height: comparing ? 780 : height,
-        minWidth: comparing ? 600 : width, minHeight: comparing ? 490 : height,
+        ...(comparing ? { minWidth: 600, minHeight: 490 } : {}),
         resizable: comparing, maximizable: comparing, maximized: comparing,
         decorations: false, skipTaskbar: !comparing, center: true, focus: true,
       });

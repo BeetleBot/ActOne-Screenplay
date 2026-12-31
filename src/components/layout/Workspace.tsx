@@ -181,7 +181,15 @@ export const Workspace = React.memo<WorkspaceProps>(({
       sx={{
         display: 'flex',
         flex: 1,
-        overflow: 'hidden',
+        overflowX: 'auto', overflowY: 'hidden',
+        '@media (max-width: 720px)': {
+          flexDirection: 'column', overflowY: 'auto',
+          '& > .sidebar-resizer, & > .right-pane-resizer': { display: 'none' },
+          '& > .sidebar': { width: '100%', minWidth: 0, maxWidth: '100%', height: isSidebarVisible ? 'clamp(100px, 30%, 200px)' : 0 },
+          '& .sidebar-content, & > .right-pane > div:last-child': { width: '100%', minWidth: 0, maxWidth: '100%' },
+          '& > .editor-container': { minHeight: 'min(220px, 100%)' },
+          '& > .right-pane[aria-hidden="false"]': { order: -1, width: '100%', minWidth: 0, maxWidth: '100%', height: '100%' },
+        },
         bgcolor: 'background.paper',
         border: 'none',
         position: 'relative',
@@ -249,7 +257,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
       <Box
         className="editor-container"
         sx={{
-          flex: 1,
+          flex: 1, minWidth: "min(320px, 100%)",
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
@@ -268,7 +276,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
               flex: 1,
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
+              minHeight: 0, overflowY: 'auto',
               flexDirection: 'column',
               userSelect: 'none',
               p: 3,
@@ -281,7 +289,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 2.5,
-                maxWidth: 480,
+                my: 'auto', flexShrink: 0, maxWidth: 480,
                 width: '100%',
               }}
             >

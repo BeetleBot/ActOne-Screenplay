@@ -1,0 +1,6 @@
+{
+  "identifier": "standalone-tools",
+  "description": "Theme updates and window controls for tutorials and crash reports.",
+  "windows": ["tutorials", "crash-report"],
+  "permissions": ["core:event:default", "core:window:default", "core:window:allow-set-size", "core:window:allow-center", "core:window:allow-close", "core:window:allow-start-dragging", "core:window:allow-minimize"]
+}

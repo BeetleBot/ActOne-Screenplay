@@ -369,7 +369,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
         pointerEvents: isZenMode ? 'none' : 'auto',
         transition: focusTransition,
         opacity: isZenMode ? 0 : 1,
-        overflow: 'hidden',
+        overflowX: isZenMode ? 'hidden' : 'auto', overflowY: 'hidden',
       }}
 
 

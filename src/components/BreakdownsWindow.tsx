@@ -237,7 +237,7 @@ export function BreakdownsWindow() {
   const hasTagHint = Boolean(report && (report.id === "scenes" || report.id === "cast" || report.tagExample));
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100vh", bgcolor: "background.default", overflow: "hidden" }}>
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", bgcolor: "background.default", overflow: "hidden" }}>
       <WindowResizeHandles />
       <TitleBar title="Breakdowns" onClose={() => void close()} />
 
@@ -264,7 +264,7 @@ export function BreakdownsWindow() {
           </Box>
         </Box>
       ) : (
-        <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+        <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", display: "flex", flexDirection: "column" }}>
           {/* Header & Summary Strip */}
           <Box sx={{
             px: { xs: 2, sm: 3 }, pt: 1.5, pb: 1.5,
@@ -327,7 +327,7 @@ export function BreakdownsWindow() {
 
           {/* Master-Detail Split */}
           <Box sx={{
-            flex: 1, minHeight: 0, display: "flex", flexDirection: { xs: "column", sm: "row" },
+            flex: 1, minHeight: 240, display: "flex", flexDirection: { xs: "column", sm: "row" },
             gap: 2, px: { xs: 2, sm: 3 }, pt: 2, pb: 2.5,
           }}>
             {/* Narrow viewport category selector */}

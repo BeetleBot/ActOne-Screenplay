@@ -181,10 +181,15 @@ export const ThemeManagerWindow: React.FC = () => {
   return (
     <MuiThemeProvider theme={muiTheme}>
       <CssBaseline />
-      <Box sx={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden" }}>
+      <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
         <TitleBar title="Theme Manager" onClose={handleClose} />
         <WindowResizeHandles />
-        <Box sx={{ flex: 1, display: "flex", gap: 1.5, p: 2, minHeight: 0 }}>
+        <Box sx={{ flex: 1, display: "flex", gap: 1.5, p: 2, minHeight: 0, overflow: "auto",
+          "@media (max-width: 680px)": {
+            flexDirection: "column", p: 1,
+            "& > div": { width: "100%", minWidth: 0, flex: "0 0 auto", height: "max(260px, 55%)" },
+            "& > div:last-child": { height: "max(360px, 90%)" },
+          } }}>
           {/* Left pane */}
           <Box sx={{
             width: "34%", flex: "0 0 34%", minWidth: 300, display: "flex", flexDirection: "column",
@@ -283,7 +288,7 @@ export const ThemeManagerWindow: React.FC = () => {
             {!showForm && themeId === "live" && (
               <Box component="section" aria-label="Live Theme settings" sx={{ flexShrink: 0, maxHeight: "55%", overflow: "auto",
                 p: 1.5, mb: 1.5, bgcolor: "action.hover", animation: "actone-rise var(--duration-smooth) var(--ease-glide)" }}>
-                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 2 }}>
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 2 }}>
                   <Typography variant="subtitle2">Live Theme</Typography>
                   <Typography role="status" variant="caption" color="text.secondary">
                     {liveStatus === "connected" ? "Connected" : liveStatus === "invalid" ? "Invalid palette · keeping last colours" : "Waiting for palette"}

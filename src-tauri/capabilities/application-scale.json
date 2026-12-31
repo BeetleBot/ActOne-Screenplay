@@ -1,0 +1,6 @@
+{
+  "identifier": "application-scale",
+  "description": "Apply display zoom in each ActOne webview, including standalone tools.",
+  "windows": ["*"],
+  "permissions": ["core:webview:allow-set-webview-zoom"]
+}

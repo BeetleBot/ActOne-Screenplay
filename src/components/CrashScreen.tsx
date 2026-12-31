@@ -156,16 +156,14 @@ export function CrashScreen({ report }: { report: ErrorReport }) {
   return (
     <Box
       sx={{
-        position: "fixed",
-        inset: 0,
         bgcolor: "background.paper",
         color: "text.primary",
         display: "flex",
         flexDirection: "column",
-        height: "100vh",
-        width: "100vw",
+        height: "100%",
+        width: "100%",
         userSelect: "none",
-        overflow: "hidden",
+        overflow: "auto",
       }}
     >
       {/* Sticky Top Bar - Error Reference */}
@@ -214,7 +212,7 @@ export function CrashScreen({ report }: { report: ErrorReport }) {
       <Box
         sx={{
           flex: 1,
-          overflowY: "auto",
+          minHeight: 120, overflowY: "auto",
           p: 2.5,
           display: "flex",
           flexDirection: "column",
@@ -259,7 +257,7 @@ export function CrashScreen({ report }: { report: ErrorReport }) {
         {/* Technical Details Stack Trace */}
         {report.stack && (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75, flexShrink: 0 }}>
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
               <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 10.5, color: "text.secondary", textTransform: "uppercase", letterSpacing: 0.5 }}>
                 Technical Stack Trace
               </Typography>
@@ -343,8 +341,8 @@ export function CrashScreen({ report }: { report: ErrorReport }) {
           </Box>. No screenplay content is shared.
         </Typography>
 
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <Box sx={{ display: "flex", gap: 1 }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             {showPrimary && (
               <Button size="small" variant="contained" color="primary" onClick={() => void primaryAction()} sx={{ fontSize: 11, px: 1.75, py: 0.5 }}>
                 {primaryLabel}

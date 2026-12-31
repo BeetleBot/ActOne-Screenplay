@@ -58,7 +58,7 @@ export function ProjectSettingsDialog({ name, initial, onClose, onSave }: Projec
   }
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden", bgcolor: "background.default" }}>
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden", bgcolor: "background.default" }}>
       <TitleBar title="Project Settings" onClose={busy ? () => {} : onClose} />
       <Stack component="main" spacing={1.5} sx={{ flex: 1, overflowY: "auto", px: 2, py: 1.5 }}>
         <Box component="section" aria-labelledby="project-details-heading" sx={sectionStyles}>
@@ -80,12 +80,12 @@ export function ProjectSettingsDialog({ name, initial, onClose, onSave }: Projec
             Project image
           </Typography>
           <Stack spacing={1.25}>
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: "center" }}>
               {details.projectThumbnail && (
                 <Box component="img" src={details.projectThumbnail} alt="Project image"
                   sx={{ width: 48, height: 64, objectFit: "cover", flexShrink: 0 }} />
               )}
-              <Stack direction="row" spacing={1}>
+              <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
                 <Button variant="outlined" size="small" sx={buttonStyles} onClick={() => void chooseImage()} disabled={busy}>
                   {details.projectThumbnail ? "Change image" : "Add image"}
                 </Button>
@@ -98,7 +98,7 @@ export function ProjectSettingsDialog({ name, initial, onClose, onSave }: Projec
               </Stack>
             </Stack>
             <Stack spacing={0.5}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
+              <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
                 <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
                   Image quality
                 </Typography>
@@ -130,7 +130,7 @@ export function ProjectSettingsDialog({ name, initial, onClose, onSave }: Projec
         </Box>
         {error && <Alert severity="error">{error}</Alert>}
       </Stack>
-      <Stack direction="row" spacing={1} sx={{ flexShrink: 0, px: 2, py: 1.25, borderTop: "1px solid", borderColor: "divider", justifyContent: "flex-end", alignItems: "center" }}>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", flexShrink: 0, px: 2, py: 1.25, borderTop: "1px solid", borderColor: "divider", justifyContent: "flex-end", alignItems: "center" }}>
         {applied && <Typography role="status" variant="caption" sx={{ mr: "auto", color: "text.secondary" }}>Applied</Typography>}
         <Button size="small" sx={buttonStyles} onClick={onClose} disabled={busy}>Close</Button>
         <Button variant="contained" size="small" sx={buttonStyles} onClick={() => void save()} disabled={busy}>Apply</Button>

@@ -93,7 +93,7 @@ fn set_theme_state(
         current.theme_id = id;
     }
     if let Some(scale) = app_scale {
-        current.app_scale = scale;
+        current.app_scale = scale.clamp(80, 150);
     }
     if let Some(themes) = custom_themes {
         current.custom_themes = themes;
@@ -1358,6 +1358,9 @@ pub fn run() {
                     "breakdowns",
                     "tutorials",
                     "crash-report",
+                    "about",
+                    "revision-options",
+                    "export-script",
                 ])
                 .build(),
         )
