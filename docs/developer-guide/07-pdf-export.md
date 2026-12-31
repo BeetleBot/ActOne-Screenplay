@@ -72,7 +72,7 @@ krilla Document → bytes
 ### Font Architecture
 
 Three tiers of fonts:
-1. **41 embedded fonts** compiled into the binary via `include_bytes!`
+1. **Bundled screenplay, prose, and fallback fonts** compiled into the binary via `include_bytes!`
 2. **System fonts** loaded via cosmic-text's fontdb
 3. **User-specified script font overrides** (`script_fonts: HashMap<String, String>`)
 
@@ -92,13 +92,18 @@ Three tiers of fonts:
 | Baloo Paaji 2 (×2) | Regular, Bold | Gurmukhi / Punjabi |
 | Baloo Bhaina 2 (×2) | Regular, Bold | Oriya |
 | Noto Sans Symbols 2 | Regular | Fallback symbols |
+| Noto Sans JP | Regular | Japanese fallback, including kana and common kanji |
 
 ### Script Detection
 
 The engine detects text scripts by Unicode range and assigns appropriate fonts:
 - **English/Latin**: Courier Prime or Courier Prime Sans
 - **Indic scripts**: Auto-detected (Tamil, Devanagari, Telugu, etc.) and mapped to bundled fonts
-- **Neutral characters** (spaces, punctuation): Inherit from surrounding text
+- **Neutral characters** (spaces, punctuation): Inherit the preferred family from surrounding text. Shaping can select a different face when a glyph is missing.
+
+Resolve per-script preferences before shaping. In `export/elements.rs`, `PdfFontCache` embeds the exact font bytes and collection index for each cosmic-text face ID. Glyph IDs are local to that face. Never replace a shaped run’s font based on the paragraph language, even for a single punctuation mark. The cache belongs to one export and is shared by its pages.
+
+The Japanese fallback is a static weight-400 instance of [Noto Sans JP](https://github.com/google/fonts/tree/main/ofl/notosansjp), generated with FontTools using `fonttools varLib.instancer 'NotoSansJP[wght].ttf' wght=400 --update-name-table -o NotoSansJP-Regular.ttf`. Keep the license in `public/fonts/NotoSansJP-OFL.txt`. Run the Rust tests filtered by `mixed_script` to check bundled coverage and revision-marked PDFs.
 
 ### RichString Processing
 

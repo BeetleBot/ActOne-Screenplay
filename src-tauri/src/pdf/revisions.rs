@@ -248,7 +248,7 @@ impl RevisionMap {
         let mut label = |x, y, text: &str| {
             surface.draw_text(
                 Point::from_xy(x, y),
-                layout.fonts.courier.bold.clone(),
+                layout.fonts.bold.clone(),
                 10.,
                 text,
                 false,

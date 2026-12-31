@@ -12,13 +12,14 @@ use actone_lib::pdf;
 
 #[test]
 fn mixed_script_glyphs_survive_pdf_subsetting_with_and_without_marks() {
-    let text = "INT. ROOM - DAY\n\nMAYA\nகதை தொடர்கிறது. 東京へ。\n";
-    let from = text.find("MAYA").unwrap();
+    let text = "INT. ROOM - DAY\n\nMAYA\nகதை தொடர்கிறது. 東京へ。\n\n**தமிழ் हिन्दी తెలుగు ಕನ್ನಡ മലയാളം বাংলা ગુજરાતી ਪੰਜਾਬੀ ଓଡ଼ିଆ 東京へ。**\n";
+    let from = text[..text.find("கதை").unwrap()].encode_utf16().count();
+    let to = from + "கதை தொடர்கிறது. 東京へ。".encode_utf16().count();
     for marked in [false, true] {
         let mut config = screenplay_config(true, false);
         if marked {
             config.pdf_revisions = Some(serde_json::from_value(json!({
-                "ranges": [{"from": from, "to": from + 4, "generation": 1}],
+                "ranges": [{"from": from, "to": to, "generation": 1}],
                 "anchors": [], "removals": [], "include": true,
                 "selected": [1], "highlight": "none", "removal": "strike"
             })).unwrap());

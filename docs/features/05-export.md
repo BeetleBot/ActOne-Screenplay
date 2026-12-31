@@ -20,6 +20,7 @@ Professional-grade screenplay PDF generation using ActOne's custom krilla + cosm
 **Page:**
 - Paper size: US Letter or A4
 - Font family: Courier Prime, Courier Prime Sans, or system fonts
+- Mixed-language paragraphs use per-script fonts. Bundled fonts cover nine Indic scripts and common Japanese characters. Other characters may require installed fonts.
 - Per-element formatting (bold/italic/underline for each element type)
 - Mirror scene numbers: Off, Left side only, Mirror (both sides)
 - Include/exclude: sections, synopses, title page, scene colors

@@ -159,62 +159,11 @@ pub fn get_margins(size: &PaperSize) -> Margins {
 pub struct CourierFonts {
     pub regular: Font,
     pub bold: Font,
-    pub italic: Font,
-    pub bold_italic: Font,
-    pub sans_regular: Font,
-    pub sans_bold: Font,
-    pub sans_italic: Font,
-    pub sans_bold_italic: Font,
-}
-
-pub struct IndicFonts {
-    pub mukta_malar_regular: Font,
-    pub mukta_malar_bold: Font,
-    pub mukta_regular: Font,
-    pub mukta_bold: Font,
-    pub noto_sans_telugu_regular: Font,
-    pub noto_sans_telugu_bold: Font,
-    pub noto_sans_malayalam_regular: Font,
-    pub noto_sans_malayalam_bold: Font,
-    pub noto_sans_kannada_regular: Font,
-    pub noto_sans_kannada_bold: Font,
-    pub noto_sans_bengali_regular: Font,
-    pub noto_sans_bengali_bold: Font,
-    pub noto_sans_gujarati_regular: Font,
-    pub noto_sans_gujarati_bold: Font,
-    pub noto_sans_gurmukhi_regular: Font,
-    pub noto_sans_gurmukhi_bold: Font,
-    pub hind_guntur_regular: Font,
-    pub hind_guntur_bold: Font,
-    pub hind_siliguri_regular: Font,
-    pub hind_siliguri_bold: Font,
-    pub hind_vadodara_regular: Font,
-    pub hind_vadodara_bold: Font,
-    pub baloo_tamma_2_regular: Font,
-    pub baloo_tamma_2_bold: Font,
-    pub baloo_chettan_2_regular: Font,
-    pub baloo_chettan_2_bold: Font,
-    pub baloo_paaji_2_regular: Font,
-    pub baloo_paaji_2_bold: Font,
-    pub baloo_bhaina_2_regular: Font,
-    pub baloo_bhaina_2_bold: Font,
-    pub noto_sans_tamil_regular: Font,
-    pub noto_sans_tamil_bold: Font,
-}
-
-pub struct SymbolFonts {
-    pub regular: Font,
-}
-
-pub struct AllFonts {
-    pub courier: CourierFonts,
-    pub indic: IndicFonts,
-    pub symbols: SymbolFonts,
 }
 
 pub struct LayoutInfo<'a> {
     pub size: &'a PaperSize,
-    pub fonts: &'a AllFonts,
+    pub fonts: &'a CourierFonts,
     pub export_font: &'a str,
     pub revised_lines: &'a [bool],
     pub margins: Margins,

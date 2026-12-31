@@ -11,7 +11,7 @@ use crate::pdf::{
     screenplay::{Dialogue, DialogueElement, Element},
 };
 
-use super::layout::{AllFonts, DialogueMargins, FONT_SIZE, LayoutInfo, Margin, PaperSize};
+use super::layout::{DialogueMargins, FONT_SIZE, LayoutInfo, Margin, PaperSize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Alignment {
@@ -37,7 +37,7 @@ pub struct DrawContext<'a, 'b> {
     pub max_y: f32,
     pub is_revised: bool,
     pub font_system: &'a mut FontSystem,
-    pub font_cache: &'a mut HashMap<cosmic_text::fontdb::ID, krilla::text::Font>,
+    pub font_cache: &'a mut PdfFontCache,
     pub navigation: Option<SourceNavigation<'a>>,
 }
 
@@ -104,7 +104,6 @@ pub struct ShapedRun {
     pub glyphs: Vec<KrillaGlyphWrapper>,
     pub text: String,
     pub x_offset: f32,
-    pub paragraph_family: String,
     pub is_italic: bool,
 }
 
@@ -128,7 +127,6 @@ fn adjust_and_rebuild_run(
     font_id: cosmic_text::fontdb::ID,
     mut glyphs: Vec<KrillaGlyphWrapper>,
     x_offset: f32,
-    paragraph_family: &str,
     is_italic: bool,
 ) -> ShapedRun {
     if glyphs.is_empty() {
@@ -138,7 +136,6 @@ fn adjust_and_rebuild_run(
             glyphs,
             text: String::new(),
             x_offset,
-            paragraph_family: paragraph_family.to_string(),
             is_italic,
         };
     }
@@ -157,7 +154,6 @@ fn adjust_and_rebuild_run(
         glyphs,
         text,
         x_offset,
-        paragraph_family: paragraph_family.to_string(),
         is_italic,
     }
 }
@@ -167,111 +163,32 @@ pub fn contains_indic(s: &str) -> bool {
     s.chars().any(|c| matches!(c as u32, 0x0900..=0x0D7F))
 }
 
-fn script_family_for_text(text: &str) -> Option<&'static str> {
-    for c in text.chars() {
-        let val = c as u32;
-        match val {
-            0x0B80..=0x0BFF => return Some("Mukta Malar"),
-            0x0C00..=0x0C7F => return Some("Hind Guntur"),
-            0x0980..=0x09FF => return Some("Hind Siliguri"),
-            0x0A80..=0x0AFF => return Some("Hind Vadodara"),
-            0x0C80..=0x0CFF => return Some("Baloo Tamma 2"),
-            0x0D00..=0x0D7F => return Some("Baloo Chettan 2"),
-            0x0A00..=0x0A7F => return Some("Baloo Paaji 2"),
-            0x0B00..=0x0B7F => return Some("Baloo Bhaina 2"),
-            0x0900..=0x097F => return Some("Mukta"),
-            _ => {}
-        }
-    }
-    None
-}
-
-fn user_family_for_text(text: &str, script_fonts: &HashMap<String, String>) -> Option<String> {
-    for c in text.chars() {
-        let val = c as u32;
-        let script = match val {
-            0x0B80..=0x0BFF => "tamil",
-            0x0C00..=0x0C7F => "telugu",
-            0x0980..=0x09FF => "bengali",
-            0x0A80..=0x0AFF => "gujarati",
-            0x0C80..=0x0CFF => "kannada",
-            0x0D00..=0x0D7F => "malayalam",
-            0x0A00..=0x0A7F => "gurmukhi",
-            0x0B00..=0x0B7F => "oriya",
-            0x0900..=0x097F => "devanagari",
-            _ => continue,
-        };
-        if let Some(font) = script_fonts.get(script)
-            && !font.is_empty()
-        {
-            return Some(font.clone());
-        }
-    }
-    None
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ScriptType {
-    English,
-    Indic,
-    Neutral,
-}
-
-fn split_indices_by_script(text: &str) -> Vec<(usize, usize, bool)> {
-    if text.is_empty() {
-        return vec![];
-    }
-
-    let chars: Vec<char> = text.chars().collect();
-    let mut char_indices: Vec<usize> = text.char_indices().map(|(idx, _)| idx).collect();
-    char_indices.push(text.len());
-
-    let mut types = vec![ScriptType::Neutral; chars.len()];
-
-    for (i, &c) in chars.iter().enumerate() {
-        let val = c as u32;
-        if c.is_ascii_alphabetic() {
-            types[i] = ScriptType::English;
-        } else if (0x0900..=0x0D7F).contains(&val) {
-            types[i] = ScriptType::Indic;
-        }
-    }
-
-    let first_non_neutral = types.iter().find(|&&t| t != ScriptType::Neutral).copied();
-    let default_type = first_non_neutral.unwrap_or(ScriptType::English);
-
-    let mut last_type = default_type;
-    for i in 0..chars.len() {
-        if types[i] == ScriptType::Neutral {
-            types[i] = last_type;
-        } else {
-            last_type = types[i];
-        }
-    }
-
-    let mut ranges = Vec::new();
-    if chars.is_empty() {
-        return ranges;
-    }
-
-    let mut start_idx = 0;
-    let mut current_is_english = types[0] == ScriptType::English;
-
-    for i in 1..chars.len() {
-        let is_eng = types[i] == ScriptType::English;
-        if is_eng != current_is_english {
-            ranges.push((char_indices[start_idx], char_indices[i], current_is_english));
-            start_idx = i;
-            current_is_english = is_eng;
-        }
-    }
-    ranges.push((
-        char_indices[start_idx],
-        char_indices[chars.len()],
-        current_is_english,
-    ));
-
-    ranges
+// Resolve the preferred face before shaping, separately for each script.
+// Punctuation stays with its neighbours and may still need a fallback face.
+fn script_family<'a>(
+    c: char,
+    base: &'a str,
+    overrides: &'a HashMap<String, String>,
+) -> Option<&'a str> {
+    let (script, default) = match c as u32 {
+        0x0B80..=0x0BFF => ("tamil", "Mukta Malar"),
+        0x0C00..=0x0C7F => ("telugu", "Hind Guntur"),
+        0x0980..=0x09FF => ("bengali", "Hind Siliguri"),
+        0x0A80..=0x0AFF => ("gujarati", "Hind Vadodara"),
+        0x0C80..=0x0CFF => ("kannada", "Baloo Tamma 2"),
+        0x0D00..=0x0D7F => ("malayalam", "Baloo Chettan 2"),
+        0x0A00..=0x0A7F => ("gurmukhi", "Baloo Paaji 2"),
+        0x0B00..=0x0B7F => ("oriya", "Baloo Bhaina 2"),
+        0x0900..=0x097F => ("devanagari", "Mukta"),
+        _ if c.is_alphabetic() => return Some(base),
+        _ => return None,
+    };
+    Some(
+        overrides
+            .get(script)
+            .filter(|s| !s.is_empty())
+            .map_or(default, String::as_str),
+    )
 }
 
 pub(crate) fn shape_rich_string(
@@ -296,10 +213,6 @@ pub(crate) fn shape_rich_string(
     } else {
         "Courier Prime"
     };
-    let family_name = user_family_for_text(&plain, script_fonts)
-        .or_else(|| script_family_for_text(&plain).map(String::from))
-        .unwrap_or_else(|| base_family.to_string());
-
     // Build italic span map: (byte_start, byte_end) for each italic region
     let mut italic_spans: Vec<(usize, usize)> = Vec::new();
     // Build underline span map: (byte_start, byte_end) for each underlined region
@@ -338,36 +251,38 @@ pub(crate) fn shape_rich_string(
     let mut buffer = buffer.borrow_with(font_system);
     buffer.set_size(Some(max_width), None);
 
-    let default_attrs = Attrs::new().family(Family::Name(&family_name));
-
-    // Per-element formatting using set_rich_text
-    let mut spans: Vec<(&str, Attrs)> = Vec::new();
+    let default_attrs = Attrs::new().family(Family::Name(base_family));
+    let mut spans = Vec::new();
     for element in &content.elements {
-        let mut base_attrs = default_attrs;
-        if element.is_bold() {
-            base_attrs = base_attrs.weight(Weight::BOLD);
-        }
-        if element.is_mono() {
-            base_attrs = base_attrs.family(Family::Name("Courier Prime"));
-        }
-
-        let ranges = split_indices_by_script(&element.text);
-        for (start, end, is_eng) in ranges {
-            let substring = &element.text[start..end];
-            let mut attrs = base_attrs;
-            if is_eng {
-                if !element.is_mono() {
-                    attrs = attrs.family(Family::Name(base_family));
-                }
-                if element.is_italic() {
-                    attrs = attrs.style(cosmic_text::Style::Italic);
-                }
-            } else {
-                attrs = attrs.family(Family::Name(&family_name));
-                // Explicitly keep Normal style for Indic fonts so cosmic-text doesn't fall back to Courier Prime Italic
-                attrs = attrs.style(cosmic_text::Style::Normal);
+        let base = if element.is_mono() {
+            "Courier Prime"
+        } else {
+            base_family
+        };
+        let preferred = |c| script_family(c, base, script_fonts);
+        let mut family = element.text.chars().find_map(preferred).unwrap_or(base);
+        let mut start = 0;
+        let attrs = |name| {
+            let mut attrs = default_attrs.family(Family::Name(name));
+            if element.is_bold() {
+                attrs = attrs.weight(Weight::BOLD);
             }
-            spans.push((substring, attrs));
+            if element.is_italic() && name == base {
+                attrs = attrs.style(cosmic_text::Style::Italic);
+            }
+            attrs
+        };
+        for (offset, c) in element.text.char_indices() {
+            if let Some(next) = preferred(c)
+                && next != family
+            {
+                spans.push((&element.text[start..offset], attrs(family)));
+                start = offset;
+                family = next;
+            }
+        }
+        if start < element.text.len() {
+            spans.push((&element.text[start..], attrs(family)));
         }
     }
     buffer.set_rich_text(spans, default_attrs, Shaping::Advanced);
@@ -427,7 +342,6 @@ pub(crate) fn shape_rich_string(
                     font_id,
                     current_glyphs,
                     current_start_x,
-                    &family_name,
                     current_is_italic,
                 );
                 runs_in_line.push(run_obj);
@@ -484,7 +398,6 @@ pub(crate) fn shape_rich_string(
                 font_id,
                 current_glyphs,
                 current_start_x,
-                &family_name,
                 current_is_italic,
             );
             runs_in_line.push(run_obj);
@@ -580,7 +493,6 @@ pub(crate) fn shape_rich_string(
                 glyphs: vec![],
                 text: plain,
                 x_offset: 0.0,
-                paragraph_family: family_name.clone(),
                 is_italic: false,
             }],
             width: 0.0,
@@ -594,280 +506,44 @@ pub(crate) fn shape_rich_string(
     ShapedParagraph { lines }
 }
 
-pub fn get_krilla_font(
-    db: &cosmic_text::fontdb::Database,
-    face_info: &cosmic_text::fontdb::FaceInfo,
-    all_fonts: &AllFonts,
-    font_cache: &mut HashMap<cosmic_text::fontdb::ID, krilla::text::Font>,
-    text: &str,
-    script_fonts: &HashMap<String, String>,
-    paragraph_family: &str,
-) -> krilla::text::Font {
-    let is_bold = face_info.weight.0 >= 700;
-    let is_italic = face_info.style == cosmic_text::fontdb::Style::Italic
-        || face_info.style == cosmic_text::fontdb::Style::Oblique;
+/// Glyph IDs are local to a face, even for punctuation and fallback runs.
+/// Cache by the shaping engine's face ID, never by language or family name.
+#[derive(Default)]
+pub struct PdfFontCache {
+    faces: HashMap<cosmic_text::fontdb::ID, krilla::text::Font>,
+    error: Option<std::io::Error>,
+}
 
-    // Glyph IDs belong to the shaped face. Never substitute an Indic face
-    // for punctuation shaped in a bundled prose family.
-    let is_prose_face = face_info.families.iter().any(|(name, _)| {
-        matches!(
-            name.as_str(),
-            "Literata" | "Source Serif 4" | "Source Sans 3" | "EB Garamond" | "Inter"
-        )
-    });
-    let is_neutral_run = !is_prose_face
-        && !text.is_empty()
-        && text.chars().all(|c| {
-            let val = c as u32;
-            !c.is_alphabetic() && !((0x0900..=0x0D7F).contains(&val))
-        });
-
-    let is_indic_para = paragraph_family != "Courier Prime"
-        && paragraph_family != "Courier Prime Sans"
-        && !paragraph_family.is_empty();
-
-    let family = if is_neutral_run && is_indic_para {
-        paragraph_family
-    } else {
-        face_info
-            .families
-            .first()
-            .map(|f| f.0.as_str())
-            .unwrap_or("")
-    };
-
-    if !(is_neutral_run && is_indic_para)
-        && let Some(font) = font_cache.get(&face_info.id)
-    {
-        return font.clone();
-    }
-
-    let user_override = text.chars().find_map(|c| {
-        let val = c as u32;
-        let script = match val {
-            0x0B80..=0x0BFF => "tamil",
-            0x0C80..=0x0CFF => "kannada",
-            0x0900..=0x097F => "devanagari",
-            0x0C00..=0x0C7F => "telugu",
-            0x0D00..=0x0D7F => "malayalam",
-            0x0980..=0x09FF => "bengali",
-            0x0A80..=0x0AFF => "gujarati",
-            0x0A00..=0x0A7F => "gurmukhi",
-            0x0B00..=0x0B7F => "oriya",
-            _ => return None,
-        };
-        if script_fonts.contains_key(script) {
-            Some(script)
+impl PdfFontCache {
+    fn resolve(
+        &mut self,
+        db: &cosmic_text::fontdb::Database,
+        id: cosmic_text::fontdb::ID,
+    ) -> Option<krilla::text::Font> {
+        if let Some(font) = self.faces.get(&id) {
+            return Some(font.clone());
+        }
+        let font = db
+            .with_face_data(id, |bytes, index| {
+                krilla::text::Font::new(bytes.to_vec().into(), index)
+            })
+            .flatten();
+        if let Some(font) = &font {
+            self.faces.insert(id, font.clone());
         } else {
-            None
+            let name = db
+                .face(id)
+                .map_or("unknown", |face| face.post_script_name.as_str());
+            self.error.get_or_insert_with(|| {
+                std::io::Error::other(format!("Could not embed PDF font {name}"))
+            });
         }
-    });
-
-    if user_override.is_none() && !(is_neutral_run && is_indic_para) {
-        for c in text.chars() {
-            let val = c as u32;
-            if c == '₹' {
-                return all_fonts.symbols.regular.clone();
-            } else if (0x0B80..=0x0BFF).contains(&val) {
-                return if is_bold {
-                    all_fonts.indic.mukta_malar_bold.clone()
-                } else {
-                    all_fonts.indic.mukta_malar_regular.clone()
-                };
-            } else if (0x0C80..=0x0CFF).contains(&val) {
-                return if is_bold {
-                    all_fonts.indic.baloo_tamma_2_bold.clone()
-                } else {
-                    all_fonts.indic.baloo_tamma_2_regular.clone()
-                };
-            } else if (0x0900..=0x097F).contains(&val) {
-                return if is_bold {
-                    all_fonts.indic.mukta_bold.clone()
-                } else {
-                    all_fonts.indic.mukta_regular.clone()
-                };
-            } else if (0x0C00..=0x0C7F).contains(&val) {
-                return if is_bold {
-                    all_fonts.indic.hind_guntur_bold.clone()
-                } else {
-                    all_fonts.indic.hind_guntur_regular.clone()
-                };
-            } else if (0x0D00..=0x0D7F).contains(&val) {
-                return if is_bold {
-                    all_fonts.indic.baloo_chettan_2_bold.clone()
-                } else {
-                    all_fonts.indic.baloo_chettan_2_regular.clone()
-                };
-            } else if (0x0980..=0x09FF).contains(&val) {
-                return if is_bold {
-                    all_fonts.indic.hind_siliguri_bold.clone()
-                } else {
-                    all_fonts.indic.hind_siliguri_regular.clone()
-                };
-            } else if (0x0A80..=0x0AFF).contains(&val) {
-                return if is_bold {
-                    all_fonts.indic.hind_vadodara_bold.clone()
-                } else {
-                    all_fonts.indic.hind_vadodara_regular.clone()
-                };
-            } else if (0x0A00..=0x0A7F).contains(&val) {
-                return if is_bold {
-                    all_fonts.indic.baloo_paaji_2_bold.clone()
-                } else {
-                    all_fonts.indic.baloo_paaji_2_regular.clone()
-                };
-            } else if (0x0B00..=0x0B7F).contains(&val) {
-                return if is_bold {
-                    all_fonts.indic.baloo_bhaina_2_bold.clone()
-                } else {
-                    all_fonts.indic.baloo_bhaina_2_regular.clone()
-                };
-            }
-        }
+        font
     }
 
-    let font = match family {
-        "Courier Prime" => match (is_bold, is_italic) {
-            (false, false) => all_fonts.courier.regular.clone(),
-            (true, false) => all_fonts.courier.bold.clone(),
-            (false, true) => all_fonts.courier.italic.clone(),
-            (true, true) => all_fonts.courier.bold_italic.clone(),
-        },
-        "Courier Prime Sans" => match (is_bold, is_italic) {
-            (false, false) => all_fonts.courier.sans_regular.clone(),
-            (true, false) => all_fonts.courier.sans_bold.clone(),
-            (false, true) => all_fonts.courier.sans_italic.clone(),
-            (true, true) => all_fonts.courier.sans_bold_italic.clone(),
-        },
-        "Mukta Malar" => {
-            if is_bold {
-                all_fonts.indic.mukta_malar_bold.clone()
-            } else {
-                all_fonts.indic.mukta_malar_regular.clone()
-            }
-        }
-        "Noto Sans Devanagari" | "Mukta" => {
-            if is_bold {
-                all_fonts.indic.mukta_bold.clone()
-            } else {
-                all_fonts.indic.mukta_regular.clone()
-            }
-        }
-        "Noto Sans Telugu" => {
-            if is_bold {
-                all_fonts.indic.noto_sans_telugu_bold.clone()
-            } else {
-                all_fonts.indic.noto_sans_telugu_regular.clone()
-            }
-        }
-        "Noto Sans Malayalam" => {
-            if is_bold {
-                all_fonts.indic.noto_sans_malayalam_bold.clone()
-            } else {
-                all_fonts.indic.noto_sans_malayalam_regular.clone()
-            }
-        }
-        "Noto Sans Kannada" => {
-            if is_bold {
-                all_fonts.indic.noto_sans_kannada_bold.clone()
-            } else {
-                all_fonts.indic.noto_sans_kannada_regular.clone()
-            }
-        }
-        "Noto Sans Bengali" => {
-            if is_bold {
-                all_fonts.indic.noto_sans_bengali_bold.clone()
-            } else {
-                all_fonts.indic.noto_sans_bengali_regular.clone()
-            }
-        }
-        "Noto Sans Gujarati" | "Mukta Vaani" => {
-            if is_bold {
-                all_fonts.indic.noto_sans_gujarati_bold.clone()
-            } else {
-                all_fonts.indic.noto_sans_gujarati_regular.clone()
-            }
-        }
-        "Noto Sans Gurmukhi" | "Mukta Mahee" => {
-            if is_bold {
-                all_fonts.indic.noto_sans_gurmukhi_bold.clone()
-            } else {
-                all_fonts.indic.noto_sans_gurmukhi_regular.clone()
-            }
-        }
-        "Hind Guntur" => {
-            if is_bold {
-                all_fonts.indic.hind_guntur_bold.clone()
-            } else {
-                all_fonts.indic.hind_guntur_regular.clone()
-            }
-        }
-        "Hind Siliguri" => {
-            if is_bold {
-                all_fonts.indic.hind_siliguri_bold.clone()
-            } else {
-                all_fonts.indic.hind_siliguri_regular.clone()
-            }
-        }
-        "Hind Vadodara" => {
-            if is_bold {
-                all_fonts.indic.hind_vadodara_bold.clone()
-            } else {
-                all_fonts.indic.hind_vadodara_regular.clone()
-            }
-        }
-        "Baloo Tamma 2" => {
-            if is_bold {
-                all_fonts.indic.baloo_tamma_2_bold.clone()
-            } else {
-                all_fonts.indic.baloo_tamma_2_regular.clone()
-            }
-        }
-        "Baloo Chettan 2" => {
-            if is_bold {
-                all_fonts.indic.baloo_chettan_2_bold.clone()
-            } else {
-                all_fonts.indic.baloo_chettan_2_regular.clone()
-            }
-        }
-        "Baloo Paaji 2" => {
-            if is_bold {
-                all_fonts.indic.baloo_paaji_2_bold.clone()
-            } else {
-                all_fonts.indic.baloo_paaji_2_regular.clone()
-            }
-        }
-        "Baloo Bhaina 2" => {
-            if is_bold {
-                all_fonts.indic.baloo_bhaina_2_bold.clone()
-            } else {
-                all_fonts.indic.baloo_bhaina_2_regular.clone()
-            }
-        }
-        "Noto Sans Tamil" => {
-            if is_bold {
-                all_fonts.indic.noto_sans_tamil_bold.clone()
-            } else {
-                all_fonts.indic.noto_sans_tamil_regular.clone()
-            }
-        }
-        "Noto Sans Symbols 2" => all_fonts.symbols.regular.clone(),
-        _ => {
-            // Collection glyph IDs are local to the face used for shaping.
-            // Pass the same face index through to the PDF subsetter.
-            let loaded = db
-                .with_face_data(face_info.id, |data, index| {
-                    krilla::text::Font::new(data.to_vec().into(), index)
-                })
-                .flatten();
-            loaded.unwrap_or_else(|| all_fonts.symbols.regular.clone())
-        }
-    };
-
-    if !(is_neutral_run && is_indic_para) {
-        font_cache.insert(face_info.id, font.clone());
+    pub fn check(self) -> std::io::Result<()> {
+        self.error.map_or(Ok(()), Err)
     }
-    font
 }
 
 pub(crate) fn draw_shaped_line(
@@ -884,7 +560,9 @@ pub(crate) fn draw_shaped_line(
     {
         let paper = ctx.layout_info.size;
         let source_line = source_line + line.source_line;
-        let line_number = nav.last_line.map_or(source_line, |last| source_line.min(last));
+        let line_number = nav
+            .last_line
+            .map_or(source_line, |last| source_line.min(last));
         nav.regions.push(PdfSourceRegion {
             page_number: nav.page_number,
             line_number,
@@ -923,16 +601,7 @@ pub(crate) fn draw_shaped_line(
         ctx.surface.set_fill(None);
     }
     for run in &line.runs {
-        if let Some(face_info) = ctx.font_system.db().face(run.font_id) {
-            let krilla_font = get_krilla_font(
-                ctx.font_system.db(),
-                face_info,
-                ctx.layout_info.fonts,
-                ctx.font_cache,
-                &run.text,
-                ctx.layout_info.script_fonts,
-                &run.paragraph_family,
-            );
+        if let Some(krilla_font) = ctx.font_cache.resolve(ctx.font_system.db(), run.font_id) {
             let run_start_x = x + run.x_offset;
             let need_synthetic_italic = run.is_italic && !run.text.is_ascii();
 
@@ -1558,7 +1227,7 @@ pub fn write_element_sized(
         if ctx.is_revised {
             ctx.surface.draw_text(
                 Point::from_xy(ctx.layout_info.size.x - 36.0, *ctx.y_position),
-                ctx.layout_info.fonts.courier.bold.clone(),
+                ctx.layout_info.fonts.bold.clone(),
                 FONT_SIZE,
                 "*",
                 false,
@@ -1726,7 +1395,7 @@ pub fn write_dialogue(
         if ctx.is_revised {
             ctx.surface.draw_text(
                 Point::from_xy(ctx.layout_info.size.x - 36.0, *ctx.y_position),
-                ctx.layout_info.fonts.courier.bold.clone(),
+                ctx.layout_info.fonts.bold.clone(),
                 FONT_SIZE,
                 "*",
                 false,
@@ -1898,12 +1567,11 @@ mod pagination_properties {
                     shaped: ShapedLine {
                         source_line: 0,
                         runs: vec![ShapedRun {
-                source_start: 0,
+                            source_start: 0,
                             font_id: cosmic_text::fontdb::ID::dummy(),
                             glyphs: vec![],
                             text: if index % 3 == 0 { "End." } else { "word" }.into(),
                             x_offset: 0.0,
-                            paragraph_family: "Courier Prime".into(),
                             is_italic: false,
                         }],
                         width: 40.0,
@@ -1968,6 +1636,69 @@ mod pagination_properties {
 #[cfg(test)]
 mod multiline_shaping_tests {
     use super::*;
+
+    #[test]
+    fn mixed_scripts_use_real_glyphs_from_the_exact_shaped_face() {
+        let mut fonts = super::super::shared::build_font_system();
+        // Exercise bundled coverage even on machines with additional language packs.
+        let system: Vec<_> = fonts
+            .db()
+            .faces()
+            .filter(|face| !matches!(face.source, cosmic_text::fontdb::Source::Binary(_)))
+            .map(|face| face.id)
+            .collect();
+        for id in system {
+            fonts.db_mut().remove_face(id);
+        }
+        let mut cache = PdfFontCache::default();
+        let overrides = HashMap::from([("tamil".into(), "Noto Sans Tamil".into())]);
+        let source = "English தமிழ் हिन्दी తెలుగు ಕನ್ನಡ മലയാളം বাংলা ગુજરાતી ਪੰਜਾਬੀ ଓଡ଼ିଆ 東京へ。";
+        for settings in [&HashMap::new(), &overrides] {
+            let shaped = shape_rich_string(
+                &mut fonts,
+                &source.into(),
+                1200.0,
+                FONT_SIZE,
+                "courier_prime",
+                settings,
+            );
+            let mut rendered = String::new();
+            for run in shaped.lines.iter().flat_map(|line| &line.runs) {
+                let face = fonts.db().face(run.font_id).unwrap();
+                if run.text.contains('த') {
+                    let expected = if settings.is_empty() {
+                        "Mukta Malar"
+                    } else {
+                        "Noto Sans Tamil"
+                    };
+                    assert_eq!(face.families[0].0, expected);
+                }
+                let actual = cache.resolve(fonts.db(), run.font_id).unwrap();
+                fonts
+                    .db()
+                    .with_face_data(run.font_id, |data, index| {
+                        let expected =
+                            krilla::text::Font::new(data.to_vec().into(), index).unwrap();
+                        assert_eq!(actual, expected);
+                        let count = cosmic_text::ttf_parser::Face::parse(data, index)
+                            .unwrap()
+                            .number_of_glyphs();
+                        for glyph in &run.glyphs {
+                            assert!(
+                                (1..u32::from(count)).contains(&glyph.glyph_id),
+                                "missing or invalid glyph in {:?} ({})",
+                                run.text,
+                                face.post_script_name
+                            );
+                        }
+                    })
+                    .unwrap();
+                rendered.push_str(&run.text);
+            }
+            assert_eq!(rendered, source);
+        }
+        cache.check().unwrap();
+    }
 
     #[test]
     fn hard_source_lines_keep_distinct_text_and_global_style_ranges() {

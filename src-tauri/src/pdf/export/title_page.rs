@@ -1,6 +1,5 @@
 use cosmic_text::FontSystem;
 use krilla::{Document, page::PageSettings};
-use std::collections::HashMap;
 
 use crate::pdf::{rich_string::RichString, screenplay::TitlePage};
 
@@ -16,7 +15,7 @@ pub fn write_titlepage(
     layout_info: &LayoutInfo,
     document: &mut Document,
     font_system: &mut FontSystem,
-    font_cache: &mut HashMap<cosmic_text::fontdb::ID, krilla::text::Font>,
+    font_cache: &mut super::elements::PdfFontCache,
 ) -> std::io::Result<()> {
     let mut page = document.start_page_with(
         PageSettings::from_wh(layout_info.size.x, layout_info.size.y)

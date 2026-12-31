@@ -10,7 +10,6 @@ use krilla::{
     image::Image,
     outline::{Outline, OutlineNode},
     page::PageSettings,
-    text::Font,
 };
 
 use crate::pdf::{
@@ -20,60 +19,9 @@ use crate::pdf::{
 };
 
 use super::elements::{Alignment, DrawContext, SourceNavigation, write_dialogue, write_element};
-use super::layout::{
-    AllFonts, CourierFonts, IndicFonts, LINE_HEIGHT, LayoutInfo, Margin, PaperSize, SymbolFonts,
-    get_margins,
-};
+use super::layout::{LINE_HEIGHT, LayoutInfo, Margin, PaperSize, get_margins};
 use super::title_page::write_titlepage;
-
-const FONTS: [&[u8]; 8] = [
-    include_bytes!("fonts/CourierPrime-Regular.ttf"),
-    include_bytes!("fonts/CourierPrime-Bold.ttf"),
-    include_bytes!("fonts/CourierPrime-Italic.ttf"),
-    include_bytes!("fonts/CourierPrime-BoldItalic.ttf"),
-    include_bytes!("fonts/CourierPrimeSans-Regular.ttf"),
-    include_bytes!("fonts/CourierPrimeSans-Bold.ttf"),
-    include_bytes!("fonts/CourierPrimeSans-Italic.ttf"),
-    include_bytes!("fonts/CourierPrimeSans-BoldItalic.ttf"),
-];
-
-const NOTO_FONTS: [&[u8]; 33] = [
-    // 0-15: Existing fonts (kept for backward compatibility)
-    include_bytes!("fonts/MuktaMalar-Regular.ttf"), // 0 - Tamil
-    include_bytes!("fonts/MuktaMalar-Bold.ttf"),    // 1
-    include_bytes!("fonts/Mukta-Regular.ttf"),      // 2 - Hindi
-    include_bytes!("fonts/Mukta-Bold.ttf"),         // 3
-    include_bytes!("fonts/NotoSansTelugu-Regular.ttf"), // 4 - Telugu
-    include_bytes!("fonts/NotoSansTelugu-Bold.ttf"), // 5
-    include_bytes!("fonts/NotoSansMalayalam-Regular.ttf"), // 6 - Malayalam
-    include_bytes!("fonts/NotoSansMalayalam-Bold.ttf"), // 7
-    include_bytes!("fonts/NotoSansKannada-Regular.ttf"), // 8 - Kannada
-    include_bytes!("fonts/NotoSansKannada-Bold.ttf"), // 9
-    include_bytes!("fonts/NotoSansBengali-Regular.ttf"), // 10 - Bengali
-    include_bytes!("fonts/NotoSansBengali-Bold.ttf"), // 11
-    include_bytes!("fonts/MuktaVaani-Regular.ttf"), // 12 - Gujarati
-    include_bytes!("fonts/MuktaVaani-Bold.ttf"),    // 13
-    include_bytes!("fonts/MuktaMahee-Regular.ttf"), // 14 - Punjabi
-    include_bytes!("fonts/MuktaMahee-Bold.ttf"),    // 15
-    // 16-31: Indian language fonts
-    include_bytes!("fonts/HindGuntur-Regular.ttf"), // 16 - Telugu
-    include_bytes!("fonts/HindGuntur-Bold.ttf"),    // 17
-    include_bytes!("fonts/HindSiliguri-Regular.ttf"), // 18 - Bengali
-    include_bytes!("fonts/HindSiliguri-Bold.ttf"),  // 19
-    include_bytes!("fonts/HindVadodara-Regular.ttf"), // 20 - Gujarati
-    include_bytes!("fonts/HindVadodara-Bold.ttf"),  // 21
-    include_bytes!("fonts/BalooTamma2-Regular.ttf"), // 22 - Kannada
-    include_bytes!("fonts/BalooTamma2-Bold.ttf"),   // 23
-    include_bytes!("fonts/BalooChettan2-Regular.ttf"), // 24 - Malayalam
-    include_bytes!("fonts/BalooChettan2-Bold.ttf"), // 25
-    include_bytes!("fonts/BalooPaaji2-Regular.ttf"), // 26 - Punjabi
-    include_bytes!("fonts/BalooPaaji2-Bold.ttf"),   // 27
-    include_bytes!("fonts/BalooBhaina2-Regular.ttf"), // 28 - Oriya
-    include_bytes!("fonts/BalooBhaina2-Bold.ttf"),  // 29
-    include_bytes!("fonts/NotoSansTamil-Regular.ttf"), // 30 - Tamil alt (user preference)
-    include_bytes!("fonts/NotoSansTamil-Bold.ttf"), // 31
-    include_bytes!("fonts/NotoSansSymbols2-Regular.ttf"), // 32 - Symbol fallback
-];
+use super::shared::{build_font_system, load_courier_fonts};
 
 pub struct PdfExporter {
     pub synopses: bool,
@@ -135,107 +83,6 @@ impl Default for PdfExporter {
     }
 }
 
-fn build_font_system() -> FontSystem {
-    super::shared::build_font_system()
-}
-
-fn load_courier_fonts() -> std::io::Result<CourierFonts> {
-    Ok(CourierFonts {
-        regular: Font::new(FONTS[0].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load regular font"))?,
-        bold: Font::new(FONTS[1].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load bold font"))?,
-        italic: Font::new(FONTS[2].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load italic font"))?,
-        bold_italic: Font::new(FONTS[3].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load bold-italic font"))?,
-        sans_regular: Font::new(FONTS[4].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load sans regular font"))?,
-        sans_bold: Font::new(FONTS[5].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load sans bold font"))?,
-        sans_italic: Font::new(FONTS[6].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load sans italic font"))?,
-        sans_bold_italic: Font::new(FONTS[7].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load sans bold-italic font"))?,
-    })
-}
-
-fn load_indic_fonts() -> std::io::Result<IndicFonts> {
-    Ok(IndicFonts {
-        mukta_malar_regular: Font::new(NOTO_FONTS[0].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load mukta malar regular"))?,
-        mukta_malar_bold: Font::new(NOTO_FONTS[1].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load mukta malar bold"))?,
-        mukta_regular: Font::new(NOTO_FONTS[2].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load mukta regular"))?,
-        mukta_bold: Font::new(NOTO_FONTS[3].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load mukta bold"))?,
-        noto_sans_telugu_regular: Font::new(NOTO_FONTS[4].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans telugu regular"))?,
-        noto_sans_telugu_bold: Font::new(NOTO_FONTS[5].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans telugu bold"))?,
-        noto_sans_malayalam_regular: Font::new(NOTO_FONTS[6].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans malayalam regular"))?,
-        noto_sans_malayalam_bold: Font::new(NOTO_FONTS[7].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans malayalam bold"))?,
-        noto_sans_kannada_regular: Font::new(NOTO_FONTS[8].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans kannada regular"))?,
-        noto_sans_kannada_bold: Font::new(NOTO_FONTS[9].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans kannada bold"))?,
-        noto_sans_bengali_regular: Font::new(NOTO_FONTS[10].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans bengali regular"))?,
-        noto_sans_bengali_bold: Font::new(NOTO_FONTS[11].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans bengali bold"))?,
-        noto_sans_gujarati_regular: Font::new(NOTO_FONTS[12].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans gujarati regular"))?,
-        noto_sans_gujarati_bold: Font::new(NOTO_FONTS[13].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans gujarati bold"))?,
-        noto_sans_gurmukhi_regular: Font::new(NOTO_FONTS[14].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans gurmukhi regular"))?,
-        noto_sans_gurmukhi_bold: Font::new(NOTO_FONTS[15].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans gurmukhi bold"))?,
-        hind_guntur_regular: Font::new(NOTO_FONTS[16].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load hind guntur regular"))?,
-        hind_guntur_bold: Font::new(NOTO_FONTS[17].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load hind guntur bold"))?,
-        hind_siliguri_regular: Font::new(NOTO_FONTS[18].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load hind siliguri regular"))?,
-        hind_siliguri_bold: Font::new(NOTO_FONTS[19].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load hind siliguri bold"))?,
-        hind_vadodara_regular: Font::new(NOTO_FONTS[20].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load hind vadodara regular"))?,
-        hind_vadodara_bold: Font::new(NOTO_FONTS[21].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load hind vadodara bold"))?,
-        baloo_tamma_2_regular: Font::new(NOTO_FONTS[22].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load baloo tamma 2 regular"))?,
-        baloo_tamma_2_bold: Font::new(NOTO_FONTS[23].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load baloo tamma 2 bold"))?,
-        baloo_chettan_2_regular: Font::new(NOTO_FONTS[24].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load baloo chettan 2 regular"))?,
-        baloo_chettan_2_bold: Font::new(NOTO_FONTS[25].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load baloo chettan 2 bold"))?,
-        baloo_paaji_2_regular: Font::new(NOTO_FONTS[26].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load baloo paaji 2 regular"))?,
-        baloo_paaji_2_bold: Font::new(NOTO_FONTS[27].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load baloo paaji 2 bold"))?,
-        baloo_bhaina_2_regular: Font::new(NOTO_FONTS[28].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load baloo bhaina 2 regular"))?,
-        baloo_bhaina_2_bold: Font::new(NOTO_FONTS[29].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load baloo bhaina 2 bold"))?,
-        noto_sans_tamil_regular: Font::new(NOTO_FONTS[30].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans tamil regular"))?,
-        noto_sans_tamil_bold: Font::new(NOTO_FONTS[31].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load noto sans tamil bold"))?,
-    })
-}
-
-fn load_symbol_fonts() -> std::io::Result<SymbolFonts> {
-    Ok(SymbolFonts {
-        regular: Font::new(NOTO_FONTS[32].into(), 0)
-            .ok_or_else(|| std::io::Error::other("failed to load symbol font"))?,
-    })
-}
-
 impl Exporter for PdfExporter {
     fn file_extension(&self) -> &'static str {
         "pdf"
@@ -264,18 +111,10 @@ impl PdfExporter {
         let mut document = Document::new();
         let mut font_system = build_font_system();
         let courier = load_courier_fonts()?;
-        let indic = load_indic_fonts()?;
-        let symbols = load_symbol_fonts()?;
-
-        let all_fonts = AllFonts {
-            courier,
-            indic,
-            symbols,
-        };
 
         let layout_info = LayoutInfo {
             size: &self.paper_size,
-            fonts: &all_fonts,
+            fonts: &courier,
             export_font: &self.export_font,
             revised_lines: &self.revised_lines,
             margins: get_margins(&self.paper_size),
@@ -535,7 +374,7 @@ impl PdfExporter {
         let mut last_speaking_character = String::new();
 
         let mut outline = Outline::new();
-        let mut font_cache = HashMap::new();
+        let mut font_cache = crate::pdf::export::elements::PdfFontCache::default();
 
         let mut page_breaks = Vec::new();
 
@@ -1258,6 +1097,7 @@ impl PdfExporter {
 
         document.set_outline(outline);
 
+        font_cache.check()?;
         Ok(page_breaks)
     }
 
@@ -1265,17 +1105,10 @@ impl PdfExporter {
         let mut document = Document::new();
         let mut font_system = build_font_system();
         let courier = load_courier_fonts()?;
-        let indic = load_indic_fonts()?;
-        let symbols = load_symbol_fonts()?;
-        let all_fonts = AllFonts {
-            courier,
-            indic,
-            symbols,
-        };
 
         let layout_info = LayoutInfo {
             size: &self.paper_size,
-            fonts: &all_fonts,
+            fonts: &courier,
             export_font: &self.export_font,
             revised_lines: &self.revised_lines,
             margins: get_margins(&self.paper_size),
@@ -1322,7 +1155,7 @@ fn draw_watermarks(
             krilla::num::NormalizedF32::new(exporter.watermark_header_opacity)
     {
         surface.push_opacity(opacity_norm);
-        let font = layout_info.fonts.courier.regular.clone();
+        let font = layout_info.fonts.regular.clone();
         let width = measure_text_width(font_system, &exporter.watermark_header_text, font_size);
         let x_pos = (page_width - width) / 2.0;
         surface.draw_text(
@@ -1343,7 +1176,7 @@ fn draw_watermarks(
             krilla::num::NormalizedF32::new(exporter.watermark_footer_opacity)
     {
         surface.push_opacity(opacity_norm);
-        let font = layout_info.fonts.courier.regular.clone();
+        let font = layout_info.fonts.regular.clone();
         let width = measure_text_width(font_system, &exporter.watermark_footer_text, font_size);
         let x_pos = (page_width - width) / 2.0;
         surface.draw_text(
@@ -1386,7 +1219,7 @@ fn draw_watermarks(
                 && !exporter.watermark_center_text.is_empty()
             {
                 // Draw Text Center Watermark
-                let font = layout_info.fonts.courier.bold.clone();
+                let font = layout_info.fonts.bold.clone();
                 let center_font_size = 48.0;
                 let width = measure_text_width(
                     font_system,

@@ -24,10 +24,10 @@ use crate::pdf::{
             DrawContext, ShapedLine, SourceNavigation, draw_shaped_line, line_height_for_line,
             shape_rich_string,
         },
-        layout::{AllFonts, LayoutInfo, PaperSize, get_margins},
+        layout::{LayoutInfo, PaperSize, get_margins},
         shared::{
             WatermarkSettings, build_font_system, draw_watermarks, load_center_image,
-            load_courier_fonts, load_indic_fonts, load_symbol_fonts, measure_text_width,
+            load_courier_fonts, measure_text_width,
         },
     },
     rich_string::RichString,
@@ -239,13 +239,6 @@ impl ProsePdfExporter {
         let mut document = Document::new();
         let mut font_system = build_font_system();
         let courier = load_courier_fonts()?;
-        let indic = load_indic_fonts()?;
-        let symbols = load_symbol_fonts()?;
-        let all_fonts = AllFonts {
-            courier,
-            indic,
-            symbols,
-        };
 
         let effective_font = if let Some(style) = self.prose_style.as_deref() {
             super::styles::prose_style(style).font.to_string()
@@ -257,7 +250,7 @@ impl ProsePdfExporter {
 
         let layout_info = LayoutInfo {
             size: &self.paper_size,
-            fonts: &all_fonts,
+            fonts: &courier,
             export_font: &effective_font,
             revised_lines: &[],
             margins: get_margins(&self.paper_size),
@@ -350,7 +343,7 @@ impl ProsePdfExporter {
         let watermark_settings = self.to_watermark_settings();
         let center_image = load_center_image(&watermark_settings);
 
-        let mut font_cache = HashMap::new();
+        let mut font_cache = crate::pdf::export::elements::PdfFontCache::default();
         let mut page_idx = 0;
         let mut block_idx = 0;
         let mut resid = Residual::None;
@@ -538,7 +531,7 @@ impl ProsePdfExporter {
                     (layout_info.size.x - pn_width) / 2.0,
                     layout_info.size.y - 42.0,
                 ),
-                layout_info.fonts.courier.regular.clone(),
+                layout_info.fonts.regular.clone(),
                 10.0,
                 &page_num,
                 false,
@@ -561,6 +554,7 @@ impl ProsePdfExporter {
             page_idx += 1;
         }
 
+        font_cache.check()?;
         Ok(page_breaks)
     }
 
