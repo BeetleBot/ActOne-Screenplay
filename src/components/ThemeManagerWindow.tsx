@@ -9,7 +9,7 @@ import CssBaseline from "@mui/material/CssBaseline";
 import { TitleBar } from "./TitleBar";
 import { createActOneTheme, themes, THEME_CATEGORIES, type ThemeColors } from "../theme";
 import { resolveThemeConfig } from "../theme/themeUtils";
-import { defaultLiveSource, initThemeEngine, setThemeState as engineSetTheme, onThemeChanged, getInitialThemeId, getInitialCustomThemes } from "../theme/ThemeEngine";
+import { defaultLiveSource, normalizeLiveIntensity, normalizeLiveSource, initThemeEngine, setThemeState as engineSetTheme, onThemeChanged, getInitialThemeId, getInitialCustomThemes, type LiveIntensity } from "../theme/ThemeEngine";
 import { AddIcon, DeleteIcon, DownloadIcon, UploadIcon } from "./Icons";
 import { invoke } from "@tauri-apps/api/core";
 import { ThemePresetTile } from "./ThemePresetTile";
@@ -30,8 +30,10 @@ interface CustomTheme {
 
 
 export const ThemeManagerWindow: React.FC = () => {
+  const isWindows = defaultLiveSource() === "windows";
   const [showLiveHelp, setShowLiveHelp] = useState(false);
   const [liveMode, setLiveMode] = useState("workspace");
+  const [liveIntensity, setLiveIntensity] = useState<LiveIntensity>("balanced");
   const [liveStatus, setLiveStatus] = useState("waiting");
   const [pywalPath, setPywalPath] = useState("");
   const [liveSource, setLiveSource] = useState<string>(defaultLiveSource);
@@ -55,8 +57,9 @@ export const ThemeManagerWindow: React.FC = () => {
     void initThemeEngine();
     return onThemeChanged((state) => {
       setThemeId(state.themeId);
-      setLiveSource(state.liveSource ?? defaultLiveSource());
+      setLiveSource(normalizeLiveSource(state.liveSource));
       setLiveMode(state.liveMode ?? "workspace");
+      setLiveIntensity(normalizeLiveIntensity(state.liveIntensity));
       setLiveStatus(state.liveStatus ?? "waiting");
       setPywalPath(state.livePywalPath ?? "");
       try { setCustomThemes(JSON.parse(state.customThemes)); } catch { setCustomThemes([]); }
@@ -290,20 +293,42 @@ export const ThemeManagerWindow: React.FC = () => {
             {!showForm && themeId === "live" && (
               <Box component="section" aria-label="Live Theme settings" sx={{ flexShrink: 0, maxHeight: "55%", overflow: "auto",
                 p: 1.5, mb: 1.5, bgcolor: "action.hover" }}>
-                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 2 }}>
-                  <Typography variant="subtitle2">Live Theme</Typography>
-                  <Typography role="status" variant="caption" color="text.secondary">
-                    {liveStatus === "connected" ? "Connected" : liveStatus === "invalid" ? "Invalid palette · keeping last colours" : "Waiting for palette"}
-                  </Typography>
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <Typography variant="subtitle2">Live Theme</Typography>
+                    {isWindows && (
+                      <Typography variant="caption" sx={{ px: 0.75, py: 0.25, border: "1px solid", borderColor: "divider", color: "text.secondary" }}>
+                        Windows Accent
+                      </Typography>
+                    )}
+                  </Box>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }} aria-label="Live palette colours">
+                      {([
+                        ["Interface", currentThemeConfig.colors.sidebar],
+                        ["Paper", currentThemeConfig.colors.editor],
+                        ["Accent", currentThemeConfig.colors.accent],
+                      ] as const).map(([label, color]) => (
+                        <Box key={label} title={`${label}: ${color}`} sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                          <Box sx={{ width: 12, height: 12, bgcolor: color, border: "1px solid", borderColor: "divider" }} />
+                          <Typography variant="caption" sx={{ fontSize: 10, fontFamily: "monospace", color: "text.secondary" }}>{label}</Typography>
+                        </Box>
+                      ))}
+                    </Box>
+                    <Typography role="status" variant="caption" color="text.secondary">
+                      {liveStatus === "connected" ? "Connected" : liveStatus === "invalid" ? "Invalid palette · keeping last colours" : "Waiting for palette"}
+                    </Typography>
+                  </Box>
                 </Box>
-                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(195px, 100%), 1fr))", gap: 1.5 }}>
-                    <DesktopSelect fullWidth caption="Live Theme source" value={liveSource}
-                      onChange={e => { setLiveSource(e.target.value); void engineSetTheme({ liveSource: e.target.value }); }}>
-                      {defaultLiveSource() === "windows" && <MenuItem value="windows">Windows Accent</MenuItem>}
-                      <MenuItem value="file">External file (Matugen)</MenuItem>
-                      <MenuItem value="pywal">Pywal / Pywal16</MenuItem>
-                    </DesktopSelect>
-                    {liveSource === "pywal" && (
+                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(175px, 100%), 1fr))", gap: 1.5 }}>
+                    {!isWindows && (
+                      <DesktopSelect fullWidth caption="Live Theme source" value={liveSource}
+                        onChange={e => { setLiveSource(e.target.value); void engineSetTheme({ liveSource: e.target.value }); }}>
+                        <MenuItem value="file">Matugen</MenuItem>
+                        <MenuItem value="pywal">Pywal / Pywal16</MenuItem>
+                      </DesktopSelect>
+                    )}
+                    {!isWindows && liveSource === "pywal" && (
                       <TextField fullWidth size="small" label="Pywal palette path" value={pywalPath}
                         placeholder="Default: ~/.cache/wal/colors.json" sx={{ gridColumn: "1 / -1", order: 1 }}
                         onChange={e => setPywalPath(e.target.value)}
@@ -317,17 +342,27 @@ export const ThemeManagerWindow: React.FC = () => {
                       <MenuItem value="interface">Interface only</MenuItem>
                       <MenuItem value="accent">Accent only</MenuItem>
                     </DesktopSelect>
+                    {isWindows && (
+                      <DesktopSelect fullWidth caption="Intensity" value={liveIntensity}
+                        onChange={e => { const val = normalizeLiveIntensity(e.target.value); setLiveIntensity(val); void engineSetTheme({ liveIntensity: val }); }}>
+                        <MenuItem value="subtle">Subtle</MenuItem>
+                        <MenuItem value="balanced">Balanced</MenuItem>
+                        <MenuItem value="vivid">Vivid</MenuItem>
+                      </DesktopSelect>
+                    )}
                 </Box>
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 1 }}>
                     {typeof window !== "undefined" && "__TAURI_INTERNALS__" in window && (
                       <Box sx={{ display: "contents" }}>
                         <Button size="small" onClick={() => void invoke("reload_live_theme").catch(console.error)}>Reload</Button>
-                        <Button size="small" onClick={() => void invoke<string>("live_theme_folder").then(path => invoke("open_folder", { path })).catch(console.error)}>Open theme folder</Button>
+                        {!isWindows && liveSource === "file" && (
+                          <Button size="small" onClick={() => void invoke<string>("live_theme_folder").then(path => invoke("open_folder", { path })).catch(console.error)}>Open theme folder</Button>
+                        )}
                       </Box>
                     )}
                     <Button size="small" aria-expanded={showLiveHelp} onClick={() => setShowLiveHelp(v => !v)}>{showLiveHelp ? "Hide integration guide" : "Integration guide"}</Button>
                 </Box>
-                {showLiveHelp && <Box sx={{ mt: 1, animation: "actone-fade var(--duration-normal) var(--ease-glide)" }}><LiveThemeHelp /></Box>}
+                {showLiveHelp && <Box sx={{ mt: 1, animation: "actone-fade var(--duration-normal) var(--ease-glide)" }}><LiveThemeHelp platform={isWindows ? "windows" : "linux"} /></Box>}
               </Box>
             )}
             <Box sx={{ flex: 1, minHeight: 0 }}>

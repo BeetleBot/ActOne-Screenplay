@@ -22,6 +22,8 @@ pub struct ThemeState {
     live_palette: Option<serde_json::Value>,
     #[serde(default)]
     live_mode: String,
+    #[serde(default = "default_live_intensity")]
+    live_intensity: String,
     #[serde(default)]
     live_base_theme: String,
     #[serde(default)]
@@ -38,6 +40,10 @@ fn default_live_source() -> String {
     }
 }
 
+fn default_live_intensity() -> String {
+    "balanced".into()
+}
+
 impl Default for ThemeState {
     fn default() -> Self {
         Self {
@@ -47,6 +53,7 @@ impl Default for ThemeState {
             live_source: default_live_source(),
             live_palette: None,
             live_mode: "workspace".into(),
+            live_intensity: default_live_intensity(),
             live_base_theme: "light".into(),
             live_status: "waiting".into(),
             live_pywal_path: String::new(),
@@ -77,13 +84,24 @@ fn set_theme_state(
     custom_themes: Option<String>,
     live_source: Option<String>,
     live_mode: Option<String>,
+    live_intensity: Option<String>,
     live_pywal_path: Option<String>,
 ) -> Result<(), String> {
-    if live_source.as_deref().is_some_and(|source| !matches!(source, "file" | "pywal" | "windows")) {
+    let valid_source = |source: &str| {
+        if cfg!(target_os = "windows") {
+            source == "windows"
+        } else {
+            matches!(source, "file" | "pywal")
+        }
+    };
+    if live_source.as_deref().is_some_and(|source| !valid_source(source)) {
         return Err("Unknown live theme source".into());
     }
     if live_mode.as_deref().is_some_and(|mode| !matches!(mode, "workspace" | "interface" | "accent")) {
         return Err("Unknown synchronization mode".into());
+    }
+    if live_intensity.as_deref().is_some_and(|intensity| !matches!(intensity, "subtle" | "balanced" | "vivid")) {
+        return Err("Unknown live theme intensity".into());
     }
     let mut current = state.0.lock().map_err(|e| e.to_string())?;
     if let Some(id) = theme_id {
@@ -106,6 +124,9 @@ fn set_theme_state(
     }
     if let Some(mode) = live_mode {
         current.live_mode = mode;
+    }
+    if let Some(intensity) = live_intensity {
+        current.live_intensity = intensity;
     }
     if let Some(path) = live_pywal_path {
         if current.live_pywal_path != path {

@@ -177,7 +177,7 @@ const legacyThemes: ThemeConfig[] = [
       editor: "#ffffff",
       text: "#000000",
       accent: "#000000",
-      sidebar: "#f4f4f6",
+      sidebar: "#ffffff",
       button: "#000000",
     }, false),
   },
@@ -191,7 +191,7 @@ const legacyThemes: ThemeConfig[] = [
       editor: "#000000",
       text: "#deddda",
       accent: "#9a9996",
-      sidebar: "#101012",
+      sidebar: "#000000",
       button: "#c3c3c3",
     }, true),
   },
@@ -568,8 +568,10 @@ export function getEditorVars(t: ThemeConfig, _appScale: number = 100, fountainC
   const timelineBackground = c.sidebar;
   const timelineInk = automaticInk(timelineBackground);
   const ui = resolveUiColors(c);
+  const isPitchTheme = t.id === 'pitch-white' || t.id === 'pitch-black' || t.id === 'pitch-adaptive';
   // Compute at the active theme scope, including secondary windows and live previews.
   const chrome = (amount: number) => {
+    if (isPitchTheme) return c.sidebar;
     const tint = blend(timelineInk, c.sidebar, amount);
     return [ui.ink, ui.secondary].every(ink => contrast(ink, tint) >= 4.5)
       ? tint : c.sidebar;

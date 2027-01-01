@@ -29,9 +29,9 @@ it("explains how to preserve a distributed draft and suggest cuts", () => {
 it("provides the Live Theme integration instructions in the Quick Guide", () => {
   render(<QuickGuideModal isOpen onClose={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "Live Theme" }));
-  expect(screen.getByText("Matugen (Linux and Windows)")).toBeInTheDocument();
+  expect(screen.getByText("Matugen")).toBeInTheDocument();
   expect(screen.getByText("Pywal / Pywal16")).toBeInTheDocument();
-  expect(screen.getByText("Windows Accent")).toBeInTheDocument();
+  expect(screen.queryByText("Windows Accent")).not.toBeInTheDocument();
   expect(screen.getByText(/\[templates\.actone\]/)).toBeInTheDocument();
   expect(screen.queryByPlaceholderText("Search syntax...")).not.toBeInTheDocument();
 });

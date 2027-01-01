@@ -292,36 +292,65 @@ describe("Live Theme synchronization modes", () => {
   });
 
   it("uses the Windows accent and readable generated foregrounds", async () => {
-    Object.defineProperty(window, "__TAURI_INTERNALS__", { configurable: true, value: {} });
-    resetThemeEngine();
-    localStorage.clear();
-    vi.mocked(tauriEvent.listen).mockResolvedValueOnce(() => {});
-    vi.mocked(tauriCore.invoke).mockResolvedValueOnce({
-      theme_id: "live", app_scale: 100, custom_themes: "[]", live_source: "windows",
-      live_palette: { interface: "#000000", paper: "#000000", accent: "#0078d4" },
-    });
-    const state = await initThemeEngine();
-    const live = JSON.parse(state.customThemes)[0];
-    expect(live.isDark).toBe(true);
-    expect(live.colors.accent).toBe("#0078d4");
-    expect(live.colors.editorText).toBe("#f5f5f5");
-    expect(live.colors.sidebar).toBe("#00070d");
+    const agent = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Windows NT 10.0");
+    try {
+      Object.defineProperty(window, "__TAURI_INTERNALS__", { configurable: true, value: {} });
+      resetThemeEngine();
+      localStorage.clear();
+      vi.mocked(tauriEvent.listen).mockResolvedValueOnce(() => {});
+      vi.mocked(tauriCore.invoke).mockResolvedValueOnce({
+        theme_id: "live", app_scale: 100, custom_themes: "[]", live_source: "windows",
+        live_palette: { interface: "#000000", paper: "#000000", accent: "#0078d4" },
+      });
+      const state = await initThemeEngine();
+      const live = JSON.parse(state.customThemes)[0];
+      expect(live.isDark).toBe(true);
+      expect(live.colors.accent).toBe("#0078d4");
+      expect(live.colors.editorText).toBe("#f5f5f5");
+      expect(live.colors.sidebar).toBe("#001626");
+      expect(live.colors.editor).toBe("#00070d");
+    } finally {
+      agent.mockRestore();
+    }
+  });
+
+  it.each([
+    ["subtle", "#000a11", "#000204"],
+    ["balanced", "#001626", "#00070d"],
+    ["vivid", "#002644", "#000e19"],
+  ])("scales Windows Accent expressiveness for %s intensity", async (live_intensity, sidebar, editor) => {
+    const agent = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Windows NT 10.0");
+    try {
+      Object.defineProperty(window, "__TAURI_INTERNALS__", { configurable: true, value: {} });
+      resetThemeEngine();
+      localStorage.clear();
+      vi.mocked(tauriEvent.listen).mockResolvedValueOnce(() => {});
+      vi.mocked(tauriCore.invoke).mockResolvedValueOnce({
+        theme_id: "live", app_scale: 100, custom_themes: "[]", live_source: "windows", live_intensity,
+        live_palette: { interface: "#000000", paper: "#000000", accent: "#0078d4" },
+      });
+      const state = await initThemeEngine();
+      expect(state.liveIntensity).toBe(live_intensity);
+      expect(JSON.parse(state.customThemes)[0].colors).toMatchObject({ sidebar, editor });
+    } finally {
+      agent.mockRestore();
+    }
   });
 });
 
 it.each([
-  ["Windows NT 10.0", "windows"],
-  ["X11; Linux x86_64", "file"],
-])("defaults Live Theme on %s and restores a saved Pywal choice", async (platform, expected) => {
+  ["Windows NT 10.0", "windows", "windows"],
+  ["X11; Linux x86_64", "file", "pywal"],
+])("defaults Live Theme on %s and enforces platform-supported sources", async (platform, expectedDefault, expectedRestored) => {
   const agent = vi.spyOn(navigator, "userAgent", "get").mockReturnValue(platform);
   try {
     resetThemeEngine();
-    expect(defaultLiveSource()).toBe(expected);
-    expect(getThemeState().liveSource).toBe(expected);
+    expect(defaultLiveSource()).toBe(expectedDefault);
+    expect(getThemeState().liveSource).toBe(expectedDefault);
     vi.mocked(tauriCore.invoke).mockResolvedValueOnce({
       theme_id: "live", app_scale: 100, custom_themes: "[]", live_source: "pywal",
     });
-    expect((await initThemeEngine()).liveSource).toBe("pywal");
+    expect((await initThemeEngine()).liveSource).toBe(expectedRestored);
   } finally {
     agent.mockRestore();
     resetThemeEngine();

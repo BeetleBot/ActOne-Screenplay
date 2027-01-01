@@ -6,8 +6,9 @@ import { listen } from "@tauri-apps/api/event";
 import { DEFAULTS } from "../constants/defaults";
 import { STORAGE_KEYS } from "../constants";
 
-export interface ThemeState { themeId: string; appScale: number; customThemes: string; liveSource?: string; liveMode?: string; liveStatus?: string; livePywalPath?: string }
-interface NativeThemeState { theme_id: string; app_scale: number; custom_themes: string; live_source?: string; live_palette?: Record<string, unknown>; live_mode?: string; live_base_theme?: string; live_status?: string; live_pywal_path?: string }
+export type LiveIntensity = "subtle" | "balanced" | "vivid";
+export interface ThemeState { themeId: string; appScale: number; customThemes: string; liveSource?: string; liveMode?: string; liveIntensity?: LiveIntensity; liveStatus?: string; livePywalPath?: string }
+interface NativeThemeState { theme_id: string; app_scale: number; custom_themes: string; live_source?: string; live_palette?: Record<string, unknown>; live_mode?: string; live_intensity?: string; live_base_theme?: string; live_status?: string; live_pywal_path?: string }
 type ThemeChangeCallback = (state: ThemeState) => void;
 let currentState: ThemeState | null = null;
 let initializing: Promise<ThemeState> | null = null;
@@ -18,6 +19,18 @@ const isNative = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in
 export function defaultLiveSource() {
   return typeof navigator !== "undefined" && navigator.userAgent.includes("Windows") ? "windows" : "file";
 }
+export function normalizeLiveSource(source?: string): "windows" | "file" | "pywal" {
+  if (defaultLiveSource() === "windows") return "windows";
+  return source === "pywal" ? "pywal" : "file";
+}
+export function normalizeLiveIntensity(intensity?: string): LiveIntensity {
+  return intensity === "subtle" || intensity === "vivid" ? intensity : "balanced";
+}
+const WINDOWS_INTENSITY_WEIGHTS: Record<LiveIntensity, { surface: number; paper: number }> = {
+  subtle: { surface: 0.08, paper: 0.02 },
+  balanced: { surface: 0.18, paper: 0.06 },
+  vivid: { surface: 0.32, paper: 0.12 },
+};
 
 function fallback(): ThemeState { return { themeId: String(DEFAULTS[STORAGE_KEYS.THEME_ID]), appScale: Number(DEFAULTS[STORAGE_KEYS.APP_SCALE]), customThemes: "[]", liveSource: defaultLiveSource() }; }
 function cached(): ThemeState {
@@ -42,6 +55,8 @@ function publish(state: ThemeState): void {
 }
 function fromNative(state: NativeThemeState): ThemeState {
   let customThemes = state.custom_themes;
+  const liveSource = normalizeLiveSource(state.live_source);
+  const liveIntensity = normalizeLiveIntensity(state.live_intensity);
   const palette = state.live_palette;
   if (palette && isHexColor(palette.interface) && isHexColor(palette.paper) && isHexColor(palette.accent)) {
     try {
@@ -49,8 +64,13 @@ function fromNative(state: NativeThemeState): ThemeState {
       const base = resolveThemeConfig(state.live_base_theme || "light", custom, typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches);
       const accentOnly = state.live_mode === "accent";
       const preservePaper = accentOnly || state.live_mode === "interface";
-      const surface = state.live_source === "windows" ? blend(palette.accent, palette.interface, 0.06) : palette.interface;
-      const paper = state.live_source === "pywal" ? blend(automaticInk(palette.paper), palette.paper, 0.035) : palette.paper;
+      const weights = WINDOWS_INTENSITY_WEIGHTS[liveIntensity];
+      const surface = liveSource === "windows" ? blend(palette.accent, palette.interface, weights.surface) : palette.interface;
+      const paper = liveSource === "windows"
+        ? blend(palette.accent, palette.paper, weights.paper)
+        : liveSource === "pywal"
+          ? blend(automaticInk(palette.paper), palette.paper, 0.035)
+          : palette.paper;
       const colors = compileTheme({
         interface: accentOnly ? base.colors.sidebar : surface,
         paper: preservePaper ? base.colors.editor : paper,
@@ -61,7 +81,7 @@ function fromNative(state: NativeThemeState): ThemeState {
       customThemes = JSON.stringify([...custom.filter(t => t.id !== "live"), { id: "live", name: "Live Theme", colors, isDark: themeIsDark(colors) }]);
     } catch { /* Retain existing themes. */ }
   }
-  return { themeId: state.theme_id, appScale: normalizeScale(state.app_scale), customThemes, liveSource: state.live_source || defaultLiveSource(), liveMode: state.live_mode || "workspace", liveStatus: state.live_status || "waiting", livePywalPath: state.live_pywal_path || "" };
+  return { themeId: state.theme_id, appScale: normalizeScale(state.app_scale), customThemes, liveSource, liveMode: state.live_mode || "workspace", liveIntensity, liveStatus: state.live_status || "waiting", livePywalPath: state.live_pywal_path || "" };
 }
 
 
@@ -98,8 +118,9 @@ export async function setThemeState(partial: Partial<ThemeState>): Promise<void>
   if (partial.customThemes !== undefined) {
     try { payload.customThemes = JSON.stringify((JSON.parse(partial.customThemes) as CustomTheme[]).filter(t => t.id !== "live")); } catch { payload.customThemes = partial.customThemes; }
   }
-  if (partial.liveSource !== undefined) payload.liveSource = partial.liveSource;
+  if (partial.liveSource !== undefined) payload.liveSource = normalizeLiveSource(partial.liveSource);
   if (partial.liveMode !== undefined) payload.liveMode = partial.liveMode;
+  if (partial.liveIntensity !== undefined) payload.liveIntensity = normalizeLiveIntensity(partial.liveIntensity);
   if (partial.livePywalPath !== undefined) payload.livePywalPath = partial.livePywalPath;
   try { await invoke("set_theme_state", payload); } catch { /* Keep the local selection available. */ }
 }

@@ -186,7 +186,14 @@ pub fn start(app: AppHandle) {
             let (source, pywal_path) = {
                 let Ok(current) = state.0.lock() else { break };
                 if current.theme_id == "live" {
-                    (current.live_source.clone(), current.live_pywal_path.clone())
+                    let normalized_source = if cfg!(target_os = "windows") {
+                        "windows".to_string()
+                    } else if current.live_source == "pywal" {
+                        "pywal".to_string()
+                    } else {
+                        "file".to_string()
+                    };
+                    (normalized_source, current.live_pywal_path.clone())
                 } else {
                     (String::new(), String::new())
                 }

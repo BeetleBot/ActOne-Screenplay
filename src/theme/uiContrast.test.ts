@@ -41,3 +41,33 @@ it("can initialize every built-in window theme at startup", () => {
     expect(createActOneTheme(theme).components?.MuiCssBaseline?.styleOverrides).toContain("--surface-titlebar:");
   }
 });
+
+it("keeps pitch-white and pitch-black surfaces pure white and pure black", () => {
+  for (const [id, expected] of [
+    ["pitch-white", "#ffffff"],
+    ["pitch-black", "#000000"],
+    ["pitch-adaptive", "#ffffff"],
+  ] as const) {
+    const theme = themes.find(t => t.id === id);
+    expect(theme).toBeDefined();
+    expect(theme!.colors.editor).toBe(expected);
+    expect(theme!.colors.sidebar).toBe(expected);
+    expect(theme!.colors.dropdown).toBe(expected);
+
+    const vars = getEditorVars(theme!);
+    for (const key of [
+      "--bg-app",
+      "--bg-sidebar",
+      "--bg-editor-wrapper",
+      "--bg-dropdown",
+      "--surface-titlebar",
+      "--surface-activitybar",
+      "--surface-panel-header",
+      "--titlebar-bg",
+    ] as const) {
+      expect(vars[key], `${id} ${key}`).toBe(expected);
+    }
+    expect(contrast(vars["--status-ink"], vars["--surface-titlebar"])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme!.colors.text, vars["--surface-titlebar"])).toBeGreaterThanOrEqual(4.5);
+  }
+});
