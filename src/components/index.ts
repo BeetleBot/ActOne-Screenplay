@@ -30,7 +30,7 @@ export { SettingsWindow } from './SettingsWindow';
 export { ThemeManagerWindow } from './ThemeManagerWindow';
 export { XrayWindow } from './XrayWindow';
 export { TutorialsWindow } from './TutorialsWindow';
-export { TranslateDocumentModal } from './TranslateDocumentModal';
+export { TranslationController } from './TranslationController';
 export { QuickGuideModal } from './QuickGuideModal';
 export { AiModelPalette } from './AiModelPalette';
 

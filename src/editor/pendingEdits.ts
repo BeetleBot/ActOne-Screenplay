@@ -3,7 +3,7 @@ interface PendingEditor {
   fileId: string;
   flush: () => void;
   readText?: (scriptFileName: string) => string | undefined;
-  replace?: (scriptId: string, text: string) => boolean;
+  replace?: (scriptId: string, text: string, translation?: boolean) => boolean;
 }
 
 const editors = new Set<PendingEditor>();
@@ -14,9 +14,9 @@ export function registerPendingEditor(fileId: string, flush: () => void, readTex
   return () => { editors.delete(editor); };
 }
 
-export function rewriteOpenScreenplay(fileId: string, scriptId: string, text: string) {
+export function rewriteOpenScreenplay(fileId: string, scriptId: string, text: string, translation = false) {
   for (const editor of editors) {
-    if (editor.fileId === fileId && editor.replace?.(scriptId, text)) return true;
+    if (editor.fileId === fileId && editor.replace?.(scriptId, text, translation)) return true;
   }
   return false;
 }

@@ -46,7 +46,7 @@ describe("native translation job integration", () => {
         setTranslationState: vi.fn(),
         setTranslatingTarget: vi.fn(),
         setTranslationJob: vi.fn(),
-        setIsTranslationModalOpen: vi.fn(),
+
         registerTranslationAbort: vi.fn(),
         getTranslationState: () => "running",
       },
@@ -75,6 +75,27 @@ describe("native translation job integration", () => {
     expect(p.updateFileScriptContent).toHaveBeenLastCalledWith("file", 1, expect.stringContaining("வணக்கம்"), "Tamil");
     expect(p.uiActions.registerTranslationAbort).toHaveBeenLastCalledWith(null);
   });
+  it.each([undefined, 1])("excludes kept lines and limits a single retry to %s", async (retryLine) => {
+    const p = params();
+    const lines = ["!Already translated.", "~Sing again.~", "!Keep me.", "!Another."];
+    const items = lines.map((line, i) => ({
+      line: i, scene: 0, heading: "Room", indent: "", prefix: i === 1 ? "" : "!", suffix: "",
+      element: { id: String(i), kind: "action", speaker: "", text: i === 1 ? line : line.slice(1) },
+    }));
+    invoke.mockResolvedValueOnce({
+      id: "saved", lines, items, language: "Tamil", completed: ["0"], failed: ["1", "2", "3"],
+      destination: "ollama:http://localhost:11434", totalScenes: 1, currentHeading: "Room",
+    });
+    invoke.mockImplementationOnce(async (_, args) => args.request.job);
+    await runTranslationJob({ ...p, lines, nativeJobId: "saved", keptLines: [2], retryLine });
+    const { job, retry } = invoke.mock.calls[1][1].request;
+    expect(retry).toBe(false);
+    expect(job.id).not.toBe("saved");
+    expect(job.completed).toEqual(["0"]);
+    expect(job.failed).toEqual(retryLine === undefined ? ["2"] : ["2", "3"]);
+    expect(job.items[1]).toMatchObject({ prefix: "~", suffix: "~", element: { text: "Sing again." } });
+  });
+
   it("rejects resume if a writer edited the translation target", async () => {
     const p = params();
     invoke.mockResolvedValueOnce({ lines: ["different checkpoint"] });

@@ -8,7 +8,7 @@ const TitlePageEditorModal = lazy(() => import('./TitlePageEditorModal').then(mo
 const BugReportModal = lazy(() => import('./BugReportModal').then(module => ({ default: module.BugReportModal })));
 const QuickGuideModal = lazy(() => import('./QuickGuideModal').then(module => ({ default: module.QuickGuideModal })));
 import { ErrorBoundary } from './ErrorBoundary';
-import { TranslateDocumentModal } from './TranslateDocumentModal';
+import { TranslationController } from './TranslationController';
 import { Alert } from '@mui/material';
 import { useFile, useUI } from '../context';
 import { openExportScriptWindow } from '../utils/exportWindow';
@@ -129,8 +129,8 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
           /></Suspense>
         )}
       </ErrorBoundary>
-      <ErrorBoundary name="translation-progress-modal">
-        <TranslateDocumentModal />
+      <ErrorBoundary name="document-translation">
+        <TranslationController />
       </ErrorBoundary>
     </>
   );

@@ -3,7 +3,7 @@ import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useCoreCodeMirror } from "./useCoreCodeMirror";
 import { readEditorPosition } from "../utils/editorPosition";
-import { flushPendingEditorEdits } from "./pendingEdits";
+import { flushPendingEditorEdits, rewriteOpenScreenplay } from "./pendingEdits";
 import { undo } from "@codemirror/commands";
 import { revisionField } from "./revisions/state";
 import type { ScriptRevisions } from "../utils/bundleMetadata";
@@ -245,4 +245,24 @@ it.each(["md", "fountain"])("saves the %s viewport before React removes its scro
   editor.unmount();
   expect(area.scrollTop).toBe(0);
   expect(readEditorPosition(app.path, app.script)?.scrollTop).toBe(640);
+});
+
+it("keeps the reader on the same line across translation checkpoints", () => {
+  app.script = "files/translation.fountain";
+  app.activeScriptId = "translation";
+  app.text = Array.from({ length: 100 }, (_, i) => "Action " + i).join("\n");
+  const editor = mount();
+  const view = editor.result.current.current!;
+  act(() => view.dispatch({ selection: { anchor: view.state.doc.line(65).from + 3 } }));
+  for (const [index, top] of [640, 850].entries()) {
+    editor.area.scrollTop = top;
+    const lines = view.state.doc.toString().split("\n");
+    lines[index] = "அவள் கதவைத் திறக்கிறாள்.";
+    act(() => {
+      expect(rewriteOpenScreenplay(app.fileId, "translation", lines.join("\n"), true)).toBe(true);
+    });
+    expect(view.state.selection.main.head).toBe(view.state.doc.line(65).from + 3);
+    expect(editor.area.scrollTop).toBe(top);
+  }
+  editor.unmount();
 });

@@ -72,4 +72,4 @@ An explicit whole-screenplay request starts the Rust indexing job. It summarizes
 
 ## Translation setup
 
-Whole-document setup starts the translation job directly from Start Translation. There is no glossary generation or review step. The modal passes the writer's trimmed custom instructions to `runTranslationJob`; native job checkpoints retain those instructions for resume/retry. The native job processes sequential batches within scene boundaries, with at most eight elements per checkpoint batch and four per provider request and a context-based input budget. Successful batches are checkpointed for resume/retry.
+The [whole-document translation window](../TRANSLATION_SYSTEM.md) keeps setup, progress and results in the same Tauri webview. Requests stay within a scene and include at most four elements. Each validated group is checkpointed independently. Resume skips successful work, including successes in partially translated scenes.

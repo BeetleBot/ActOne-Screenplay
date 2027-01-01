@@ -9,6 +9,7 @@
     "plugins",
     "about",
     "revision-options",
+    "document-translation",
     "diff-viewer",
     "project-settings-*",
     "theme-manager",

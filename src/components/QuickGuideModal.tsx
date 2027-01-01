@@ -255,6 +255,11 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                 Turn off Preview changes before applying for immediate edits.
                 Under Translation, choose a dialogue style and whether to keep character names.
                 Saved whole-document preferences take precedence when you translate an entire script.
+                Choose Translate Whole Document to create a copy. Check which parts to translate, including parentheticals,
+                then choose Start Translation. The percentage tracks translated passages. Close the window to keep working.
+                You can scroll through the copy as it translates. In Scripts, choose Show Progress or Translation details under the copy. Use Previous and Next to review
+                missed passages. Choose Retry this line to translate just that passage. Keep original skips it
+                when retrying the rest. Undo keep adds it back to the retry list. Stop keeps saved progress. Dismiss hides the status in Scripts and keeps your translated copy.
               </Typography>
               <Typography variant="body2">
                 If a project exceeds a save limit, keep it open. Use <strong>Export Script</strong> (Ctrl+Shift+P)

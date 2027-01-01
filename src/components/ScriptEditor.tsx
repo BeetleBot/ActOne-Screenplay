@@ -50,7 +50,7 @@ export const ScriptEditor = React.memo(() => {
   const {
     setActiveRightPane,
     setActiveTab,
-    setIsTranslationModalOpen,
+    setIsTranslationWindowOpen,
     setTranslationSetupTarget,
     openCharacterRename,
   } = useUI();
@@ -334,7 +334,7 @@ export const ScriptEditor = React.memo(() => {
     closeMenu();
     if (!activeFileId) return;
     setTranslationSetupTarget({ fileId: activeFileId, scriptIndex: activeScriptIndex });
-    setIsTranslationModalOpen(true);
+    setIsTranslationWindowOpen(true);
   };
 
   const handleHighlightScene = (colorName: string, closeMenu: () => void) => {

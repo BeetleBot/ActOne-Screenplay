@@ -1,3 +1,4 @@
+import { applyTranslationUpdate } from "./translationUpdate";
 import { lineIdsField, type LineIdState } from "./lineIds";
 import { edgeLineNumbers } from "./edgeLineNumbers";
 import { searchHighlightPlugin } from "./searchHighlights";
@@ -206,6 +207,7 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
   
   const isScriptTranslating = (translationState === "running" || translationState === "paused") && translatingTarget?.fileId === activeFileId && translatingTarget?.scriptIndex === activeScriptIndex;
   
+  const translatedDocRef = useRef<Text | null>(null);
   const lastScriptKeyRef = useRef("");
   const currentScriptKey = `${activeFileId}::${documentId || scriptFileName || activeScriptIndex}`;
   const positionSessionRef = useRef<EditorPositionSession | null>(null);
@@ -239,11 +241,14 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
     if (target.fileId === activeFileId && target.scriptFileName === script) {
       return viewRef.current?.state.doc.toString();
     }
-  }, (scriptId, text) => {
+  }, (scriptId, text, translation) => {
     const view = viewRef.current;
     const live = view?.state.field(revisionField, false);
     if (!view || live?.target.documentId !== scriptId || live.target.projectId !== activeFileId) return false;
-    if (view.state.doc.toString() !== text) {
+    if (translation) {
+      applyTranslationUpdate(view, text, getScrollArea(view));
+      translatedDocRef.current = view.state.doc;
+    } else if (view.state.doc.toString() !== text) {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, userEvent: "rewrite" });
     }
     flushPendingRef.current();
@@ -542,6 +547,11 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
       } else {
         if (pendingRawTextRef.current !== null || rawText === lastDispatchedTextRef.current) return;
         const docCurrent = view.state.doc.toString();
+        if (isScriptTranslating && rawText !== docCurrent) {
+          applyTranslationUpdate(view, rawText, getScrollArea(view));
+          translatedDocRef.current = view.state.doc;
+          return;
+        }
         if (rawText !== docCurrent) {
           const scrollArea = getScrollArea(view);
           const savedScrollTop = scrollArea ? scrollArea.scrollTop : null;
@@ -629,6 +639,8 @@ export function useCoreCodeMirror({ containerRef, extraExtensions = [], onScript
       // During reopening, parser/layout updates must not preserve a temporary
       // top-of-document viewport over the saved viewport restoration.
       if (positionSessionRef.current?.isRestoring()) return;
+      if (translatedDocRef.current === view.state.doc && pendingScrollToRef.current === null) return;
+      translatedDocRef.current = null;
       const screenText = parsedDoc.screenplayText;
       const pendingTarget = pendingScrollToRef.current;
 

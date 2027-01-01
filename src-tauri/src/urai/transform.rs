@@ -100,10 +100,19 @@ fn prompt(request: &TransformRequest, batch: &[Element]) -> (String, String) {
         system.push_str(&format!(" Element: {}.", label(&batch[0])));
         batch[0].text.clone()
     } else {
+        let labels = batch
+            .iter()
+            .enumerate()
+            .map(|(i, e)| format!("{}: {}", i + 1, label(e)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        system.push_str(&format!(
+            " Reference only, do not include these labels in the output: {labels}."
+        ));
         batch
             .iter()
             .enumerate()
-            .map(|(i, e)| format!("{}|{}: {}", i + 1, label(e), e.text))
+            .map(|(i, e)| format!("{}|{}", i + 1, e.text))
             .collect::<Vec<_>>()
             .join("\n")
     };
@@ -150,11 +159,13 @@ fn check_output(raw: &str, batch: &[Element], tamil: bool) -> Option<Vec<Replace
             return None;
         }
         if tamil && !text.chars().any(|c| ('\u{0b80}'..='\u{0bff}').contains(&c)) {
+            let word = text.trim_matches(|c: char| !c.is_alphabetic());
             let name_or_number = text == e.text.trim()
-                && (!text.chars().any(char::is_alphabetic)
-                    || (text.split_whitespace().count() == 1
-                        && text.starts_with(char::is_uppercase)
-                        && !text.ends_with(['.', '!', '?'])));
+                && (word.is_empty()
+                    || (word.split_whitespace().count() == 1
+                        && (word.chars().all(char::is_uppercase)
+                            || (word.starts_with(char::is_uppercase)
+                                && !text.ends_with(['.', '!', '?'])))));
             if !name_or_number {
                 return None;
             }
@@ -169,12 +180,15 @@ fn check_output(raw: &str, batch: &[Element], tamil: bool) -> Option<Vec<Replace
 
 pub async fn run(request: &TransformRequest) -> Result<TransformResult, String> {
     let caps = provider::discover(&request.config).await;
-    run_with(request, &caps).await
+    run_with(request, &caps, false, || {}).await
 }
 
 pub async fn run_with(
     request: &TransformRequest,
     caps: &provider::Capabilities,
+    // Jobs commit each successful sub-batch. Inline edits remain atomic.
+    checkpoint: bool,
+    mut retrying: impl FnMut(),
 ) -> Result<TransformResult, String> {
     let translate = request.operation == "translate";
     if !translate && request.operation != "rephrase" {
@@ -217,10 +231,16 @@ pub async fn run_with(
             continue;
         }
         if available < 128 {
+            if checkpoint {
+                break;
+            }
             return Err("This passage and its instructions exceed the model context.".into());
         }
         let mut success = None;
         for attempt in 0..if batch.len() == 1 { 2 } else { 1 } {
+            if attempt > 0 {
+                retrying();
+            }
             let output = if attempt == 0 {
                 desired.min(available)
             } else {
@@ -249,9 +269,16 @@ pub async fn run_with(
         }
         if let Some(items) = success {
             replacements.extend(items);
-            offset += batch.len()
+            offset += batch.len();
+            if checkpoint {
+                break;
+            }
         } else if batch.len() > 1 {
+            retrying();
             width = batch.len() / 2
+        } else if checkpoint {
+            // An empty result means this one isolated element exhausted its attempts.
+            break;
         } else {
             return Err(format!(
                 "UrAI couldn't produce a complete, valid result for passage {} after retrying.",

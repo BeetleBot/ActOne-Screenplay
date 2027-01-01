@@ -1,3 +1,4 @@
+import { translationEvent } from "./translationUpdate";
 import { Compartment } from "@codemirror/state";
 import { ViewPlugin, ViewUpdate, EditorView } from "@codemirror/view";
 import { getScriptSwitchToken } from "./useCoreCodeMirror";
@@ -12,6 +13,7 @@ export const typewriterScrollPlugin = ViewPlugin.fromClass(
 
     update(update: ViewUpdate) {
       if (!(update.docChanged || update.selectionSet)) return;
+      if (update.transactions.some(tr => tr.isUserEvent(translationEvent))) return;
       if (!update.state.selection.main.empty) return;
       
       const isPointerEvent = update.transactions.some(tr => 

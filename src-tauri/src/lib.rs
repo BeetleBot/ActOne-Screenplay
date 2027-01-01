@@ -1360,6 +1360,7 @@ pub fn run() {
                     "crash-report",
                     "about",
                     "revision-options",
+                    "document-translation",
                     "export-script",
                 ])
                 .build(),

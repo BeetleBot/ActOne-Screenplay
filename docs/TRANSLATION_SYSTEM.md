@@ -1,81 +1,37 @@
-# Translation System & Progress Modal Architecture
+# Whole-document translation
 
-## 1. Overview
-The **Translation System** in ActOne provides whole-script and selection-based screenwriting translation powered by local (Ollama) and cloud (OpenAI-compatible) LLMs. It is designed to preserve Fountain screenplay formatting, maintain full scene context for natural dialogue translation, prevent character name corruption, survive provider rate limits, and execute scene-by-scene with adaptive chunking.
+## Window and job ownership
 
----
+`TranslationController` runs with the main editor. It reads live script text, resolves model credentials, validates the setup and creates a duplicate. The original remains unchanged. It also owns the translation job while its window is closed.
 
-## 2. Architecture & Key Components
+`src/components/translation/TranslationWindow.tsx` opens a single Tauri webview named `document-translation`. Setup, progress and the outcome share one fixed 560 × 680 window. The desktop view uses the normal application scale and theme. The child subscribes to `translation-view`, sends `translation-ready`, and returns session-bound `translation-action` messages. The parent resolves model IDs locally. Do not send API credentials in view data. The non-Tauri rendering of the surface supports component testing.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                       UI Layer                              │
-│  - ScriptsView (Project Pane Context Menu)                  │
-│  - ScriptEditor (Editor Context Menu)                       │
-│  - TranslateDocumentModal (Setup & Real-time Progress Modal)│
-│  - StatusBar (Bottom-left in-flight indicator)              │
-└──────────────────────────────┬──────────────────────────────┘
-                                │ Dispatches Job
-                                ▼
-┌─────────────────────────────────────────────────────────────┐
-│                 translationEngine.ts                        │
-│  - Native job creation & checkpointed progress              │
-│  - AST & Fountain Line Classifier (Preserves Syntax)        │
-│  - Scene Segmentation (Heading-to-Heading units)            │
-│  - Adaptive Chunking (Splits scenes >35 lines at character cues)
-│  - Custom Per-Document Instruction injection                │
-│  - Element Selection (Heading, Action, Dialogue, etc.)      │
-│  - Tolerant line-by-line response parsing                   │
-│  - Auto-throttling & HTTP 429 RateLimit backoff with UI countdown
-│  - Per-Scene Failure Tracking & Manual Retry Support        │
-└──────────────────────────────┬──────────────────────────────┘
-                                │ Streams Chunks
-                                ▼
-┌─────────────────────────────────────────────────────────────┐
-│                  AI Provider Layer                          │
-│  - Ollama (Local LLM e.g. Gemma 2 9B, Mistral, Llama, Qwen) │
-│    ↳ Rust proxy forwards num_predict (max_tokens) & num_ctx │
-│  - OpenAI-compatible (Groq, OpenAI, OpenRouter, DeepSeek)   │
-│    ↳ HTTP 429 detection & Retry-After header parsing        │
-└──────────────────────────────┘
-```
+Closing the window does not cancel a job. Scripts View shows the current percentage or outcome on the target copy. Use Show Progress or Translation details to reopen it. The Stop action aborts the native request and retains the checkpoint. Pause takes effect between requests.
 
----
+## Source and work items
 
-## 3. Detailed Workflow: How Translation Works
+`document.ts` maps Fountain types to setup categories and derives the selected element and scene counts. Dialogue includes dual dialogue and lyrics. Action includes centered action, shots and synopses. Both parenthetical types are selected by default for new configurations. Existing remembered choices take precedence. Scene headings and transitions are opt-in. Production metadata at the end of a line is kept outside the text sent to the model.
 
-### Step 1: Setup & Job Creation
-Start Translation validates that a model is configured, duplicates the source screenplay, and starts `runTranslationJob` directly. Custom instructions are passed to the native job and saved in its checkpoint. Provider errors surface through job progress; there is no separate model preparation request before starting translation.
+`translationEngine.ts` separates prefixes, indentation and suffixes and assigns work UIDs. The native job owns the association between each UID and its original line. A scene may span several requests. The model receives text with short numbers for multi-element requests. Speaker and element labels are reference information, not translation targets.
 
-### Step 2: Scene Segmentation & Adaptive Chunking
-Instead of decontextualized arbitrary batches of lines, ActOne segments the screenplay into **natural scenes**:
-* **Scene Boundaries:** Every `LineType.heading` marks a scene boundary. Any translatable lines before the first heading are grouped as a "Preamble".
-* **Adaptive Chunking:** If a scene exceeds 35 translatable lines, the engine automatically splits it at the nearest character-cue boundary (`LineType.character`). Each part receives the scene heading context and is tracked with part numbers (e.g. `(Part 2 of 3)`).
+## Reading during translation
 
-### Step 3: Natural Prompting & Character Name Preservation
-* Prompts provide the scene heading, the characters active in that scene, any user-provided custom instructions, and the clean screenplay lines.
-* **Tolerant Parsing:** Output is parsed line-by-line without demanding brittle synthetic delimiter schemes (such as `N|text`). If the model provides fewer lines, original text is preserved gracefully.
-* **Character Name Preservation:** Character names are detected from the AST and protected from translation. Leading `@` symbols are stripped when passed to translation prompts, and prompt rules strictly forbid models from prepending `@` to character names in action descriptions or dialogue lines.
-* **Syntax Normalization & Cleaners:** 
-  - Automatically strips model-generated enclosing quotation marks (`"..."`, `'...'`, `“...”`) from dialogue lines.
-  - Automatically strips accidental enclosing parentheses `(...)` from action lines to prevent improper Fountain parenthetical parsing.
-  - Normalizes Fountain escape prefixes (`!`, `.`, `>`, `(`, `)`) to prevent double-wrapping.
-  - **Cross-Lingual Script Sanitizer:** Detects and removes foreign script bleeding (such as CJK/Japanese glyphs or neighboring Indic scripts like Telugu leaking into Tamil translations).
-* A sanity guard ensures dialogue lines that accidentally start with scene headings are rejected.
+The target stays read-only during translation. For an open copy, `applyTranslationUpdate` dispatches changed lines as `rewrite.translation` and preserves selection by line and column. Typewriter mode skips automatic centering for these transactions. The editor compensates for wrapping above the visible line only while the same document and scroll position are still current. A manual scroll takes priority.
 
-### Step 4: Auto-Throttling, Rate-Limit Recovery & Retries
-* **Auto-throttle:** Sequential scene translation begins with a 1-second delay between scenes and decreases down to 500ms on successive completions.
-* **HTTP 429 Handling:** When a provider emits HTTP 429, the `RateLimitError` captures the `Retry-After` header. The engine pauses execution, switches the modal to a waiting state (`⏳ Rate limited — waiting Xs`), and safely resumes when the delay expires.
-* **Network Recovery:** Transient socket drops or provider hiccups trigger up to 3 automatic retries with exponential backoff.
-* **Manual Scene Retry:** Unresolved scenes are tracked by index. The completion screen provides a **"Retry Failed Scenes"** button to re-run only the failed scenes.
+## Progress and recovery
 
----
+- The Rust loop in `src-tauri/src/urai/jobs.rs` submits up to four elements within one scene, bounded by the context budget. The transform engine reduces the request size after malformed or truncated output and retries a single passage once. Jobs commit the first successful group immediately. An exhausted individual passage remains in its original language and is recorded under its UID. Inline transformations still require an atomic result.
+- Each successful group or isolated failure is saved before progress is emitted. Rate limits have bounded retries. Connection failures interrupt the job instead of marking untouched elements failed.
+- Both surfaces use `translationPercent` from `translationProgress.ts`. The numerator is the number of completed UIDs. A scene is complete only if all its selected UIDs succeeded. The current scene is independent of those counts. Time estimates use new successes in the current run and exclude paused time.
+- On completion or interruption the frontend compares parsed line kinds with a reconstructed source. Structural changes restore the affected source lines and flag their IDs for retry. A resume loads the original checkpoint, repeats that validation, verifies the current target against checkpoint text or recorded revisions, and passes rejected IDs back to Rust. Rust checks the destination and skips completed IDs. Checkpoints are plaintext under the application data directory in `urai-jobs`.
+- The window lists failed passages one at a time. Opening a passage activates the copy and navigates to its zero-based document line. The displayed line number is one-based.
 
-## 4. UI & Modal Enhancements
+## Selective retries
 
-### TranslateDocumentModal (`src/components/TranslateDocumentModal.tsx`)
-1. **Custom Instructions Field:** Free-form text input in setup mode for project-specific instructions (e.g., dialect registers, character idioms). Persisted with "Remember my settings".
-2. **Accurate Element Selection:** Mapped directly to `LineType` enum values (Dialogue, Action, Headings, Parentheticals, Transitions).
-3. **Rich Scene Progress:** Real-time indicator showing active scene heading, split part numbers, countdown timers for rate-limited providers, percentage bar, and remaining time estimates.
-4. **Live Streaming Preview:** Displays real-time streaming line preview in the progress modal.
-5. **Post-Completion Summary:** Shows translated scene count, failed scene count, elapsed time, and scene-level retry actions.
+The window stores kept line numbers with the active job. Keep original is reversible and does not count as a translation. Retry this line overrides that choice for the selected line alone. A batch retry skips all kept lines. The controller checks the checkpoint text and provider destination before submitting work. Since native resume clears every failed ID, selective retries seed a fresh checkpoint with the same work UIDs and completed results, retaining excluded IDs in the native failed set. Only IDs outside both sets are submitted. The previous checkpoint remains on disk. Outer lyric and emphasis delimiters move into the prefix and suffix when preparing a request, including retries of older jobs.
+
+## Verification
+
+Run `npm test -- TranslationController TranslationSurface translationJob translationEngine` and `cargo test --manifest-path src-tauri/Cargo.toml --locked --lib urai::`. The opt-in `local_document_translation` test uses a synthetic two-scene Tamil translation with the locally installed Ollama model named by `URAI_EVAL_MODEL`. It checks coverage, markers and script, not linguistic quality.
+
+Scripts hides inactive job details when `statusDismissed` is set. Dismiss preserves the copy and native checkpoint. A new translation run resets the flag.

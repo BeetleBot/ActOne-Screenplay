@@ -41,6 +41,8 @@ pub struct Job {
     pub destination: String,
     pub status: String,
     pub current_heading: String,
+    #[serde(default)]
+    pub current_scene: usize,
     pub total_scenes: usize,
     #[serde(default)]
     pub temperature: Option<f64>,
@@ -55,6 +57,8 @@ pub struct JobRequest {
     pub job: Job,
     pub config: ProviderConfig,
     pub retry: bool,
+    #[serde(default)]
+    pub rejected_ids: Vec<String>,
 }
 fn validate_job(job: &Job, destination: &str) -> Result<(), String> {
     if job.destination != destination {
@@ -113,6 +117,25 @@ fn apply_batch(
     }
     job.source_revisions.push(revision(&job.lines));
     Ok(())
+}
+fn commit_next(
+    job: &mut Job,
+    batch: &[JobItem],
+    result: transform::TransformResult,
+) -> Result<usize, String> {
+    let count = result.replacements.len();
+    if count == 0 {
+        let item = batch.first().ok_or("Missing translation item.")?;
+        job.failed.push(item.element.id.clone());
+        job.last_error = Some(format!("Line {} needs another attempt.", item.line + 1));
+        return Ok(1);
+    }
+    apply_batch(
+        job,
+        batch.get(..count).ok_or("Invalid translation count.")?,
+        result,
+    )?;
+    Ok(count)
 }
 fn pending(job: &Job) -> Vec<JobItem> {
     job.items
@@ -202,6 +225,18 @@ async fn run_job_inner(window: &tauri::WebviewWindow, request: JobRequest) -> Re
     }
     if request.retry {
         job.failed.clear();
+        // The editor parser may have restored lines that changed Fountain structure.
+        let rejected: std::collections::HashSet<_> = request.rejected_ids.iter().collect();
+        job.completed.retain(|id| !rejected.contains(id));
+        for item in &job.items {
+            if rejected.contains(&item.element.id) {
+                job.lines[item.line] = format!(
+                    "{}{}{}{}",
+                    item.indent, item.prefix, item.element.text, item.suffix
+                );
+            }
+        }
+        job.last_error = None;
     }
     job.status = "running".into();
     save(&checkpoint, &job)?;
@@ -219,16 +254,18 @@ async fn run_job_inner(window: &tauri::WebviewWindow, request: JobRequest) -> Re
         // Small coherent batches keep output reliable on local models. Retry only original work ids.
         let mut offset = 0;
         while offset < pending.len() {
-            while paused.load(Ordering::SeqCst) {
+            if paused.load(Ordering::SeqCst) {
                 job.status = "paused".into();
                 emit(&window, &job);
-                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                while paused.load(Ordering::SeqCst) {
+                    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                }
             }
             job.status = "running".into();
             let mut end = offset;
             let mut size = 0;
             while end < pending.len()
-                && end - offset < 8
+                && end - offset < 4
                 && pending[end].scene == pending[offset].scene
             {
                 let next = super::types::estimated_tokens(&pending[end].element.text) + 64;
@@ -240,6 +277,7 @@ async fn run_job_inner(window: &tauri::WebviewWindow, request: JobRequest) -> Re
             }
             let batch = &pending[offset..end];
             job.current_heading = batch[0].heading.clone();
+            job.current_scene = batch[0].scene;
             emit(&window, &job);
             let request = TransformRequest {
                 request_id: job.id.clone(),
@@ -251,7 +289,12 @@ async fn run_job_inner(window: &tauri::WebviewWindow, request: JobRequest) -> Re
             };
             let mut attempt = 0;
             let translated = loop {
-                let result = transform::run_with(&request, &caps).await;
+                job.status = "running".into();
+                let result = transform::run_with(&request, &caps, true, || {
+                    job.status = "retrying".into();
+                    emit(window, &job);
+                })
+                .await;
                 if let Err(error) = &result {
                     if let Some(seconds) = error
                         .strip_prefix("RATE_LIMIT:")
@@ -269,21 +312,11 @@ async fn run_job_inner(window: &tauri::WebviewWindow, request: JobRequest) -> Re
                 }
                 break result;
             };
-            match translated {
-                Ok(result) => {
-                    apply_batch(&mut job, batch, result)?;
-                    job.last_error = None;
-                }
-                Err(error) => {
-                    job.last_error = Some(error);
-                    for item in batch {
-                        job.failed.push(item.element.id.clone());
-                    }
-                }
-            }
+            // Transport errors stop the job without marking untouched work as failed.
+            offset += commit_next(&mut job, batch, translated?)?;
+            job.status = "running".into();
             save(&checkpoint, &job)?;
             emit(&window, &job);
-            offset = end;
         }
         job.status = if job.failed.is_empty() {
             "completed"
@@ -337,11 +370,93 @@ mod tests {
             destination: "ollama:http://localhost:11434".into(),
             status: "running".into(),
             current_heading: String::new(),
+            current_scene: 0,
             total_scenes: 1,
             temperature: Some(0.2),
             last_error: None,
             source_revisions: vec![],
         }
+    }
+    #[tokio::test]
+    #[ignore = "requires a local URAI_EVAL_MODEL"]
+    async fn local_document_translation() {
+        let config = ProviderConfig {
+            provider: "ollama".into(),
+            endpoint: "http://127.0.0.1:11434".into(),
+            model: std::env::var("URAI_EVAL_MODEL").unwrap(),
+            api_key: String::new(),
+            context_tokens: 8192,
+        };
+        let mut j = job();
+        let sources = [
+            "The dog freezes. His ears flatten.",
+            "A sharp hiss erupts across the street.",
+            "Wait, it's all right.",
+            "(whispering)",
+            "*CRASH!* A door slams shut.",
+            "The dog bolts across the grass.",
+            "Stop!",
+            "A brass clock falls from the shelf.",
+        ];
+        j.lines = sources.iter().map(|s| s.to_string()).collect();
+        j.items = sources
+            .iter()
+            .enumerate()
+            .map(|(line, text)| {
+                let kind = match line {
+                    2 | 6 => "[Dialogue: MAYA]",
+                    3 => "[Parenthetical]",
+                    _ => "[Action]",
+                };
+                JobItem {
+                    line,
+                    element: Element {
+                        id: format!("id-{line}"),
+                        text: text.to_string(),
+                        kind: kind.into(),
+                        speaker: kind.into(),
+                    },
+                    scene: line / 4,
+                    ..j.items[0].clone()
+                }
+            })
+            .collect();
+        let caps = super::super::provider::discover(&config).await;
+        for scene in 0..2 {
+            loop {
+                let batch: Vec<_> = pending(&j)
+                    .into_iter()
+                    .filter(|i| i.scene == scene)
+                    .collect();
+                if batch.is_empty() {
+                    break;
+                }
+                let request = TransformRequest {
+                    config: config.clone(),
+                    operation: "translate".into(),
+                    instructions: "Use natural conversation. Preserve names.".into(),
+                    language: "Tamil".into(),
+                    elements: batch.iter().map(|i| i.element.clone()).collect(),
+                    request_id: "fixture".into(),
+                };
+                let result = transform::run_with(&request, &caps, true, || {})
+                    .await
+                    .unwrap();
+                commit_next(&mut j, &batch, result).unwrap();
+            }
+        }
+        assert_eq!(
+            j.completed.len(),
+            sources.len(),
+            "failed IDs: {:?}",
+            j.failed
+        );
+        assert!(
+            j.lines
+                .iter()
+                .all(|s| !s.contains('[')
+                    && s.chars().any(|c| ('\u{0b80}'..='\u{0bff}').contains(&c)))
+        );
     }
     #[test]
     fn rejects_changed_destination_and_duplicate_source() {
@@ -375,6 +490,36 @@ mod tests {
         assert_eq!(remaining[0].element.text, "source 1");
         assert_eq!(recovered.lines[0], "வணக்கம்");
         assert!(!encoded.contains("apiKey"));
+    }
+    #[test]
+    fn commits_success_before_isolated_failure() {
+        let mut j = job();
+        let batch = j.items.clone();
+        let count = commit_next(
+            &mut j,
+            &batch,
+            transform::TransformResult {
+                replacements: vec![transform::Replacement {
+                    id: "line-0".into(),
+                    text: "First".into(),
+                }],
+            },
+        )
+        .unwrap();
+        assert_eq!(count, 1);
+        commit_next(
+            &mut j,
+            &batch[count..],
+            transform::TransformResult {
+                replacements: vec![],
+            },
+        )
+        .unwrap();
+        assert_eq!(j.completed, ["line-0"]);
+        assert_eq!(j.failed, ["line-1"]);
+        assert_eq!(j.lines, ["First", "two"]);
+        j.failed.clear();
+        assert_eq!(pending(&j)[0].element.id, "line-1");
     }
     #[test]
     fn incomplete_batch_does_not_mutate_target() {

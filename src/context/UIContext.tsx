@@ -6,7 +6,10 @@ import { setPrefs } from "../theme/AppPrefsEngine";
 import { getTauriWindow } from "../utils/window";
 
 export interface TranslationJob {
+  statusDismissed?: boolean;
   nativeJobId?: string;
+  projectPath?: string;
+  modelId?: string;
   fileId: string;
   scriptIndex: number;
   scriptName: string;
@@ -32,6 +35,12 @@ export interface TranslationJob {
 
   // Meta
   latestPreview?: string;
+  latestSource?: string;
+  keptLines?: number[];
+  failures?: { line: number; scene: number; text: string }[];
+  initialCount?: number;
+  pauseTime?: number;
+  pausedAt?: number;
   startTime?: number;
   endTime?: number;
   model: string;
@@ -117,8 +126,8 @@ export interface UIContextProps {
   cancelTranslation: () => void;
   pauseTranslation: () => void;
   resumeTranslation: () => void;
-  isTranslationModalOpen: boolean;
-  setIsTranslationModalOpen: (open: boolean) => void;
+  isTranslationWindowOpen: boolean;
+  setIsTranslationWindowOpen: (open: boolean) => void;
   translationSetupTarget: { fileId: string; scriptIndex: number } | null;
   setTranslationSetupTarget: (target: { fileId: string; scriptIndex: number } | null) => void;
   getTranslationState: () => 'idle' | 'running' | 'paused' | 'cancelled';
@@ -272,6 +281,7 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       const stored = localStorage.getItem("actone-active-translation-job");
       if (stored) {
         const parsed = JSON.parse(stored) as TranslationJob;
+        if (parsed.nativeJobId && parsed.state === "completed") return parsed;
         if (parsed.nativeJobId) {
           return { ...parsed, state: "error", statusMessage: "Translation checkpoint available. Resume to continue." };
         }
@@ -279,7 +289,7 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     } catch {}
     return null;
   });
-  const [isTranslationModalOpen, setIsTranslationModalOpen] = useState(false);
+  const [isTranslationWindowOpen, setIsTranslationWindowOpen] = useState(false);
   const [translationSetupTarget, setTranslationSetupTarget] = useState<{ fileId: string; scriptIndex: number } | null>(null);
   const translationAbortRef = useRef<AbortController | null>(null);
 
@@ -331,7 +341,7 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
   const pauseTranslation = useCallback(() => {
     setTranslationState("paused");
-    setTranslationJob((prev) => (prev ? { ...prev, state: "paused" } : null));
+    setTranslationJob((prev) => (prev ? { ...prev, statusMessage: "Pausing after this request…" } : null));
   }, [setTranslationJob]);
 
   const resumeTranslation = useCallback(() => {
@@ -700,8 +710,8 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         cancelTranslation,
         pauseTranslation,
         resumeTranslation,
-        isTranslationModalOpen,
-        setIsTranslationModalOpen,
+        isTranslationWindowOpen,
+        setIsTranslationWindowOpen,
         translationSetupTarget,
         setTranslationSetupTarget,
         getTranslationState,

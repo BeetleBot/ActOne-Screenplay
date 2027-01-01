@@ -3,6 +3,8 @@ import { render, screen, fireEvent, act, waitFor } from "@testing-library/react"
 import React from "react";
 import type { ScriptInfo } from "../utils/actone";
 
+let mockJob: Record<string, unknown> | null = null;
+const mockSetJob = vi.fn();
 let mockScripts: ScriptInfo[] = [];
 let mockActiveScriptIndex = 0;
 let mockIsBundle = true;
@@ -40,7 +42,8 @@ vi.mock("../context", () => ({
     moveScript: mockMoveScript,
   }),
   useUI: () => ({
-    translationJob: null,
+    translationJob: mockJob,
+    setTranslationJob: mockSetJob,
   }),
 }));
 
@@ -50,6 +53,7 @@ import { ScriptsView } from "./ScriptsView";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockJob = null;
   mockScripts = [
     { name: "Screenplay Main", fileName: "main.fountain", type: "fountain", content: "" },
     { name: "Notes & Worldbuilding", fileName: "notes.md", type: "markdown", content: "" },
@@ -60,6 +64,17 @@ beforeEach(() => {
 });
 
 describe("ScriptsView Component", () => {
+  it("dismisses the finished status without deleting the script or job", () => {
+    mockJob = { fileId: "test-file-1", scriptName: "Screenplay Main", state: "completed", nativeJobId: "saved" };
+    const view = render(<ScriptsView />);
+    fireEvent.click(screen.getByText("Dismiss"));
+    mockJob = mockSetJob.mock.calls[0][0](mockJob);
+    view.rerender(<ScriptsView />);
+    expect(screen.queryByText("Translation details")).toBeNull();
+    expect(mockJob).toMatchObject({ nativeJobId: "saved", statusDismissed: true });
+    expect(mockDeleteScript).not.toHaveBeenCalled();
+  });
+
   it("renders null if not in a bundle", () => {
     mockIsBundle = false;
     const { container } = render(<ScriptsView />);

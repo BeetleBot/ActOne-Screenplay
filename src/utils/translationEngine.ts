@@ -4,7 +4,8 @@ import { getLanguageDetails } from "../constants/languages";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { isUrAIDesktop, providerConfig, destination, textFingerprint, type UrAIElement } from "../lib/urai";
-import { FountainDocument, LineType } from "../parser";
+import { cleanTranslationText } from "./translationProgress";
+import { FountainDocument, LineType, parseScreenplay } from "../parser";
 
 export interface AnalyzedLine {
   original: string;
@@ -38,8 +39,11 @@ export interface TranslationJobParams {
   preserveCharacterNames?: boolean;
   dynamicToneInstructions?: string;
   customInstruction?: string;
-  retrySceneIndices?: number[];
+  retryLine?: number;
+  keptLines?: number[];
   nativeJobId?: string;
+  projectPath?: string;
+  modelId?: string;
   updateFileScriptContent: (
     fileId: string,
     scriptIndex: number,
@@ -51,7 +55,6 @@ export interface TranslationJobParams {
     setTranslationState: (state: "idle" | "running" | "paused" | "cancelled") => void;
     setTranslatingTarget: (target: { fileId: string; scriptIndex: number } | null) => void;
     setTranslationJob: (fn: (prev: any) => any) => void;
-    setIsTranslationModalOpen: (open: boolean) => void;
     registerTranslationAbort: (controller: AbortController | null) => void;
     getTranslationState: () => string;
   };
@@ -396,10 +399,63 @@ interface NativeJob {
   destination: string;
   status: string;
   currentHeading: string;
+  currentScene?: number;
   totalScenes: number;
   temperature?: number;
   lastError?: string;
   sourceRevisions?: string[];
+}
+
+// Keep outer Fountain delimiters out of model output, including older checkpoints.
+export function protectTranslationMarkers(item: NativeJobItem): NativeJobItem {
+  let { prefix, suffix } = item;
+  let text = item.element.text;
+  const lyric = text.match(/^~+\s*/)?.[0];
+  if (lyric) {
+    prefix += lyric;
+    text = text.slice(lyric.length);
+    const ending = text.match(/\s*~+$/)?.[0];
+    if (ending) {
+      suffix = ending + suffix;
+      text = text.slice(0, -ending.length);
+    }
+  }
+  const wrapped = text.match(/^(\*{1,3}|_)(.+?)\1$/);
+  if (wrapped && !wrapped[2].includes(wrapped[1])) {
+    prefix += wrapped[1];
+    suffix = wrapped[1] + suffix;
+    text = wrapped[2];
+  }
+  return text.trim() ? { ...item, prefix, suffix, element: { ...item.element, text } } : item;
+}
+
+// Compare against the source with the same forced Fountain prefixes as the duplicate.
+// A translated line can also change the classification of an adjacent cue.
+export function checkTranslationStructure(job: NativeJob): string[] {
+  const original = [...job.lines];
+  for (const item of job.items) original[item.line] = item.indent + item.prefix + item.element.text + item.suffix;
+  const baseline = parseScreenplay(original.join("\n")).lines;
+  const rejected = new Set<string>();
+  const completed = new Set(job.completed);
+  for (let pass = 0; pass < 3; pass++) {
+    const parsed = parseScreenplay(job.lines.join("\n")).lines;
+    const changed = new Set(baseline.flatMap((line, i) => (line.type !== parsed[i]?.type ? [i] : [])));
+    if (!changed.size) break;
+    for (const item of job.items) {
+      if (!completed.has(item.element.id)) continue;
+      if (pass === 0 && !changed.has(item.line)) continue;
+      if (pass === 1 && !changed.has(item.line - 1) && !changed.has(item.line + 1)) continue;
+      if (job.lines[item.line] === original[item.line]) continue;
+      job.lines[item.line] = original[item.line];
+      rejected.add(item.element.id);
+    }
+  }
+  if (rejected.size) {
+    job.completed = job.completed.filter((id) => !rejected.has(id));
+    job.failed = [...new Set([...job.failed, ...rejected])];
+    job.lastError = "Some translations changed screenplay formatting. Their original text was restored.";
+  }
+  return [...rejected];
 }
 
 export async function runTranslationJob(params: TranslationJobParams) {
@@ -420,7 +476,10 @@ async function executeTranslationJob(params: TranslationJobParams) {
     ui.setAiStatus("Document translation runs in the desktop app.");
     return;
   }
-  const id = params.nativeJobId || crypto.randomUUID();
+  let id = params.nativeJobId || crypto.randomUUID();
+  const kept = new Set(params.keptLines);
+  if (params.retryLine !== undefined) kept.delete(params.retryLine);
+  let resume = Boolean(params.nativeJobId);
   const controller = new AbortController();
   const parsed = params.parsedDoc?.lines ?? [];
   const chunks = segmentIntoScenes(params.analyzedLines, parsed);
@@ -461,7 +520,7 @@ async function executeTranslationJob(params: TranslationJobParams) {
     lines: params.analyzedLines.map((i) =>
       i.isTranslatable ? i.indent + i.prefix + i.cleanText + i.suffix : i.original,
     ),
-    items,
+    items: items.map(protectTranslationMarkers),
     completed: [],
     failed: [],
     destination: destination(params.promptConfig),
@@ -469,32 +528,107 @@ async function executeTranslationJob(params: TranslationJobParams) {
     currentHeading: "Preparing translation",
     totalScenes: new Set(items.map((i) => i.scene)).size,
   };
+  let rejectedIds: string[] = [];
   if (params.nativeJobId) {
     job = await invoke<NativeJob>("urai_load_job", { jobId: id });
+    const checkpointText = job.lines.join("\n");
+    if (job.items) rejectedIds = checkTranslationStructure(job);
     if (
+      checkpointText !== params.lines.join("\n") &&
       job.lines.join("\n") !== params.lines.join("\n") &&
       !job.sourceRevisions?.includes(await textFingerprint(params.lines.join("\n")))
     )
       throw new Error(
         "The translation target changed since its last checkpoint. Restore that version or start a new translation to avoid overwriting your edits.",
       );
+    if (job.destination !== destination(params.promptConfig))
+      throw new Error("Select the original translation provider to resume.");
+    if (params.retryLine !== undefined || kept.size || job.failed.length) {
+      // The native resume flag clears every failure. Seed a new checkpoint with the
+      // approved work set instead, preserving the old checkpoint and original UIDs.
+      const failed = new Set(job.failed);
+      const completed = new Set(job.completed);
+      if (params.retryLine !== undefined && !job.items.some(i => i.line === params.retryLine && failed.has(i.element.id)))
+        throw new Error("This passage is no longer available for retry.");
+      const excluded = job.items.filter(i => !completed.has(i.element.id) &&
+        (params.retryLine !== undefined ? i.line !== params.retryLine : kept.has(i.line)));
+      id = crypto.randomUUID();
+      resume = false;
+      job = { ...job, id, failed: excluded.map(i => i.element.id), lastError: undefined,
+        items: job.items.map(item => completed.has(item.element.id) ? item : protectTranslationMarkers(item)) };
+    }
   }
+  const startTime = Date.now();
+  const initialCount = job.completed.length;
+  let lastText = "";
+  let lastState = "";
+  let pausedAt = 0;
+  let pauseTime = 0;
   const update = (next: NativeJob) => {
-    job = next;
-    params.updateFileScriptContent(
-      params.targetFileId,
-      params.targetScriptIndex,
-      next.lines.join("\n"),
-      params.duplicatedName,
-    );
     const complete = next.status === "completed" || next.status === "partial";
-    const completedScenes = new Set(
-      next.items.filter((i) => next.completed.includes(i.element.id)).map((i) => i.scene),
+    const terminal = complete || next.status === "interrupted";
+    const signature = [
+      next.status,
+      next.completed.length,
+      next.failed.length,
+      next.currentScene,
+      next.currentHeading,
+    ].join(":");
+    if (signature === lastState) return;
+    lastState = signature;
+    if (terminal) checkTranslationStructure(next);
+    const text = next.lines.join("\n");
+    if (text !== lastText) {
+      params.updateFileScriptContent(params.targetFileId, params.targetScriptIndex, text, params.duplicatedName);
+      lastText = text;
+    }
+    const completed = new Set(next.completed);
+    const failed = new Set(next.failed);
+    const remainingScenes = new Set(
+      next.items.filter((item) => !completed.has(item.element.id)).map((item) => item.scene),
     );
-    const pendingScenes = new Set(next.items.filter((i) => !next.completed.includes(i.element.id)).map((i) => i.scene));
-    const actualCompleted = [...completedScenes].filter((i) => !pendingScenes.has(i)).length;
+    const failures = next.items.filter((item) => failed.has(item.element.id));
+    const failedScenes = new Set(failures.map((item) => item.scene));
+    const latest = next.items.find((item) => item.element.id === next.completed.at(-1));
+    const paused = next.status === "paused";
+    if (paused && !pausedAt) pausedAt = Date.now();
+    if (!paused && pausedAt) {
+      pauseTime += Date.now() - pausedAt;
+      pausedAt = 0;
+    }
+    const requestedPause = ui.getTranslationState() === "paused";
+    const state = complete
+      ? "completed"
+      : next.status === "interrupted"
+        ? "error"
+        : paused
+          ? "paused"
+          : next.status === "waiting"
+            ? "waiting"
+            : "running";
+    const statusMessage = complete
+      ? failures.length
+        ? "Translation incomplete"
+        : "Translation complete"
+      : state === "error"
+        ? "Translation interrupted"
+        : paused
+          ? "Translation paused"
+          : requestedPause
+            ? "Pausing after this request…"
+            : next.status === "retrying"
+              ? "Retrying a smaller passage…"
+              : state === "waiting"
+                ? "Waiting for provider…"
+                : !next.currentHeading
+                  ? "Preparing translation…"
+                  : !completed.size && !failed.size
+                    ? "Waiting for the first response…"
+                    : "Translating";
     ui.setTranslationJob(() => ({
       nativeJobId: id,
+      projectPath: params.projectPath,
+      modelId: params.modelId,
       fileId: params.targetFileId,
       scriptIndex: params.targetScriptIndex,
       scriptName: params.duplicatedName,
@@ -503,40 +637,34 @@ async function executeTranslationJob(params: TranslationJobParams) {
       langCode: ld.code,
       langNative: ld.native,
       totalScenes: next.totalScenes,
-      completedScenes: actualCompleted,
-      currentSceneHeading: next.currentHeading,
-      currentSceneIndex: Math.min(actualCompleted + 1, next.totalScenes),
+      completedScenes: next.totalScenes - remainingScenes.size,
+      currentSceneHeading: cleanTranslationText(next.currentHeading),
+      currentSceneIndex: (next.currentScene ?? 0) + 1,
       totalLines: next.items.length,
-      translatedLines: next.completed.length,
-      failedScenes: new Set(next.items.filter((i) => next.failed.includes(i.element.id)).map((i) => i.scene)).size,
-      failedSceneIndices: next.items.flatMap((i, idx) => (next.failed.includes(i.element.id) ? [idx] : [])),
-      latestPreview: next.completed.length
-        ? next.lines[next.items.find((i) => i.element.id === next.completed.at(-1))?.line ?? 0]
-        : "",
+      translatedLines: completed.size,
+      initialCount,
+      pausedAt,
+      pauseTime,
+      failedScenes: failedScenes.size,
+      statusDismissed: false,
+      keptLines: failures.filter(item => kept.has(item.line)).map(item => item.line),
+      failedSceneIndices: [...failedScenes],
+      failures: failures.map((item) => ({
+        line: item.line,
+        scene: item.scene + 1,
+        text: cleanTranslationText(item.element.text),
+      })),
+      latestSource: latest ? cleanTranslationText(latest.element.text) : "",
+      latestPreview: latest ? cleanTranslationText(next.lines[latest.line]) : "",
       model: params.promptConfig.provider === "ollama" ? params.promptConfig.model : params.promptConfig.apiModel,
       provider: params.promptConfig.provider,
       startTime,
-      endTime: complete ? Date.now() : undefined,
-      state: complete
-        ? "completed"
-        : next.status === "paused"
-          ? "paused"
-          : next.status === "waiting"
-            ? "waiting"
-            : next.status === "interrupted"
-              ? "error"
-              : "running",
-      statusMessage:
-        next.status === "partial"
-          ? `Translation has untranslated elements: ${next.lastError || "Retry to finish them."}`
-          : next.status === "completed"
-            ? "Translation completed"
-            : next.status === "interrupted"
-              ? "Translation interrupted. Resume from its saved checkpoint."
-              : `Translating: ${next.currentHeading}`,
+      endTime: terminal ? Date.now() : undefined,
+      state,
+      statusMessage,
+      error: terminal ? next.lastError : undefined,
     }));
   };
-  const startTime = Date.now();
   const unlisten = await listen<NativeJob>("urai-job", (e) => {
     if (e.payload.id === id) update(e.payload);
   });
@@ -560,10 +688,10 @@ async function executeTranslationJob(params: TranslationJobParams) {
     ui.registerTranslationAbort(controller);
     ui.setTranslationState("running");
     ui.setTranslatingTarget({ fileId: params.targetFileId, scriptIndex: params.targetScriptIndex });
-    ui.setIsTranslationModalOpen(true);
-    update(job);
+    if (!job.items.length) throw new Error("Choose at least one element to translate.");
+    update({ ...job, status: "running", currentHeading: "" });
     const result = await invoke<NativeJob>("urai_run_job", {
-      request: { job, config: providerConfig(params.promptConfig), retry: Boolean(params.nativeJobId) },
+      request: { job, config: providerConfig(params.promptConfig), retry: resume, rejectedIds },
     });
     update(result);
   } catch (e) {
@@ -572,7 +700,8 @@ async function executeTranslationJob(params: TranslationJobParams) {
         ? {
             ...prev,
             state: controller.signal.aborted ? "cancelled" : "error",
-            error: String(e),
+            endTime: Date.now(),
+            error: controller.signal.aborted ? undefined : String(e),
             statusMessage: "Translation stopped. Its checkpoint is available to resume.",
           }
         : null,

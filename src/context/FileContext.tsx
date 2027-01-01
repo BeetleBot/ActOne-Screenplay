@@ -568,7 +568,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let targetIdx = expectedScriptName ? (targetFile?.scripts?.findIndex(s => s.name === expectedScriptName) ?? -1) : (scriptIndex ?? targetFile?.activeScriptIndex ?? 0);
     if (targetIdx < 0) return;
     const targetScr = targetFile?.scripts && targetFile.scripts[targetIdx];
-    if (targetScr?.id && rewriteOpenScreenplay(fileId, targetScr.id, normalized)) return;
+    if (targetScr?.id && rewriteOpenScreenplay(fileId, targetScr.id, normalized, true)) return;
     const isProse = isNonScreenplay(targetScr, targetFile?.filePath);
 
     const seqKey = `${fileId}:${targetIdx}`;

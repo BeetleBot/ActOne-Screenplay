@@ -1,3 +1,4 @@
+import {translationActive,translationPercent} from "../utils/translationProgress";
 import {useContextActions} from "../plugins/menuActions";
 import { openRevisions } from "../editor/revisions/management";
 import { isNonScreenplay } from "../utils/scriptMode";
@@ -12,7 +13,7 @@ import {
   SearchIcon,
   CloseIcon,
   MoreVertIcon,
-  AutoAwesomeIcon,
+
 } from "./Icons";
 
 import {
@@ -39,6 +40,7 @@ export const ScriptsView = React.memo(() => {
     scripts,
     activeScriptIndex,
     activeFileId,
+    filePath,
     isBundle,
     setActiveScript,
     addScript,
@@ -53,7 +55,8 @@ export const ScriptsView = React.memo(() => {
 
   const {
     translationJob,
-    setIsTranslationModalOpen,
+    setTranslationJob,
+    setIsTranslationWindowOpen,
     setTranslationSetupTarget,
   } = useUI();
 
@@ -294,7 +297,7 @@ export const ScriptsView = React.memo(() => {
   const handleTranslateWholeScript = async (targetIndex: number) => {
     if (!activeFileId) return;
     setTranslationSetupTarget({ fileId: activeFileId, scriptIndex: targetIndex });
-    setIsTranslationModalOpen(true);
+    setIsTranslationWindowOpen(true);
   };
 
   if (!isBundle) return null;
@@ -523,11 +526,9 @@ export const ScriptsView = React.memo(() => {
                 const isOver = overIndex === originalIndex && !isDragging;
                 const isMarkdown = isProseScript(script);
 
-                const isTranslating =
-                  Boolean(translationJob) &&
-                  (translationJob?.state === "running" || translationJob?.state === "paused" || translationJob?.state === "waiting" || translationJob?.state === "preflight") &&
-                  translationJob?.fileId === activeFileId &&
-                  translationJob?.scriptIndex === originalIndex;
+                const hasJob = translationJob && translationJob.scriptName === script.name &&
+                  (translationJob.projectPath ? translationJob.projectPath === filePath : translationJob.fileId === activeFileId || (!translationActive(translationJob) && scripts.some(s=>s.name===translationJob.sourceScriptName)));
+                const isTranslating = !!hasJob && translationActive(translationJob);
 
                 return (
                   <Box key={script.fileName} sx={{ mb: 0.6 }}>
@@ -683,34 +684,34 @@ export const ScriptsView = React.memo(() => {
                       )}
                     </ListItemButton>
 
-                    {/* 5. Show Progress Button Under Translating Script */}
-                    {isTranslating && (
-                      <Box sx={{ px: 1, pt: 0.5, pb: 0.2, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                        <Typography variant="caption" sx={{ fontSize: "0.68rem", color: "text.secondary", fontWeight: 500 }}>
-                          Translating ({translationJob ? `${Math.round(((translationJob.completedScenes || 0) / (translationJob.totalScenes || 1)) * 100)}%` : "..."})
-                        </Typography>
-                        <Button
-                          size="small"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setIsTranslationModalOpen(true);
-                          }}
-                          startIcon={<AutoAwesomeIcon sx={{ fontSize: 12 }} />}
-                          sx={{
-                            textTransform: "none",
-                            fontSize: "0.7rem",
-                            py: 0.2,
-                            px: 1,
-                            minHeight: 22,
-                            bgcolor: "color-mix(in srgb, var(--button-color, #2EAADC) 12%, transparent)",
-                            color: "var(--button-color, primary.main)",
-                            "&:hover": {
-                              bgcolor: "color-mix(in srgb, var(--button-color, #2EAADC) 22%, transparent)",
-                            },
-                          }}
-                        >
-                          Show Progress
-                        </Button>
+                    {hasJob && translationJob && (isTranslating || !translationJob.statusDismissed) && (
+                      <Box sx={{px:1,py:.5}}>
+                        {isTranslating && <LinearProgress aria-label="Translation progress"
+                          variant={translationJob.translatedLines || translationJob.failures?.length ? "determinate":"indeterminate"}
+                          value={translationPercent(translationJob)} sx={{height:3,mb:.5}}/>}
+                        <Box sx={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:.5}}>
+                          <Typography variant="caption" color="text.secondary">
+                            {isTranslating ? translationJob.state==="paused"?"Paused":translationJob.translatedLines && !translationPercent(translationJob)?"<1%":translationPercent(translationJob)+"%" :
+                              translationJob.state==="completed"&&!translationJob.failedScenes?"Translated":
+                              translationJob.keptLines?.length && translationJob.keptLines.length === translationJob.failures?.length ? "Originals kept" : "Incomplete"}
+                          </Typography>
+                          <Button size="small" onClick={(event)=>{
+                            event.stopPropagation();
+                            setTranslationSetupTarget(null);
+                            setIsTranslationWindowOpen(true);
+                          }} sx={{fontSize:11,minHeight:22,py:0,ml:"auto",px:.5}}>
+                            {isTranslating?"Show Progress":"Translation details"}
+                          </Button>
+                          {!isTranslating && (
+                            <Button size="small" sx={{ fontSize: 11, minWidth: 0, minHeight: 22, py: 0, px: .5 }}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setTranslationJob(prev => prev === translationJob ? { ...prev, statusDismissed: true } : prev);
+                              }}>
+                              Dismiss
+                            </Button>
+                          )}
+                        </Box>
                       </Box>
                     )}
                   </Box>
