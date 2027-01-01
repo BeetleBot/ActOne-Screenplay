@@ -1,12 +1,10 @@
 # UrAI writing companion
 
-The chat footer switches between discovered Ollama models and saved OpenAI-compatible entries using the shared provider settings. The menu opens above the picker. Assistant replies use a soft bubble with an UrAI tag and render Markdown with GFM support. Rust filters tool protocol blocks echoed by the model, and the pane also filters them when rendering older transcripts. Original screenplay excerpts retain their plain-text formatting.
+The project chat entry point is `UrAIChatPane`. It combines `ChatView`, `useAIChat` and `useProjectHistory`. The pane uses the existing right pane animation and MUI theme. The composer and transcript keep independent state. A regeneration of a completed answer forks the thread. Stop persists the last partial answer and excludes it from memory.
 
-The pane supplies ActOne's computed statistics for explicit statistics requests. Rust ranks and returns those results and handles paginated scene, dialogue, and text lookups against the approved live draft. The lookup loop detects duplicate calls and asks for an answer using the evidence already available. When the transcript exceeds the model budget, Rust includes chronological excerpts of earlier writer turns alongside recent messages. Excerpts are derived from the saved transcript at request time. The frontend batches streamed text updates to one update per animation frame.
+`uraiProject.ts` stores one versioned envelope inside the existing native session array. Paths identify saved projects and temporary file IDs identify unsaved work. A first save or Save As can carry history forward to a fresh path. Legacy per-script and rewrite-v1 keys and embedded promptChats are imported locally. Source copies survive migration. Verify commits by reading the envelope back. Concurrent edits merge by session or create conflict copies.
 
-UrAI helps with brainstorming, understanding screenplay context, translation, and rephrasing. The desktop application runs inference orchestration in Rust; React handles interaction and editor previews. It does not autonomously author or modify screenplays.
-
-`UrAIChatPane` connects assistant-ui to the existing Rust bridge for conversation, streaming, cancellation, retry, and history. It reads the active editor buffer after screenplay access is granted and renders scene references as navigation buttons. An explicit whole-screenplay request starts Rust indexing. Scene summaries are stored by document, provider, model, printed label, and source text. An overview is reused only for an identical scene sequence. A new explicit read after an edit reuses completed unchanged scenes.
+`uraiIndex.ts` caches parsed documents and lexical records in pane memory. Scene positions and editor line IDs are revision-dependent. Navigation checks project, document, kind, heading and a content fingerprint again before revealing a unique match. Canvas text and supporting notes use a local excerpt. Unsupported attachments supply metadata only. Markdown documents serve as supporting research. Draft relationships are not inferred from names.
 
 ## Architecture
 
@@ -16,7 +14,7 @@ UrAI helps with brainstorming, understanding screenplay context, translation, an
 - `transform.rs`: local UID mapping, adaptive transform requests, validated single-line results and bounded retries.
 - `jobs.rs`: scene-based batches, rate-limit waits, pause/cancel, atomic checkpoints and original-source retries.
 - `credentials.rs`: Windows Credential Manager / Linux Secret Service through keyring. Credentials are never saved in translation checkpoints.
-- `storage.rs`: native conversation files keyed by document identity.
+- `storage.rs`: native conversation files keyed by project identity.
 - `src/lib/urai.ts`: typed Tauri bridge; no browser inference fallback.
 - `useAIChat.ts`: UI conversation state, legacy history import, destination/scope fingerprints, streaming and read-tool activity.
 - `UrAITransform.tsx`: selected-text transformations with animated highlights and revision-safe preview or immediate application for screenplay/prose.
@@ -24,19 +22,11 @@ UrAI helps with brainstorming, understanding screenplay context, translation, an
 
 ## Context and privacy contract
 
-Chat asks permission before screenplay access. Permission is held in panel memory and resets when the document or provider destination changes or the panel closes. The frontend reads the active CodeMirror document through a script-scoped registration and falls back to the active file text. The approved scene corpus is passed to Rust for local lookups, with raw Fountain text, parsed dialogue, scene labels, and line ranges. Provider prompts contain the evidence retrieved for the current request. Title-page text and project notes are outside the corpus.
+The pane authorizes a destination and inventory before calling `retrieve`. Auto permits the anchor and matching Markdown or supporting notes. Explicit comparisons and mentions can expand the authorized inventory. Current script excludes supporting collections. Current scene and Selection require a matching live editor. General supplies no project passages. Entire project ranks across documents. Conversation memory is filtered by scope, anchor, model, endpoint and eligible file identities. A selection or scene fingerprint limits replay. Remote sends require confirmation each time.
 
-Conversation replay is scoped to script, session, destination, and screenplay permission. A change in retrieved scenes or a live edit keeps eligible chat history. The last selected session is saved with the transcript. Rust budgets recent messages and older writer excerpts separately from screenplay evidence.
+`uraiRetrieval.ts` ranks and bounds passages before IPC. Explicit scene requests use the existing scene resolver with metadata only. Exact scene displays and simple counts are local. `project.rs` receives the approved passage set and the shared context budget through `projectChat`. Ordinary questions use one generation by default. The optional JSON protocol accepts only `search_project`, `read_passage` and `get_project_overview` with two extra rounds at most. Deep review batches up to eight calls plus synthesis. Coverage may be partial. The legacy overview path remains outside project chat.
 
-Rust is the durable history authority on desktop. Loads return a revision and writes commit atomically against that revision. A stale window receives a conflict instead of replacing another window's history. The pane keeps a projection for rendering and serializes its pending writes. Browser previews use local storage.
-
-The History menu exposes a delete action for each conversation. Confirmation checks the active document identity. Deleting the selected conversation selects the next saved conversation or creates an empty one if the history is empty.
-
-Rust coordinates the live desktop reply. It accumulates provider text, filters reasoning markup, collects scene sources and tool progress, and emits request-scoped `urai-turn` snapshots with run status. The completed snapshot also travels with the command response. The pane replaces its projected reply with each snapshot and owns composer input, conversation selection, and transcript save scheduling.
-
-The desktop pane sends scene references to the Rust resolver before generation. Numbered requests, including ordinal wording such as “the 16th scene,” use the printed label. A draft with no printed labels uses scene order. Mixed drafts require a printed match for numbered requests. The resolver also handles ranges, the cursor, and prior-scene references. Rust emits verified source references and coverage for editor navigation. Large source reads use bounded evidence extraction across every part or return an explicit budget error.
-
-A direct request to read or show one scene renders its original Fountain locally in the transcript. Follow-up analysis uses the current source and a short reference to the earlier display. For model-assisted screenplay lookups, Rust buffers responses until it can distinguish tool calls from prose, including JSON fences preceded by a short model preamble.
+The native live turn emits cumulative, sequenced snapshots. The request closure owns the project, thread and answer. React replaces the pending snapshot at most once per frame and flushes the terminal state immediately. Browser previews support local storage and deterministic lookups. Generation requires the desktop bridge.
 
 ## Provider contract
 
@@ -44,7 +34,7 @@ Commands: `urai_chat`, `urai_transform`, `urai_cancel`, `urai_run_job`, `urai_pa
 
 For writing actions, Ollama discovery posts the selected model name to `/api/show` once per selection or document job. Use advertised architecture context length capped at 8192, with an 8192 fallback. Send `think: false` only when thinking is advertised. Ollama generates via `/api/chat`. OpenAI-compatible endpoints use Chat Completions. HTTP 400/422 can trigger one retry without optional sampling or thinking controls. Provider selection remains explicit. The connection test uses a synthetic sentence and the default model.
 
-Incomplete streams return an error. Cancellation drops the in-flight future, including connection and read waits. Streaming events are emitted only to the calling window and correlated by request ID. Plain conversation streams immediately. Rust buffers screenplay-assisted replies to separate lookup JSON from model prose. Chat supports scene reads, batch reads and comparisons, heading and location search, literal text search, speaker-specific dialogue search, and statistics. The bounded lookup loop keeps the original question in each generation. Statistics reuse live X-Ray and screenplay pagination, with per-scene page spans defined as pages touched. The pane displays scene links and provides read-only screenplay access.
+Incomplete streams return an error. Cancellation drops the in-flight future, including connection and read waits. Events target the calling window and carry a request ID.
 
 Estimates use UTF-8 length plus an allowance for non-ASCII characters. Provider-reported input/output usage replaces estimates when available. Recent history is bounded, with local extractive memory for longer conversations.
 
@@ -68,8 +58,27 @@ Passing mock/fixture tests does not establish linguistic quality. No live model 
 
 ## Local indexing
 
-An explicit whole-screenplay request starts the Rust indexing job. It summarizes bounded source parts using the selected provider and stores completed scene summaries and overviews in application data. Output-limit failures retry the affected part with more output headroom within the model's context budget. A retry skips unchanged scenes with valid checkpoints. An overview requires a matching ordered scene corpus. The indexing request returns the saved overview directly. Follow-up requests use a bounded overview and can retrieve original passages for quotes and detailed questions.
+Opening the pane schedules lexical indexing after a 200 ms delay. A changed document reuses cached normalized terms for matching passages and refreshes positions. The active document reuses the parser snapshot when its text matches. Index work is cancelled on project changes. Whole-draft wording uses ranked sampling. Only the explicit deep review action enables generation in batches.
+
+### Synthetic provider check
+
+On January 1, 2027, local Qwen 2.5 3B used a 4,096-token window, temperature zero and a 128-token response cap. The fixtures used 55-line scene blocks as page proxies. The same question asked why Maya might hide a compass and requested its scene and hiding place. Each request supplied six scenes. Both orders returned scene 4 and the clock. Times measure first provider text and completion in seconds. This isolated comparison uses a warm local server and excludes retrieval, IPC and rendering.
+
+| Approximate pages | Evidence order | Requests | Prompt tokens | First text | Complete |
+| --- | --- | --- | --- | --- | --- |
+| 20 | Opening order | 1 | 585 | 0.209 | 1.416 |
+| 20 | Matching scene first | 1 | 585 | 0.156 | 1.294 |
+| 200 | Opening order | 1 | 585 | 0.030 | 1.138 |
+| 200 | Matching scene first | 1 | 585 | 0.042 | 1.097 |
 
 ## Translation setup
 
 The [whole-document translation window](../TRANSLATION_SYSTEM.md) keeps setup, progress and results in the same Tauri webview. Requests stay within a scene and include at most four elements. Each validated group is checkpointed independently. Resume skips successful work, including successes in partially translated scenes.
+
+## Chat context and provider metadata
+
+The chat footer stores an Ollama model name or configured API entry ID independently of the writing tools. **Use default model** clears the chat choice. Settings → UrAI → Chat stores an optional context preference per provider, normalized endpoint and model. Auto uses the running Ollama context or a conservative 4,096-token estimate, bounded by known model capacity. Select 4K, 8K, 16K, 32K or Custom to request a specific size. Custom accepts whole tokens from 1,024 through the smaller of the advertised maximum and 1,048,576. A different loaded size may require Ollama to reload weights on send.
+
+The desktop command `urai_chat_capacity` reads Ollama metadata from `/api/show`, `/api/ps` and `/api/tags` when the selection changes or the window regains focus. Match the selected model and digest before accepting a running context size. For compatible APIs only **Check capacity** requests the configured endpoint’s model list with its configured credentials. Accept a reported context field only from the exact model ID. Separate desktop windows share this result in native process memory. Metadata probes send no conversation text, request no completion and never increase the runtime allocation.
+
+`src/lib/uraiBudget.ts` reserves one quarter of the limit for replies, capped at 2,048 tokens, and at least 256 tokens for safety. The remaining input budget covers the full framed prompt. Compare the final input estimate with available reported usage and smooth bounded ratios separately for ASCII and multilingual questions. Use the more conservative margin. Per-model corrections and explicit context overflow reductions live in memory, keyed by provider, endpoint and model version when available. An explicit context error is redacted to a fixed error string so the caller can replan before a retry. Output truncation and unrelated provider failures never count as context overflow.

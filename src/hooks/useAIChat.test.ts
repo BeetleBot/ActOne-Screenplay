@@ -39,9 +39,10 @@ describe("useAIChat (UrAI Chat Hook)", () => {
     vi.clearAllMocks();
   });
 
-  it("initializes with default session", () => {
+  it("initializes with default session after verified hydration", async () => {
     const { result } = renderHook(() => useAIChat(null, "file-1"));
 
+    await act(async () => {});
     expect(result.current.sessions).toHaveLength(1);
     expect(result.current.sessions[0].title).toBe("New Conversation");
     expect(result.current.turns).toEqual([]);
@@ -217,4 +218,34 @@ describe("UrAI sharing provenance", () => {
     await act(async () => { await result.current.send("New scope question"); });
     expect(vi.mocked(nativeChat).mock.calls[2][1]).toEqual([{ role: "user", content: "New scope question" }]);
   });
+});
+it("keeps both answers when regenerating a completed turn",async()=>{
+ localStorage.clear();
+ vi.mocked(nativeChat).mockClear();
+ const {result}=renderHook(()=>useAIChat(null,"regenerate"));
+ await act(async()=>{});
+ await act(async()=>result.current.send("Imagine a storm"));
+ const original=result.current.activeSessionId;
+ await act(async()=>result.current.send("Imagine a storm",undefined,0));
+ expect(result.current.activeSessionId).not.toBe(original);
+ expect(result.current.sessions.map(s=>s.turns.at(-1)?.status)).toEqual(["completed","completed"]);
+});
+it("keeps a stopped partial response and rejects late snapshots",async()=>{
+ localStorage.clear();
+ let release!:()=>void;
+ vi.mocked(nativeChat).mockImplementationOnce(async(_config,_messages,options)=>{
+ const snapshot={status:"running" as const,content:"Early",sources:[],tokens:2,toolCalls:[],sequence:2};
+ options.onTurn?.(snapshot);
+ options.onTurn?.({...snapshot,sequence:1,content:"Old"});
+ await new Promise<void>(resolve=>{release=resolve});
+ options.onTurn?.({...snapshot,sequence:3,content:"Late"});
+ return {text:"Late",inputTokens:1,outputTokens:1,finishReason:"stop"};
+ });
+ const {result}=renderHook(()=>useAIChat(null,"cancel-fixture"));
+ await act(async()=>{});
+ let work!:Promise<void>;
+ await act(async()=>{work=result.current.send("Continue");await new Promise(resolve=>setTimeout(resolve,20))});
+ act(()=>result.current.stop());
+ await act(async()=>{release();await work});
+ expect(result.current.turns.at(-1)).toMatchObject({status:"cancelled",content:"Early"});
 });

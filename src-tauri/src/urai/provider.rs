@@ -137,12 +137,12 @@ impl Decoder {
         let event: Value =
             serde_json::from_str(payload).map_err(|_| "Invalid JSON in AI response.")?;
         if let Some(error) = event.get("error") {
-            return Err(error
-                .get("message")
-                .and_then(Value::as_str)
-                .or(error.as_str())
-                .unwrap_or("AI stream error.")
-                .to_string());
+            return Err(if context_error(error) {
+                CONTEXT_LIMIT_ERROR
+            } else {
+                "AI stream error. Check your provider and try again."
+            }
+            .into());
         }
         let content = if local {
             event.pointer("/message/content")
@@ -255,29 +255,156 @@ pub async fn discover(config: &ProviderConfig) -> Capabilities {
         return Capabilities::default();
     }
     let url = format!("{}/api/show", config.endpoint.trim().trim_end_matches('/'));
-    let Ok(response) = CLIENT
-        .post(url)
-        .timeout(Duration::from_secs(3))
-        .json(&json!({"model":config.model}))
-        .send()
+    metadata(CLIENT.post(url).json(&json!({"model":config.model})))
         .await
-    else {
-        return Capabilities::default();
-    };
+        .map(|info| capabilities(&info))
+        .unwrap_or_default()
+}
+
+async fn metadata(request: reqwest::RequestBuilder) -> Option<Value> {
+    let response = request.timeout(Duration::from_secs(3)).send().await.ok()?;
     if !response.status().is_success() {
-        return Capabilities::default();
+        return None;
     }
     let mut stream = response.bytes_stream();
     let mut bytes = Vec::new();
-    while let Some(Ok(chunk)) = stream.next().await {
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.ok()?;
         if bytes.len() + chunk.len() > 2_000_000 {
-            return Capabilities::default();
+            return None;
         }
         bytes.extend_from_slice(&chunk);
     }
-    serde_json::from_slice(&bytes)
-        .map(|info| capabilities(&info))
-        .unwrap_or_default()
+    serde_json::from_slice(&bytes).ok()
+}
+
+#[derive(Clone, Default, Serialize)]
+pub struct ModelContext {
+    advertised: Option<usize>,
+    loaded: Option<usize>,
+    digest: Option<String>,
+}
+
+fn model_entry<'a>(list: &'a Value, model: &str) -> Option<&'a Value> {
+    list["models"].as_array()?.iter().find(|item| {
+        let name = item["name"].as_str().or_else(|| item["model"].as_str());
+        name.is_some_and(|name| {
+            name.trim_end_matches(":latest") == model.trim_end_matches(":latest")
+        })
+    })
+}
+
+fn ollama_context(
+    model: &str,
+    running: &Value,
+    installed: &Value,
+    advertised: Option<usize>,
+) -> ModelContext {
+    let local = model_entry(installed, model);
+    let live = model_entry(running, model);
+    let digest = local.and_then(|entry| entry["digest"].as_str());
+    // A refreshed tag may point to different weights than the loaded model.
+    let current = live.filter(|entry| digest.is_none_or(|id| entry["digest"] == id));
+    ModelContext {
+        advertised,
+        loaded: current
+            .and_then(|entry| entry["context_length"].as_u64())
+            .and_then(|n| usize::try_from(n).ok())
+            .filter(|n| *n > 0),
+        digest: digest
+            .or_else(|| current?.get("digest")?.as_str())
+            .map(str::to_owned),
+    }
+}
+
+fn api_context(model: &str, response: &Value) -> ModelContext {
+    let Some(entry) = response["data"]
+        .as_array()
+        .and_then(|entries| entries.iter().find(|item| item["id"] == model))
+    else {
+        return ModelContext::default();
+    };
+    let advertised = ["context_length", "context_window", "max_context_length"]
+        .iter()
+        .find_map(|field| entry[*field].as_u64())
+        .and_then(|n| usize::try_from(n).ok())
+        .filter(|n| *n > 0);
+    ModelContext {
+        advertised,
+        loaded: None,
+        digest: entry["created"].as_u64().map(|n| n.to_string()),
+    }
+}
+
+// Settings and the Chat pane run in separate webviews. Share only reported
+// model capacities and versions in process memory, never credentials or prompts.
+type ApiContexts = std::collections::HashMap<(String, String), ModelContext>;
+static API_CONTEXTS: LazyLock<std::sync::Mutex<ApiContexts>> = LazyLock::new(Default::default);
+
+// Query metadata only. Never run a completion or load a model to determine capacity.
+#[tauri::command]
+pub async fn urai_chat_capacity(
+    config: ProviderConfig,
+    query_api: bool,
+) -> Result<ModelContext, String> {
+    request_body(&config, &[], None, 1, None)?;
+    let base = config.endpoint.trim().trim_end_matches('/');
+    if config.provider == "ollama" {
+        let (caps, running, installed) = tokio::join!(
+            discover(&config),
+            metadata(CLIENT.get(format!("{base}/api/ps"))),
+            metadata(CLIENT.get(format!("{base}/api/tags"))),
+        );
+        Ok(ollama_context(
+            &config.model,
+            &running.unwrap_or_default(),
+            &installed.unwrap_or_default(),
+            caps.context,
+        ))
+    } else {
+        let key = (base.to_owned(), config.model.clone());
+        if !query_api {
+            return Ok(API_CONTEXTS
+                .lock()
+                .map_err(|_| "Model details unavailable.")?
+                .get(&key)
+                .cloned()
+                .unwrap_or_default());
+        }
+        let root = base.strip_suffix("/chat/completions").unwrap_or(base);
+        let mut request = CLIENT.get(format!("{root}/models"));
+        if !config.api_key.is_empty() {
+            request = request.bearer_auth(&config.api_key);
+        }
+        let info = metadata(request)
+            .await
+            .ok_or("Could not read model capacity from the selected provider.")?;
+        let details = api_context(&config.model, &info);
+        API_CONTEXTS
+            .lock()
+            .map_err(|_| "Model details unavailable.")?
+            .insert(key, details.clone());
+        Ok(details)
+    }
+}
+
+const CONTEXT_LIMIT_ERROR: &str = "Model context limit exceeded";
+fn context_error(error: &Value) -> bool {
+    let detail = error.to_string().to_ascii_lowercase();
+    [
+        "context_length_exceeded",
+        "maximum context length",
+        "context limit exceeded",
+        "context window exceeded",
+        "input exceeds the available context",
+        "too many input tokens",
+        "prompt is too long",
+        "input is too long",
+        "exceeds the context window",
+        "exceeds the available context size",
+    ]
+    .iter()
+    .any(|phrase| detail.contains(phrase))
 }
 
 pub async fn write_text(
@@ -331,6 +458,22 @@ async fn send(
                 .min(120);
             return Err(format!("RATE_LIMIT:{seconds}"));
         }
+        if matches!(status, 400 | 413 | 422) {
+            let mut bytes = Vec::new();
+            let mut stream = response.bytes_stream();
+            while let Some(Ok(chunk)) = stream.next().await {
+                if bytes.len() + chunk.len() > 65536 {
+                    break;
+                }
+                bytes.extend_from_slice(&chunk);
+            }
+            if let Ok(body) = serde_json::from_slice::<Value>(&bytes) {
+                let error = body.get("error").unwrap_or(&body);
+                if context_error(error) {
+                    return Err(CONTEXT_LIMIT_ERROR.into());
+                }
+            }
+        }
         return Err(match status {
             401 | 403 => "AI credentials were rejected. Check your API key.".into(),
             404 => "AI model or endpoint was not found.".into(),
@@ -363,6 +506,56 @@ mod tests {
         assert_eq!(caps.context, Some(4096));
         assert!(!capabilities(&json!({})).thinking);
     }
+    #[test]
+    fn resolves_only_selected_model_and_version() {
+        let running = json!({"models":[{"name":"other:latest","context_length":16000},{"name":"writer:latest","digest":"a","context_length":2048}]});
+        let caps = ollama_context("writer", &running, &Value::Null, Some(65536));
+        assert_eq!(caps.advertised, Some(65536));
+        assert_eq!(caps.loaded, Some(2048));
+        assert_eq!(caps.digest.as_deref(), Some("a"));
+        let upgraded = json!({"models":[{"name":"writer","digest":"b"}]});
+        assert_eq!(
+            ollama_context("writer", &running, &upgraded, None).loaded,
+            None
+        );
+        assert_eq!(
+            api_context(
+                "writer",
+                &json!({"data":[{"id":"other","context_window":32000}]})
+            )
+            .advertised,
+            None
+        );
+        assert_eq!(
+            api_context(
+                "writer",
+                &json!({"data":[{"id":"writer","context_window":32000}]})
+            )
+            .advertised,
+            Some(32000)
+        );
+    }
+
+    #[test]
+    fn stream_errors_are_redacted() {
+        for (detail, expected) in [
+            ("context_length_exceeded", CONTEXT_LIMIT_ERROR),
+            (
+                "private prompt",
+                "AI stream error. Check your provider and try again.",
+            ),
+        ] {
+            let mut decoder = Decoder::default();
+            let event = format!("{{\"error\":\"{detail}\"}}\n");
+            assert_eq!(
+                decoder
+                    .push(event.as_bytes(), true, &mut |_| {})
+                    .unwrap_err(),
+                expected
+            );
+        }
+    }
+
     #[test]
     fn split_utf8_and_usage() {
         let wire = "{\"message\":{\"content\":\"வணக்கம்\"}}\n{\"done\":true,\"done_reason\":\"stop\",\"eval_count\":7}\n";
@@ -535,6 +728,18 @@ mod transport_tests {
         assert!(wire.starts_with("POST /chat/completions "));
         assert!(wire.contains("test-only-key"));
         assert!(wire.contains("Hello"));
+    }
+    #[tokio::test]
+    async fn recognizes_explicit_context_exhaustion_without_echoing_content() {
+        let (c, server) = server(
+            400,
+            r#"{"error":{"code":"context_length_exceeded","message":"private details"}}"#,
+        );
+        let error = complete(&c, &[], None, 256, None, |_| {})
+            .await
+            .unwrap_err();
+        assert_eq!(error, CONTEXT_LIMIT_ERROR);
+        server.join().unwrap();
     }
     #[tokio::test]
     async fn http_errors_never_expose_response_secrets() {

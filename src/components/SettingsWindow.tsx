@@ -1,3 +1,4 @@
+import { UrAIContextSettings } from "./ai/UrAIContextSettings";
 import { UrAIWritingSettings } from "./ai/UrAIWritingSettings";
 import { translationInstructions, dialogueStyles, dialogueStyle, preserveNames, writingStyles } from "../lib/uraiPreferences";
 import { activateConfiguredApi, reportCredentialError } from "../hooks/usePromptConfig";
@@ -1788,6 +1789,7 @@ export const SettingsWindow: React.FC = () => {
                   </Typography>
                 )}
               </Box>
+              <UrAIContextSettings />
               <UrAIWritingSettings endpoint={ollamaUrl} provider={promptProvider} model={promptModel} models={availableModels} />
               <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography

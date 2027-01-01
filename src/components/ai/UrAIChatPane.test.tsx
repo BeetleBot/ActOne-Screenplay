@@ -48,6 +48,7 @@ it("streams through the new composer, cancels, and retries without duplicating t
   expect(loadNativeSessions).toHaveBeenCalledWith(expect.stringMatching(/^rewrite-v1::/));
   fireEvent.change(input, { target: { value: "Talk through the ending" } });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  fireEvent.click(await screen.findByRole("button",{name:"Allow"}));
   expect(await screen.findByText("Partial reply with more text")).toBeInTheDocument();
   expect(screen.queryByText("Partial reply")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Stop" }));
@@ -68,8 +69,8 @@ it("lists available models and switches Ollama models from the chat footer", asy
   fireEvent.click(screen.getByRole("button", { name: /choose model/i }));
   fireEvent.click(await screen.findByRole("menuitem", { name: "another-model" }));
   expect(fetchModels).toHaveBeenCalledWith("ollama");
-  expect(setPromptConfigField).toHaveBeenCalledWith("model", "another-model");
-  expect(setPromptConfigField).toHaveBeenCalledWith("provider", "ollama");
+  expect(setPromptConfigField).not.toHaveBeenCalled();
+  expect(localStorage.getItem("actone-prompt-chat-choice")).toContain("another-model");
 });
 
 it("deletes a conversation from History only after confirmation", async () => {
@@ -80,6 +81,7 @@ it("deletes a conversation from History only after confirmation", async () => {
   await waitFor(() => expect(input).toBeEnabled());
   fireEvent.change(input, { target: { value: "Brainstorm an ending" } });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  fireEvent.click(await screen.findByRole("button",{name:"Allow"}));
   await screen.findByText("A reply worth testing");
   const openDelete = async () => {
     fireEvent.click(await screen.findByRole("button", { name: "History" }));
@@ -94,7 +96,7 @@ it("deletes a conversation from History only after confirmation", async () => {
   expect(screen.queryByText("A reply worth testing")).not.toBeInTheDocument();
 });
 
-it("passes the live screenplay statistics to Rust when the writer asks for them", async () => {
+it("answers exact live screenplay counts locally", async () => {
   localStorage.clear();
   vi.mocked(nativeChat).mockClear();
   vi.mocked(nativeChat).mockResolvedValue({ text: "There are two scenes.", inputTokens: 1, outputTokens: 2, finishReason: "stop" });
@@ -104,11 +106,8 @@ it("passes the live screenplay statistics to Rust when the writer asks for them"
   fireEvent.change(input, { target: { value: "How many scenes are there?" } });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
   fireEvent.click(await screen.findByRole("button", { name: "Allow" }));
-  expect(await screen.findByText("There are two scenes.")).toBeInTheDocument();
-  expect(vi.mocked(nativeChat).mock.calls[0][2]).toMatchObject({
-    compactHistory: true,
-    reading: { statisticsCategory: "overview", statistics: { overview: { scenes: 2 } }, indexRequested: false },
-  });
+  expect(await screen.findByText("2 scenes.")).toBeInTheDocument();
+  expect(nativeChat).not.toHaveBeenCalled();
 });
 
 it("asks for access and reads the current unsaved text of the printed scene", async () => {
@@ -134,7 +133,7 @@ it("asks for access and reads the current unsaved text of the printed scene", as
   }
 });
 
-it("dispatches indexing only for an explicit whole-screenplay read", async () => {
+it("keeps overview questions on the ordinary bounded path", async () => {
   localStorage.clear();
   vi.mocked(nativeChat).mockClear();
   vi.mocked(nativeChat).mockResolvedValue({ text: "The draft overview", inputTokens: 1, outputTokens: 2, finishReason: "stop" });
@@ -145,8 +144,20 @@ it("dispatches indexing only for an explicit whole-screenplay read", async () =>
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
   fireEvent.click(await screen.findByRole("button", { name: "Allow" }));
   await screen.findByText("The draft overview");
-  expect(vi.mocked(nativeChat).mock.calls[0][2].reading).toMatchObject({ indexRequested: false, focusIds: [2] });
+  expect(vi.mocked(nativeChat).mock.calls[0][2].projectChat?.passages[0].label).toContain("16");
   fireEvent.change(input, { target: { value: "Read my whole screenplay" } });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  await waitFor(() => expect(vi.mocked(nativeChat).mock.calls[1]?.[2].reading).toMatchObject({ indexRequested: true, focusIds: [] }));
+  await waitFor(() => expect(vi.mocked(nativeChat).mock.calls[1]?.[2].projectChat).toMatchObject({ deep:false }));
+});
+it("keeps the draft when sharing is declined and sends no request",async()=>{
+ localStorage.clear();
+ vi.mocked(nativeChat).mockClear();
+ render(<UrAIChatPane/>);
+ const input=screen.getByRole("textbox",{name:"Message UrAI"});
+ await waitFor(()=>expect(input).toBeEnabled());
+ fireEvent.change(input,{target:{value:"Check scene 16"}});
+ fireEvent.click(screen.getByRole("button",{name:"Send"}));
+ fireEvent.click(await screen.findByRole("button",{name:"Cancel"}));
+ expect(nativeChat).not.toHaveBeenCalled();
+ expect(input).toHaveValue("Check scene 16");
 });

@@ -40,7 +40,7 @@ fn quoted_search(question: &str) -> Option<&str> {
     (!phrase.is_empty()).then_some(phrase)
 }
 
-fn budget_conversation(
+pub(super) fn budget_conversation(
     system: String,
     history: &[Message],
     limit: usize,

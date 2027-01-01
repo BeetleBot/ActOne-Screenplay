@@ -106,3 +106,14 @@ describe("UrAI boundary", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 });
+it("ignores out-of-order snapshots for a project request",async()=>{
+ const onTurn=vi.fn();
+ let emit!:(event:{payload:Record<string,unknown>})=>void;
+ listen.mockImplementationOnce(async(...args:unknown[])=>{emit=args[1] as typeof emit;return vi.fn()});
+ invoke.mockImplementationOnce(async(_command,{request})=>{
+ for(const sequence of [2,1,2,3])emit({payload:{requestId:request.requestId,sequence,status:"running"}});
+ return {text:"done"};
+ });
+ await nativeChat(config,[{role:"user",content:"Hello"}],{instructions:"",compactHistory:true,onTurn});
+ expect(onTurn.mock.calls.map(([turn])=>turn.sequence)).toEqual([2,3]);
+});

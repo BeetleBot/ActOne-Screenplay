@@ -2,7 +2,8 @@ mod chat;
 pub mod credentials;
 pub mod focus;
 pub mod jobs;
-mod provider;
+mod project;
+pub(crate) mod provider;
 pub mod storage;
 mod tools;
 mod transform;
@@ -38,6 +39,7 @@ pub struct ChatRequest {
     pub temperature: Option<f64>,
     pub max_tokens: Option<usize>,
     pub reading: Option<tools::Reading>,
+    pub project_chat: Option<project::ProjectChat>,
     pub memory: Option<String>,
     #[serde(default)]
     pub compact_history: bool,
@@ -81,11 +83,22 @@ pub async fn urai_chat(
     window: tauri::WebviewWindow,
     mut request: ChatRequest,
 ) -> Result<ChatResponse, String> {
-    if request.reading.is_some() || request.memory.is_some() || request.compact_history {
-        let mut turn = turn::LiveTurn::new(&window, &request.request_id, request.compact_history);
+    if request.project_chat.is_some()
+        || request.reading.is_some()
+        || request.memory.is_some()
+        || request.compact_history
+    {
+        let mut turn = turn::LiveTurn::new(
+            &window,
+            &request.request_id,
+            request.compact_history || request.project_chat.is_some(),
+        );
         let result = cancellable(&window, &request.request_id, async {
             turn.start();
-            chat::run(&mut turn, &request).await
+            match &request.project_chat {
+                Some(project) => project.run(&mut turn, &request).await,
+                None => chat::run(&mut turn, &request).await,
+            }
         })
         .await;
         let snapshot = turn.finish(&result);

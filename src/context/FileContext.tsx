@@ -799,7 +799,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     let compatibilityIssue: string | undefined;
-    let projectWarning: { title: string; message: string } | null = null;
+    let projectWarning: { title: string; message: string } | null;
     let settings: Record<string, unknown>;
     let scripts: ScriptInfo[];
     const bundleName = path.split(/[/\\]/).pop()?.replace(/\.(actone|zip|actone\.zip)$/i, "") || "Untitled";

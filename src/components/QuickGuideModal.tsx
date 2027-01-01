@@ -249,6 +249,15 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <Typography variant="body2">
                 <strong>UrAI</strong> · Choose a provider and model in Settings → UrAI, then use Test connection.
+                Open Chat to brainstorm. Auto starts with the original script and relevant notes. Mention another
+                draft with @ to compare, or choose Entire project, Current script, Current scene, Selection or General.
+                General starts with separate conversation memory. Check the destination before sharing. Remote models
+                can receive your question, approved writing, earlier messages and pinned ideas. Open Reviewed sources
+                to check a passage. Use History to reopen a chat and Stop to interrupt a reply. Deep review can use
+                several requests and may cover only part of a long project. The context meter estimates how much fits.
+                Choose Auto or a specific limit in Settings → UrAI.
+              </Typography>
+              <Typography variant="body2">
                 Select text and right-click to choose Rephrase or Translate. Review the suggestion, try again,
                 discard it or accept it as one edit. Undo restores the selection’s original wording.
                 Character cues, scene headings and lines with notes or links stay unchanged in the editor.

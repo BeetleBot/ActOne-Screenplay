@@ -1560,6 +1560,7 @@ pub fn run() {
             urai::credentials::urai_read_secret,
             urai::storage::urai_load_sessions,
             urai::storage::urai_save_sessions,
+            urai::provider::urai_chat_capacity,
             urai::urai_chat,
             urai::focus::urai_resolve_scene_focus,
             urai::urai_transform,

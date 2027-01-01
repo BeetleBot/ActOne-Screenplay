@@ -69,7 +69,8 @@ describe("ScriptsView Component", () => {
     const view = render(<ScriptsView />);
     fireEvent.click(screen.getByText("Dismiss"));
     mockJob = mockSetJob.mock.calls[0][0](mockJob);
-    view.rerender(<ScriptsView />);
+    // The mocked context has no subscription to refresh the memoized view.
+    view.rerender(<ScriptsView key="dismissed" />);
     expect(screen.queryByText("Translation details")).toBeNull();
     expect(mockJob).toMatchObject({ nativeJobId: "saved", statusDismissed: true });
     expect(mockDeleteScript).not.toHaveBeenCalled();

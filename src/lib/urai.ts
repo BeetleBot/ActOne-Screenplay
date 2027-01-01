@@ -39,6 +39,10 @@ export interface UrAIActivity {
   status?: "done" | "error";
 }
 export interface UrAILiveTurn {
+  sequence?:number;
+  sourceIds?:string[];
+  requests?:number;
+  estimatedInput?:number;
   status: "running" | "completed" | "cancelled" | "failed";
   content: string;
   toolCalls: (UrAIActivity & { id: string })[];
@@ -115,6 +119,7 @@ export async function nativeChat(
     contextTokens?: number;
     onTool?: (tool: UrAIActivity) => void;
     onTurn?: (turn: UrAILiveTurn) => void;
+    projectChat?:{ passages:{id:string;label:string;text:string}[]; deep:boolean; tools:boolean; safety:number };
     reading?: UrAIReading;
     memory?: string;
     compactHistory?: boolean;
@@ -122,15 +127,25 @@ export async function nativeChat(
 ): Promise<UrAIUsage> {
   const requestId = crypto.randomUUID();
   if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  let sequence=-1;
   let terminalTurn = false;
   const projectTurn = (turn: UrAILiveTurn) => {
-    if (terminalTurn) return;
+    if (terminalTurn || options.signal?.aborted) return;
+    if(turn.sequence!==undefined){
+      if(turn.sequence<=sequence)return;
+      sequence=turn.sequence;
+    }
     terminalTurn = turn.status !== "running";
     options.onTurn?.(turn);
   };
   const unlisten = options.compactHistory
     ? await listen<UrAILiveTurn & { requestId: string }>("urai-turn", (e) => {
-        if (e.payload.requestId === requestId && (!options.signal?.aborted || e.payload.status === "cancelled")) projectTurn(e.payload);
+        if(e.payload.requestId!==requestId)return;
+        if(options.signal?.aborted && e.payload.status==="running") {
+          void invoke("urai_cancel",{requestId}).catch(()=>undefined);
+          return;
+        }
+        projectTurn(e.payload);
       })
     : await listen<{ requestId: string; text: string }>("urai-delta", (e) => {
         if (e.payload.requestId === requestId && !options.signal?.aborted) options.onChunk?.(e.payload.text);
@@ -156,6 +171,7 @@ export async function nativeChat(
         context: options.context ?? EMPTY_CONTEXT,
         temperature: options.temperature,
         maxTokens: options.maxTokens,
+        projectChat: options.projectChat,
         reading: options.reading,
         memory: options.memory,
         compactHistory: options.compactHistory,

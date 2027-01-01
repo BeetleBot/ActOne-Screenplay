@@ -3,6 +3,13 @@ import { LineType, stripFormatting, type FountainDocument } from "../parser/Foun
 import { buildScreenplayIndex } from "../utils/sceneIndexer";
 
 export interface UrAISceneRef {
+  project?:string;
+  fileId?:string;
+  fileName?:string;
+  kind?:string;
+  fingerprint?:string;
+  revision?:string;
+  passageId?:string;
   id: number;
   label: string;
   heading: string;

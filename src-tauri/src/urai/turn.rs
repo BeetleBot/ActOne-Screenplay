@@ -12,6 +12,10 @@ pub(super) struct LiveTurn<'a> {
     raw: String,
     activities: Vec<Value>,
     sources: Vec<SceneRef>,
+    source_ids: Vec<String>,
+    sequence: usize,
+    requests: usize,
+    estimated_input: Option<usize>,
     activity_id: usize,
     last_emit: Option<Instant>,
 }
@@ -33,14 +37,14 @@ fn hide_tool_protocol(text: &str) -> String {
         let mut values =
             serde_json::Deserializer::from_str(&rest[json_start..]).into_iter::<Value>();
         match values.next() {
-            Some(Ok(value)) if value["tool"].is_string() && value["args"].is_object() => {
+            Some(Ok(value)) if value.get("tool").is_some() => {
                 visible.push_str(&TOOL_HEADING.replace(prefix, "\n"));
                 rest = &rest[json_start + values.byte_offset()..];
                 if start.as_str().contains("```") {
                     rest = rest.trim_start().strip_prefix("```").unwrap_or(rest);
                 }
             }
-            Some(Err(error)) if error.is_eof() => {
+            Some(Err(_)) => {
                 visible.push_str(&TOOL_HEADING.replace(prefix, "\n"));
                 return visible;
             }
@@ -54,19 +58,45 @@ fn hide_tool_protocol(text: &str) -> String {
     visible
 }
 
-fn reply_content(raw: &str) -> String {
+pub(super) fn strip_thoughts(raw: &str) -> String {
     let mut remaining = raw;
     let mut reply = String::new();
     while let Some(start) = remaining.to_ascii_lowercase().find("<think>") {
         reply.push_str(&remaining[..start]);
         let thinking = &remaining[start + 7..];
         let Some(end) = thinking.to_ascii_lowercase().find("</think>") else {
-            return hide_tool_protocol(&reply).trim().to_owned();
+            return reply;
         };
         remaining = &thinking[end + 8..];
     }
     reply.push_str(remaining);
-    hide_tool_protocol(&reply).trim().to_owned()
+    reply
+}
+
+pub(super) fn reply_content(raw: &str) -> String {
+    hide_tool_protocol(&strip_thoughts(raw)).trim().to_owned()
+}
+
+// An event may stop inside a protocol marker. Hold the ambiguous suffix until
+// the next cumulative snapshot. Terminal answers retain literal punctuation.
+fn streaming_content(raw: &str) -> String {
+    let mut visible = reply_content(raw);
+    let tail = visible.rsplit('\n').next().unwrap_or_default().trim_start();
+    let lower = tail.to_ascii_lowercase();
+    for marker in ["<think>", "```json", "```"] {
+        for end in 1..marker.len() {
+            if lower.ends_with(&marker[..end]) {
+                visible.truncate(visible.len() - end);
+                return visible;
+            }
+        }
+    }
+    if let Some((_, suffix)) = tail.rsplit_once('{') {
+        if r#""tool":"#.starts_with(&suffix.split_whitespace().collect::<String>()) {
+            visible.truncate(visible.len() - suffix.len() - 1);
+        }
+    }
+    visible
 }
 
 impl<'a> LiveTurn<'a> {
@@ -78,19 +108,30 @@ impl<'a> LiveTurn<'a> {
             raw: String::new(),
             activities: vec![],
             sources: vec![],
+            source_ids: vec![],
+            sequence: 0,
+            requests: 0,
+            estimated_input: None,
             activity_id: 0,
             last_emit: None,
         }
     }
 
-    fn snapshot(&self, status: &str, usage: Option<&Completion>) -> Value {
-        let content = reply_content(&self.raw);
+    fn snapshot(&mut self, status: &str, usage: Option<&Completion>) -> Value {
+        self.sequence += 1;
+        let content = if status == "completed" {
+            reply_content(&self.raw)
+        } else {
+            streaming_content(&self.raw)
+        };
         let tokens = usage
             .and_then(|result| result.output_tokens)
             .unwrap_or_else(|| estimated_tokens(&content) as u64);
         json!({
             "requestId": self.request_id, "status": status, "content": content, "toolCalls": self.activities,
             "sources": self.sources, "tokens": tokens, "inputTokens": usage.and_then(|result| result.input_tokens),
+            "sequence": self.sequence, "sourceIds": self.source_ids,
+            "requests": self.requests, "estimatedInput": self.estimated_input,
         })
     }
 
@@ -98,17 +139,22 @@ impl<'a> LiveTurn<'a> {
         if !self.snapshots {
             return;
         }
-        let _ = self.window.emit_to(
-            self.window.label(),
-            "urai-turn",
-            self.snapshot(status, usage),
-        );
+        let snapshot = self.snapshot(status, usage);
+        let _ = self
+            .window
+            .emit_to(self.window.label(), "urai-turn", snapshot);
         self.last_emit = Some(Instant::now());
     }
 
     pub fn start(&mut self) {
         self.emit("running", None);
         self.last_emit = None;
+    }
+
+    pub fn generation(&mut self, estimate: usize, ids: Vec<String>) {
+        self.requests += 1;
+        self.estimated_input = Some(estimate);
+        self.source_ids = ids;
     }
 
     pub fn push(&mut self, text: &str) {
@@ -181,6 +227,22 @@ impl<'a> LiveTurn<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_partial_protocol_boundary_stays_hidden() {
+        for protocol in [
+            "<think>draft notes</think>",
+            "{ \"tool\" : \"read_passage\", \"args\": {\"id\":\"S1\"} }",
+            "{\"tool\":invalid}",
+        ] {
+            for (end, _) in protocol.char_indices() {
+                let raw = format!("சென்னை\n{}", &protocol[..end]);
+                assert_eq!(streaming_content(&raw).trim(), "சென்னை");
+            }
+        }
+        assert_eq!(reply_content("தமிழ்\n```text\n{"), "தமிழ்\n```text\n{");
+        assert_eq!(reply_content("A\n{\"tool\": malformed"), "A");
+    }
 
     #[test]
     fn mixed_tool_protocol_is_hidden_without_losing_the_answer() {

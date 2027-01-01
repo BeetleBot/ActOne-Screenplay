@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** December 30, 2026
+**Last updated:** January 1, 2027
 
 **ActOne** is a cross-platform screenplay editor. This privacy policy explains how we handle your data.
 
@@ -19,7 +19,7 @@ ActOne stores the following data **locally on your device** using your browser/W
 - **User preferences**: theme choice, font family, zoom level, paper size, autocomplete settings, and other editor preferences.
 - **Application state**: recent file list, sprint tracking data, and window coordination flags.
 - **Custom themes**: any themes you create.
-- **UrAI state**: provider configuration (including any API key you enter), and per-file chat session history (`actone_ai_chat::<path>`).
+- **UrAI state**: provider settings, credentials, chat history, screenplay summaries and translation checkpoints. See [UrAI Rust runtime](#urai-rust-runtime) for storage details.
 
 This data is stored **solely on your local machine** and is never transmitted except as described under [UrAI Providers](#urai-providers) and [Crash Reporting](#crash-reporting) below.
 
@@ -33,10 +33,16 @@ This data is stored **solely on your local machine** and is never transmitted ex
 
 UrAI is an optional AI assistant. ActOne does **not** host a model or provide a default AI service. You must configure a provider yourself:
 
-- **Ollama**: runs entirely on your machine if you use a local Ollama server. Requests are proxied through the app; no data leaves your device.
-- **OpenAI-compatible endpoints**: when configured with a remote base URL, the endpoint and model you choose receive the chat messages and the approved screenplay excerpts or statistics UrAI retrieves for the request. A saved scene note is included when you choose to discuss it.
+- **Ollama**: ActOne sends requests to your configured Ollama server. Requests stay on your device when the server and model run entirely on that device. A remote server or cloud-backed model can receive your writing.
+- **OpenAI-compatible endpoints**: when configured with a remote base URL, the endpoint and model you choose receive the chat messages and the approved screenplay excerpts or statistics UrAI retrieves for the request. Eligible supporting notes can be included in Auto or Entire project.
 
-UrAI sends the screenplay material needed for the request. When you explicitly ask UrAI to read the whole screenplay and grant access, it sends scene text in parts to the selected provider. Generated scene summaries and the overview are saved locally to reuse completed work. Provider configuration and API keys are stored in localStorage and are sent to the configured provider endpoint when a request is made. Do not configure a remote provider if keeping screenplay content local is a requirement.
+Opening chat builds a temporary search index on this device from project documents and unsaved editor text. It can read Fountain scenes, action, dialogue, markers and outlines, Markdown research, visible Canvas text, character profiles, scene notes, notepad entries, parking lot items and tasks. Binary attachments are excluded from text search. The index is released when you leave the project or close chat. Opening a project requires no generation.
+
+Auto starts with the conversation’s original script and supporting notes. Explicit comparisons or mentions can include separate drafts or translations. Current script limits reading to that document. Entire project makes all supported documents eligible. Current scene uses the cursor in the original script. Selection uses the selected text. General uses the question and eligible General conversation without project retrieval. Chat asks for permission to share writing and confirms remote sends. Declining prevents generation. Revoke access from the conversation menu to end current sharing.
+
+The chosen provider can receive the question, eligible conversation excerpts and pinned ideas, selected passages, source labels, statistics and coverage information. Exact local lookups can skip generation. Optional further lookups can make up to two more requests over approved passages. Deep review can send up to eight batches and a synthesis. A context error can trigger a smaller retry before an ordinary answer appears. Pinned ideas are stored with the transcript. Compact conversation excerpts and review summaries are assembled in memory. Older saved overview files can remain in application data. Exporting a chat creates a separate file at your chosen location.
+
+Chat model choices and context overrides persist in local preferences. Ollama model discovery can query model names, versions and running settings. Check capacity can send the configured API key to the selected API’s model list endpoint. Capacity and usage calibration stay in memory. Provider operators control their own retention.
 
 ## Plugin Catalog and Updates
 
@@ -85,4 +91,4 @@ Email us : actonesupport@iyal.ink
 
 UrAI performs provider requests in the desktop Rust service. Approved live screenplay text is available locally for lookups. The configured model receives the passages and statistics used for a request, along with eligible recent messages and compact excerpts from the conversation. Switching providers or endpoints prevents earlier protected conversation content from being sent to the new destination. Revoking screenplay access prevents earlier screenplay-dependent messages from being sent until access is granted again. Inline writing actions offer selected-text-only or nearby-context sharing and preview changes before acceptance. Whole-document translation shares the chosen elements, speaker labels, and instructions with the selected endpoint.
 
-API keys are saved through Windows Credential Manager or Linux Secret Service when available. Legacy credentials remain recoverable until migration succeeds. Conversation files and translation checkpoints are stored locally in the application data directory and contain writing text; they do not contain API keys. Older local browser-storage conversation copies are retained for compatibility. Endpoint operators control their own retention policies.
+API keys are saved through Windows Credential Manager or Linux Secret Service when available. Older credentials may remain in local browser storage until migration succeeds. Chat history is grouped locally by project path or temporary file identity. It includes document names and IDs, titles, drafts, messages, pinned ideas, references and usage. Save As can copy local history to the new path. A deleted conversation is removed from the current store. Legacy browser, desktop and embedded project conversations are retained during migration, so deleting or clearing one copy does not erase those originals. The browser fallback uses site storage. Desktop history uses the application data folder. Clearing both stores removes those local copies, while embedded copies can be imported again. Conversation files and translation checkpoints are stored locally in the application data directory and contain writing text; they do not contain API keys. Older local browser-storage conversation copies are retained for compatibility. Endpoint operators control their own retention policies.
