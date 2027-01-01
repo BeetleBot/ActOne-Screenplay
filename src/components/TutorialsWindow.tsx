@@ -1,3 +1,4 @@
+import { WindowFrame } from "./ui/WindowFrame";
 import React, { useState, useEffect, useMemo } from "react";
 import { Box, Typography, Button, Chip, ThemeProvider as MuiThemeProvider } from "@mui/material";
 import CssBaseline from "@mui/material/CssBaseline";
@@ -172,7 +173,7 @@ export const TutorialsWindow: React.FC<TutorialsWindowProps> = ({ isModal = fals
   return (
     <MuiThemeProvider theme={muiTheme}>
       <CssBaseline />
-      <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <WindowFrame>
         <TitleBar
           title="Tutorials"
           isModal={isModal}
@@ -254,7 +255,7 @@ export const TutorialsWindow: React.FC<TutorialsWindowProps> = ({ isModal = fals
             ))}
           </Box>
         </Box>
-      </Box>
+      </WindowFrame>
     </MuiThemeProvider>
   );
 };

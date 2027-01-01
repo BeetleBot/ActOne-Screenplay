@@ -1,21 +1,21 @@
 # Sidebar Panels
 
-The **Activity Bar** is a slim **46px** vertical dock with **4px** inset padding on the left, organized into grouped tool sections. Press `Ctrl+\` to toggle sidebar visibility (or switch from any right-side panel directly into Outline View). The active tool uses a soft pill background with the theme accent — the old left-side vertical accent bar is no longer used. Each icon sits in a `38×38px` rounded square (`8px` radius).
+ActivityBar uses a 48px rail with full-width 38px buttons. Quick Settings uses the 26px status-bar height. The top edges of Preview and Export PDF align with the two timeline modes. Separators are drawn inside the buttons. Use Ctrl+\ to toggle the sidebar and F6 to move between panes.
 
-Sidebar panels extrude smoothly from the borderless chrome with a `240ms` `cubic-bezier(0.25, 1, 0.5, 1)` deceleration curve. Panel widths persist across sessions and Zen Mode in `localStorage` (`180–800px`).
+Drag a divider or focus it and press Left or Right. Double-click or press Enter to reset. UIContext persists both widths and the supported sidebar selection.
 
 ### Mutual Pane Exclusivity
 To maintain an uncluttered workspace, only one pane (Left Sidebar or Right Pane) is active at a time. Opening a sidebar panel automatically closes any open right-side panel (UrAI AI / Find & Replace / Rename Character), and vice versa.
 
 ## Header Tabs & Window Chrome
 
-The **Header Bar** (46px, transparent background) hosts **floating pill tabs** (`20px` radius, `140–220px` width) with an active primary dot + amber dirty dot and a circular close affordance. The **Title Bar** for secondary windows is transparent with minimal `28px` rounded window controls. See `DESIGN.md` §5.
+HeaderBar hosts integrated document tabs and window controls. The shared title height is 38px. See [Design system](../DESIGN.md).
 
 ## Outline (Tab 1 — Content Group)
 
 Scene Navigator displays the screenplay as a continuous, borderless list.
 
-- **Sections** (`#`, `##`) as collapsible groups with `6px` rounded headers
+- **Sections** (`#`, `##`) as collapsible groups with compact headings
 - Scene numbers, headings and drag grips share a row. Synopses and storyline tags appear underneath by default. Hide either in the outline menu.
 - **Pill search filter** (`20px` radius) at the top — instant filtering by text, location, or character
 - **Filter popover** (tune icon with active-count badge): filter by scene color or storyline with count badges
@@ -81,7 +81,7 @@ The gear icon at the bottom of the activity bar opens a Quick Settings popover w
 - **Editor Preferences**: Typewriter Mode, Hide Fountain Markup, Syntax Colors toggles
 - **Theme**: Grid of theme swatches organized by category (Classic, Editorial, Solarized, Custom), including adaptive variants — tiles are `6px` rounded with soft shadow, plus "Open Theme Manager" link
 - **Layout & Page**: Letter/A4 paper size toggle
-- **Full Settings**: Opens the Settings window (five pill-segmented tabs)
+- **Full Settings**: Opens the Settings window (five searchable categories)
 
 ## Sidebar Width & Panes
 

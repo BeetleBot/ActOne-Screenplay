@@ -1,3 +1,4 @@
+import { desktopMetrics } from "../theme/desktopMetrics";
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
@@ -59,6 +60,13 @@ describe("TimelineView", () => {
     mockParsedDoc = null;
     const { container } = render(<TimelineView />);
     expect(container.firstChild).toBeNull();
+  });
+
+  it.each([true, false])("aligns the timeline to the activity buttons with sections %s", enabled => {
+    mockTimelineShowSections = enabled;
+    mockParsedDoc = { lines: [{ id: "a", text: "INT. ROOM", type: LineType.heading, isOutlineElement: true }], settings: {}, screenplayText: "" };
+    render(<TimelineView />);
+    expect(document.getElementById("timeline-view")).toHaveStyle({ height: desktopMetrics.title * (enabled ? 2 : 1) + "px" });
   });
 
   it("renders only scenes track when no section or subsection headings exist", () => {

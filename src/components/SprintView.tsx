@@ -1,3 +1,4 @@
+import { PanelHeader } from "./ui/PanelHeader";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Box,
@@ -180,21 +181,21 @@ export const SprintView = React.memo(() => {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", p: 0, gap: 0, overflow: "hidden" }}>
       {/* Header Panel */}
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, height: 40, minHeight: 40, borderBottom: "1px solid", borderColor: "divider" }}>
+      <PanelHeader>
         <Typography variant="subtitle2" sx={{ fontWeight: 700, opacity: 0.8, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>
           Writing Sprint
         </Typography>
         <Tooltip title="Sprints track net word count gain in the active editor. Global history is stored locally; bundle data stays in .actone files.">
           <InfoOutlinedIcon sx={{ fontSize: 16, opacity: 0.6, cursor: "help" }} />
         </Tooltip>
-      </Box>
+      </PanelHeader>
 
       {/* Content Area */}
       <Box sx={{ flex: 1, display: "flex", flexDirection: "column", p: 1.5, gap: 1.5, overflowY: "auto" }}>
         {/* Main Timer Control Area */}
         <Box sx={{ mb: 0 }}>
         {!currentSprint ? (
-          <Paper elevation={0} sx={{ p: 2, display: "flex", flexDirection: "column", gap: 2, border: "1px solid", borderColor: "divider", bgcolor: "background.paper", boxShadow: (t) => t.palette.mode === "dark" ? "0 4px 16px rgba(0,0,0,0.3)" : "0 2px 8px rgba(0,0,0,0.04)" }}>
+          <Paper elevation={0} sx={{ p: 2, display: "flex", flexDirection: "column", gap: 1.5, border: "1px solid", borderColor: "divider", bgcolor: "background.paper", boxShadow: "none" }}>
             <Box>
               <Typography variant="caption" sx={{ fontWeight: 700, color: "text.disabled", fontSize: 10, letterSpacing: "0.06em", textTransform: "uppercase", display: "block", mb: 1 }}>
                 Preset Duration
@@ -232,7 +233,7 @@ export const SprintView = React.memo(() => {
               </Box>
             </Box>
 
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, borderTop: "1px solid", borderColor: "divider", pt: 1.5 }}>
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5, borderTop: "1px solid", borderColor: "divider", pt: 1.5 }}>
               <Box>
                 <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>Custom Minutes</Typography>
                 <Typography variant="caption" color="text.secondary">Enter custom duration</Typography>
@@ -281,11 +282,11 @@ export const SprintView = React.memo(() => {
               p: 2,
               display: "flex",
               flexDirection: "column",
-              gap: 2,
+              gap: 1.5,
               bgcolor: "background.paper",
               border: "1px solid",
               borderColor: "divider",
-              boxShadow: (t) => t.palette.mode === "dark" ? "0 6px 20px rgba(0,0,0,0.35)" : "0 2px 10px rgba(0,0,0,0.05)",
+              boxShadow: "none",
             }}
           >
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -407,7 +408,7 @@ export const SprintView = React.memo(() => {
           {activeTab === 0 ? (
             <List sx={{ width: "100%", p: 0, display: "flex", flexDirection: "column", gap: 0.5 }}>
               {sprintHistory.length === 0 ? (
-                <Typography variant="body2" color="text.secondary" sx={{ p: 3, textAlign: "center", fontStyle: "italic" }}>
+                <Typography variant="body2" color="text.secondary" sx={{ p: 1.5, textAlign: "center", fontStyle: "italic" }}>
                   No history yet. Start your first sprint!
                 </Typography>
               ) : (
@@ -460,7 +461,7 @@ export const SprintView = React.memo(() => {
           ) : (
             <List sx={{ width: "100%", p: 0, display: "flex", flexDirection: "column", gap: 0.5 }}>
               {leaderboard.length === 0 ? (
-                <Typography variant="body2" color="text.secondary" sx={{ p: 3, textAlign: "center", fontStyle: "italic" }}>
+                <Typography variant="body2" color="text.secondary" sx={{ p: 1.5, textAlign: "center", fontStyle: "italic" }}>
                   Complete sprints to climb the ranks!
                 </Typography>
               ) : (

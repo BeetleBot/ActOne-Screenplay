@@ -257,10 +257,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
     }
   };
 
+  const [keyboardMode, setKeyboardMode] = useState(true);
+  const lastPointer = useRef<{ x: number; y: number } | null>(null);
   const prevOpen = useRef(isOpen);
 
   useEffect(() => {
     if (isOpen) {
+      setKeyboardMode(true);
       setSearch("");
       setSelectedIndex(0);
       setViewMode("commands");
@@ -730,6 +733,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
   }, [flatGroupedList.length, selectedIndex]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    setKeyboardMode(true);
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setSelectedIndex((prev) => (prev + 1) % Math.max(1, flatGroupedList.length));
@@ -782,7 +786,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
       scroll="paper"
       disableScrollLock
       hideBackdrop
-      sx={{ zIndex: 1000000 }}
+      onMouseMove={event => {
+        // Scrolling or filtering beneath a resting mouse can fire mouseenter.
+        const previous = lastPointer.current;
+        if (previous && previous.x === event.clientX && previous.y === event.clientY) return;
+        lastPointer.current = { x: event.clientX, y: event.clientY };
+        setKeyboardMode(false);
+        const row = (event.target as Element).closest<HTMLElement>("[data-index]");
+        if (row && containerRef.current?.contains(row)) setSelectedIndex(Number(row.dataset.index));
+      }}
+      sx={{ zIndex: 1000000, ...(keyboardMode && { "&, & *": { cursor: "none !important" } }) }}
       slotProps={{
         paper: {
           sx: {
@@ -791,12 +804,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
             backgroundColor: theme.palette.background.paper,
             border: "1px solid",
             borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.1)",
-            boxShadow: isDark
-              ? "0 20px 48px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)"
-              : "0 20px 48px -8px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.04)",
+            boxShadow: "var(--shadow-md)",
             backgroundImage: "none",
             color: theme.palette.text.primary,
-            cursor: "none",
+            cursor: "default",
           },
         },
       }}
@@ -902,19 +913,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = React.memo(({
                       data-index={index}
                       selected={isSelected}
                       onClick={cmd.action}
-                      onMouseEnter={() => setSelectedIndex(index)}
                       sx={{
-                        py: 0.8,
+                        py: 0.5,
                         px: 1.5,
-                        my: 0.25,
+                        my: 0,
                         gap: 1.2,
-                        transition: "var(--motion-interactive)",
-                        "&.Mui-selected": {
-                          backgroundColor: `${theme.palette.primary.main}20`,
-                        },
-                        "&:hover": {
-                          backgroundColor: `${theme.palette.primary.main}12`,
-                        },
+                        transition: "none",
+                        cursor: "default",
+                        "&:hover": { backgroundColor: "transparent" },
+                        "&.Mui-selected, &.Mui-selected:hover": { backgroundColor: "action.selected" },
                       }}
                     >
                       <ListItemIcon sx={{ minWidth: "auto", color: isSelected ? "var(--button-color)" : "text.secondary" }}>

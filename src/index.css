@@ -1,6 +1,8 @@
 @import "./fonts.css";
 
 :root {
+  --control-pressed: color-mix(in srgb, currentColor 12%, transparent);
+
   color-scheme: light;
   --font-ui: "Inter", sans-serif;
   --font-editor-indic: "Mukta Malar", "Mukta", "Hind Guntur", "Hind Siliguri", "Hind Vadodara", "Baloo Chettan 2", "Baloo Tamma 2", "Baloo Paaji 2", "Baloo Bhaina 2", sans-serif;
@@ -680,14 +682,16 @@ body,
 
 .editor-scroll-area,
 .cm-scroller,
-.cm-content,
-.sidebar-content,
-.app-workspace {
+.cm-content {
   scroll-behavior: auto !important;
   overscroll-behavior: none !important;
   overscroll-behavior-y: none !important;
   overscroll-behavior-x: none !important;
   -webkit-overflow-scrolling: auto !important;
+  scrollbar-gutter: stable;
+}
+
+.app-workspace:not(:has(> .right-pane[aria-hidden="false"])) {
   scrollbar-gutter: stable;
 }
 
@@ -731,16 +735,16 @@ body,
 }
 
 .cm-tooltip.cm-tooltip-autocomplete {
-  background-color: color-mix(in srgb, var(--bg-sidebar) 98%, transparent) !important;
-  border: 1px solid var(--border-color) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08) !important;
+  background-color: var(--bg-dropdown) !important;
+  border: 1px solid var(--menu-border) !important;
+  box-shadow: var(--shadow-sm) !important;
   border-radius: 0 !important;
   padding: 4px 0 !important;
   font-family: var(--font-ui) !important;
   font-size: 13px !important;
   min-width: 200px !important;
   max-width: 400px !important;
-  color: var(--text-main) !important;
+  color: var(--dropdown-text) !important;
   overflow: hidden !important;
 }
 
@@ -755,30 +759,30 @@ body,
   padding: 2px 6px !important;
   margin: 1px 4px !important;
   min-height: 22px !important;
-  color: var(--text-main) !important;
-  cursor: pointer !important;
+  color: var(--dropdown-text) !important;
+  cursor: default !important;
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
   font-family: var(--font-ui) !important;
   font-size: 12.5px !important;
   border-radius: 0 !important;
-  transition: background-color var(--duration-fast) var(--easing-spring), color var(--duration-fast) var(--easing-spring) !important;
+  transition: none !important;
 }
 
 .cm-tooltip-autocomplete ul li[aria-selected="true"] {
-  background-color: var(--accent-color) !important;
-  color: #fff !important;
+  background-color: var(--menu-selected) !important;
+  color: var(--dropdown-text) !important;
 }
 
 .cm-tooltip-autocomplete ul li:hover:not([aria-selected="true"]) {
-  background-color: rgba(var(--accent-rgb), 0.08) !important;
+  background-color: var(--menu-hover) !important;
 }
 
 .cm-completionMatched {
   text-decoration: none !important;
   font-weight: 700 !important;
-  color: var(--accent-color) !important;
+  color: inherit !important;
 }
 
 .cm-completionIcon {
@@ -905,24 +909,15 @@ button,
   transition: transform var(--duration-instant) var(--ease-tactile), background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), border-color var(--duration-fast) var(--ease-glide) !important;
 }
 
-button:enabled:active {
-  transform: scale(0.97);
-}
+
 
 :is(.MuiButton-root, .MuiIconButton-root, .MuiToggleButton-root):enabled:active,
 #activity-bar [data-tab]:active,
 #quick-settings:active {
-  box-shadow: inset 0 1px 3px color-mix(in srgb, currentColor 20%, transparent);
+  background-image: linear-gradient(var(--control-pressed), var(--control-pressed));
 }
 
-@keyframes actone-chat-appear {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 
-.urai-chat-message {
-  animation: actone-chat-appear var(--duration-normal) var(--easing-snappy) both;
-}
 
 @media (prefers-reduced-motion: reduce) {
   :root {
@@ -1032,8 +1027,8 @@ button:enabled:active {
   overflow: hidden;
   flex-shrink: 0;
   width: 100%;
-  border-top: none;
-  animation: actone-rise var(--duration-smooth) var(--ease-glide) both;
+  justify-content: center;
+  border-top: 1px solid var(--separator-strong);
 }
 
 .timeline-track-wrapper {
@@ -1436,3 +1431,9 @@ body:not(.dark-theme) .timeline-segment-number {
   background-color: var(--button-color, #2196f3) !important;
   color: var(--button-text, #ffffff) !important;
 }
+
+#timeline-view, #status-bar:not([inert]) {
+  border-top: 1px solid var(--separator-strong);
+  box-sizing: border-box;
+}
+#status-bar:not([inert]) { background: var(--surface-panel-header); }

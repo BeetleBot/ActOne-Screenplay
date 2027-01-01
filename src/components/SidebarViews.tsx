@@ -1,3 +1,4 @@
+import { PanelHeader } from "./ui/PanelHeader";
 import { motionScrollBehavior } from "../theme/motion";
 import React, { useState } from "react";
 import { useFile, useEditor, useParking } from "../context";
@@ -69,7 +70,7 @@ export const SidebarViews = React.memo<SidebarViewProps>(({ activeTab }) => {
 
     return (
       <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, height: 40, minHeight: 40, borderBottom: "1px solid", borderColor: "divider" }}>
+        <PanelHeader>
           <Typography variant="subtitle2" sx={{ fontWeight: 700, opacity: 0.8, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>
             Document Notepad
           </Typography>
@@ -78,7 +79,7 @@ export const SidebarViews = React.memo<SidebarViewProps>(({ activeTab }) => {
               <InfoOutlinedIcon sx={{ fontSize: 14, opacity: 0.6, cursor: "help" }} />
             </span>
           </Tooltip>
-        </Box>
+        </PanelHeader>
         <Box sx={{ flex: 1, display: "flex", flexDirection: "column", gap: 1.5, p: 2 }}>
           {!supportsExtended && (
             <ActoneBanner message="Workspace features require saving the screenplay as an ActOne Bundle (.actone)." saveFileAs={saveFileAs} />
@@ -157,7 +158,7 @@ export const SidebarViews = React.memo<SidebarViewProps>(({ activeTab }) => {
     if (!supportsExtended) {
       return (
         <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, height: 40, minHeight: 40, borderBottom: "1px solid", borderColor: "divider" }}>
+          <PanelHeader>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, opacity: 0.8, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>
               Parking
             </Typography>
@@ -166,7 +167,7 @@ export const SidebarViews = React.memo<SidebarViewProps>(({ activeTab }) => {
                 <InfoOutlinedIcon sx={{ fontSize: 14, opacity: 0.6, cursor: "help" }} />
               </span>
             </Tooltip>
-          </Box>
+          </PanelHeader>
           <Box sx={{ p: 2 }}>
             <ActoneBanner message="Workspace features require saving the screenplay as an ActOne Bundle (.actone)." saveFileAs={saveFileAs} />
           </Box>
@@ -194,7 +195,7 @@ export const SidebarViews = React.memo<SidebarViewProps>(({ activeTab }) => {
 
     return (
       <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, height: 40, minHeight: 40, borderBottom: "1px solid", borderColor: "divider" }}>
+        <PanelHeader>
           <Typography variant="subtitle2" sx={{ fontWeight: 700, opacity: 0.8, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>
             Parking
           </Typography>
@@ -215,7 +216,7 @@ export const SidebarViews = React.memo<SidebarViewProps>(({ activeTab }) => {
               Park Selection
             </Button>
           </Box>
-        </Box>
+        </PanelHeader>
 
         <Box sx={{ flex: 1, display: "flex", flexDirection: "column", gap: 2, p: 2, overflow: "hidden" }}>
 
@@ -263,7 +264,6 @@ export const SidebarViews = React.memo<SidebarViewProps>(({ activeTab }) => {
                     "&:hover": {
                       borderColor: "primary.main",
                       bgcolor: isSelected ? "action.selected" : "action.hover",
-                      transform: "translateY(-1px)",
                     },
                   }}
                 >

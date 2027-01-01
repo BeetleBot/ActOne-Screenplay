@@ -660,3 +660,18 @@ it("routes a real Playground button through its hidden command to the active scr
     vi.unstubAllGlobals();
   }
 });
+
+it("keeps keyboard selection until the pointer actually moves", () => {
+  render(<CommandPalette {...defaultProps} isOpen />);
+  const rows = document.querySelectorAll("[data-index]");
+  expect(rows[0]).toHaveClass("Mui-selected");
+  fireEvent.mouseEnter(rows[2]);
+  expect(rows[0]).toHaveClass("Mui-selected");
+  fireEvent.mouseMove(rows[2], { clientX: 40, clientY: 80 });
+  expect(rows[2]).toHaveClass("Mui-selected");
+  fireEvent.keyDown(screen.getByRole("textbox"), { key: "ArrowUp" });
+  fireEvent.mouseMove(rows[2], { clientX: 40, clientY: 80 });
+  expect(rows[1]).toHaveClass("Mui-selected");
+  fireEvent.mouseMove(rows[2], { clientX: 41, clientY: 80 });
+  expect(rows[2]).toHaveClass("Mui-selected");
+});

@@ -1,3 +1,4 @@
+import { DialogFooter } from "./ui/DialogFooter";
 import { WindowLoading } from "./WindowLoading";
 import React, { useState, useEffect } from "react";
 import { useFile, useEditor } from "../context";
@@ -11,7 +12,6 @@ import {
   Dialog,
   DialogTitle,
   DialogContent,
-  DialogActions,
   Box,
   Typography,
   Button,
@@ -444,7 +444,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
         </Box>
       </DialogContent>
 
-      <DialogActions
+      <DialogFooter
         sx={{
           px: 2.5,
           py: 1.75,
@@ -529,7 +529,7 @@ export const StructureImportModal: React.FC<StructureImportModalProps> = ({ onCl
             Select a template above to see import options.
           </Typography>
         )}
-      </DialogActions>
+      </DialogFooter>
     </Dialog>
   );
 };

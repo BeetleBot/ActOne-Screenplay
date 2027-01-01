@@ -265,9 +265,7 @@ export const AiModelPalette: React.FC<AiModelPaletteProps> = ({ isOpen, onClose 
             WebkitBackdropFilter: "blur(20px)",
             border: "1px solid",
             borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.1)",
-            boxShadow: isDark
-              ? "0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)"
-              : "0 16px 40px -8px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.04)",
+            boxShadow: "var(--shadow-md)",
             backgroundImage: "none",
             color: theme.palette.text.primary,
             cursor: "none",

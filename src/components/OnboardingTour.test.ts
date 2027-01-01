@@ -67,7 +67,7 @@ describe("UI_STEPS", () => {
   it("landing pad step includes canvas format", () => {
     const landingStep = UI_STEPS.find((s) => s.targetId === "landing-pad");
     expect(landingStep).toBeDefined();
-    expect(landingStep?.description).toContain(".canvas");
+    expect(landingStep?.description).toContain(".excalidraw");
   });
 
   it("does not have obsolete status-xray step", () => {

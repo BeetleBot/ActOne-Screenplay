@@ -1,3 +1,4 @@
+import { navigateWorkspace } from "./desktopNavigation";
 import { RevisionControls } from "../editor/RevisionControls";
 import Collapse from "@mui/material/Collapse";
 import { motion } from "../../theme/motion";
@@ -30,11 +31,12 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
   onOpenThemeManagerModal, previewOpen, onTogglePreview, onClosePreview,
   previewExportOptionsOpen, onCloseExportOptions, onToggleExportPdf,
 }) => {
-  const { activeTab, setActiveTab, isZenMode, showTimeline } = useUI();
+  const { activeTab, setActiveTab, isZenMode, showTimeline, activeRightPane } = useUI();
   const { editorView } = useEditor();
   const { activeScriptId, hasNoScripts, isProse, scripts, activeScriptIndex } = useWorkspaceMetadata();
   const showPreview = previewOpen && !hasNoScripts && scripts[activeScriptIndex]?.type !== "canvas";
   const showExportPdf = !!previewExportOptionsOpen && !hasNoScripts && scripts[activeScriptIndex]?.type !== "canvas";
+  const rightInset = isZenMode || showPreview || showExportPdf || activeRightPane ? 0 : 8;
   const previewExitRef = React.useRef<(() => void) | null>(null);
   const registerPreviewExit = React.useCallback((handler: () => void) => {
     previewExitRef.current = handler;
@@ -57,7 +59,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
   }, [hasNoScripts, setActiveTab, setIsSidebarOpen]);
 
   return (
-    <Box sx={{ display: 'flex', height: '100%', width: '100%', flex: 1, overflow: 'hidden', bgcolor: 'background.paper' }}>
+    <Box onKeyDown={navigateWorkspace} sx={{ display: 'flex', height: '100%', width: '100%', flex: 1, overflow: 'hidden', bgcolor: 'background.paper' }}>
       <ErrorBoundary name="activity">
 
         <ActivityBar
@@ -91,8 +93,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
           <Box
             aria-hidden
             sx={{
-              width: isZenMode ? 0 : 8,
-              minWidth: isZenMode ? 0 : 8,
+              width: rightInset,
+              minWidth: rightInset,
               flexShrink: 0,
               pointerEvents: "none",
             }}

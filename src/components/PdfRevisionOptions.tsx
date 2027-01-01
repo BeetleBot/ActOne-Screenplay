@@ -1,5 +1,6 @@
+import { DesktopSelect } from "./ui/DesktopSelect";
 import { useEffect, useState } from "react";
-import { Alert, Box, Button, Checkbox, MenuItem, Select, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Checkbox, MenuItem, Stack, Typography } from "@mui/material";
 import { loadCatalog } from "../editor/revisions/display";
 import type { ScriptRevisions } from "../utils/bundleMetadata";
 import type { RevisionGeneration } from "../utils/revisionCore";
@@ -49,34 +50,34 @@ export function PdfRevisionOptions({ record, onChange }: Props) {
         onChange={event => change({ selected: event.target.checked ? [...selected, pass.id].sort((a,b) => a-b) : selected.filter(n => n !== pass.id) })} />
     </Box>)}
     <Typography sx={{ ...pdfPaneFieldLabelSx, mt: 1 }}>Highlighting</Typography>
-    <Select fullWidth size="small" disabled={!include} value={options.highlight} sx={pdfPaneSelectSx}
+    <DesktopSelect fullWidth size="small" disabled={!include} value={options.highlight} sx={pdfPaneSelectSx}
       inputProps={{ "aria-label": "Revision highlighting" }}
       onChange={e => change({ highlight: e.target.value as RevisionPrintSettings["highlight"] })}>
       <MenuItem value="none">None</MenuItem>
       <MenuItem value="text">Text color</MenuItem>
       <MenuItem value="background">Background color</MenuItem>
-    </Select>
+    </DesktopSelect>
     {!!record.removals.length && <>
       <Typography sx={{ ...pdfPaneFieldLabelSx, mt: 1.5 }}>Suggested cuts</Typography>
-      <Select fullWidth size="small" value={removal} sx={pdfPaneSelectSx} inputProps={{ "aria-label": "Suggested cuts" }}
+      <DesktopSelect fullWidth size="small" value={removal} sx={pdfPaneSelectSx} inputProps={{ "aria-label": "Suggested cuts" }}
         onChange={e => change({ removal: e.target.value as RevisionPrintSettings["removal"] })}>
         {include && <MenuItem value="strike">Show strikethrough</MenuItem>}
         <MenuItem value="keep">Keep text</MenuItem>
         <MenuItem value="omit">Omit suggested text</MenuItem>
-      </Select>
+      </DesktopSelect>
       {removal === "omit" && <Typography sx={{ mt: .75, fontSize: 12 }}>
         The PDF omits {include ? "cuts in selected passes" : "all suggested cuts"} and repaginates. Your script keeps the words.
       </Typography>}
     </>}
     <Typography sx={{ ...pdfPaneFieldLabelSx, mt: 1.5 }}>Revision header</Typography>
-    <Select fullWidth size="small" disabled={!include} value={options.header ?? 0} sx={pdfPaneSelectSx}
+    <DesktopSelect fullWidth size="small" disabled={!include} value={options.header ?? 0} sx={pdfPaneSelectSx}
       inputProps={{ "aria-label": "Revision header" }}
       onChange={e => change({ header: Number(e.target.value) || null })}>
       <MenuItem value={0}>Off</MenuItem>
       {selectedPasses.map(pass => <MenuItem key={pass.id} value={pass.id} disabled={!record.dates?.[pass.id]}>
         {pass.name} · {record.dates?.[pass.id] ?? "No date"}
       </MenuItem>)}
-    </Select>
+    </DesktopSelect>
     {include && !selectedPasses.some(p => record.dates?.[p.id]) && <Typography sx={{ mt: .75, fontSize: 12, color: "text.secondary" }}>
       Set a pass date in Revision Options to print a dated header.
     </Typography>}

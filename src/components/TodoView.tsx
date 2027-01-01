@@ -1,3 +1,5 @@
+import { PanelHeader } from "./ui/PanelHeader";
+import { ListRow } from "./ui/ListRow";
 import { SelectionIndicator } from "./SelectionIndicator";
 import { motionScrollBehavior } from "../theme/motion";
 import React, { useState, useCallback } from "react";
@@ -13,7 +15,6 @@ import {
   TextField,
   List,
   ListItem,
-  ListItemButton,
   ListItemIcon,
   ListItemText,
   Button,
@@ -110,7 +111,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, height: 40, minHeight: 40, borderBottom: "1px solid", borderColor: "divider" }}>
+      <PanelHeader>
         <Typography variant="subtitle2" sx={{ fontWeight: 700, opacity: 0.8, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>
           Tasks
         </Typography>
@@ -119,7 +120,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
             <InfoOutlinedIcon sx={{ fontSize: 14, opacity: 0.6, cursor: "help" }} />
           </span>
         </Tooltip>
-      </Box>
+      </PanelHeader>
 
       <Box sx={{ flex: 1, display: "flex", flexDirection: "column", p: 2, gap: 1.5, overflow: "hidden" }}>
 
@@ -192,7 +193,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                 }
               })}
             >
-              <ListItemButton
+              <ListRow
                 onClick={(e) => {
                   setActiveTodoIdx(idx);
                   toggleTodo(todo.id);
@@ -210,7 +211,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                       opacity: 1,
                       color: "text.secondary",
                       transition: "opacity var(--duration-normal)",
-                      ".MuiListItemButton-root:hover &": { opacity: 1 }
+                      ".MuiListItemButton-root:is(:hover, :focus-within) &": { opacity: 1 }
                     }}
                   >
                     <SelectionIndicator />
@@ -237,7 +238,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                 >
                   Pending
                 </Box>
-              </ListItemButton>
+              </ListRow>
             </ListItem>
           );
         })}
@@ -296,14 +297,14 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                     }
                   })}
                 >
-                  <ListItemButton onClick={() => toggleTodo(todo.id)} sx={{ py: 0.8, px: 1.5}}>
+                  <ListRow onClick={() => toggleTodo(todo.id)} sx={{ py: 0.8, px: 1.5}}>
                     <ListItemIcon sx={{ minWidth: 32, color: "text.secondary" }}>
                       <Box
                         component="span"
                         sx={{
                           opacity: 0.6,
                           transition: "opacity var(--duration-normal)",
-                          ".MuiListItemButton-root:hover &": { opacity: 1 }
+                          ".MuiListItemButton-root:is(:hover, :focus-within) &": { opacity: 1 }
                         }}
                       >
                         <SelectionIndicator checked />
@@ -334,7 +335,7 @@ export const TodoView = React.memo<TodoViewProps>(({ disabled, saveFileAs }) => 
                     >
                       Completed
                     </Box>
-                  </ListItemButton>
+                  </ListRow>
                 </ListItem>
               ))}
             </List>

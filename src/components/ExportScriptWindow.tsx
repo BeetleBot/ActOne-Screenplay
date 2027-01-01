@@ -379,7 +379,7 @@ export const ExportScriptWindow: React.FC<ExportScriptWindowProps> = ({ onClose,
                     fontWeight: isSelected ? 600 : 500,
                     color: isSelected ? "text.primary" : "text.secondary",
                     bgcolor: isSelected ? "background.paper !important" : "transparent",
-                    boxShadow: isSelected ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                    boxShadow: "none",
                     transition: "var(--motion-interactive)",
                     "&:hover": {
                       bgcolor: isSelected ? "background.paper !important" : (t) => alpha(t.palette.text.primary, 0.05),

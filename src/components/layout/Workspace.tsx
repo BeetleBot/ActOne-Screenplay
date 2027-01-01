@@ -1,22 +1,22 @@
+import { PanelHeader } from "../ui/PanelHeader";
+import { Splitter } from "../ui/Splitter";
+import { Panel } from "../ui/Panel";
 import { motion } from "../../theme/motion";
 import { useMotionPresence } from "../../hooks/useMotionPresence";
-import Button from "@mui/material/Button";
+import { LandingPad } from "./LandingPad";
 import { WindowLoading } from "../WindowLoading";
 import { DocumentLoadingGate } from "../DocumentLoadingGate";
 import React, { lazy, Suspense, useState, useEffect } from "react";
 import { useUI, useEditor, useFileActions, useWorkspaceMetadata } from "../../context";
-import { alpha } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import Alert from "@mui/material/Alert";
-import Paper from "@mui/material/Paper";
+
 import { SidebarViews } from "../SidebarViews";
 import { RightPane } from "../RightPane";
-import { paneHandleTransition, paneTransition, reducedPaneMotion } from "../paneMotion";
+import { paneTransition, reducedPaneMotion } from "../paneMotion";
 import { ScriptEditor } from "../ScriptEditor";
 import type { RegisterPreviewExit } from "../PdfExportPreview";
 import Typography from "@mui/material/Typography";
-import { DescriptionIcon, MenuBookIcon, UploadIcon } from "../Icons";
-import { ThemeLogo } from "../ThemeLogo";
 
 import { ErrorBoundary } from "../ErrorBoundary";
 
@@ -81,22 +81,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [editorView, previewOpen]);
 
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isDragging) return;
-      const activityBarWidth = 48;
-      const newWidth = Math.max(200, Math.min(e.clientX - activityBarWidth, 800));
-      setSidebarWidth(newWidth);
-    };
-    const handleMouseUp = () => { setIsDragging(false); document.body.style.cursor = 'default'; };
 
-    if (isDragging) {
-      document.addEventListener("mousemove", handleMouseMove);
-      document.addEventListener("mouseup", handleMouseUp);
-      document.body.style.cursor = 'col-resize';
-    }
-    return () => { document.removeEventListener("mousemove", handleMouseMove); document.removeEventListener("mouseup", handleMouseUp); };
-  }, [isDragging]);
 
   useEffect(() => {
     const el = document.getElementById("editor-workspace") as HTMLElement | null;
@@ -195,7 +180,7 @@ export const Workspace = React.memo<WorkspaceProps>(({
         position: 'relative',
       }}
     >
-      <Paper
+      <Panel
         id="sidebar-container"
         className="sidebar"
         elevation={0}
@@ -232,27 +217,11 @@ export const Workspace = React.memo<WorkspaceProps>(({
       >
         <Box className="sidebar-content" sx={{ width: sidebarWidth, minWidth: sidebarWidth, maxWidth: sidebarWidth, flexShrink: 0, alignSelf: "flex-start", height: '100%', overflow: 'auto' }}>
           <ErrorBoundary name="sidebar">
-            {sidebarPresent && <Box key={activeTab} sx={{ height: "100%", animation: "actone-fade var(--duration-normal) var(--ease-glide) both" }}><SidebarViews activeTab={activeTab} /></Box>}
+            {sidebarPresent && <Box key={activeTab} sx={{ height: "100%" }}><SidebarViews activeTab={activeTab} /></Box>}
           </ErrorBoundary>
         </Box>
-      </Paper>
-      <Box
-        className="sidebar-resizer"
-        onMouseDown={() => setIsDragging(true)}
-        sx={{
-          width: isSidebarVisible ? 4 : 0,
-          opacity: isSidebarVisible ? 1 : 0,
-          pointerEvents: isSidebarVisible ? "auto" : "none",
-          cursor: 'col-resize',
-          flexShrink: 0,
-          my: 1,
-          borderRadius: '0px',
-          '&:hover': { bgcolor: 'primary.main', opacity: 0.5 },
-          transition: isDragging ? "none" : paneHandleTransition,
-          "--pane-duration": isSidebarVisible ? "var(--duration-smooth)" : "var(--duration-normal)",
-          ...reducedPaneMotion,
-        }}
-      />
+      </Panel>
+      <Splitter side="left" open={isSidebarVisible} width={sidebarWidth} resize={setSidebarWidth} onDrag={setIsDragging} />
 
       <Box
         className="editor-container"
@@ -270,293 +239,15 @@ export const Workspace = React.memo<WorkspaceProps>(({
 
 
         {hasNoScripts ? (
-          <Box
-            id="landing-pad"
-            sx={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              minHeight: 0, overflowY: 'auto',
-              flexDirection: 'column',
-              userSelect: 'none',
-              p: 3,
-            }}
-          >
-            <Box
-              sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 2.5,
-                my: 'auto', flexShrink: 0, maxWidth: 480,
-                width: '100%',
-              }}
-            >
-              {/* Header */}
-              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-                <Box
-                  sx={{
-                    width: 60,
-                    height: 60,
-                    color: 'text.primary',
-                    mb: 0.25,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <ThemeLogo variant="solid" />
-                </Box>
-                <Typography
-                  sx={{
-                    fontWeight: 700,
-                    fontSize: '1.15rem',
-                    color: 'text.primary',
-                    letterSpacing: '-0.015em',
-                  }}
-                >
-                  ActOne Screenplay
-                </Typography>
-                <Typography
-                  sx={{
-                    color: 'text.secondary',
-                    fontSize: '0.815rem',
-                    mt: 0.5,
-                  }}
-                >
-                  Create or import documents for this project
-                </Typography>
-              </Box>
-
-              {/* Native Action Panel */}
-              <Box
-                sx={{
-                  width: '100%',
-                  borderRadius: '0px',
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  bgcolor: 'background.paper',
-                  boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
-                  p: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 0.75,
-                }}
-              >
-                {/* Row 1: Screenplay */}
-                <Box
-                  component="button"
-                  type="button"
-                  onClick={() => addScript(undefined, "fountain")}
-                  sx={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    p: 1.5,
-                    border: '1px solid',
-                    borderColor: 'transparent',
-                    borderRadius: '0px',
-                    bgcolor: 'transparent',
-                    color: 'text.primary',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    font: 'inherit',
-                    transition: 'var(--motion-interactive)',
-                    '&:hover': {
-                      bgcolor: 'action.hover',
-                      borderColor: 'divider',
-                      transform: 'translateY(-1px)',
-                    },
-                    '&:active': {
-                      transform: 'scale(0.99)',
-                    },
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center', p: 1, borderRadius: '0px', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
-                      <DescriptionIcon sx={{ fontSize: 20 }} />
-                    </Box>
-                    <Box>
-                      <Typography sx={{ fontWeight: 600, fontSize: '0.88rem', color: 'text.primary', lineHeight: 1.3 }}>
-                        New Screenplay
-                      </Typography>
-                      <Typography sx={{ color: 'text.secondary', fontSize: '0.76rem', lineHeight: 1.3, mt: 0.25 }}>
-                        Fountain format with automatic screenplay pagination
-                      </Typography>
-                    </Box>
-                  </Box>
-                  <Box
-                    sx={{
-                      px: 1,
-                      py: 0.35,
-                      borderRadius: '0px',
-                      fontSize: '0.72rem',
-                      fontFamily: '"Courier Prime", monospace',
-                      fontWeight: 600,
-                      color: 'text.secondary',
-                      bgcolor: 'action.hover',
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      lineHeight: 1.3,
-                      letterSpacing: '0.02em',
-                      flexShrink: 0,
-                    }}
-                  >
-                    .fountain
-                  </Box>
-                </Box>
-
-                {/* Row 2: Prose */}
-                <Box
-                  component="button"
-                  type="button"
-                  onClick={() => addScript(undefined, "markdown")}
-                  sx={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    p: 1.5,
-                    border: '1px solid',
-                    borderColor: 'transparent',
-                    borderRadius: '0px',
-                    bgcolor: 'transparent',
-                    color: 'text.primary',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    font: 'inherit',
-                    transition: 'var(--motion-interactive)',
-                    '&:hover': {
-                      bgcolor: 'action.hover',
-                      borderColor: 'divider',
-                      transform: 'translateY(-1px)',
-                    },
-                    '&:active': {
-                      transform: 'scale(0.99)',
-                    },
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center', p: 1, borderRadius: '0px', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
-                      <MenuBookIcon sx={{ fontSize: 20 }} />
-                    </Box>
-                    <Box>
-                      <Typography sx={{ fontWeight: 600, fontSize: '0.88rem', color: 'text.primary', lineHeight: 1.3 }}>
-                        New Prose Document
-                      </Typography>
-                      <Typography sx={{ color: 'text.secondary', fontSize: '0.76rem', lineHeight: 1.3, mt: 0.25 }}>
-                        Markdown format for treatments, chapters, and notes
-                      </Typography>
-                    </Box>
-                  </Box>
-                  <Box
-                    sx={{
-                      px: 1,
-                      py: 0.35,
-                      borderRadius: '0px',
-                      fontSize: '0.72rem',
-                      fontFamily: '"Courier Prime", monospace',
-                      fontWeight: 600,
-                      color: 'text.secondary',
-                      bgcolor: 'action.hover',
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      lineHeight: 1.3,
-                      letterSpacing: '0.02em',
-                      flexShrink: 0,
-                    }}
-                  >
-                    .md
-                  </Box>
-                </Box>
-
-                <Box component="button" type="button" onClick={() => void addScript(undefined, "canvas")}
-                  sx={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5,
-                    border: '1px solid', borderColor: 'transparent', borderRadius: '0px', bgcolor: 'transparent',
-                    color: 'text.primary', cursor: 'pointer', textAlign: 'left', font: 'inherit', transition: 'var(--motion-interactive)',
-                    '&:hover': { bgcolor: 'action.hover', borderColor: 'divider', transform: 'translateY(-1px)' },
-                    '&:active': { transform: 'scale(0.99)' } }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center', p: 1, borderRadius: '0px', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
-                      <DescriptionIcon sx={{ fontSize: 20 }} />
-                    </Box>
-                    <Box>
-                      <Typography sx={{ fontWeight: 600, fontSize: '0.88rem', color: 'text.primary', lineHeight: 1.3 }}>New Canvas File</Typography>
-                      <Typography sx={{ color: 'text.secondary', fontSize: '0.76rem', lineHeight: 1.3, mt: 0.25 }}>Plan your story with notes, shapes, and pictures</Typography>
-                    </Box>
-                  </Box>
-                  <Box sx={{ px: 1, py: 0.35, borderRadius: '0px', fontSize: '0.72rem', fontWeight: 600, color: 'text.secondary', bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider', flexShrink: 0 }}>Canvas</Box>
-                </Box>
-                {/* Import files */}
-                <Box
-                  component="button"
-                  type="button"
-                  onClick={() => void importScript()}
-                  sx={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    p: 1.5,
-                    border: '1px solid',
-                    borderColor: 'transparent',
-                    borderRadius: '0px',
-                    bgcolor: 'transparent',
-                    color: 'text.primary',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    font: 'inherit',
-                    transition: 'var(--motion-interactive)',
-                    '&:hover': {
-                      bgcolor: 'action.hover',
-                      borderColor: 'divider',
-                      transform: 'translateY(-1px)',
-                    },
-                    '&:active': {
-                      transform: 'scale(0.99)',
-                    },
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center', p: 1, borderRadius: '0px', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
-                      <UploadIcon sx={{ fontSize: 20 }} />
-                    </Box>
-                    <Box>
-                      <Typography sx={{ fontWeight: 600, fontSize: '0.88rem', color: 'text.primary', lineHeight: 1.3 }}>
-                        Import File...
-                      </Typography>
-                      <Typography sx={{ color: 'text.secondary', fontSize: '0.76rem', lineHeight: 1.3, mt: 0.25 }}>
-                        Import .fountain, .pdf, .fdx, .fadein, .scrite, .docx, or .md
-                      </Typography>
-                    </Box>
-                  </Box>
-                  <Box
-                    sx={{
-                      px: 1,
-                      py: 0.35,
-                      borderRadius: '0px',
-                      fontSize: '0.72rem',
-                      fontWeight: 600,
-                      color: 'text.secondary',
-                      bgcolor: 'action.hover',
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      lineHeight: 1.3,
-                      letterSpacing: '0.02em',
-                      flexShrink: 0,
-                    }}
-                  >
-                    Import
-                  </Box>
-                </Box>
-              </Box>
-
-              <Button onClick={() => setShowStructureModal(true)}>Screenplay Structure Template...</Button>
-            </Box>
-            {showStructureModal && <Suspense fallback={<WindowLoading />}><StructureImportModal onClose={() => setShowStructureModal(false)} /></Suspense>}
-          </Box>
+          <>
+            <LandingPad create={type => void addScript(undefined, type)}
+              importFile={() => void importScript()} showTemplates={() => setShowStructureModal(true)} />
+            {showStructureModal && (
+              <Suspense fallback={<WindowLoading />}>
+                <StructureImportModal onClose={() => setShowStructureModal(false)} />
+              </Suspense>
+            )}
+          </>
         ) : (
           <Box
             id="editor-workspace"
@@ -619,12 +310,12 @@ export const Workspace = React.memo<WorkspaceProps>(({
       >
         {showPreviewSettings ? (
           <>
-            <Typography component="h2" sx={{ px: 2, py: 1.5, fontSize: 13, fontWeight: 700, borderBottom: "1px solid", borderColor: "divider" }}>Export PDF</Typography>
+            <PanelHeader><Typography component="h2">Export PDF</Typography></PanelHeader>
             <Box ref={setPreviewSettingsContainer} sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }} />
           </>
         ) : previewActive ? (
           <>
-            <Typography component="h2" sx={{ px: 2, py: 1.5, fontSize: 13, fontWeight: 700, borderBottom: "1px solid", borderColor: "divider" }}>Preview Options</Typography>
+            <PanelHeader><Typography component="h2">Preview Options</Typography></PanelHeader>
             <Box ref={setPreviewOptionsContainer} sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }} />
           </>
         ) : (

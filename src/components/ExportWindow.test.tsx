@@ -104,7 +104,7 @@ describe("Preview PDF Component", () => {
 
   it("renders without crashing and displays unified PDF settings and preview", () => {
     render(<PreviewWithSettings />);
-    expect(screen.getByRole("heading", { name: "Page & Layout" })).toHaveStyle({ fontSize: "11px", fontWeight: "700" });
+    expect(screen.getByRole("heading", { name: "Page & Layout" })).toHaveStyle({ fontSize: "13px", fontWeight: "600" });
     const watermarkSection = screen.getByRole("button", { name: /Watermarks & Security/ });
     expect(watermarkSection).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(watermarkSection);

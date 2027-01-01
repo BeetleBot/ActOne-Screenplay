@@ -18,12 +18,12 @@ export const UI_STEPS: TourStep[] = [
   {
     targetId: "landing-pad",
     title: "The Landing Pad",
-    description: "When starting a fresh project, ActOne displays the Landing Pad instead of a blank editor. You can save an empty project and return to the Landing Pad when you reopen it. From here, choose 'New Screenplay (.fountain)' for screenplays with real-time formatting, 'New Prose Document (.md)' for treatments, character bios, and series bibles, or 'New Visual Canvas (.canvas)' for visual beat boards and story mapping.",
+    description: "Choose New Screenplay to write a script, New Prose Document for notes, or New Canvas File for a beat board (.excalidraw). Use Import File or Screenplay Structure Template to start from existing material.",
   },
   {
     targetId: "activity-bar",
     title: "The Activity Bar",
-    description: "This vertical strip on the far left is your main navigation hub. Each icon switches to a different side panel. When starting on the Landing Pad, the sidebar automatically opens to your Project panel.",
+    description: "Choose a tool to open its panel. Drag a divider to resize a panel or double-click to restore its width. Press F6 to move between panes and Shift+F6 to go back.",
   },
   {
     targetId: "activity-tab-scripts",
@@ -78,7 +78,7 @@ export const UI_STEPS: TourStep[] = [
   {
     targetId: "quick-settings",
     title: "Quick Settings",
-    description: "Click the three-dots icon (...) at the bottom of the Activity Bar to open Quick Settings. Toggle Typewriter Mode, syntax colors, switch themes, pick Letter/A4 paper size, or open the full Settings window.",
+    description: "Click the three-dots icon (...) at the bottom of the Activity Bar to open Quick Settings. Toggle Typewriter Mode, syntax colors, switch themes, pick Letter/A4 paper size, or open Settings. In Settings, type a keyword such as “zoom” and press Enter to open the matching category.",
   },
   {
     targetId: "quick-settings",
@@ -150,7 +150,7 @@ export const UI_STEPS: TourStep[] = [
   },
   {
     title: "Play Around!",
-    description: "The palette filters commands as you type. Try opening a new file, zooming in, toggling Zen Mode, or searching for anything else. Run a few commands to get a feel for it - the palette closes after each one. Press Ctrl+K to bring it back anytime.",
+    description: "Type to filter commands. Use the arrow keys and Enter to run one. The pointer stays hidden until you move the mouse. Press Ctrl+K to open the palette again.",
     noMask: true,
     cardPosition: "left",
     nextLabel: "Done Exploring",

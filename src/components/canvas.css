@@ -47,13 +47,19 @@
 .excalidraw.excalidraw :is(.App-toolbar, .layer-ui__wrapper, .Modal) :is(button, input, select, label, legend, h2, h3) {
   font-family: var(--font-ui);
 }
+.excalidraw.excalidraw .dropdown-menu-container {
+  background: var(--bg-dropdown);
+  border: 1px solid var(--menu-border);
+  box-shadow: var(--shadow-sm);
+}
 .excalidraw.excalidraw .dropdown-menu-item {
-  color: var(--text-main);
+  min-height: 28px;
+  color: var(--dropdown-text);
   border-radius: var(--radius);
   font-size: 12px;
 }
 .excalidraw.excalidraw .dropdown-menu-item:hover {
-  background: color-mix(in srgb, var(--text-main) 7%, var(--bg-sidebar));
+  background: var(--menu-hover);
 }
 .actone-canvas .excalidraw {
   --font-family: var(--font-ui);
@@ -258,9 +264,9 @@
   padding: 4px 0;
   background: var(--bg-dropdown);
   color: var(--dropdown-text);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--menu-border);
   border-radius: 0;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  box-shadow: var(--shadow-sm);
   font-family: var(--font-ui);
   font-size: 12px;
   scrollbar-width: thin;
@@ -271,14 +277,14 @@
 .excalidraw.excalidraw .context-menu-item {
   min-width: 0;
   min-height: 28px;
-  margin: 2px 0;
-  padding: 5px 10px 5px 22px;
+  margin: 0;
+  padding: 4px 12px 4px 22px;
   border-radius: 0;
   color: var(--dropdown-text);
   font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.5;
-  transition: background-color var(--duration-instant, 80ms);
+  font-size: 13px;
+  line-height: 1.45;
+  transition: none;
 }
 .excalidraw.excalidraw .context-menu-item .context-menu-item__label {
   color: inherit;
@@ -294,12 +300,12 @@
 }
 .excalidraw.excalidraw .context-menu-item:hover,
 .excalidraw.excalidraw .context-menu-item:focus-visible {
-  background-color: color-mix(in srgb, var(--accent-color) 20%, var(--bg-dropdown));
+  background-color: var(--menu-hover);
   color: var(--dropdown-text);
 }
 .excalidraw.excalidraw.theme--dark .context-menu-item:hover,
 .excalidraw.excalidraw.theme--dark .context-menu-item:focus-visible {
-  background-color: color-mix(in srgb, var(--accent-color) 32%, var(--bg-dropdown));
+  background-color: var(--menu-hover);
 }
 .excalidraw.excalidraw .context-menu-item-separator {
   margin: 4px 0;

@@ -1,3 +1,4 @@
+import { desktopMetrics } from "../theme/desktopMetrics";
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
 import { STORAGE_KEYS } from "../constants";
 import { DEFAULTS } from "../constants/defaults";
@@ -235,7 +236,17 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   const [paperSize, setPaperSizeState] = useState<'letter' | 'a4'>(() => {
     return (localStorage.getItem(STORAGE_KEYS.PAPER_SIZE) as 'letter' | 'a4' | null) ?? String(DEFAULTS[STORAGE_KEYS.PAPER_SIZE]) as 'letter' | 'a4';
   });
-  const [activeTab, setActiveTab] = useState<string>("outline");
+  const [activeTab, setActiveTabState] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SIDEBAR_TAB);
+      if (saved && ["outline", "scripts", "notepad", "markers", "todo", "snapshots", "sprint", "parking"].includes(saved)) return saved;
+    } catch { /* Storage may be disabled. */ }
+    return "outline";
+  });
+  const setActiveTab = useCallback((tab: string) => {
+    setActiveTabState(tab);
+    try { localStorage.setItem(STORAGE_KEYS.SIDEBAR_TAB, tab); } catch { /* Session only. */ }
+  }, []);
   const [zoomLevel, setZoomLevelState] = useState<number>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.ZOOM_LEVEL);
     const parsed = saved ? parseInt(saved, 10) : Number(DEFAULTS[STORAGE_KEYS.ZOOM_LEVEL]);
@@ -372,7 +383,7 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         if (!isNaN(n) && n >= 180 && n <= 800) return n;
       }
     } catch { void 0; }
-    return 260;
+    return desktopMetrics.left.initial;
   });
 
   const [activeRightPane, setActiveRightPaneState] = useState<string | null>(null);
@@ -389,7 +400,7 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         if (!isNaN(n) && n >= 240 && n <= 700) return n;
       }
     } catch { void 0; }
-    return 360;
+    return desktopMetrics.right.initial;
   });
 
   const [isZenMode, setIsZenModeState] = useState(false);
@@ -624,13 +635,13 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   };
 
   const setRightPaneWidth = (w: number) => {
-    const clamped = Math.max(240, Math.min(700, w));
+    const clamped = Math.max(desktopMetrics.right.min, Math.min(desktopMetrics.right.max, w));
     setRightPaneWidthState(clamped);
     try { localStorage.setItem(STORAGE_KEYS.RIGHT_PANE_WIDTH, String(clamped)); } catch { void 0; }
   };
 
   const setSidebarWidth = (w: number) => {
-    const clamped = Math.max(180, Math.min(800, w));
+    const clamped = Math.max(desktopMetrics.left.min, Math.min(desktopMetrics.left.max, w));
     setSidebarWidthState(clamped);
     try { localStorage.setItem(STORAGE_KEYS.SIDEBAR_WIDTH, String(clamped)); } catch { void 0; }
   };

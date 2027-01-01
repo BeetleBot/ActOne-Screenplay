@@ -1,9 +1,10 @@
+import { desktopControls } from "./desktopControls";
 import { SelectionIndicator } from "../components/SelectionIndicator";
 import { createElement } from 'react';
 import { ChevronDown, CircleCheck, CircleClose, CircleInfo, CircleWarning, Close } from '@coolicons/react/bulk/sharp';
 import { MotionFade } from "../components/MotionFade";
 import { motion, surfaceTiming, popoverTiming } from "./motion";
-import { compileTheme, themeIsDark, automaticInk, blend, contrastingLine, readableOn, resolveUiColors } from "./paletteEngine";
+import { compileTheme, themeIsDark, automaticInk, contrast, blend, contrastingLine, readableOn, resolveUiColors } from "./paletteEngine";
 import { createTheme, type ThemeOptions } from '@mui/material/styles';
 
 export type ThemeId = 'adaptive' | 'catppuccin-adaptive' | 'pitch-adaptive' | 'catppuccin-latte' | 'catppuccin-mocha' | 'light' | 'dark' | 'pitch-white' | 'pitch-black' | 'sunrise' | 'sunset' | 'mint' | 'forest' | 'rose' | 'berry' | 'ocean' | 'honey' | 'plum' | 'sky' | 'slate';
@@ -567,6 +568,12 @@ export function getEditorVars(t: ThemeConfig, _appScale: number = 100, fountainC
   const timelineBackground = c.sidebar;
   const timelineInk = automaticInk(timelineBackground);
   const ui = resolveUiColors(c);
+  // Compute at the active theme scope, including secondary windows and live previews.
+  const chrome = (amount: number) => {
+    const tint = blend(timelineInk, c.sidebar, amount);
+    return [ui.ink, ui.secondary].every(ink => contrast(ink, tint) >= 4.5)
+      ? tint : c.sidebar;
+  };
   const editorMuted = c.editorText ? mixHex(c.editorText, c.editor, 0.65) : c.textSecondary;
   const isCatppuccinLatte = t.id === 'catppuccin-latte';
   const isCatppuccinMocha = t.id === 'catppuccin-mocha';
@@ -590,6 +597,11 @@ export function getEditorVars(t: ThemeConfig, _appScale: number = 100, fountainC
   return {
     '--bg-app': c.app ?? c.editor,
     '--bg-sidebar': c.sidebar,
+    '--surface-titlebar': chrome(0.055),
+    '--surface-activitybar': chrome(0.075),
+    '--surface-panel-header': chrome(0.03),
+    '--separator-strong': blend(timelineInk, c.sidebar, 0.2),
+    '--separator-subtle': blend(timelineInk, c.sidebar, 0.12),
     '--bg-timeline': timelineBackground,
     '--timeline-ink': timelineInk,
     '--status-ink': timelineInk,
@@ -605,7 +617,10 @@ export function getEditorVars(t: ThemeConfig, _appScale: number = 100, fountainC
     '--timeline-line-active': blend(timelineInk, timelineBackground, 0.90),
     '--bg-editor-wrapper': c.editor,
     '--bg-editor': 'transparent',
-    '--bg-dropdown': c.dropdown,
+    '--bg-dropdown': ui.menuSurface,
+    '--menu-border': blend(ui.menuText, ui.menuSurface, 0.24),
+    '--menu-hover': blend(ui.menuText, ui.menuSurface, 0.09),
+    '--menu-selected': blend(ui.fieldAccent, ui.menuSurface, 0.16),
     '--border-color': c.border,
     '--button-color': c.button,
     '--text-main': c.text,
@@ -770,7 +785,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             '&:active': {
               background: c.accent,
               boxShadow: 'none',
-              transform: 'scale(0.98)',
+              backgroundImage: 'linear-gradient(var(--control-pressed), var(--control-pressed))',
             },
             '&.MuiButton-colorInherit': {
               background: c.button,
@@ -788,7 +803,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             border: '1px solid',
             borderColor: c.border,
             color: c.text,
-            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
+            boxShadow: 'none',
             '&:hover': {
               borderColor: c.accent,
               backgroundColor: `color-mix(in srgb, ${c.accent} 8%, transparent)`,
@@ -848,7 +863,7 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             outline: 'none',
             border: '1px solid',
             borderColor: c.border,
-            boxShadow: '0 16px 40px -8px rgba(0, 0, 0, 0.25)',
+            boxShadow: 'var(--shadow-md)',
             '&:focus-visible': { outline: 'none' },
           },
         },
@@ -912,94 +927,38 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
         },
       },
       MuiPopover: {
-        defaultProps: {
-          transitionDuration: popoverTiming,
-          slots: { transition: MotionFade },
-          slotProps: {
-            paper: {
-              sx: {
-                animation: "actone-popover var(--duration-normal) var(--ease-glide) both",
-                borderRadius: '0px',
-                border: '1px solid',
-                borderColor: c.border,
-                boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-                backgroundImage: 'none',
-                backgroundColor: c.dropdown,
-                color: menuInk,
-              },
-            },
-          },
-        },
+        defaultProps: { transitionDuration: popoverTiming, slots: { transition: MotionFade } },
+        styleOverrides: { paper: desktopControls.popup },
       },
       MuiTooltip: {
         defaultProps: { arrow: true, enterDelay: 0, leaveDelay: 0 },
         styleOverrides: { tooltip: { backgroundColor: tooltipBackground, color: automaticInk(tooltipBackground), borderRadius: 0 }, arrow: { color: tooltipBackground } },
       },
       MuiMenu: {
-        defaultProps: {
-          transitionDuration: popoverTiming,
-          slots: { transition: MotionFade },
-          slotProps: {
-            paper: {
-              sx: {
-                animation: "actone-popover var(--duration-normal) var(--ease-glide) both",
-                borderRadius: '0px',
-                border: '1px solid',
-                borderColor: c.border,
-                boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-              },
-            },
-          },
-        },
+        defaultProps: { transitionDuration: popoverTiming, slots: { transition: MotionFade } },
         styleOverrides: {
-          paper: {
-            borderRadius: 0,
-            backgroundColor: c.dropdown,
-            color: menuInk,
-            padding: '4px 0',
-          },
+          paper: { ...desktopControls.popup, padding: 0 },
           list: {
-            paddingTop: 0,
-            paddingBottom: 0,
+            padding: "3px 0",
+            "& .MuiDivider-root": { marginBlock: 3, borderColor: "var(--menu-border)" },
+            "& .MuiListSubheader-root": {
+              color: "inherit", backgroundColor: "var(--bg-dropdown)", fontSize: 12, fontWeight: 600,
+              paddingInline: 12, lineHeight: "26px", letterSpacing: 0,
+            },
           },
         },
       },
       MuiMenuItem: {
-        defaultProps: {
-          disableRipple: true,
-          disableTouchRipple: true,
-        },
+        defaultProps: { disableRipple: true, disableTouchRipple: true },
         styleOverrides: {
           root: {
-            fontSize: '12px',
-            paddingTop: '5px',
-            paddingBottom: '5px',
-            paddingLeft: '10px',
-            paddingRight: '10px',
-            minHeight: '28px',
-            borderRadius: 0,
-            margin: '2px 6px',
-            transition: 'background-color var(--duration-instant)',
-            '&.Mui-selected': {
-              backgroundColor: 'action.selected',
-            },
-            '&.Mui-selected:hover': {
-              backgroundColor: 'action.selected',
-            },
-            '& .MuiListItemText-primary': {
-              fontSize: '12px',
-            },
-            '& .MuiListItemText-secondary': {
-              fontSize: '10.5px',
-              marginLeft: '8px',
-            },
-            '& .MuiListItemIcon-root': {
-              minWidth: '24px',
-              color: 'inherit',
-            },
-            '& .MuiSvgIcon-root': {
-              fontSize: '16px',
-            },
+            ...desktopControls.option,
+            margin: 0,
+            "& .MuiListItemText-root": { margin: 0 },
+            "& .MuiListItemText-primary, & .MuiTypography-body2": { fontSize: 13 },
+            "& .MuiListItemText-secondary": { fontSize: 11, marginLeft: 8 },
+            "& .MuiListItemIcon-root": { minWidth: 24, color: "inherit" },
+            "& .MuiSvgIcon-root": { fontSize: 16 },
           },
         },
       },
@@ -1082,10 +1041,18 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
             },
           },
           select: {
-            padding: '7.2px 10px',
+            padding: '6px 10px',
+            '&.MuiSelect-outlined': { paddingRight: 32 },
           },
           icon: {
-            color: 'text.secondary',
+            width: 16,
+            height: 16,
+            top: 'calc(50% - 8px)',
+            right: 8,
+            color: menuInk,
+            opacity: 0.76,
+            pointerEvents: 'none',
+            '&.Mui-disabled': { opacity: 0.38 },
           },
         },
       },
@@ -1106,11 +1073,9 @@ export function createActOneTheme(t: ThemeConfig, appScale: number = 100, founta
           popupIcon: createElement(ChevronDown, { size: "1em" }),
         },
         styleOverrides: {
-          paper: {
-            backgroundColor: c.dropdown,
-            color: menuInk,
-            borderRadius: 0,
-          },
+          paper: desktopControls.popup,
+          listbox: { padding: "3px 0", "& .MuiAutocomplete-option": desktopControls.option },
+          popupIndicator: { width: 24, height: 24, color: menuInk, "& svg": { width: 16, height: 16 } },
         },
       },
       MuiSlider: {

@@ -96,12 +96,12 @@ export function ChatComposer(props: ComposerProps) {
       <Paper
         variant="outlined"
         sx={{
-          mx: 1.5,
           mt: 1,
           p: 1,
-          maxWidth: 640,
+          borderWidth: "1px 0 0",
+          borderColor: "var(--separator-strong)",
           bgcolor: "background.default",
-          "&:focus-within": { borderColor: "primary.main" },
+          "&:focus-within": { borderColor: "primary.main", outline: "1px solid var(--accent-color)", outlineOffset: -1 },
         }}
       >
         <InputBase

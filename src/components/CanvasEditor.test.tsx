@@ -273,11 +273,11 @@ it("styles the Canvas context menu with ActOne's menu surface and hover treatmen
   const item = styles.match(/\.excalidraw\.excalidraw \.context-menu-item\s*\{[^}]*\}/s)?.[0] ?? "";
   expect(menu).toContain("background: var(--bg-dropdown)");
   expect(menu).toContain("color: var(--dropdown-text)");
-  expect(menu).toContain("border: 1px solid var(--border-color)");
+  expect(menu).toContain("border: 1px solid var(--menu-border)");
   expect(menu).toMatch(/border-radius:\s*0/);
-  expect(menu).toContain("box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16)");
+  expect(menu).toContain("box-shadow: var(--shadow-sm)");
   expect(item).toContain("min-height: 28px");
-  expect(item).toContain("font-size: 12px");
-  expect(styles).toMatch(/\.context-menu-item:hover,[^{]*\.context-menu-item:focus-visible\s*\{[^}]*background-color: color-mix\(in srgb, var\(--accent-color\) 20%, var\(--bg-dropdown\)\)/s);
+  expect(item).toContain("font-size: 13px");
+  expect(styles).toMatch(/\.context-menu-item:hover,[^{]*\.context-menu-item:focus-visible\s*\{[^}]*background-color: var\(--menu-hover\)/s);
   expect(styles).toMatch(/\.context-menu-item-separator\s*\{[^}]*border-top: 1px solid var\(--border-color\)/s);
 });

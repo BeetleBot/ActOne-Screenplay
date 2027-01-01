@@ -81,7 +81,7 @@ ErrorBoundary
 |-----------|------|---------|
 | `MainLayout` | `layout/MainLayout.tsx` | Grid layout combining HeaderBar, ActivityBar, Workspace, StatusBar |
 | `HeaderBar` | `layout/HeaderBar.tsx` | Multi-file tabs, window controls, themed context menu (close/close others/close all), update banner |
-| `ActivityBar` | `layout/ActivityBar.tsx` | Slim 46px grouped dock (Content/Tools), 8 sidebar tabs in 38×38px 8px rounded items with pill active + hairline separator, quick settings + zen toggle; command palette trigger moved to header |
+| `ActivityBar` | `layout/ActivityBar.tsx` | Shared activity controls, 48px rail, bottom group aligned to the footer |
 | `StatusBar` | `layout/StatusBar.tsx` | File and save status, word/character/page counts, sprint tracker, scene location, script switcher, AI status, X-Ray, and UrAI indicator |
 | `Workspace` | `layout/Workspace.tsx` | Routes sidebar panels and editor, manages search and UrAI right panes |
 
@@ -155,7 +155,7 @@ The Settings window loads installed and available dictionaries through Tauri. En
 
 ## Import Pipeline
 
-The desktop Welcome screen uses the Android title and logo treatment above a compact row of project actions. The lower recent-files pane highlights the latest script with Continue Writing and reads an optional `thumbnailSrc` cached from the bundle setting `projectThumbnail`. The other recent metadata is cached from the bundle settings `projectGenre` and `projectLogline`. Project Settings uses a separate Tauri window with the same title bar and section styling as Settings, and sends Apply requests to its owning editor, which saves the bundle using the normal save queue. Welcome styles are bundled with the screen.
+Welcome places branding in the title bar and project, community, utility and version controls in a left pane. A searchable thumbnail grid uses the remaining area. See [Design system](../DESIGN.md).
 
 The Welcome screen, editor, and Command Palette share the same import path:
 

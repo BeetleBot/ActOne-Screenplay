@@ -30,6 +30,7 @@ export const STORAGE_KEYS = {
   SNAPSHOT_MAX_RETENTION: "actone-snapshot-max-retention",
   FOUNTAIN_COLORS_ENABLED: "actone-fountain-colors-enabled",
   RIGHT_PANE_WIDTH: "actone-right-pane-width",
+  SIDEBAR_TAB: "actone-sidebar-tab",
   SIDEBAR_WIDTH: "actone-sidebar-width",
   LAST_EXPORT_DIR: "actone-last-export-dir",
 

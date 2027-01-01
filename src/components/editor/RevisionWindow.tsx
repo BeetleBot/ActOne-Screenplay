@@ -1,3 +1,5 @@
+import { DesktopSelect } from "../ui/DesktopSelect";
+import { DialogFooter } from "../ui/DialogFooter";
 import { SelectionIndicator } from "../SelectionIndicator";
 import { WindowResizeHandles } from "../WindowResizeHandles";
 import { DiffViewer } from "./DiffViewer";
@@ -5,7 +7,7 @@ import "./RevisionHeader.css";
 import type { Comparison, ViewerAction } from "../../editor/revisions/comparison";
 import { PassLabel } from "./PassLabel";
 import { useEffect, useRef, useState } from "react";
-import { Dialog, DialogTitle, DialogContent, DialogActions, Alert, Box, Button, ButtonBase, Checkbox, FormControlLabel, IconButton, Menu, MenuItem, Paper, Stack, Switch, Select, TextField, Tooltip, Typography } from "@mui/material";
+import { Dialog, DialogTitle, DialogContent, Alert, Box, Button, ButtonBase, Checkbox, FormControlLabel, IconButton, Menu, MenuItem, Paper, Stack, Switch, TextField, Tooltip, Typography } from "@mui/material";
 import { TitleBar } from "../TitleBar";
 import { DescriptionIcon, PinRevisionWindowIcon, OpenInNewIcon, ArrowUpwardIcon, ArrowDownwardIcon, MoreHorizIcon, SettingsIcon } from "../Icons";
 import { getCurrentWebviewWindow, WebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -71,7 +73,7 @@ function usePicker(passes: RevisionGeneration[], busy: boolean) {
     return <Stack sx={{ gap: .625, minWidth: 155, position: "relative" }}>
       <Typography id={labelId} component="span" sx={inline ? { ...fieldLabel, position: "absolute", top: 6, left: 13,
         fontSize: 11, fontWeight: 600, lineHeight: "15px", zIndex: 1, pointerEvents: "none" } : fieldLabel}>{title}</Typography>
-      <Select size="small" labelId={labelId} value={activePass ? selected : ""} disabled={busy || !passes.length}
+      <DesktopSelect size="small" labelId={labelId} value={activePass ? selected : ""} disabled={busy || !passes.length}
         renderValue={() => activePass && <PassLabel pass={activePass} />}
         onChange={e => choose(Number(e.target.value))}
         MenuProps={{ slotProps: { paper: { sx: {
@@ -87,7 +89,7 @@ function usePicker(passes: RevisionGeneration[], busy: boolean) {
             <PassLabel pass={g} />
             <SelectionIndicator checked={selected === g.id} fontSize="small" />
           </MenuItem>)}
-      </Select>
+      </DesktopSelect>
     </Stack>;
   };
 
@@ -120,7 +122,7 @@ function BaselineManager({ data, send, close }: Props & { close: () => void }) {
     <DialogContent>
       <Stack sx={{ gap: 1.5, pt: 1 }}>
         {data.error && <Alert severity="error">{data.error}</Alert>}
-        <TextField select label="Saved draft" value={current?.id ?? ""} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+        <DesktopSelect caption="Saved draft" value={current?.id ?? ""} displayEmpty
           onChange={event => {
             const draft = data.baselines?.find(b => b.id === event.target.value);
             select(draft?.id ?? "");
@@ -129,7 +131,7 @@ function BaselineManager({ data, send, close }: Props & { close: () => void }) {
           }}>
           <MenuItem value="">Current screenplay</MenuItem>
           {data.baselines?.slice().reverse().map(b => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
-        </TextField>
+        </DesktopSelect>
         <TextField label="Baseline name" value={name} onChange={event => rename(event.target.value)} />
         {current && <Button disabled={data.busy} onClick={() => submit("compare")}>Compare, save a copy or revert</Button>}
         {current && <Button color="error" disabled={data.busy} onClick={() => deleting ? submit("delete") : setDeleting(true)}>
@@ -137,12 +139,12 @@ function BaselineManager({ data, send, close }: Props & { close: () => void }) {
         </Button>}
       </Stack>
     </DialogContent>
-    <DialogActions>
+    <DialogFooter>
       <Button onClick={close}>Close</Button>
       <Button disabled={data.busy || !name.trim()} onClick={() => submit(current ? "rename" : "save")}>
         {current ? "Rename" : "Save Current Draft"}
       </Button>
-    </DialogActions>
+    </DialogFooter>
   </Dialog>;
 }
 

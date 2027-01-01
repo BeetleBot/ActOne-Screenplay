@@ -98,7 +98,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
           maxHeight: "90vh",
           bgcolor: "background.paper",
           backgroundImage: "none",
-          boxShadow: "0 20px 60px rgba(0, 0, 0, 0.25)",
+          boxShadow: "var(--shadow-md)",
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
@@ -121,16 +121,18 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
             top: 0,
             zIndex: 10,
             bgcolor: "background.paper",
-            px: 3,
+            px: 2,
             py: 2,
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            gap: 2,
+            gap: 1,
+            flexWrap: "wrap",
             borderBottom: `1px solid ${isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"}`,
           }}
         >
           <ToggleButtonGroup
+            sx={{ flexWrap: "wrap", maxWidth: "100%" }}
             value={tab}
             exclusive
             onChange={(_, val) => val !== null && setTab(val)}
@@ -151,7 +153,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
               py: 0.6,
               bgcolor: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)",
               border: `1px solid ${isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"}`,
-              width: 260,
+              width: 240, maxWidth: "100%",
             }}
           >
             <SearchIcon sx={{ fontSize: 18, color: "text.secondary" }} />
@@ -170,7 +172,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
         </Box>
 
         {/* Scrollable Content */}
-        <Box sx={{ flex: 1, overflowY: "auto", px: 3, py: 2.5, display: "flex", flexDirection: "column", gap: 2 }}>
+        <Box sx={{ flex: 1, overflowY: "auto", px: 2, py: 1.5, display: "flex", flexDirection: "column", gap: 2 }}>
           {tab === "live-theme" && <Box sx={{ animation: "actone-fade var(--duration-normal) var(--ease-glide) both" }}><LiveThemeHelp /></Box>}
           {/* Tab 1: Shortcuts Grid */}
           {tab === "shortcuts" && (
@@ -498,7 +500,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
           )}
         </Box>
 
-        <Typography variant="caption" sx={{ px: 3, py: 1, color: "text.secondary" }}>
+        <Typography variant="caption" sx={{ px: 2, py: 1, color: "text.secondary" }}>
           ActOne follows your operating system’s reduced-motion preference. Enable it in your system accessibility settings for fewer animations.
         </Typography>
 
@@ -508,7 +510,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            px: 3,
+            px: 2,
             py: 1.75,
             bgcolor: "background.paper",
             borderTop: `1px solid ${isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"}`,

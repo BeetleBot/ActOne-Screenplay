@@ -1,3 +1,5 @@
+import { DesktopSelect } from "./ui/DesktopSelect";
+import { WindowFrame } from "./ui/WindowFrame";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert, Box, Button, Chip, Collapse, IconButton, InputAdornment, List, ListItemButton,
@@ -237,7 +239,7 @@ export function BreakdownsWindow() {
   const hasTagHint = Boolean(report && (report.id === "scenes" || report.id === "cast" || report.tagExample));
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", bgcolor: "background.default", overflow: "hidden" }}>
+    <WindowFrame>
       <WindowResizeHandles />
       <TitleBar title="Breakdowns" onClose={() => void close()} />
 
@@ -332,10 +334,8 @@ export function BreakdownsWindow() {
           }}>
             {/* Narrow viewport category selector */}
             <Box sx={{ display: { xs: "block", sm: "none" } }}>
-              <TextField
-                select
-                fullWidth
-                label="Breakdown"
+              <DesktopSelect fullWidth
+                caption="Breakdown"
                 size="small"
                 value={report.id}
                 onChange={event => selectCategory(event.target.value)}
@@ -345,7 +345,7 @@ export function BreakdownsWindow() {
                     {item.label} ({item.rows.length})
                   </MenuItem>
                 ))}
-              </TextField>
+              </DesktopSelect>
             </Box>
 
             {/* Desktop Left Category Sidebar */}
@@ -622,6 +622,6 @@ export function BreakdownsWindow() {
           </Box>
         </Box>
       )}
-    </Box>
+    </WindowFrame>
   );
 }

@@ -1,3 +1,5 @@
+import { DesktopSelect } from "./ui/DesktopSelect";
+import { PanelFooter } from "./ui/PanelFooter";
 import { PdfRevisionOptions } from "./PdfRevisionOptions";
 import { screenplayPdfArguments } from "../context/ExportContext";
 import { pdfRecord, usedPasses, type RevisionPrintSettings } from "../utils/pdfRevisions";
@@ -23,7 +25,6 @@ import {
   Box,
   Typography,
   FormControlLabel,
-  Select,
   MenuItem,
   Radio,
   RadioGroup,
@@ -381,9 +382,9 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
               {isProse && (
                 <Box sx={{ mb: 2 }}>
                   <Typography id="prose-style-label" sx={pdfPaneFieldLabelSx}>Export Style</Typography>
-                  <Select fullWidth size="small" value={proseStyle} onChange={(e) => setProseStyle(e.target.value)} labelId="prose-style-label" sx={pdfPaneSelectSx}>
+                  <DesktopSelect fullWidth size="small" value={proseStyle} onChange={(e) => setProseStyle(e.target.value)} labelId="prose-style-label" sx={pdfPaneSelectSx}>
                     {PROSE_EXPORT_STYLES.map((style) => <MenuItem key={style.id} value={style.id}>{style.name} - {style.font}</MenuItem>)}
-                  </Select>
+                  </DesktopSelect>
                   <Typography sx={{ mt: 0.75, fontSize: 12, color: "text.secondary" }}>{activeProseStyle.description}</Typography>
                 </Box>
               )}
@@ -393,7 +394,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                   <Typography sx={pdfPaneFieldLabelSx}>
                     Paper Size
                   </Typography>
-                  <Select
+                  <DesktopSelect
                     size="small"
                     fullWidth
                     aria-label="Paper size"
@@ -403,13 +404,13 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                   >
                     <MenuItem value="letter" sx={{ fontSize: 12.5 }}>US Letter</MenuItem>
                     <MenuItem value="a4" sx={{ fontSize: 12.5 }}>A4</MenuItem>
-                  </Select>
+                  </DesktopSelect>
                 </Box>
                 <Box>
                   <Typography sx={pdfPaneFieldLabelSx}>
                     {isProse ? "Document Font" : "Font"}
                   </Typography>
-                  {isProse ? <Typography sx={{ fontSize: 12.5, py: 1 }}>{activeProseStyle.font}</Typography> : <Select
+                  {isProse ? <Typography sx={{ fontSize: 12.5, py: 1 }}>{activeProseStyle.font}</Typography> : <DesktopSelect
                     size="small"
                     fullWidth
                     aria-label="Font"
@@ -419,7 +420,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                   >
                     <MenuItem value="courier-prime" sx={{ fontSize: 12.5 }}>Courier Prime</MenuItem>
                     <MenuItem value="courier-prime-sans" sx={{ fontSize: 12.5 }}>Courier Prime Sans</MenuItem>
-                  </Select>}
+                  </DesktopSelect>}
                 </Box>
               </Box>
 
@@ -433,7 +434,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                       <Typography sx={{ ...pdfPaneFieldLabelSx, textTransform: "capitalize" }}>
                         {script}
                       </Typography>
-                      <Select
+                      <DesktopSelect
                         size="small"
                         fullWidth
                         aria-label={`${script} Font`}
@@ -469,7 +470,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
                             </MenuItem>
                           );
                         })}
-                      </Select>
+                      </DesktopSelect>
                     </Box>
                   ))}
                 </Box>
@@ -658,19 +659,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
 
           {/* Action Bar at Bottom of Left Panel */}
           {(exportError || resolvedProse.error) && <Alert severity="error" sx={{ mx: 2, mb: 1, fontSize: 12 }}>{exportError || resolvedProse.error}</Alert>}
-          <Box
-            sx={{
-              p: 1.75,
-              flexShrink: 0,
-              borderTop: "1px solid",
-              borderColor: "divider",
-              bgcolor: "background.paper",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 1.5,
-            }}
-          >
+          <PanelFooter sx={{ py: 1 }}>
             <Button
               onClick={handleExport}
               disabled={isExporting}
@@ -691,7 +680,7 @@ export const PreviewContent: React.FC<PreviewContentProps> = ({ navigation, sett
             >
               {isExporting ? "Exporting..." : "Export PDF"}
             </Button>
-          </Box>
+          </PanelFooter>
         </Box>
   );
 

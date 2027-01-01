@@ -1,7 +1,9 @@
+import { PanelHeader } from "./ui/PanelHeader";
+import { ListRow } from "./ui/ListRow";
 import {useContextActions} from "../plugins/menuActions";
 import { SelectionIndicator } from "./SelectionIndicator";
 import { motionScrollBehavior } from "../theme/motion";
-import { automaticInk, isHexColor } from "../theme/paletteEngine";
+import { FilterMenu } from "./ui/FilterMenu";
 import { revealVirtualRow } from "./revealVirtualRow";
 import { Compartment, StateEffect } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -33,14 +35,10 @@ import {
   Typography,
   IconButton,
   TextField,
-  Chip,
   Menu,
   MenuItem,
   List,
-  ListItemButton,
   ListItemText,
-  Popover,
-  Grid,
   Badge,
   Tooltip,
 } from "@mui/material";
@@ -886,17 +884,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
           userSelect: "none",
         }}
       >
-        <Box
-          sx={{
-            p: 1.5,
-            pb: 1,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            borderBottom: 1,
-            borderColor: "divider",
-          }}
-        >
+        <PanelHeader>
           <Typography
             variant="caption"
             color="text.secondary"
@@ -931,7 +919,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
               </MenuItem>
             ))}
           </Menu>
-        </Box>
+        </PanelHeader>
 
         <Box sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
           <Box sx={{ p: 1.5, pb: 1 }}>
@@ -1021,7 +1009,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
                   const isActive = idx === activeProseHeadingIdx;
                   const indent = Math.min((heading.level - 1) * 12, 48);
                   return (
-                    <ListItemButton
+                    <ListRow
                       key={heading.id}
                       data-prose-heading-id={heading.id}
                       selected={isActive}
@@ -1077,7 +1065,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
                           </Typography>
                         }
                       />
-                    </ListItemButton>
+                    </ListRow>
                   );
                 })}
               </List>
@@ -1100,17 +1088,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
         userSelect: "none",
       }}
     >
-      <Box
-        sx={{
-          p: 1.5,
-          pb: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          borderBottom: 1,
-          borderColor: "divider",
-        }}
-      >
+      <PanelHeader>
         <Typography
           variant="caption"
           color="text.secondary"
@@ -1168,7 +1146,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
             </MenuItem>
           ))}
         </Menu>
-      </Box>
+      </PanelHeader>
 
       <Box sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <Box sx={{ p: 1.5, pb: 1, display: "flex", gap: 0.8 }}>
@@ -1201,6 +1179,7 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
           />
           <IconButton
             size="small"
+            aria-label="Filter Outline" aria-haspopup="menu" aria-expanded={!!filterAnchorEl}
             onClick={(e) => setFilterAnchorEl(e.currentTarget)}
             sx={{
               border: "1px solid",
@@ -1224,105 +1203,14 @@ const OutlineContent = React.memo(function OutlineContent({ proseText = "" }: { 
             </Badge>
           </IconButton>
         </Box>
-        <Popover
-          open={Boolean(filterAnchorEl)}
-          anchorEl={filterAnchorEl}
-          onClose={() => setFilterAnchorEl(null)}
-          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-          transformOrigin={{ vertical: "top", horizontal: "right" }}
-          slotProps={{ paper: { sx: { p: 1.5, width: 260, borderRadius: '0px' } } }}
-        >
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ fontWeight: 700, textTransform: "uppercase", display: "block", mb: 1 }}
-          >
-            Filter Outline
-          </Typography>
-
-          <Box sx={{ mb: 1.5 }}>
-            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: "block", mb: 0.8 }}>
-              Scene Color
-            </Typography>
-            <Grid container spacing={0.5}>
-              {[
-                { id: null, label: "All Colors" },
-                { id: "orange", label: "Orange" },
-                { id: "blue", label: "Blue" },
-                { id: "green", label: "Green" },
-                { id: "yellow", label: "Yellow" },
-                { id: "purple", label: "Purple" },
-                { id: "pink", label: "Pink" },
-                { id: "brown", label: "Brown" },
-                { id: "red", label: "Red" },
-              ].map(({ id, label }) => {
-                const count = id === null ? Object.values(colorStats).reduce((a, b) => a + b, 0) : colorStats[id] || 0;
-                if (id !== null && count === 0) return null;
-                const isSelected = selectedColor === id;
-                const hex = id ? getSceneColor({ color: id }) : undefined;
-                return (
-                  <Grid key={id ?? "all"}>
-                    <Chip
-                      label={`${label} (${count})`}
-                      size="small"
-                      onClick={() => setSelectedColor(isSelected ? null : id)}
-                      sx={{
-                        fontSize: 9.5,
-                        height: 20,
-                        borderRadius: '0px',
-                        fontWeight: isSelected ? 700 : 500,
-                        border: "1px solid",
-                        borderColor: isSelected ? hex || "primary.main" : "divider",
-                        bgcolor: isSelected ? hex || "primary.main" : "transparent",
-                        color: isSelected ? (isHexColor(hex) ? automaticInk(hex) : "primary.contrastText") : "text.secondary",
-                        cursor: "pointer",
-                        "&:hover": {
-                          bgcolor: isSelected ? hex || "primary.main" : "action.hover",
-                        },
-                      }}
-                    />
-                  </Grid>
-                );
-              })}
-            </Grid>
-          </Box>
-
-          {Object.keys(storylineStats).length > 0 && (
-            <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: "block", mb: 0.8 }}>
-                Storyline
-              </Typography>
-              <Grid container spacing={0.5}>
-                {Object.entries(storylineStats).map(([sl, count]) => {
-                  const isSelected = selectedStoryline === sl;
-                  return (
-                    <Grid key={sl}>
-                      <Chip
-                        label={`${sl} (${count})`}
-                        size="small"
-                        onClick={() => setSelectedStoryline(isSelected ? null : sl)}
-                        sx={{
-                          fontSize: 9.5,
-                          height: 20,
-                          borderRadius: '0px',
-                          fontWeight: isSelected ? 700 : 500,
-                          border: "1px solid",
-                          borderColor: isSelected ? "primary.main" : "divider",
-                          bgcolor: isSelected ? "primary.main" : "transparent",
-                          color: isSelected ? "primary.contrastText" : "text.secondary",
-                          cursor: "pointer",
-                          "&:hover": {
-                            bgcolor: isSelected ? "primary.main" : "action.hover",
-                          },
-                        }}
-                      />
-                    </Grid>
-                  );
-                })}
-              </Grid>
-            </Box>
-          )}
-        </Popover>
+        <FilterMenu anchor={filterAnchorEl} close={() => setFilterAnchorEl(null)} label="Filter Outline"
+          groups={[
+            { label: "Scene color", all: "All colors", counts: colorStats,
+              total: scenesItems.length,
+              selected: selectedColor, select: setSelectedColor, color: color => getSceneColor({ color }) },
+            ...(Object.keys(storylineStats).length ? [{ label: "Storyline", all: "All storylines",
+              counts: storylineStats, selected: selectedStoryline, select: setSelectedStoryline }] : []),
+          ]} />
 
         <Box
           ref={listRef}

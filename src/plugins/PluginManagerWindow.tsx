@@ -1,3 +1,6 @@
+import { DesktopSelect } from "../components/ui/DesktopSelect";
+import { WindowFrame } from "../components/ui/WindowFrame";
+import { DialogFooter } from "../components/ui/DialogFooter";
 import { PluginForm } from "./fields";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -14,14 +17,12 @@ import {
   CssBaseline,
   Checkbox,
   Dialog,
-  DialogActions,
   DialogContent,
   DialogTitle,
   IconButton,
   List,
   ListItem,
   Stack,
-  TextField,
   Typography,
 } from "@mui/material";
 import { emit } from "@tauri-apps/api/event";
@@ -210,7 +211,7 @@ export function PluginManagerWindow() {
       (details.scope === "script" && details.commands.some((c) => !c.hidden)));
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
+    <WindowFrame>
       <CssBaseline />
       <TitleBar title="Plugin Manager" onClose={close} />
       <Stack direction="row" sx={{ alignItems: "center", px: 1, gap: 1, flexWrap: "wrap" }}>
@@ -483,11 +484,9 @@ export function PluginManagerWindow() {
                   .map((c) => {
                     const key = "plugin.shortcut." + selected.id + ":" + c.id;
                     return (
-                      <TextField
-                        key={key}
-                        select
-                        size="small"
-                        label={c.title + " shortcut"}
+                      <DesktopSelect
+                        key={key} size="small"
+                        caption={c.title + " shortcut"}
                         defaultValue={localStorage.getItem(key) ?? c.shortcut ?? ""}
                         onChange={(e) => {
                           localStorage.setItem(key, e.target.value);
@@ -500,7 +499,7 @@ export function PluginManagerWindow() {
                             Ctrl+Alt+Shift+{letter}
                           </MenuItem>
                         ))}
-                      </TextField>
+                      </DesktopSelect>
                     );
                   })}
               {details.permissions
@@ -785,15 +784,15 @@ export function PluginManagerWindow() {
             </Box>
           )}
         </DialogContent>
-        <DialogActions sx={{ px: 2, py: 1 }}>
+        <DialogFooter sx={{ px: 2, py: 1 }}>
           <Button size="small" onClick={() => void clearLogs()} disabled={logs.length === 0}>
             Clear
           </Button>
           <Button size="small" onClick={() => setLogsOpen(false)}>
             Close
           </Button>
-        </DialogActions>
+        </DialogFooter>
       </Dialog>
-    </Box>
+    </WindowFrame>
   );
 }

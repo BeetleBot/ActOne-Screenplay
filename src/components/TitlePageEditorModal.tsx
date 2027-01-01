@@ -1,3 +1,4 @@
+import { DialogFooter } from "./ui/DialogFooter";
 import React, { useState, useMemo, useCallback } from "react";
 import { useFile } from "../context";
 import { TitleBar } from "./TitleBar";
@@ -6,7 +7,6 @@ import {
   Dialog,
   DialogTitle,
   DialogContent,
-  DialogActions,
   Box,
   Typography,
   Button,
@@ -316,7 +316,7 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
         )}
       </DialogContent>
 
-      <DialogActions sx={{ px: 2, py: 1.25, justifyContent: "space-between" }}>
+      <DialogFooter sx={{ px: 2, py: 1.25, justifyContent: "space-between" }}>
         <Button
           size="small"
           onClick={() => {
@@ -336,7 +336,7 @@ export const TitlePageEditorModal: React.FC<TitlePageEditorModalProps> = ({ onCl
             Apply Changes
           </Button>
         </Box>
-      </DialogActions>
+      </DialogFooter>
     </Dialog>
   );
 };

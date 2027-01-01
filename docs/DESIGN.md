@@ -7,7 +7,7 @@ Canvas documents embed the upstream hand-drawn editor in the existing workspace,
 ## 1. Principles
 
 - **Desktop-native, distraction-free.** No web-page chrome. Every window feels like a native app (`src/components/TitleBar.tsx:15`, `src/components/WelcomeScreen.tsx:384`).
-- **Floating islands, not full-bleed pages.** Welcome, modals, and panels sit as elevated cards on a solid app background.
+- **Dock permanent tools.** Join adjoining regions with a single pixel boundary. Reserve elevation for temporary surfaces and keep the writing surface continuous.
 - **Theme is a token swap.** Light/dark is not a separate stylesheet — it's a CSS-var / MUI palette swap (`src/theme/muiTheme.ts:77` `deriveAllColors`, `src/index.css:36` vars).
 - **One radius/shadow/motion language.** All buttons, cards, dialogs, menus share the same tokens. Never invent a new radius.
 
@@ -16,26 +16,108 @@ Canvas documents embed the upstream hand-drawn editor in the existing workspace,
 ### Typography
 - **UI:** `Inter` via `--font-ui` (`src/index.css:6`). All MUI, menus, sidebars, dialogs force `font-family: var(--font-ui)` (`src/index.css:116`).
 - **Editor:** `Courier Prime` + `Courier Prime Sans` + Indic fallback stack `--font-editor-indic` (`src/index.css:7`, `src/fonts.css`). Map: `--font-editor: "Courier Prime", var(--font-editor-indic)` and `--font-editor-sans`.
-- **Scale:** Menus 12–12.5px, captions/tooltips 11px, headings 13px/700, dialog titles 11px 700 uppercase.
+- UI labels and menus use 12–13px. Panel and window titles use 13px at weight 600. Metadata and shortcuts use 11–12px. Keep case natural. Fountain capitalization is part of document formatting.
 
 ### Corners
-Interface surfaces, buttons, inputs, tabs, menus, badges, and selection controls use square corners. Checkboxes and menu options use thin square outlines with a smaller inset square for selected items and a dash for mixed values. Toolbar buttons and segmented controls use the footer’s inset shadow on press. X-Ray charts and exported bars use straight ends. Activity bar hover surfaces and page-size buttons are square. Keep existing spacing and surface colors. Loading indicators retain their circular motion. Sliders use square thumbs and focus highlights, square-ended rails, and rectangular value labels.
+Interface surfaces, buttons, inputs, tabs, menus, badges, and selection controls use square corners. Checkboxes and menu options use thin square outlines with a smaller inset square for selected items and a dash for mixed values. Toolbar buttons and segmented controls use a pressed fill. X-Ray charts and exported bars use straight ends. Activity bar hover surfaces and page-size buttons are square. Keep existing spacing and surface colors. Loading indicators retain their circular motion. Sliders use square thumbs and focus highlights, square-ended rails, and rectangular value labels.
 
 ### Shadows
 `src/index.css:23`
 - `xs 0 1px 2px rgba(0,0,0,0.04)` → `floating 0 20px 48px -8px rgba(0,0,0,0.14), 0 0 0 1px rgba(0,0,0,0.06)`
-- Dark mode uses same layers with higher opacity: Welcome island `0 10px 30px -4px rgba(0,0,0,0.5)` (`WelcomeScreen.tsx:655`).
+- Keep the rail, tabs, pane headers, Welcome and footer flat. Use the small shadow for menus and medium shadow for dialogs.
 
 ### Motion
-- Dialogs enter over 260ms and exit over 180ms. Menus and popovers use 180ms opening and 120ms closing. See [Animations.md](Animations.md) for the shared motion system. New UrAI messages fade in with a 4px rise. Existing messages stay in place while text streams.
-- Activity and header controls transition their fill, text color, shadow, and press scale. Input outlines transition when focus changes. Reduced-motion preferences remove decorative movement and the shared surface transitions.
-`src/index.css:29`
-- `fast 0.12s`, `normal 0.20s`, `slow 0.28s`; `spring cubic-bezier(0.34,1.56,0.64,1)`, `snappy 0.16,1,0.3,1`. All buttons scale `0.97` on `:active` (`src/index.css:855`).
+- Dialogs enter in 120ms and exit in 80ms. Menus open in 80ms and close in 60ms. See [Animations.md](Animations.md).
+- Use fills for hover, press and selection. Keep focus outlines visible and respect reduced motion. Sidebar switches and new chat messages appear in place.
+
+
 - Document preparation uses an inline SVG ActOne logo (`public/window-loading.css`): a 48px logo with a 1.8s breathing cycle, centered in an overlay attached to the editor container, outside document scrolling. Reduced-motion preferences disable breathing. Project navigation remains available.
 
 ### Layout
-- TitleBar `40px` (`TitleBar.tsx:106`), uppercase `11px 700 0.04em` (`TitleBar.tsx:133`), controls `28x28 6px`.
+- Main and tool window title bars share the 38px metric. Main caption controls are 40px wide and fill the title height.
 - Page width `816px` / editor paper `8.5in` (`src/index.css:11`).
+
+## Desktop component contracts
+
+Use the named exports in [components/ui](../src/components/ui). Put a common dimension in [desktopMetrics.ts](../src/theme/desktopMetrics.ts), a semantic surface in [desktopSurfaces.ts](../src/theme/desktopSurfaces.ts) and recurring interactions in [desktopControls.ts](../src/theme/desktopControls.ts). The MUI factory applies defaults to library slots. Keep screen-specific data and behavior with the feature. A local override should express a real layout constraint, such as room for a close button.
+
+### Geometry at 100% scale
+
+| Region | Logical pixels | Alignment |
+| --- | ---: | --- |
+| Title and document tabs | 38 | Baseline of the logo button, tabs and window controls |
+| Activity rail | 48 wide | Full-width square-edged hit areas, centered icons, no vertical gaps |
+| Activity buttons, including Export PDF and Preview | 38 high | Draw dividers inside the box. Use bottom edges in the upper group and top edges in the lower group |
+| Quick Settings and status bar | 26 high | One continuous top rule 26px from the bottom |
+| Timeline without section lines | 38 high | Top rule aligns with Preview at 64px from the bottom |
+| Timeline with section lines | 76 high | Top rule aligns with Export PDF at 102px from the bottom |
+| Panel headers and toolbars | 36 minimum | 12px inline padding, center controls vertically |
+| List rows and menu items | 28 minimum | Grow for wrapped labels and meaningful metadata |
+| Tool buttons | 28 | Center 16px icons. The rail normally uses 20px icons |
+| Left and right splitters | 1 visible, 7 target | Defaults 260 and 360. Keep drag handles continuous |
+
+Treat the borders as part of each box. Align sibling surfaces using one shared measurement rather than positioning icons with offsets. Center the timeline tracks within their allocated height and preserve their horizontal time axis. Only render tracks backed by document data. Hide the timeline during preview, export, Zen mode, prose and Canvas editing.
+
+### Spacing and hierarchy
+
+Use a 4px rhythm. Leave 4px between related toolbar controls, 8px between icons and labels, 12px along pane edges, 16px around dialog content and 20px around the Settings detail pane. Use a 1px separator and 12–16px of space at a change of subject. Avoid nested outlines around a panel, every section and every row. A 1px input outline denotes an editable value. A full-width divider denotes a region. Space within one group is smaller than space between groups.
+
+| Family | Use | Behavior |
+| --- | --- | --- |
+| WindowFrame, Panel | Tool-window root and docked containers | Flex column, minimum content size zero. Pin header and footer while the body scrolls |
+| PanelHeader, PanelFooter | Section identity, contextual actions and confirmations | Left title, trailing actions, one shared rule. Allow room for the right-pane close action |
+| Toolbar, ToolbarButton, ToolbarSeparator | Frequently used commands | Name icon buttons, keep glyphs centered and separate groups sparingly |
+| ActivityButton, DocumentTab, StatusBarItem | Application navigation and document state | Use semantic selection and disabled states. Truncate long names with a full title. Use tabular numerals for changing values |
+| ListRow, TreeRow | Flat tools and hierarchy | Keep row actions reachable by focus. Indent children, retain keyboard selection and show horizontal drop placement. No colored vertical accent strips |
+| Splitter | Resizable panes | Drag, Left/Right by 10px, Home/End for limits, Enter or double-click to reset. Invert width direction on the right |
+| SearchField, DesktopSelect | Filter input and bounded choices | Persistent label or accessible name. Support keyboard operation, long values and disabled states |
+| FilterMenu | Outline and marker filtering | Label each group, align swatches, counts and square indicators. A second click clears that choice. Allow combinations across groups |
+| SettingsSection, SettingsRow | Preferences and property panes | One heading per group, left label and right value. Keep dependent options next to their parent |
+| EmptyState, DialogFooter | Missing content and dialog actions | Concise text, clear recovery, compact wrapping actions. Do not hide actions under scrolling content |
+
+### Color roles and contrast
+
+Derive chrome inside getEditorVars at the scope where the active palette is known. Root defaults can predate the theme installed on body. Do not compute chrome from unthemed root defaults. Resolve imported alpha colors before passing them to hex-only contrast helpers. Check foreground/background pairs when the editor and interface have opposite brightness.
+
+| CSS roles | Purpose |
+| --- | --- |
+| --surface-titlebar, --surface-activitybar, --surface-panel-header | Sidebar-based tints of 5.5%, 7.5% and 3%. Fall back to the sidebar when a tint reduces label contrast below 4.5 |
+| --separator-strong, --separator-subtle | Structural edges and group boundaries, 20% and 12% contrast ink blends |
+| --bg-sidebar, --text-main, --text-muted | Persistent tools, normal labels and secondary information |
+| --bg-dropdown, --dropdown-text, --menu-border | Resolved opaque popup surface, readable foreground and single perimeter |
+| --menu-hover, --menu-selected | Transient hover and persistent selection. Retain checkmarks and swatches |
+| --bg-editor-wrapper, --editor-text | Writing surface and document ink only |
+| --status-ink, --status-accent, --status-success, --status-error | Footer state and readable feedback independent of writing colors |
+
+Use shape and text alongside color for selection, errors, progress and revision status. Reserve saturated fills for the primary action, meaningful scene metadata and intentional theme previews. Use the existing bundled UI and editor fonts. Keep focus visible even when shadows are removed.
+
+### Dropdowns, menus and palettes
+
+Use DesktopSelect for a fixed choice. It accepts MUI Select props and an optional external caption. Associate existing labels via labelId or provide an accessible name. A 16px chevron is centered vertically, inset 8px from the right, with 32px reserved for the affordance. Avoid an OS select inside a styled field. Use Autocomplete for a searchable collection. Plugin-authored HTML inside isolated frames retains its own native controls.
+
+Use Menu for actions and Popover for rich content such as color swatches, statistics and theme pickers. Apply popup styles through styleOverrides so local width and anchor slot props cannot drop the border or shadow. Menus have 3px vertical padding, 28px minimum rows, 12px horizontal inset and compact group headings. Keep disabled actions in place. Use dividers at functional boundaries. Submenus have a trailing chevron. Preserve Escape, arrow navigation, focus return and viewport clipping. CodeMirror completion, Canvas menus and custom context menus share popup colors while keeping their own event handling.
+
+Ctrl+K opens the Command Palette. No application menu bar is required. Default to keyboard selection. Hide the cursor while typing or navigating. Mouse entry due to scrolling, reflow or filtering must leave selection alone. Resume pointer tracking on mouse movement. Keep ordinary clicks functional.
+
+### Preferences and tool windows
+
+Settings starts at 740 × 640 logical pixels before monitor fitting. Keep category search and selection visible while the detail pane scrolls. At 510px and below move navigation above the controls. Search matches category names and keywords. Enter chooses the first match. Escape clears the query. Keep Close at the bottom.
+
+| Category | Order and conditional controls |
+| --- | --- |
+| General | Application scale, paper size, saving, optional interval, support and reset |
+| Editor | Screenplay font, editor zoom, typing behavior and display. Align switches on the trailing edge |
+| Spellcheck | Enable, active language, download, installed languages, personal dictionary. Separate bundled entries from removable dictionaries |
+| Snapshots | Enable, location, folder actions, timed capture, save trigger and retention. Keep long paths inside the field |
+| UrAI | Provider and data destination, chat context, writing models, translation options and custom instructions. Keep provider errors and model details readable |
+
+PDF Preview and Export PDF share the inspector header and section rules. The right edge reaches the frame and the scrolling body owns its scrollbar. Export actions stay below the body. In Theme Manager separate library and preview with a single rule and stack them on narrow windows. Revision, translation, report, plugin and recovery windows keep their task-specific content and share frame, input and command conventions. Preserve chart geometry, screenplay pagination and third-party drawing controls.
+
+### Keyboard and verification
+
+F6 and Shift+F6 cycle available panes. Skip inert panes and leave modal focus alone. Ctrl+Tab cycles open projects. F2 renames a focused Project entry. Do not steal typing or editor cursor keys. Pane widths and last supported sidebar tool persist. Respect document-type restrictions and restore usable defaults for missing preferences.
+
+Before merging a visual change, run typecheck, lint, Vitest and the production build. Review light, dark and custom palettes at 100% and 150% on Windows WebView2 and Linux WebKitGTK. Include narrow windows, long paths, disabled controls, keyboard-only operation, high contrast, reduced motion, drag cancellation and focus return. Compare the footer seams in both timeline modes. Confirm no change to transparent paper or exported pagination.
 
 ## 3. Color & Theme System
 
@@ -64,9 +146,9 @@ Theme pickers and the Theme Manager share minimal colour compositions with a sid
 
 ### Welcome screen
 
-- `src/components/welcome.css` aligns the brand, full-width action band, and Recent files panel within a centered column.
-- The action band groups New Project, Open Project, and Import Script on the left. Templates and Tutorials sit on the right. The groups wrap on narrow windows.
-- Recent files uses a bordered, elevated panel with square corners. Cards use 190px grid rows across viewport sizes, with artwork cropped to the thumbnail bounds. The panel grows with the viewport and scrolls when its rows need more room. The footer is 28px high.
+- Welcome uses a 38px title bar with the logo and product name at the left. Keep its drag area separate from window actions.
+- The left column groups project actions, learning resources, Wiki, Discord, Support Us, desktop plugins, Theme and Settings. Place version and publisher at its foot. Scroll this column independently on short screens.
+- Recent projects fill the remaining window. Use a searchable thumbnail grid with 190px rows and a 10px gap. Preserve image fallbacks, latest-project label, metadata and removal affordances. Arrow keys navigate the grid. Right-click opens project actions.
 
 ### About ActOne
 
@@ -74,30 +156,34 @@ Theme pickers and the Theme Manager share minimal colour compositions with a sid
 - A scrollable dependency table and a narrow product-information panel use the active theme’s surfaces, text, and borders. The table gives each major library a readable name, a link, its role in ActOne, and a right-aligned version.
 
 ### MainLayout (`src/components/layout/MainLayout.tsx:36`)
-- The main window uses a seamless frame around the activity bar, tab bar, workspace and footer, with an 8px right-hand gutter that collapses in Zen mode.
-- `HeaderBar` (`46px`, `pl: 0`) aligns document tabs flush with the editor canvas top-left corner.
-- Editor canvas container (`.editor-container`) sits as an extruded card with square corners and `background.default` surface.
+- MainLayout places a full-height rail next to the tab bar, flexible work area and footer. Reserve the editor inset only during ordinary editing. Preview and Export PDF extend their tool panes to the edge.
+- HeaderBar uses integrated DocumentTab controls, a new-project action, drag region and window controls. Active tabs use the panel fill. Keep the unsaved dot and middle-click close.
+- The editor wrapper uses the writing colour. Keep .editor-paper transparent, borderless and shadowless. Preserve current zoom, margins, line wrapping and pagination.
 
-### Extruded Panes & Mutual Exclusivity (`src/components/layout/Workspace.tsx`, `src/components/RightPane.tsx`)
-- **Extruded Geometry:** Sidebars and right-side panels extrude directly out of the continuous window chrome without interior dividing borders (`border: 'none'`, `boxShadow: 'none'`).
-- **Motion:** Activity-bar panes, Find and Replace, Rename Character, and UrAI Chat use the same 260ms opening, 180ms closing and 180ms fade. Pane shells and resize handles stay mounted so the first open and subsequent closes animate. Dragging and reduced-motion preferences disable the transition.
-- **Fluid Content:** The shell clips the content at the configured pane width during animation, so controls and text keep their layout while the pane slides. Closing clips the full-width sidebar content without fading it out and retains it through the exit. Find and Replace, Rename Character, and UrAI remain inert during their 180ms exit. Preview portals release immediately.
-- **Mutual Pane Exclusivity:** Only one pane (Left Sidebar or Right Pane) is open at any time. Opening a sidebar closes right panels (UrAI/Search/Rename Character) and vice-versa.
+### Empty project
+
+LandingPad centers the logo, ActOne Screenplay heading and project prompt above four left-aligned rows for screenplay, prose, canvas and import. Keep the column at most 448px wide with subtle dividers and trailing format labels (.fountain, .md, .excalidraw). Hide labels at 340px and below to preserve the descriptions. Center the structure template action beneath the rows. Keep the container scrollable at high zoom. Both ends of the status bar have a 12px inset, including the empty state.
+
+### Docked panes
+- Splitter owns the full-height one-pixel seam and expands the pointer target by 3px on both sides. Never add a second border on a neighboring panel.
+- Pane widths transition over 120ms on opening and 80ms on closing. Disable transitions during direct manipulation and when reduced motion is requested.
+- Keep content at its measured width while the shell clips it during transitions. Make hidden controls inert. Release preview portals immediately.
+- Main tools normally displace the opposite panel. Preview options can coexist with a reopened sidebar. At 720px and below the workspace stacks panels and hides horizontal resize controls.
 - **Persistence:** Pane dimensions (`sidebarWidth` 180–800px, `rightPaneWidth` 240–700px) are persisted in `localStorage`.
 - **Preview:** The Eye button opens vertically scrollable PDF pages in the editor area alongside the resizable, non-dismissible Preview Options pane. The Overview section uses a segmented size selector (Small, Medium, Large in Grid view; Fit Width, Fit Page in Page view) and compact square pastel color swatches for Scene Headers, Action, All Dialogue and Lyrics. Selecting one of twenty pastel swatches highlights rendered rows of the chosen screenplay element type in Page and Grid views. The picker initially displays ten swatches; More expands the remaining ten, and a native color picker allows a custom highlight color. Remove Highlighting clears that element’s color. Multiplicative color overlays preserve the visibility of printed text. The Overview card has icon buttons for Page and Grid views. Preview Options and Export PDF use shared `PdfPaneSections` for the scroll area, card borders and radii, uppercase section headings, accordion headers, checkbox rows, and form field styling. Grid displays numbered page thumbnails that scroll directly to the selected sheet in continuous Page view. The Ctrl+P and Export PDF command enter Preview with that pane already open. Entering Preview or Export PDF closes the left sidebar in the same state update. The writer can reopen it during Preview, where it can coexist with the right pane. Opening the separate script export window also closes the left sidebar. Navigable PDF text rows receive a restrained gray hover tint and a pointer cursor. Rows wrapped from the same source line highlight together with a single composited gray layer, using the shaped PDF row geometry; double-clicking returns to the corresponding source line.
 
 ### TitleBar (`src/components/TitleBar.tsx:103`)
-Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and close `alpha(error,0.15)`.
+Use the shared TitleBar for secondary windows. Keep controls flush with the outer edge and the title aligned to the content inset. Use the themed frame and a bottom divider.
 
 ### UrAI Chat
 
-- Use the Find and Replace pane's 40px header and compact uppercase title. Keep the History, New chat, and close controls on the same row.
+- Use the Find and Replace pane's 36px header and semibold title. Keep the History, New chat, and close controls on the same row.
 - Style the assistant name as a compact rectangular tag. Use the shared hover surface for assistant bubbles and the shared selection fill for writer messages.
 - Use an 8px composer with 28px controls and a compact model label. Keep the full model name available on the picker and open the model list above its trigger.
 
 ### Rename Character
 
-- Uses the Find and Replace pane's 40px header, compact uppercase title, square input fields with inline placeholders, action button, match-count chip, and square result rows. Results show the existing highlighted name followed by a theme-aware replacement preview, with a small vertical gap between the original and replacement and a compact checkbox on each match. The occurrence list is virtualized and scrolls independently of the controls. Mouse-wheel scrolling stays within the open character picker or occurrence list under the pointer.
+- Uses the Find and Replace pane's 36px header, semibold title, square input fields with inline placeholders, action button, match-count chip, and square result rows. Results show the existing highlighted name followed by a theme-aware replacement preview, with a small vertical gap between the original and replacement and a compact checkbox on each match. The occurrence list is virtualized and scrolls independently of the controls. Mouse-wheel scrolling stays within the open character picker or occurrence list under the pointer.
 
 ## 5. Component Language (MUI overrides `src/theme/muiTheme.ts:509`)
 
@@ -118,7 +204,7 @@ Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and
 
 - **Buttons:** `borderRadius 0`, `contained` solid chosen accent with automatically contrasting text, `outlined` `1px solid border`, `hover color-mix(accent 8%, transparent)`. Disable ripple (`MuiButtonBase:518`).
 - **Dialogs** use a 1px theme border and the shared floating shadow. Use DialogTitle, DialogContent and DialogActions in that order. Confirmation, prompt and plugin forms use DialogContent with dividers, a contrasting body surface and a wrapping action row. Long filenames, plugin labels and report values wrap within the available width. Keep vertical scrolling in the body and avoid fixed minimum paper widths or reserved scrollbar gutters. See [MUI theme](../src/theme/muiTheme.ts).
-- **Paper/Popover/Menu:** `1px solid border` `0 8px 24px rgba(0,0,0,0.12)`; MenuItem `12px/5-7px 10px margin 2px 6px 6px`.
+- Menus and popup geometry follow the shared desktop controls below. Place permanent panes directly against the frame.
 - **Form labels** — Never use floating, shrinking or notched labels on dropdowns, text inputs or other fields. Place persistent labels beside their controls at the normal UI text size, aligned in a common column. Associate each label using `htmlFor` or `labelId`. Optional placeholder hints need an accessible name. Do not use MUI’s outlined floating `InputLabel` or a floating `TextField` label.
 - **Document translation** — Use one fixed 560 × 680 logical-pixel window for setup, progress and results. Keep the title bar and action row fixed. Fit the options without page scrolling and page through failed passages individually.
 - **Inputs:** `bg dropdown` `1px solid border`, focus `1px inset accent`.
@@ -134,7 +220,7 @@ Transparent `40px` bar, controls right `28x28 6px`, hover `alpha(text,0.08)` and
 
 - Use `derived ThemeConfig` — never hard-code a hex. For website, map to CSS vars, not raw hex.
 - Keep radii/shadows from Section 2. No left accent bars (`AGENTS.md:8` forbids left bars on Outline items).
-- Use the shared 260ms Glide transition for layout transitions and preserve mutual pane exclusivity.
+- Use shared transition timings, documented preview exceptions and the component contracts below.
 - Icons are centralized (`src/components/Icons.tsx`). Fonts via `fonts.css`.
 - Guard Tauri calls, normalize `\r\n`, use `e.key` — see `AGENTS.md`.
 
@@ -153,11 +239,11 @@ Named yellow uses `#DBD600` in light themes and the existing luminous yellow in 
 
 Switches use a slim 36 × 22px track, 16px thumb and 3px inset for both normal and small sizes; checked translation is 14px. Off tracks use a subtle muted fill and border; on tracks use the interface accent with a contrasting thumb. Keyboard focus uses a clear outline and disabled switches reduce opacity.
 
-The timeline is interface chrome: its root explicitly uses `--bg-timeline` and `--timeline-ink`, independent of its writing-surface parent. The timeline is rendered in MainLayout’s footer above StatusBar, outside the editor container. Its surface matches the status-bar/interface-panel surface exactly, with independently contrasting lines and labels. Scene pills use opaque scene/accent fills with automatically contrasting numbers; filtered items use an opaque neutral fill. Paper colour changes must not recolour the timeline.
+The timeline is interface chrome: its root explicitly uses `--bg-timeline` and `--timeline-ink`, independent of its writing-surface parent. The timeline is rendered in MainLayout’s footer above StatusBar, outside the editor container. Its surface derives from the sidebar independently of the status-bar tint, with independently contrasting lines and labels. Scene pills use opaque scene/accent fills with automatically contrasting numbers; filtered items use an opaque neutral fill. Paper colour changes must not recolour the timeline.
 
 Status-bar controls use subtle square backgrounds, with a stronger tint on hover, keyboard focus and press. Status-bar labels and icons use `--status-ink`; accents and saved/error indicators use surface-adjusted status tokens with at least 4.5:1 contrast against footer chrome. Do not dim language controls using opacity or use raw accent/success colours for footer text. Menus and popovers retain their own surface palettes.
 
-Shared interactive colours are surface-aware: MUI primary controls use a readable adaptation of the chosen accent against the panel surface; paired primary foregrounds are computed independently. The chosen accent is preserved for solid contained-button fills and editor syntax. Secondary UI labels and CSS muted tokens receive contrast correction, including legacy alpha colours composited against the actual surface. Menus/inputs resolve their own foreground and focus colour, and tooltips use an explicit foreground/background pair. Outline menu selection indicators use the theme accent; selected colour chips derive their ink from the actual chip fill. Do not apply extra opacity to secondary labels or useful drag/add affordances.
+Shared interactive colours are surface-aware: MUI primary controls use a readable adaptation of the chosen accent against the panel surface; paired primary foregrounds are computed independently. The chosen accent is preserved for solid contained-button fills and editor syntax. Secondary UI labels and CSS muted tokens receive contrast correction, including legacy alpha colours composited against the actual surface. Menus/inputs resolve their own foreground and focus colour, and tooltips use an explicit foreground/background pair. Filter menus use square selection indicators, counts and optional swatches. Do not apply extra opacity to secondary labels or useful drag/add affordances.
 
 Document tabs are flat: active and inactive tabs use no box shadow. Active tabs retain their square shape and theme surface highlight.
 
@@ -184,4 +270,4 @@ Scope rails are spaced 8px apart at 100% zoom. Act and sequence text begins 24px
 
 Every window installs `src/applicationScale.ts` from `src/main.tsx`. ThemeEngine distributes the percentage. Tauri applies it once through WebView2 or WebKitGTK zoom on top of the system DPI setting. Browser development uses CSS zoom. Keep editor zoom in the workspace and keep print dimensions independent of both settings.
 
-Use percentage heights and let the shell reflow within the viewport. The native creation size must never determine the CSS minimum. Welcome adjusts its card columns to the available width and wraps its footer. Settings wraps tabs above the scrolling panel. Check that the rightmost controls stay visible at Extra Large (150%) even if the window manager refuses a resize. Tool windows stack panels and scroll content locally. Use the five evenly spaced steps in `src/constants/interfaceSizes.ts`. The slider and assistive technology display names, and older percentages map to the nearest supported size. Fixed windows grow within the current monitor work area. Full-screen dialogs rendered in a portal need their own scroll container because they live outside the root.
+Use percentage heights and let the shell reflow within the viewport. The native creation size must never determine the CSS minimum. Welcome reflows thumbnails beside a scrollable sidebar. Settings moves its navigation above the content on narrow screens. Check that the rightmost controls stay visible at Extra Large (150%) even if the window manager refuses a resize. Tool windows stack panels and scroll content locally. Use the five evenly spaced steps in `src/constants/interfaceSizes.ts`. The slider and assistive technology display names, and older percentages map to the nearest supported size. Fixed windows grow within the current monitor work area. Full-screen dialogs rendered in a portal need their own scroll container because they live outside the root.

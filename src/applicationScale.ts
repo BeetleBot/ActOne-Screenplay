@@ -7,7 +7,7 @@ const scaleOptions = interfaceSizes.map(size => size.scale);
 
 // Native window sizes are independent of the space available for CSS layout.
 const fixedSizes: Record<string, [number, number]> = {
-  welcome: [800, 620], settings: [500, 600], about: [500, 470],
+  welcome: [800, 620], settings: [740, 640], about: [500, 470],
   tutorials: [500, 400], crash: [480, 380], "revision-options": [432, 638],
   "export-script": [500, 600],
   "document-translation": [560, 680],

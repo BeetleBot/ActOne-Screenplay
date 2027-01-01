@@ -1,3 +1,4 @@
+import { desktopMetrics } from "../../theme/desktopMetrics";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ThemeProvider } from "@mui/material/styles";
 import { describe, expect, it, vi } from "vitest";
@@ -40,6 +41,12 @@ describe("ActivityBar square controls", () => {
       </ThemeProvider>,
     );
 
+    const buttons = container.querySelectorAll("#activity-bar button");
+    expect(buttons.length).toBeGreaterThan(4);
+    buttons.forEach(button => {
+      const upper = button.id !== "quick-settings";
+      expect(button).toHaveStyle({ height: (upper ? desktopMetrics.title : desktopMetrics.status) + "px", boxSizing: "border-box" });
+    });
     for (const name of ["Preview", "Export PDF"]) {
       expect(screen.getByRole("button", { name })).toHaveStyle({ borderRadius: "0" });
     }

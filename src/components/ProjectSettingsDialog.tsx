@@ -1,3 +1,6 @@
+import { WindowFrame } from "./ui/WindowFrame";
+import { SettingsSection } from "./ui/SettingsSection";
+import { PanelFooter } from "./ui/PanelFooter";
 import { useEffect, useState } from "react";
 import { Alert, Box, Button, Typography, Stack, TextField, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import { TitleBar } from "./TitleBar";
@@ -16,7 +19,6 @@ interface ProjectSettingsDialogProps {
   onSave: (details: ProjectDetails) => Promise<void>;
 }
 
-const sectionStyles = { border: "1px solid", borderColor: "divider", borderRadius: '0px', p: 1.5 };
 const sectionTitleStyles = {
   display: "block", mb: 1.25, color: "text.secondary", fontSize: 10,
   fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase",
@@ -58,10 +60,10 @@ export function ProjectSettingsDialog({ name, initial, onClose, onSave }: Projec
   }
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden", bgcolor: "background.default" }}>
+    <WindowFrame>
       <TitleBar title="Project Settings" onClose={busy ? () => {} : onClose} />
       <Stack component="main" spacing={1.5} sx={{ flex: 1, overflowY: "auto", px: 2, py: 1.5 }}>
-        <Box component="section" aria-labelledby="project-details-heading" sx={sectionStyles}>
+        <SettingsSection as="section" aria-labelledby="project-details-heading">
           <Typography id="project-details-heading" component="h2" variant="caption" sx={sectionTitleStyles}>
             Project details
           </Typography>
@@ -74,8 +76,8 @@ export function ProjectSettingsDialog({ name, initial, onClose, onSave }: Projec
               onChange={event => { setApplied(false); setDetails({ ...details, projectLogline: event.target.value }); }}
               slotProps={{ htmlInput: { maxLength: 500 } }} />
           </Stack>
-        </Box>
-        <Box component="section" aria-labelledby="project-image-heading" sx={sectionStyles}>
+        </SettingsSection>
+        <SettingsSection as="section" aria-labelledby="project-image-heading">
           <Typography id="project-image-heading" component="h2" variant="caption" sx={sectionTitleStyles}>
             Project image
           </Typography>
@@ -127,15 +129,15 @@ export function ProjectSettingsDialog({ name, initial, onClose, onSave }: Projec
               </Typography>
             </Stack>
           </Stack>
-        </Box>
+        </SettingsSection>
         {error && <Alert severity="error">{error}</Alert>}
       </Stack>
-      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", flexShrink: 0, px: 2, py: 1.25, borderTop: "1px solid", borderColor: "divider", justifyContent: "flex-end", alignItems: "center" }}>
+      <PanelFooter sx={{ flexWrap: "wrap", gap: 1 }}>
         {applied && <Typography role="status" variant="caption" sx={{ mr: "auto", color: "text.secondary" }}>Applied</Typography>}
         <Button size="small" sx={buttonStyles} onClick={onClose} disabled={busy}>Close</Button>
         <Button variant="contained" size="small" sx={buttonStyles} onClick={() => void save()} disabled={busy}>Apply</Button>
-      </Stack>
-    </Box>
+      </PanelFooter>
+    </WindowFrame>
   );
 }
 

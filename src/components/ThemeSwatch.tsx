@@ -74,8 +74,7 @@ export function ThemeSwatchButton({ name, themeId, colors, selected, onSelect }:
       border: "1px solid", borderColor: selected ? "primary.main" : "divider",
       bgcolor: selected ? "action.selected" : "background.paper",
       boxShadow: (theme) => selected ? `0 0 0 1px ${theme.palette.primary.main}` : "0 1px 2px rgba(0,0,0,.06)",
-      "&:hover": { borderColor: "primary.main", transform: "translateY(-1px)" },
-      "&:active": { transform: "scale(.97)" },
+      "&:hover": { borderColor: "primary.main" },
       "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
       transition: "var(--motion-interactive)",
     }}>

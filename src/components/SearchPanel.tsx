@@ -1,3 +1,6 @@
+import { DesktopSelect } from "./ui/DesktopSelect";
+import { ListRow } from "./ui/ListRow";
+import { PanelHeader } from "./ui/PanelHeader";
 import { revealVirtualRow } from "./revealVirtualRow";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useUI, useEditor, useCustomModal } from "../context";
@@ -20,8 +23,8 @@ import {
   Typography,
   IconButton,
   TextField,
+  MenuItem,
   Chip,
-  ListItemButton,
   ListItemText,
   Tooltip,
   Button,
@@ -450,7 +453,7 @@ export const SearchPanel: React.FC = React.memo(() => {
       const isActive = idx === activeIndex;
       const isChecked = selected.has(`${r.from}:${r.to}`);
       return (
-        <ListItemButton
+        <ListRow
           key={`${r.from}-${r.to}-${idx}`}
           data-match-id={`${r.from}-${r.to}`}
           selected={isActive}
@@ -569,7 +572,7 @@ export const SearchPanel: React.FC = React.memo(() => {
               </Box>
             }
           />
-        </ListItemButton>
+        </ListRow>
       );
     },
     [resultRows, activeIndex, selected, handleResultClick, toggleCheck],
@@ -581,19 +584,7 @@ export const SearchPanel: React.FC = React.memo(() => {
       data-search-current={resultsCurrent}
       sx={{ display: "flex", flexDirection: "column", height: "100%" }}
     >
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          pl: 2,
-          pr: 5,
-          height: 40,
-          minHeight: 40,
-          borderBottom: "1px solid",
-          borderColor: "divider",
-        }}
-      >
+      <PanelHeader sx={{ pr: 5, justifyContent: "space-between" }}>
         <Typography
           variant="subtitle2"
           sx={{
@@ -613,7 +604,7 @@ export const SearchPanel: React.FC = React.memo(() => {
             </span>
           </Tooltip>
         </Box>
-      </Box>
+      </PanelHeader>
 
       <Box sx={{ display: "flex", flexDirection: "column", flex: 1, p: 1.5, gap: 1.25, overflow: "hidden" }}>
         <TextField
@@ -748,17 +739,12 @@ export const SearchPanel: React.FC = React.memo(() => {
         </Box>
 
         {hasScript && (
-          <TextField
-            select
-            size="small"
-            value={scope}
-            onChange={event => setScope(event.target.value)}
-            slotProps={{ select: { native: true }, htmlInput: { "aria-label": "Search in" } }}
-          >
+          <DesktopSelect fullWidth value={scope} inputProps={{ "aria-label": "Search in" }}
+            onChange={event => setScope(event.target.value)}>
             {["Everywhere", ...screenplayScopes.keys()].map(name => (
-              <option key={name} value={name}>{name}</option>
+              <MenuItem key={name} value={name}>{name}</MenuItem>
             ))}
-          </TextField>
+          </DesktopSelect>
         )}
 
         {showReplace && (

@@ -1,3 +1,6 @@
+import { ToolbarSeparator } from "../ui/ToolbarSeparator";
+import { StatusBarItem } from "../ui/StatusBarItem";
+import { desktopMetrics } from "../../theme/desktopMetrics";
 import { SelectionIndicator } from "../SelectionIndicator";
 import { openRevisions } from "../../editor/revisions/management";
 import { PassDot } from "../editor/PassLabel";
@@ -9,7 +12,7 @@ import { useWorkspaceMetadata, useParsedScreenplay, useDocumentText, usePageBrea
 import { LineType, parseSceneHeading } from "../../parser";
 import { countWords } from "../../utils/text";
 import { getTextStatistics } from "../../document/textStatistics";
-import { Box, ButtonBase, Typography, Menu, MenuItem, ListItemText, InputBase, Divider, Popover } from "@mui/material";
+import { Box, Typography, Menu, ListSubheader, MenuItem, ListItemText, InputBase, Divider, Popover } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 
 import { useEditor, useCursor } from "../../context";
@@ -320,7 +323,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
     setAnchorEl(null);
   };
 
-  if (scripts[activeScriptIndex]?.type === "canvas") return <Box id="status-bar" inert={isZenMode} sx={{ transition: focusTransition, opacity: isZenMode ? 0 : 1, overflow: "hidden", height: isZenMode ? 0 : 30, boxSizing: "border-box", px: 2, display: "flex", alignItems: "center", gap: 2, fontSize: 11, color: "text.secondary" }}><span>{activeScriptName} / Canvas</span><span>{saveStatus === "saving" ? "Saving..." : saveStatus === "saved" ? "Saved" : ""}</span></Box>;
+  if (scripts[activeScriptIndex]?.type === "canvas") return <Box id="status-bar" inert={isZenMode} sx={{ transition: focusTransition, opacity: isZenMode ? 0 : 1, overflow: "hidden", height: isZenMode ? 0 : desktopMetrics.status, boxSizing: "border-box", px: 1.5, display: "flex", alignItems: "center", gap: 2, fontSize: 11, color: "text.secondary" }}><span>{activeScriptName} / Canvas</span><span>{saveStatus === "saving" ? "Saving..." : saveStatus === "saved" ? "Saved" : ""}</span></Box>;
   const fileName = filePath ? filePath.split(/[/\\]/).pop() || "Untitled" : "Untitled";
   const scriptLabel = isBundle && !hasNoScripts ? activeScriptName : fileName;
 
@@ -329,7 +332,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
       id="status-bar"
       inert={isZenMode}
       sx={{
-        height: isZenMode ? 0 : 30,
+        height: isZenMode ? 0 : desktopMetrics.status,
         bgcolor: 'transparent',
         color: 'var(--status-ink)',
         display: "flex",
@@ -342,7 +345,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
         "& .status-control": {
           border: "none",
           boxShadow: "none",
-          backgroundColor: "color-mix(in srgb, var(--status-ink) 5%, transparent)",
+          backgroundColor: "transparent",
           transition: "background-color var(--duration-fast), color var(--duration-fast)",
           "&:hover, &.Mui-focusVisible, &:focus-visible": {
             backgroundColor: "color-mix(in srgb, var(--status-ink) 8%, transparent)",
@@ -362,8 +365,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
           "& .status-label": { display: "none" },
           "& .status-group": { gap: 0.5 },
         },
-        pl: 1.5,
-        pr: 0.5,
+        px: 1.5,
         userSelect: "none",
         flexShrink: isZenMode ? 1 : 0,
         pointerEvents: isZenMode ? 'none' : 'auto',
@@ -375,7 +377,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
 
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, flex: 1 }}>
-        <ButtonBase
+        <StatusBarItem
           id="status-file-name"
           className="status-control"
           disabled={!isBundle || hasNoScripts || !scripts.length}
@@ -390,10 +392,10 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
         >
           <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>{scriptLabel}</Box>
           {isBundle && !hasNoScripts && <KeyboardArrowDownIcon sx={{ fontSize: 12, flexShrink: 0 }} />}
-        </ButtonBase>
+        </StatusBarItem>
 
         {showTracking && activeRevisions && (
-          <ButtonBase
+          <StatusBarItem
             className="status-control"
             aria-label={revisionAction}
             title={tracking ? "Tracking revisions — Pause tracking" : "Revision tracking paused — Resume tracking"}
@@ -403,7 +405,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
           >
             <PassDot id={activeRevisions.activeGeneration} size={9} />
             {tracking ? <PauseIcon sx={{ fontSize: 15 }} /> : <PlayArrowIcon sx={{ fontSize: 15 }} />}
-          </ButtonBase>
+          </StatusBarItem>
         )}
         {saveStatus !== "idle" && (
           <Box
@@ -608,6 +610,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
         )}
       </Box>
 
+        <ToolbarSeparator aria-hidden />
         <Box className="status-group" sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
             {sprintDetails && (
               <Typography
@@ -667,7 +670,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
               )}
               {!isPreview && (
                 <>
-              <ButtonBase
+              <StatusBarItem
                 id="status-spellcheck"
                 className="status-control"
                 aria-haspopup="menu"
@@ -679,14 +682,14 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
               >
                 {spellcheckLanguage.toUpperCase()}
                 <KeyboardArrowDownIcon sx={{ fontSize: 12 }} />
-              </ButtonBase>
+              </StatusBarItem>
               <Menu
                 anchorEl={spellMenuAnchorEl}
                 open={Boolean(spellMenuAnchorEl)}
                 onClose={() => setSpellMenuAnchorEl(null)}
                 anchorOrigin={{ vertical: "top", horizontal: "left" }}
                 transformOrigin={{ vertical: "bottom", horizontal: "left" }}
-                slotProps={{ paper: { sx: { minWidth: 180, boxShadow: 3 } } }}
+                slotProps={{ paper: { sx: { minWidth: 180 } } }}
               >
                 <MenuItem
                   dense
@@ -749,7 +752,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
                 </>
               )}
               {isTimelineActive && (
-                <ButtonBase
+                <StatusBarItem
                   id="status-timeline-options"
                   className={timelineFilter.type === "default" ? "status-control" : "status-control status-filtered"}
                   aria-haspopup="menu" aria-expanded={!!timelineMenuAnchor} aria-label={filterLabel}
@@ -765,7 +768,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
                     {filterLabel}
                   </Typography>
                   <KeyboardArrowDownIcon sx={{ fontSize: 12, opacity: 1, ml: -0.2 }} />
-                </ButtonBase>
+                </StatusBarItem>
               )}
               {isTimelineActive && (
                 <Menu
@@ -776,25 +779,12 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
                   transformOrigin={{ vertical: "bottom", horizontal: "left" }}
                   slotProps={{
                     paper: {
-                      sx: (theme) => ({
-                        borderRadius: '0px',
-                        boxShadow: `0px 4px 16px ${alpha(theme.palette.common.black, 0.15)}`,
-                        border: "1px solid",
-                        borderColor: "divider",
-                        minWidth: 180,
-                        py: 0.25,
-                        maxHeight: 400,
-                        width: 230,
-                      })
+                      sx: { maxHeight: "min(400px, 80vh)", width: 230 }
                     }
                   }}
                 >
                   {menuView === 'main' && [
-                    <Box key="display-options-header" sx={{ px: 2, pt: 1, pb: 0.5 }}>
-                      <Typography variant="caption" sx={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}>
-                        Display Options
-                      </Typography>
-                    </Box>,
+                    <ListSubheader disableSticky key="display-options-header">Display Options</ListSubheader>,
                     <MenuItem key="toggle-sections" role="menuitemcheckbox" aria-checked={timelineShowSections} onClick={(e) => { e.stopPropagation(); setTimelineShowSections(!timelineShowSections); }}>
                       <ListItemText primary="Section Lines" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
                       <SelectionIndicator checked={timelineShowSections} fontSize="small" />
@@ -808,11 +798,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
                       <SelectionIndicator checked={timelineShowSceneColors} fontSize="small" />
                     </MenuItem>,
                     <Divider key="options-divider" sx={{ my: 0.5 }} />,
-                    <Box key="filters-header" sx={{ px: 2, pt: 0.5, pb: 0.5 }}>
-                      <Typography variant="caption" sx={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}>
-                        Highlight Filter
-                      </Typography>
-                    </Box>,
+                    <ListSubheader disableSticky key="filters-header">Highlight Filter</ListSubheader>,
                     <MenuItem key="default" onClick={() => selectFilter('default')}>
                       <ListItemText primary="Default (All Scenes)" slotProps={{ primary: { sx: { fontSize: 12 } } }} />
                       <SelectionIndicator checked={timelineFilter.type === 'default'} fontSize="small" />
@@ -955,7 +941,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
                 </Typography>
               ) : (
                 <>
-                  <ButtonBase
+                  <StatusBarItem
                     id="status-words"
                     className="status-control"
                     aria-label={`Document statistics, ${wordCount} ${selectionStats ? "selected " : ""}words`}
@@ -969,7 +955,7 @@ export const StatusBar = React.memo(({ previewOpen = false, exportPdfOpen = fals
                     <strong>{wordCount}</strong>
                     {selectionStats ? "selected" : wordCount === "1" ? "word" : "words"}
                     <KeyboardArrowDownIcon sx={{ fontSize: 12 }} />
-                  </ButtonBase>
+                  </StatusBarItem>
                   <Popover open={!!statsAnchor} anchorEl={statsAnchor} onClose={() => setStatsAnchor(null)}
                     anchorOrigin={{ vertical: "top", horizontal: "right" }}
                     transformOrigin={{ vertical: "bottom", horizontal: "right" }}>

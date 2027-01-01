@@ -1,3 +1,5 @@
+import { PanelHeader } from "./ui/PanelHeader";
+import { ListRow } from "./ui/ListRow";
 import {translationActive,translationPercent} from "../utils/translationProgress";
 import {useContextActions} from "../plugins/menuActions";
 import { openRevisions } from "../editor/revisions/management";
@@ -21,7 +23,6 @@ import {
   Typography,
   IconButton,
   List,
-  ListItemButton,
   Menu,
   MenuItem,
   Divider,
@@ -329,7 +330,7 @@ export const ScriptsView = React.memo(() => {
             p: 2,
             textAlign: "center",
             pointerEvents: "none",
-            boxShadow: (t) => `0 8px 32px ${alpha(t.palette.primary.main, 0.25)}`,
+            boxShadow: "none",
           }}
         >
           <Box
@@ -358,7 +359,7 @@ export const ScriptsView = React.memo(() => {
       )}
 
       {/* Header */}
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, height: 40, minHeight: 40, borderBottom: "1px solid", borderColor: "divider" }}>
+      <PanelHeader>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700, opacity: 0.8, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>
             Project
@@ -396,7 +397,7 @@ export const ScriptsView = React.memo(() => {
             <AddIcon sx={{ fontSize: 14 }} />
           </IconButton>
         </Box>
-      </Box>
+      </PanelHeader>
 
       {/* Main Content Area */}
       <Box sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
@@ -532,9 +533,15 @@ export const ScriptsView = React.memo(() => {
 
                 return (
                   <Box key={script.fileName} sx={{ mb: 0.6 }}>
-                    <ListItemButton
+                    <ListRow
                       dense
                       selected={isActive}
+                      onKeyDown={event => {
+                        if (event.key !== "F2" || event.target !== event.currentTarget || isTranslating) return;
+                        event.preventDefault();
+                        setEditingIndex(originalIndex);
+                        setEditingValue(script.name);
+                      }}
                       disabled={isTranslating}
                       disableRipple={dragIndex !== null || isTranslating}
                       onClick={() => {
@@ -682,7 +689,7 @@ export const ScriptsView = React.memo(() => {
                           <MoreVertIcon sx={{ fontSize: 16 }} />
                         </IconButton>
                       )}
-                    </ListItemButton>
+                    </ListRow>
 
                     {hasJob && translationJob && (isTranslating || !translationJob.statusDismissed) && (
                       <Box sx={{px:1,py:.5}}>
@@ -726,7 +733,7 @@ export const ScriptsView = React.memo(() => {
                     border: "1.5px solid",
                     borderColor: "primary.main",
                     bgcolor: (t) => alpha(t.palette.primary.main, 0.08),
-                    boxShadow: (t) => `0 2px 14px ${alpha(t.palette.primary.main, 0.18)}`,
+                    boxShadow: "none",
                     position: "relative",
                     overflow: "hidden",
                     animation: "actone-rise var(--duration-smooth) var(--ease-glide)",

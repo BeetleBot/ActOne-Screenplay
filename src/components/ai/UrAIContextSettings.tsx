@@ -1,5 +1,7 @@
+import { DesktopSelect } from "../ui/DesktopSelect";
+import { SettingsSection } from "../ui/SettingsSection";
 import { useState } from "react";
-import { Box, Button, MenuItem, Select, TextField, Typography } from "@mui/material";
+import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { usePromptConfig, type PromptConfig } from "../../hooks/usePromptConfig";
 import {
   MAX_CONTEXT,
@@ -44,8 +46,8 @@ function ContextChoice({ config }: { config: PromptConfig }) {
   }
 
   return (
-    <Box sx={{ border: 1, borderColor: "divider", p: 1.5, mb: 1.5 }}>
-      <Typography sx={{ fontWeight: 700, fontSize: 11, mb: 1 }}>CHAT</Typography>
+    <SettingsSection>
+      <h3>Chat</h3>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1, flexWrap: "wrap" }}>
         <Typography variant="body2" sx={{ flex: 1, overflowWrap: "anywhere" }}>
           {model || "Choose a chat model"}
@@ -57,12 +59,12 @@ function ContextChoice({ config }: { config: PromptConfig }) {
       {!!model && (
         <>
           <Box
-            sx={{ display: "grid", gridTemplateColumns: "100px minmax(0,1fr)", alignItems: "center", gap: 1, mb: 1 }}
+            sx={{ display: "grid", gridTemplateColumns: "minmax(80px, 32%) minmax(0, 1fr)", alignItems: "center", gap: 1, mb: 1, flexWrap: "wrap" }}
           >
             <Typography component="label" id="chat-context-label" htmlFor="chat-context" variant="body2">
               Chat context
             </Typography>
-            <Select
+            <DesktopSelect
               size="small"
               id="chat-context"
               labelId="chat-context-label"
@@ -81,7 +83,7 @@ function ContextChoice({ config }: { config: PromptConfig }) {
                 </MenuItem>
               ))}
               <MenuItem value="custom">Custom</MenuItem>
-            </Select>
+            </DesktopSelect>
           </Box>
           {mode === "custom" && (
             <Box sx={{ display: "flex", alignItems: "start", gap: 1, mb: 1 }}>
@@ -145,6 +147,6 @@ function ContextChoice({ config }: { config: PromptConfig }) {
           )}
         </>
       )}
-    </Box>
+    </SettingsSection>
   );
 }

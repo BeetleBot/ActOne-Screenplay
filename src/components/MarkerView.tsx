@@ -1,5 +1,7 @@
+import { PanelHeader } from "./ui/PanelHeader";
+import { ListRow } from "./ui/ListRow";
 import { motionScrollBehavior } from "../theme/motion";
-import { automaticInk, isHexColor } from "../theme/paletteEngine";
+import { FilterMenu } from "./ui/FilterMenu";
 import React, { useState, useMemo } from "react";
 import { useFile, useEditor } from "../context";
 import { LineType, ParsedLine } from "../parser";
@@ -14,12 +16,9 @@ import {
   TextField,
   Chip,
   List,
-  ListItemButton,
   ListItemText,
   Tooltip,
-  Popover,
   Badge,
-  Grid,
 } from "@mui/material";
 
 interface MarkerItem {
@@ -137,7 +136,7 @@ export const MarkerView = React.memo(() => {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, height: 40, minHeight: 40, borderBottom: "1px solid", borderColor: "divider" }}>
+      <PanelHeader>
         <Typography variant="subtitle2" sx={{ fontWeight: 700, opacity: 0.8, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>
           Markers List
         </Typography>
@@ -153,7 +152,7 @@ export const MarkerView = React.memo(() => {
             sx={{ height: 18, fontSize: 10, fontWeight: 600 }}
           />
         </Box>
-      </Box>
+      </PanelHeader>
 
       <Box sx={{ flex: 1, display: "flex", flexDirection: "column", p: 1.5, gap: 1.5, overflow: "hidden" }}>
         <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
@@ -189,6 +188,7 @@ export const MarkerView = React.memo(() => {
           />
           <IconButton
             size="small"
+            aria-label="Filter Markers" aria-haspopup="menu" aria-expanded={!!filterAnchorEl}
             onClick={(e) => setFilterAnchorEl(e.currentTarget)}
             sx={{
               border: "1px solid",
@@ -208,72 +208,12 @@ export const MarkerView = React.memo(() => {
           </IconButton>
         </Box>
 
-        <Popover
-          open={Boolean(filterAnchorEl)}
-          anchorEl={filterAnchorEl}
-          onClose={() => setFilterAnchorEl(null)}
-          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-          transformOrigin={{ vertical: "top", horizontal: "right" }}
-          slotProps={{ paper: { sx: { p: 1.5, width: 240, borderRadius: '0px' } } }}
-        >
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase", display: "block", mb: 1 }}>
-            Filter Markers
-          </Typography>
-
-          <Box>
-            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: "block", mb: 0.8 }}>
-              Marker Color
-            </Typography>
-            <Grid container spacing={0.5}>
-              <Grid>
-                <Chip
-                  label={`All Colors (${markersList.length})`}
-                  size="small"
-                  onClick={() => setSelectedColor(null)}
-                  sx={{
-                    fontSize: 9.5,
-                    height: 20,
-                    fontWeight: selectedColor === null ? 700 : 500,
-                    border: "1px solid",
-                    borderColor: selectedColor === null ? "primary.main" : "divider",
-                    bgcolor: selectedColor === null ? "primary.main" : "transparent",
-                    color: selectedColor === null ? "primary.contrastText" : "text.secondary",
-                    cursor: "pointer",
-                    "&:hover": {
-                      bgcolor: selectedColor === null ? "primary.main" : "action.hover",
-                    },
-                  }}
-                />
-              </Grid>
-              {Object.entries(colorStats).map(([color, count]) => {
-                const isSelected = selectedColor === color;
-                const colorVal = getMarkerColorValue(color);
-                return (
-                  <Grid key={color}>
-                    <Chip
-                      label={`${color.toUpperCase()} (${count})`}
-                      size="small"
-                      onClick={() => setSelectedColor(isSelected ? null : color)}
-                      sx={{
-                        fontSize: 9.5,
-                        height: 20,
-                        fontWeight: isSelected ? 700 : 500,
-                        border: "1px solid",
-                        borderColor: isSelected ? colorVal : "divider",
-                        bgcolor: isSelected ? colorVal : "transparent",
-                        color: isSelected ? (isHexColor(colorVal) ? automaticInk(colorVal) : `var(--scene-ink-${color}, var(--text-main))`) : "text.secondary",
-                        cursor: "pointer",
-                        "&:hover": {
-                          bgcolor: isSelected ? colorVal : "action.hover",
-                        },
-                      }}
-                    />
-                  </Grid>
-                );
-              })}
-            </Grid>
-          </Box>
-        </Popover>
+        <FilterMenu anchor={filterAnchorEl} close={() => setFilterAnchorEl(null)} label="Filter Markers"
+          groups={[
+            { label: "Marker color", all: "All colors", counts: colorStats,
+              total: markersList.length,
+              selected: selectedColor, select: setSelectedColor, color: getMarkerColorValue },
+          ]} />
 
       <List 
         tabIndex={0}
@@ -304,7 +244,7 @@ export const MarkerView = React.memo(() => {
 
             return (
               <Box key={m.line.id} sx={{ display: "flex", flexDirection: "column" }}>
-                <ListItemButton
+                <ListRow
                   data-marker-id={m.line.id}
                   selected={isSelected}
                   onClick={(e) => {
@@ -316,12 +256,8 @@ export const MarkerView = React.memo(() => {
                     py: 0.4,
                     px: 0.8,
                     mb: hasSubCardContent ? 0 : 0.4,
-                    border: "1px solid",
-                    borderColor: isSelected
-                      ? "var(--button-color, primary.main)"
-                      : "color-mix(in srgb, var(--text-main) 10%, transparent)",
-                    boxShadow: isSelected ? "0 1px 3px rgba(0,0,0,0.06)" : "0 1px 2px rgba(0,0,0,0.02)",
-                    transition: "var(--motion-interactive)",
+                    border: 0,
+                    transition: "none",
                     bgcolor: isSelected
                       ? (colorVal.startsWith("var")
                           ? `color-mix(in srgb, ${colorVal} 24%, transparent)`
@@ -374,7 +310,7 @@ export const MarkerView = React.memo(() => {
                       </Box>
                     }
                   />
-                </ListItemButton>
+                </ListRow>
 
                 {hasSubCardContent && (
                   <Box
@@ -425,7 +361,7 @@ export const MarkerView = React.memo(() => {
                               letterSpacing: "0.03em",
                               textTransform: "uppercase",
                               fontFamily: "var(--font-ui)",
-                              boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
+                              boxShadow: "none",
                             }}
                           >
                             {sl}

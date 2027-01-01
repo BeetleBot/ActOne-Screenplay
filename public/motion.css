@@ -1,10 +1,10 @@
 /* ActOne Motion tokens, also loaded before React for startup. */
 :root {
-  --duration-instant: 80ms;
-  --duration-fast: 120ms;
-  --duration-normal: 180ms;
-  --duration-smooth: 260ms;
-  --duration-cinematic: 360ms;
+  --duration-instant: 40ms;
+  --duration-fast: 60ms;
+  --duration-normal: 80ms;
+  --duration-smooth: 120ms;
+  --duration-cinematic: 160ms;
   --duration-slow: var(--duration-smooth);
   --duration-breathe: 1800ms;
   --duration-spin: 800ms;
@@ -12,7 +12,7 @@
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-flow: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-release: cubic-bezier(0.4, 0, 1, 1);
-  --ease-tactile: cubic-bezier(0.34, 1.25, 0.64, 1);
+  --ease-tactile: cubic-bezier(0.2, 0, 0, 1);
   --easing-spring: var(--ease-tactile);
   --easing-snappy: var(--ease-glide);
   --easing-standard: var(--ease-flow);

@@ -1,3 +1,5 @@
+import { ListRow } from "./ui/ListRow";
+import { PanelHeader } from "./ui/PanelHeader";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Autocomplete,
@@ -7,7 +9,6 @@ import {
   Chip,
   Divider,
   IconButton,
-  ListItemButton,
   TextField,
   Tooltip,
   Typography,
@@ -245,7 +246,7 @@ export function CharacterRenamePane({ request }: { request: CharacterRenameReque
     const after = occurrence.lineText.slice(column + occurrence.text.length);
     const replacement = validNewName ? characterReplacement(occurrence, newName) : "";
     return (
-      <ListItemButton
+      <ListRow
         data-rename-id={`${occurrence.from}-${occurrence.to}`}
         selected={activeIndex === i}
         onClick={() => navigate(i)}
@@ -347,7 +348,7 @@ export function CharacterRenamePane({ request }: { request: CharacterRenameReque
             </Typography>
           )}
         </Box>
-      </ListItemButton>
+      </ListRow>
     );
   };
 
@@ -361,19 +362,7 @@ export function CharacterRenamePane({ request }: { request: CharacterRenameReque
         }
       }}
     >
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          pl: 2,
-          pr: 5,
-          height: 40,
-          minHeight: 40,
-          gap: 1,
-          borderBottom: "1px solid",
-          borderColor: "divider",
-        }}
-      >
+      <PanelHeader sx={{ pr: 5, justifyContent: "space-between" }}>
         <Typography
           variant="subtitle2"
           sx={{
@@ -389,7 +378,7 @@ export function CharacterRenamePane({ request }: { request: CharacterRenameReque
         <Tooltip title="Rename a character throughout this screenplay. Review or uncheck mentions before applying.">
           <InfoOutlinedIcon sx={{ fontSize: 14, opacity: 0.6 }} />
         </Tooltip>
-      </Box>
+      </PanelHeader>
       <Box
         sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", p: 1.5, gap: 1.25, overflow: "hidden" }}
       >

@@ -1,17 +1,17 @@
+import { DesktopSelect } from "./ui/DesktopSelect";
+import { DialogFooter } from "./ui/DialogFooter";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
   Button,
   Dialog,
-  DialogActions,
   DialogContent,
   DialogTitle,
   FormControl,
   IconButton,
   InputLabel,
   MenuItem,
-  Select,
   TextField,
   Typography,
 } from "@mui/material";
@@ -278,23 +278,23 @@ function CharacterEditModal({ charName, profile, onClose, onSave }: CharacterEdi
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(125px, 100%), 1fr))", gap: 2 }}>
           <FormControl size="small">
             <InputLabel>Role</InputLabel>
-            <Select value={role} label="Role" onChange={(e) => setRole(e.target.value)}>
+            <DesktopSelect value={role} label="Role" onChange={(e) => setRole(e.target.value)}>
               <MenuItem value="">Unassigned</MenuItem>
               <MenuItem value="Protagonist">Protagonist</MenuItem>
               <MenuItem value="Antagonist">Antagonist</MenuItem>
               <MenuItem value="Supporting">Supporting</MenuItem>
               <MenuItem value="Minor">Minor</MenuItem>
-            </Select>
+            </DesktopSelect>
           </FormControl>
 
           <FormControl size="small">
             <InputLabel>Gender</InputLabel>
-            <Select value={gender} label="Gender" onChange={(e) => setGender(e.target.value)}>
+            <DesktopSelect value={gender} label="Gender" onChange={(e) => setGender(e.target.value)}>
               <MenuItem value="male">Male</MenuItem>
               <MenuItem value="female">Female</MenuItem>
               <MenuItem value="nonbinary">Nonbinary</MenuItem>
               <MenuItem value="unknown">Unknown</MenuItem>
-            </Select>
+            </DesktopSelect>
           </FormControl>
 
           <TextField label="Age" value={age} onChange={(e) => setAge(e.target.value)} size="small" />
@@ -381,7 +381,7 @@ function CharacterEditModal({ charName, profile, onClose, onSave }: CharacterEdi
         </Box>
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogFooter sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="contained"
@@ -401,7 +401,7 @@ function CharacterEditModal({ charName, profile, onClose, onSave }: CharacterEdi
         >
           Save Profile
         </Button>
-      </DialogActions>
+      </DialogFooter>
     </Dialog>
   );
 }

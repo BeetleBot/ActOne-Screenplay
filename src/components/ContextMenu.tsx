@@ -1,10 +1,11 @@
+import { desktopControls } from "../theme/desktopControls";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
 import MenuItem from "@mui/material/MenuItem";
 import MenuList from "@mui/material/MenuList";
-import { alpha, darken } from "@mui/material/styles";
+
 import { ChevronRightIcon } from "./Icons";
 
 export interface ContextMenuItemDef {
@@ -166,7 +167,8 @@ function MenuLayer({ items, left, top, depth, onClose, closeAll, onEnter }: Menu
         clearTimers();
       }}
       onMouseLeave={closeSubmenuSoon}
-      sx={(theme) => ({
+      sx={{
+        ...desktopControls.popup,
         position: "fixed",
         left: position.left,
         top: position.top,
@@ -175,16 +177,9 @@ function MenuLayer({ items, left, top, depth, onClose, closeAll, onEnter }: Menu
         maxWidth: "min(320px, calc(100vw - 16px))",
         maxHeight: "calc(100vh - 16px)",
         overflowY: "auto",
-        py: 0.5,
-        bgcolor: "var(--bg-dropdown)",
-        color: "var(--dropdown-text)",
-        border: "1px solid",
-        borderColor: theme.palette.divider,
-        borderRadius: '0px',
-        boxShadow: "0 8px 24px rgba(0,0,0,0.16)",
-        outline: "none",
-        scrollbarWidth: "thin",
-      })}
+        py: "3px",
+        outline: "none", scrollbarWidth: "thin",
+      }}
     >
       <MenuList disablePadding dense>
         {items.map((item, index) => {
@@ -201,14 +196,7 @@ function MenuLayer({ items, left, top, depth, onClose, closeAll, onEnter }: Menu
             aria-expanded={hasChildren ? submenu?.index === index : undefined}
             disabled={disabled}
             tabIndex={-1}
-            sx={(theme) => ({
-              mx: 0,
-              '&:hover, &.Mui-focused, &.Mui-focusVisible': {
-                backgroundColor: theme.palette.mode === "dark"
-                  ? alpha(theme.palette.primary.main, 0.32)
-                  : alpha(darken(theme.palette.primary.main, 0.12), 0.2),
-              },
-            })}
+            sx={desktopControls.option}
             onMouseEnter={() => {
               if (hasChildren && !disabled) openSubmenu(index, item.children!);
             }}

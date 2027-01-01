@@ -1,8 +1,8 @@
+import { DialogFooter } from "./ui/DialogFooter";
 import React, { useState } from 'react';
 import {
   Dialog,
   DialogContent,
-  DialogActions,
   Box,
   Typography,
   TextField,
@@ -349,7 +349,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({ isOpen, onClose 
               </Collapse>
             </Box>
 
-            <DialogActions sx={{ px: 0, pt: 1, pb: 0, justifyContent: 'flex-end', gap: 1 }}>
+            <DialogFooter sx={{ px: 0, pt: 1, pb: 0, justifyContent: 'flex-end', gap: 1 }}>
               <Button onClick={handleClose} disabled={isSubmitting} color="inherit">
                 Cancel
               </Button>
@@ -361,7 +361,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({ isOpen, onClose 
               >
                 {isSubmitting ? 'Sending...' : 'Send Bug Report'}
               </Button>
-            </DialogActions>
+            </DialogFooter>
           </Box>
         )}
       </DialogContent>

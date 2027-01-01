@@ -1,3 +1,4 @@
+import { DesktopSelect } from "../ui/DesktopSelect";
 import { useEffect, useState } from "react";
 import {
   Box,
@@ -7,7 +8,6 @@ import {
   LinearProgress,
   MenuItem,
   Paper,
-  Select,
   Stack,
   TextField,
   Typography,
@@ -114,7 +114,7 @@ function Setup({ data, send }: Props) {
           <Typography id="translation-language" variant="body2">
             Target language
           </Typography>
-          <Select
+          <DesktopSelect
             labelId="translation-language"
             size="small"
             value={lang}
@@ -127,11 +127,11 @@ function Setup({ data, send }: Props) {
                 {l}
               </MenuItem>
             ))}
-          </Select>
+          </DesktopSelect>
           <Typography id="translation-model" variant="body2">
             Translation model
           </Typography>
-          <Select
+          <DesktopSelect
             labelId="translation-model"
             size="small"
             value={model ? selectedModelId : ""}
@@ -142,7 +142,7 @@ function Setup({ data, send }: Props) {
                 {m.name}
               </MenuItem>
             ))}
-          </Select>
+          </DesktopSelect>
           <Typography variant="caption" noWrap color="text.secondary" sx={{ gridColumn: 2, mt: -0.75 }}>
             {model?.destination || "Choose an available translation model."}
           </Typography>
@@ -179,7 +179,7 @@ function Setup({ data, send }: Props) {
                 label={labels[key]}
               />
               {elements[key] ? (
-                <Select
+                <DesktopSelect
                   size="small"
                   inputProps={{ "aria-label": labels[key] + " style" }}
                   value={options.tones[key]}
@@ -190,7 +190,7 @@ function Setup({ data, send }: Props) {
                       {t}
                     </MenuItem>
                   ))}
-                </Select>
+                </DesktopSelect>
               ) : (
                 <Typography variant="caption" color="text.secondary">
                   Keep original

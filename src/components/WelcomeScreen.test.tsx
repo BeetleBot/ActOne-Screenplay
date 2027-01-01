@@ -87,16 +87,16 @@ describe("WelcomeScreenWindow", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders up to 6 recent files", () => {
+  it("filters recent thumbnails and supports keyboard navigation", () => {
     render(<WelcomeScreenWindow files={files} editor={files} />);
-
-    for (let i = 0; i < 6; i++) {
-      expect(screen.getByText(`Script ${i}.fountain`)).toBeInTheDocument();
-    }
-
-    expect(screen.queryByText("Script 6.fountain")).not.toBeInTheDocument();
-    expect(screen.queryByText("Script 10.fountain")).not.toBeInTheDocument();
-    expect(screen.queryByText("Script 11.fountain")).not.toBeInTheDocument();
+    const first = screen.getByRole("button", { name: "Continue Writing Script 0.fountain" });
+    fireEvent.keyDown(first, { key: "End" });
+    expect(screen.getByRole("button", { name: "Open Script 11.fountain" })).toHaveFocus();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Find projects" }), { target: { value: "script 10" } });
+    expect(screen.queryByText("Script 0.fountain")).toBeNull();
+    expect(screen.getByText("Script 10.fountain")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /list view|thumbnail view/i })).toBeNull();
+    expect(screen.getByText("Script 10.fountain").closest("li")?.querySelector(".welcome-recent-thumb")).toBeTruthy();
   });
 
   it("keeps recent card rows independent of the available window height", () => {
@@ -105,9 +105,13 @@ describe("WelcomeScreenWindow", () => {
     expect(welcomeStyles).not.toMatch(/grid-template-rows:/);
   });
 
-  it("renders the version number in status bar", () => {
+  it("keeps resources and version information in the project sidebar", () => {
     render(<WelcomeScreenWindow files={files} editor={files} />);
-    expect(screen.getByText("vtest-version [beta]")).toBeInTheDocument();
+    const sidebar = screen.getByRole("region", { name: "ActOne Screenplay" });
+    expect(sidebar).toContainElement(screen.getByText("vtest-version [beta]"));
+    for (const name of ["Wiki", "Discord", "Theme", "Settings", "Support Us", "© 2026 iyal.ink"]) {
+      expect(sidebar).toContainElement(screen.getByRole("button", { name }));
+    }
   });
 
   it("opens Plugin Manager from the desktop welcome screen without a project", () => {
@@ -123,7 +127,9 @@ describe("WelcomeScreenWindow", () => {
 
   it("renders the ActOne Screenplay title", () => {
     render(<WelcomeScreenWindow files={files} editor={files} />);
-    expect(screen.getByRole("heading", { name: "ActOne Screenplay" })).toBeInTheDocument();
+    const header = screen.getByRole("heading", { name: "ActOne Screenplay" }).closest("header")!;
+    expect(header.parentElement).toContainElement(screen.getByTitle("Minimize"));
+    expect(readFileSync("src/components/welcome.css", "utf8")).toMatch(/\.welcome-action-band button \{[^}]*border: 0;/);
   });
 
   it("places the title and project actions before the recent files pane", () => {
@@ -172,8 +178,8 @@ describe("WelcomeScreenWindow", () => {
   it("renders Discord and Wiki buttons", () => {
     render(<WelcomeScreenWindow files={files} editor={files} />);
     expect(screen.getByText("Discord")).toBeInTheDocument();
-    expect(screen.queryByText("Theme")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Wiki")).toBeInTheDocument();
+    expect(screen.getByText("Theme")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Wiki" })).toBeInTheDocument();
   });
 
   it("selects themes and dismisses on backdrop clicks without starting native window dragging", async () => {

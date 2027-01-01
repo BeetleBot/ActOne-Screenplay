@@ -1,7 +1,9 @@
+import { DesktopSelect } from "./ui/DesktopSelect";
+import { WindowFrame } from "./ui/WindowFrame";
 import { SelectionIndicator } from "./SelectionIndicator";
 import { LiveThemeHelp } from "./LiveThemeHelp";
 import React, { useState, useEffect, useMemo } from "react";
-import { Box, ButtonBase, Typography, IconButton, Button, TextField } from "@mui/material";
+import { Box, ButtonBase, Typography, IconButton, Button, MenuItem, TextField } from "@mui/material";
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 import { TitleBar } from "./TitleBar";
@@ -181,10 +183,10 @@ export const ThemeManagerWindow: React.FC = () => {
   return (
     <MuiThemeProvider theme={muiTheme}>
       <CssBaseline />
-      <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
+      <WindowFrame>
         <TitleBar title="Theme Manager" onClose={handleClose} />
         <WindowResizeHandles />
-        <Box sx={{ flex: 1, display: "flex", gap: 1.5, p: 2, minHeight: 0, overflow: "auto",
+        <Box sx={{ flex: 1, display: "flex", gap: 0, p: 0, minHeight: 0, overflow: "auto",
           "@media (max-width: 680px)": {
             flexDirection: "column", p: 1,
             "& > div": { width: "100%", minWidth: 0, flex: "0 0 auto", height: "max(260px, 55%)" },
@@ -193,7 +195,7 @@ export const ThemeManagerWindow: React.FC = () => {
           {/* Left pane */}
           <Box sx={{
             width: "34%", flex: "0 0 34%", minWidth: 300, display: "flex", flexDirection: "column",
-            border: "1px solid", borderColor: "divider", p: 1.5, minHeight: 0,
+            borderRight: "1px solid var(--separator-strong)", p: 1.5, minHeight: 0, "@media (max-width: 680px)": { borderRight: 0, borderBottom: "1px solid var(--separator-strong)" },
           }}>
             {showForm ? (
               <Box sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "auto", animation: "actone-fade var(--duration-normal) var(--ease-glide) both" }}>
@@ -284,10 +286,10 @@ export const ThemeManagerWindow: React.FC = () => {
             )}
           </Box>
           {/* Right pane: preview */}
-          <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", border: "1px solid", borderColor: "divider", p: 1.5, minHeight: 0 }}>
+          <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", p: 1.5, minHeight: 0 }}>
             {!showForm && themeId === "live" && (
               <Box component="section" aria-label="Live Theme settings" sx={{ flexShrink: 0, maxHeight: "55%", overflow: "auto",
-                p: 1.5, mb: 1.5, bgcolor: "action.hover", animation: "actone-rise var(--duration-smooth) var(--ease-glide)" }}>
+                p: 1.5, mb: 1.5, bgcolor: "action.hover" }}>
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 2 }}>
                   <Typography variant="subtitle2">Live Theme</Typography>
                   <Typography role="status" variant="caption" color="text.secondary">
@@ -295,13 +297,12 @@ export const ThemeManagerWindow: React.FC = () => {
                   </Typography>
                 </Box>
                 <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(195px, 100%), 1fr))", gap: 1.5 }}>
-                    <TextField select fullWidth size="small" label="Live Theme source" value={liveSource}
-                      slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
+                    <DesktopSelect fullWidth caption="Live Theme source" value={liveSource}
                       onChange={e => { setLiveSource(e.target.value); void engineSetTheme({ liveSource: e.target.value }); }}>
-                      {defaultLiveSource() === "windows" && <option value="windows">Windows Accent</option>}
-                      <option value="file">External file (Matugen)</option>
-                      <option value="pywal">Pywal / Pywal16</option>
-                    </TextField>
+                      {defaultLiveSource() === "windows" && <MenuItem value="windows">Windows Accent</MenuItem>}
+                      <MenuItem value="file">External file (Matugen)</MenuItem>
+                      <MenuItem value="pywal">Pywal / Pywal16</MenuItem>
+                    </DesktopSelect>
                     {liveSource === "pywal" && (
                       <TextField fullWidth size="small" label="Pywal palette path" value={pywalPath}
                         placeholder="Default: ~/.cache/wal/colors.json" sx={{ gridColumn: "1 / -1", order: 1 }}
@@ -310,13 +311,12 @@ export const ThemeManagerWindow: React.FC = () => {
                         onKeyDown={e => { if (e.key === "Enter") e.currentTarget.querySelector("input")?.blur(); }}
                         helperText="Optional absolute path to colors.json" />
                     )}
-                    <TextField select fullWidth size="small" label="Synchronize" value={liveMode}
-                      slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
+                    <DesktopSelect fullWidth caption="Synchronize" value={liveMode}
                       onChange={e => { setLiveMode(e.target.value); void engineSetTheme({ liveMode: e.target.value }); }}>
-                      <option value="workspace">Entire workspace</option>
-                      <option value="interface">Interface only</option>
-                      <option value="accent">Accent only</option>
-                    </TextField>
+                      <MenuItem value="workspace">Entire workspace</MenuItem>
+                      <MenuItem value="interface">Interface only</MenuItem>
+                      <MenuItem value="accent">Accent only</MenuItem>
+                    </DesktopSelect>
                 </Box>
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 1 }}>
                     {typeof window !== "undefined" && "__TAURI_INTERNALS__" in window && (
@@ -335,7 +335,7 @@ export const ThemeManagerWindow: React.FC = () => {
             </Box>
           </Box>
         </Box>
-      </Box>
+      </WindowFrame>
     </MuiThemeProvider>
   );
 };

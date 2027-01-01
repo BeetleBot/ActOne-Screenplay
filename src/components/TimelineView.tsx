@@ -1,3 +1,4 @@
+import { desktopMetrics } from "../theme/desktopMetrics";
 import { getLineFacts } from "../document/lineFacts";
 import React, { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { useFile, useEditor, useUI, useCursor } from "../context";
@@ -483,7 +484,7 @@ export const TimelineView: React.FC = () => {
   if (!parsedDoc?.lines) return null;
 
   return (
-    <div ref={containerRef} className="timeline-container" id="timeline-view" style={{ backgroundColor: "var(--bg-timeline, var(--bg-sidebar))", color: "var(--timeline-ink, var(--text-main))" }}>
+    <div ref={containerRef} className="timeline-container" id="timeline-view" style={{ height: desktopMetrics.title * (timelineShowSections ? 2 : 1), backgroundColor: "var(--bg-timeline, var(--bg-sidebar))", color: "var(--timeline-ink, var(--text-main))" }}>
       <div
         ref={trackWrapperRef}
         className="timeline-track-wrapper"

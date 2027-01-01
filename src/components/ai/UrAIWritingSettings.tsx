@@ -1,5 +1,7 @@
+import { DesktopSelect } from "../ui/DesktopSelect";
+import { SettingsSection } from "../ui/SettingsSection";
 import { useEffect, useState } from "react";
-import { Box, Button, FormControlLabel, MenuItem, Select, Switch, Typography } from "@mui/material";
+import { Box, Button, FormControlLabel, MenuItem, Switch, Typography } from "@mui/material";
 import { STORAGE_KEYS } from "../../constants";
 import { taskModels } from "../../lib/uraiPreferences";
 import { isUrAIDesktop, nativeTransform } from "../../lib/urai";
@@ -42,10 +44,10 @@ export function UrAIWritingSettings({ endpoint, models, provider, model }: Props
   }
 
   return (
-    <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
-      <Typography sx={{ fontWeight: 700, fontSize: 11, mb: 1 }}>WRITING TOOLS</Typography>
+    <SettingsSection>
+      <h3>Writing tools</h3>
       {provider !== "none" && (
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1, flexWrap: "wrap" }}>
           <Typography variant="body2" sx={{ flex: 1, overflowWrap: "anywhere" }}>
             Default model · {(provider === "ollama" ? model : config.apiModel) || "Choose a model"}
           </Typography>
@@ -72,10 +74,10 @@ export function UrAIWritingSettings({ endpoint, models, provider, model }: Props
           return (
             <Box
               key={task}
-              sx={{ display: "grid", gridTemplateColumns: "100px minmax(0,1fr)", alignItems: "center", mb: 1 }}
+              sx={{ display: "grid", gridTemplateColumns: "minmax(80px, 32%) minmax(0, 1fr)", alignItems: "center", mb: 1 }}
             >
               <Typography variant="body2">{label}</Typography>
-              <Select
+              <DesktopSelect
                 size="small"
                 displayEmpty
                 inputProps={{ "aria-label": label + " model" }}
@@ -94,7 +96,7 @@ export function UrAIWritingSettings({ endpoint, models, provider, model }: Props
                       {name}
                     </MenuItem>
                   ))}
-              </Select>
+              </DesktopSelect>
             </Box>
           );
         })}
@@ -114,6 +116,6 @@ export function UrAIWritingSettings({ endpoint, models, provider, model }: Props
       <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
         UrAI adjusts the response length and retries smaller passages automatically.
       </Typography>
-    </Box>
+    </SettingsSection>
   );
 }

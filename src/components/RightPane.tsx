@@ -1,10 +1,13 @@
+import { ToolbarButton } from "./ui/ToolbarButton";
+import { Splitter } from "./ui/Splitter";
+import { Panel } from "./ui/Panel";
 import { useMotionPresence } from "../hooks/useMotionPresence";
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { Box, Paper, IconButton } from "@mui/material";
+import { Box } from "@mui/material";
 import { useUI } from "../context";
 import { CloseIcon } from "./Icons";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { paneHandleTransition, paneTransition, reducedPaneMotion } from "./paneMotion";
+import { paneTransition, reducedPaneMotion } from "./paneMotion";
 
 interface RightPaneProps {
   type: string;
@@ -59,40 +62,8 @@ export const RightPane: React.FC<RightPaneProps> = ({
 
   return (
     <>
-      <Box
-        className="right-pane-resizer"
-        onPointerDown={(e) => {
-          e.preventDefault();
-          e.currentTarget.setPointerCapture(e.pointerId);
-          setIsDragging(true);
-        }}
-        onPointerMove={(e) => {
-          if (!isDragging) return;
-          const newWidth = Math.max(240, Math.min(700, window.innerWidth - e.clientX));
-          setRightPaneWidth(newWidth);
-        }}
-        onPointerUp={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-            e.currentTarget.releasePointerCapture(e.pointerId);
-          }
-          setIsDragging(false);
-        }}
-        onPointerCancel={() => setIsDragging(false)}
-        sx={{
-          width: isOpen ? 4 : 0,
-          cursor: "col-resize",
-          flexShrink: 0,
-          my: 1,
-          borderRadius: '0px',
-          opacity: isOpen ? 1 : 0,
-          pointerEvents: isOpen ? 'auto' : 'none',
-          "&:hover": { bgcolor: "primary.main", opacity: 0.5 },
-          transition: isDragging ? "none" : paneHandleTransition,
-          "--pane-duration": isOpen ? "var(--duration-smooth)" : "var(--duration-normal)",
-          ...reducedPaneMotion,
-        }}
-      />
-      <Paper
+      <Splitter side="right" open={isOpen} width={rightPaneWidth} resize={setRightPaneWidth} onDrag={setIsDragging} />
+      <Panel
         className="right-pane"
         elevation={0}
         data-pane-type={type}
@@ -121,13 +92,13 @@ export const RightPane: React.FC<RightPaneProps> = ({
           "--pane-duration": isOpen ? "var(--duration-smooth)" : "var(--duration-normal)",
         }}
       >
-        {onClose && <IconButton
+        {onClose && <ToolbarButton
           size="small"
           aria-label="Close pane"
           onClick={onClose}
           sx={{
             position: "absolute",
-            top: 6,
+            top: 4,
             right: 6,
             zIndex: 2,
             opacity: 0.6,
@@ -135,13 +106,13 @@ export const RightPane: React.FC<RightPaneProps> = ({
           }}
         >
           <CloseIcon sx={{ fontSize: 16 }} />
-        </IconButton>}
+        </ToolbarButton>}
         {content && <ErrorBoundary key={content.type} name={content.errorBoundaryName}>
           <Box sx={{ width: rightPaneWidth, height: "100%", overflow: "hidden", display: "flex", flexDirection: "column" }}>
             {content.children}
           </Box>
         </ErrorBoundary>}
-      </Paper>
+      </Panel>
     </>
   );
 };

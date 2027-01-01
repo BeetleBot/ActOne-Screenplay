@@ -1,5 +1,6 @@
+import { TreeRow } from "./ui/TreeRow";
 import React from "react";
-import { Box, Typography, ListItemButton, IconButton, Tooltip } from "@mui/material";
+import { Box, Typography, IconButton, Tooltip } from "@mui/material";
 import { LineType } from "../parser";
 import { KeyboardArrowDownIcon, DragHandleIcon } from "./Icons";
 import { getSceneColor, getSceneTitle, type TreeNode, type OutlineItem } from "./OutlineView";
@@ -69,7 +70,7 @@ export const OutlineRow = React.memo(function OutlineRow({
           : {}),
       }}
     >
-      <ListItemButton
+      <TreeRow
         data-scene-id={line.id}
         data-scene-index={!isSection && !isSynopsis ? sceneIndex : undefined}
         selected={isActive}
@@ -93,7 +94,7 @@ export const OutlineRow = React.memo(function OutlineRow({
           borderTop: "none",
           bgcolor: dropPlacement === "inside" ? "action.selected" : "transparent",
           outline: dropPlacement === "inside" ? "1px solid var(--button-color)" : undefined,
-          transition: "background-color var(--duration-fast) var(--ease-glide)",
+          transition: "none",
           "&:hover .outline-drag, &:focus-within .outline-drag": { opacity: 1 },
         }}
       >
@@ -227,7 +228,7 @@ export const OutlineRow = React.memo(function OutlineRow({
             </Box>
           </Tooltip>
         )}
-      </ListItemButton>
+      </TreeRow>
     </Box>
   );
 });

@@ -1,3 +1,5 @@
+import { DocumentTab } from "../ui/DocumentTab";
+import { desktopMetrics } from "../../theme/desktopMetrics";
 import {useContextActions} from "../../plugins/menuActions";
 import { motionScrollBehavior } from "../../theme/motion";
 import { focusTransition } from "../../theme/motion";
@@ -100,11 +102,12 @@ export const HeaderBar = React.memo(() => {
       elevation={0}
       onMouseDown={handleStartDrag}
       sx={{
-        bgcolor: 'transparent',
+        bgcolor: 'var(--surface-titlebar)',
+        boxShadow: 'inset 0 -1px var(--separator-strong)',
         color: (theme) => theme.palette.text.secondary,
         boxSizing: 'border-box',
-        height: isZenMode ? 0 : 46,
-        minHeight: isZenMode ? 0 : 46,
+        height: isZenMode ? 0 : desktopMetrics.title,
+        minHeight: isZenMode ? 0 : desktopMetrics.title,
         zIndex: 10,
         pointerEvents: isZenMode ? 'none' : 'auto',
         transition: focusTransition,
@@ -114,7 +117,7 @@ export const HeaderBar = React.memo(() => {
 
 
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', height: 46, minHeight: 46, pl: 0, pr: '120px', position: 'relative' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', height: desktopMetrics.title, minHeight: desktopMetrics.title, pl: 0, pr: '120px', position: 'relative' }}>
         {/* Tab Track */}
         <Box
           ref={tabsContainerRef}
@@ -127,7 +130,7 @@ export const HeaderBar = React.memo(() => {
             overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none',
             pl: 0,
             pr: 0.5,
-            gap: 0.75,
+            gap: 0,
           }}
         >
 
@@ -135,8 +138,14 @@ export const HeaderBar = React.memo(() => {
             const display = file.filePath ? file.filePath.split(/[/\\]/).pop() : "Untitled";
             const isActive = file.id === activeFileId;
             return (
-              <Box
+              <DocumentTab
                 key={file.id}
+                tabIndex={isActive ? 0 : -1}
+                role="group" aria-label={display}
+                onKeyDown={event => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === "Enter") selectFile(file.id);
+                }}
                 className={`header-tab ${isActive ? "active" : ""} ${file.isDirty ? "dirty" : ""}`}
                 onClick={() => selectFile(file.id)}
                 onContextMenu={(e) => handleContextMenu(e, file.id)}
@@ -156,39 +165,6 @@ export const HeaderBar = React.memo(() => {
                     e.stopPropagation();
                   }
                 }}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1,
-                  px: 1.75,
-                  height: 34,
-                  width: 'auto',
-                  minWidth: 140,
-                  maxWidth: 220,
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  userSelect: 'none',
-                  fontSize: "0.82rem",
-                  fontFamily: 'var(--font-ui, "Inter", sans-serif)',
-                  whiteSpace: 'nowrap',
-                  bgcolor: (theme) => isActive ? alpha(theme.palette.text.primary, theme.palette.mode === 'dark' ? 0.12 : 0.08) : 'transparent',
-                  color: (theme) => isActive ? theme.palette.text.primary : theme.palette.text.secondary,
-                  border: '1px solid',
-                  borderColor: (theme) => isActive
-                    ? alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.45 : 0.35)
-                    : 'transparent',
-                  boxShadow: 'none',
-                  backdropFilter: isActive ? 'blur(8px)' : 'none',
-                  '&:hover': {
-                    bgcolor: (theme) => isActive ? alpha(theme.palette.text.primary, theme.palette.mode === 'dark' ? 0.16 : 0.11) : alpha(theme.palette.text.primary, 0.06),
-                    color: (theme) => isActive ? theme.palette.text.primary : theme.palette.text.primary,
-                    borderColor: (theme) => isActive
-                      ? alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.6 : 0.5)
-                      : alpha(theme.palette.text.primary, 0.1),
-                  },
-                  transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
-                  position: 'relative',
-                }}
               >
                 <span className="tab-name" style={{ fontFamily: 'var(--font-ui, "Inter", sans-serif)', fontWeight: isActive ? 600 : 500, letterSpacing: "0.005em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{display}</span>
                 {file.isDirty && (
@@ -202,13 +178,14 @@ export const HeaderBar = React.memo(() => {
                 )}
                 <IconButton
                   size="small"
-                  className="tab-close"
+                  className="tab-close" aria-label={`Close ${display}`}
                   onMouseDown={(e) => {
                     e.stopPropagation();
                     e.preventDefault();
-                    closeFile(file.id);
+
                   }}
                   onClick={(e) => {
+                    closeFile(file.id);
                     e.stopPropagation();
                     e.preventDefault();
                   }}
@@ -226,24 +203,25 @@ export const HeaderBar = React.memo(() => {
                 >
                   <CloseIcon sx={{ fontSize: 13 }} />
                 </IconButton>
-              </Box>
+              </DocumentTab>
             );
           })}
             <IconButton
               size="small"
+              aria-label="New project" title="New project (Ctrl+N)"
               onClick={(e) => { e.stopPropagation(); newFile(); }}
               onMouseDown={(e) => e.stopPropagation()}
               sx={{
                 width: 32,
                 height: 32,
                 color: 'text.secondary',
-                bgcolor: (t) => alpha(t.palette.text.primary, 0.05),
+                bgcolor: 'transparent',
                 border: 'none',
                 '&:hover': {
                   color: 'primary.main',
                   bgcolor: (t) => alpha(t.palette.primary.main, 0.15),
                 },
-                transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
+                transition: 'var(--motion-interactive)',
               }}
             >
               <AddIcon sx={{ fontSize: 16 }} />
@@ -268,10 +246,10 @@ export const HeaderBar = React.memo(() => {
             sx={{
               display: 'flex',
               alignItems: 'center',
-              gap: 0.5,
+              gap: 0,
               flexShrink: 0,
               position: 'absolute',
-              right: 8,
+              right: 0,
               top: 0,
               height: '100%',
               bgcolor: 'inherit',
@@ -284,11 +262,11 @@ export const HeaderBar = React.memo(() => {
               title="Minimize"
               size="small"
               sx={{
-                width: 28,
-                height: 28,
+                width: 40,
+                height: '100%',
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
-                transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
+                transition: 'var(--motion-interactive)',
               }}
             >
               <MinimizeIcon sx={{ fontSize: 14 }} aria-hidden="true" />
@@ -298,11 +276,11 @@ export const HeaderBar = React.memo(() => {
               title={isMaximized ? "Restore" : "Maximize"}
               size="small"
               sx={{
-                width: 28,
-                height: 28,
+                width: 40,
+                height: '100%',
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
-                transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
+                transition: 'var(--motion-interactive)',
               }}
             >
               {isMaximized ? (
@@ -316,11 +294,11 @@ export const HeaderBar = React.memo(() => {
               title="Close"
               size="small"
               sx={{
-                width: 28,
-                height: 28,
+                width: 40,
+                height: '100%',
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (theme) => alpha(theme.palette.error.main, 0.15), color: (theme) => theme.palette.error.main },
-                transition: 'background-color var(--duration-fast) var(--ease-glide), color var(--duration-fast) var(--ease-glide), box-shadow var(--duration-normal) var(--ease-glide), transform var(--duration-fast) var(--easing-snappy)',
+                transition: 'var(--motion-interactive)',
               }}
             >
               <CloseIcon sx={{ fontSize: 14 }} aria-hidden="true" />

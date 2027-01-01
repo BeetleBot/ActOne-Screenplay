@@ -4,9 +4,9 @@ it("provides matching menu and popover motion and a quicker dialog exit", () => 
   const { components, motion } = createActOneTheme(themes[0]);
   expect(motion.reducedMotion).toBe("system");
   const menu = components?.MuiMenu?.defaultProps?.transitionDuration;
-  expect(menu).toEqual({ enter: 180, exit: 120 });
+  expect(menu).toEqual({ enter: 80, exit: 60 });
   expect(components?.MuiPopover?.defaultProps?.transitionDuration).toEqual(menu);
-  expect(components?.MuiDialog?.defaultProps?.transitionDuration).toEqual({ enter: 260, exit: 180 });
+  expect(components?.MuiDialog?.defaultProps?.transitionDuration).toEqual({ enter: 120, exit: 80 });
 });
 
 describe("deriveAllColors", () => {

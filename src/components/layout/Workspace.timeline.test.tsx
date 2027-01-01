@@ -1,8 +1,9 @@
+import { motion } from "../../theme/motion";
 import React from "react";
 import { createPortal } from "react-dom";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-const mock = vi.hoisted(() => ({ empty: false, loading: false, index: 0, rightPane: null as string | null, addScript: vi.fn() }));
+const mock = vi.hoisted(() => ({ empty: false, loading: false, index: 0, rightPane: null as string | null, addScript: vi.fn(), importScript: vi.fn() }));
 
 vi.mock("../../context", () => ({
   useUI: () => ({
@@ -20,7 +21,7 @@ vi.mock("../../context", () => ({
     setSidebarWidth: vi.fn(),
   }),
   useEditor: () => ({ editorView: null }),
-  useFileActions: () => ({ addScript: mock.addScript }),
+  useFileActions: () => ({ addScript: mock.addScript, importScript: mock.importScript }),
   useWorkspaceMetadata: () => ({ hasNoScripts: mock.empty, isProse: false, scripts: [], activeScriptIndex: mock.index, activeFileId: "project", isDocumentLoading: mock.loading }),
 }));
 vi.mock("../SidebarViews", () => ({ SidebarViews: () => <div data-testid="navigator">Navigator</div> }));
@@ -55,9 +56,9 @@ describe("editor timeline placement", () => {
       view.rerender(<Workspace isSidebarOpen={false} />);
       expect(navigator.closest(".sidebar")).toHaveAttribute("inert");
       expect(content).toHaveStyle({ width: "300px", minWidth: "300px", maxWidth: "300px" });
-      act(() => vi.advanceTimersByTime(180));
+      act(() => vi.advanceTimersByTime(motion.duration.smooth - 1));
       expect(screen.getByTestId("navigator")).toBe(navigator);
-      act(() => vi.advanceTimersByTime(80));
+      act(() => vi.advanceTimersByTime(1));
       expect(screen.queryByTestId("navigator")).toBeNull();
     } finally {
       view.unmount();
@@ -131,6 +132,15 @@ describe("editor timeline placement", () => {
   it("opens the empty-project landing page and creates Canvas without menu context", () => {
     mock.empty = true;
     const view = render(<Workspace isSidebarOpen />);
+    expect(screen.getByRole("heading", { name: "ActOne Screenplay" })).toBeVisible();
+    for (const format of [".fountain", ".md", ".excalidraw"]) expect(screen.getByText(format)).toBeVisible();
+    expect(screen.getByRole("button", { name: /Screenplay Structure Template/ })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /New Screenplay/ }));
+    expect(mock.addScript).toHaveBeenCalledWith(undefined, "fountain");
+    fireEvent.click(screen.getByRole("button", { name: /New Prose Document/ }));
+    expect(mock.addScript).toHaveBeenCalledWith(undefined, "markdown");
+    fireEvent.click(screen.getByRole("button", { name: /Import File/ }));
+    expect(mock.importScript).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: /New Canvas File/ }));
     expect(mock.addScript).toHaveBeenCalledWith(undefined, "canvas");
     view.unmount();

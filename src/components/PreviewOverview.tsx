@@ -1,5 +1,6 @@
+import { DesktopSelect } from "./ui/DesktopSelect";
 import { useState } from "react";
-import { Box, Button, MenuItem, Popover, Select, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { Box, Button, MenuItem, Popover, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { CheckIcon, Dashboard2AddIcon, DescriptionIcon } from "./Icons";
 import { PdfPaneAccordion, PdfPaneCheckbox, PdfPaneSection, pdfPaneBodySx, pdfPaneFieldLabelSx, pdfPaneRowLabelSx, pdfPaneRowSx, pdfPaneSelectSx } from "./PdfPaneSections";
@@ -170,7 +171,7 @@ export function PreviewOverview({
             "& .MuiToggleButtonGroup-grouped": {
               flex: 1, m: 0, py: 0.35, px: 0.5, border: 0, borderRadius: "var(--radius) !important",
               fontSize: 12, fontWeight: 500, textTransform: "none", whiteSpace: "nowrap", color: "text.secondary",
-              "&.Mui-selected": { bgcolor: "background.paper", color: "text.primary", boxShadow: "var(--shadow-sm)" },
+              "&.Mui-selected": { bgcolor: "background.paper", color: "text.primary", boxShadow: "none" },
               "&.Mui-selected:hover": { bgcolor: "background.paper" },
             },
           }}
@@ -196,7 +197,7 @@ export function PreviewOverview({
             <Box sx={{ display: "grid", gridTemplateColumns: overviewOptions.isProse ? "1fr" : "repeat(2, minmax(0, 1fr))", gap: 1.5 }}>
               <Box>
                 <Typography sx={pdfPaneFieldLabelSx}>Paper Size</Typography>
-                <Select
+                <DesktopSelect
                   size="small"
                   fullWidth
                   aria-label="Paper size"
@@ -206,12 +207,12 @@ export function PreviewOverview({
                 >
                   <MenuItem value="letter" sx={{ fontSize: 12.5 }}>US Letter</MenuItem>
                   <MenuItem value="a4" sx={{ fontSize: 12.5 }}>A4</MenuItem>
-                </Select>
+                </DesktopSelect>
               </Box>
               {!overviewOptions.isProse && (
                 <Box>
                   <Typography sx={pdfPaneFieldLabelSx}>Font</Typography>
-                  <Select
+                  <DesktopSelect
                     size="small"
                     fullWidth
                     aria-label="Font"
@@ -221,7 +222,7 @@ export function PreviewOverview({
                   >
                     <MenuItem value="courier-prime" sx={{ fontSize: 12.5 }}>Courier Prime</MenuItem>
                     <MenuItem value="courier-prime-sans" sx={{ fontSize: 12.5 }}>Courier Prime Sans</MenuItem>
-                  </Select>
+                  </DesktopSelect>
                 </Box>
               )}
             </Box>
@@ -231,7 +232,7 @@ export function PreviewOverview({
               return (
                 <Box key={script}>
                   <Typography sx={pdfPaneFieldLabelSx}>{script} Font</Typography>
-                  <Select
+                  <DesktopSelect
                     size="small"
                     fullWidth
                     aria-label={`${script} Font`}
@@ -252,7 +253,7 @@ export function PreviewOverview({
                       <MenuItem value={current} sx={{ fontSize: 12 }}>{current}</MenuItem>
                     )}
                     <MenuItem value="__system__" sx={{ fontSize: 12, fontStyle: "italic" }}>System Font...</MenuItem>
-                  </Select>
+                  </DesktopSelect>
                 </Box>
               );
             })}

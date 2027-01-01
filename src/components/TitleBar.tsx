@@ -1,3 +1,4 @@
+import { desktopMetrics } from "../theme/desktopMetrics";
 import React, { useState, useEffect, useRef } from "react";
 import { Box, Typography, IconButton } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -108,17 +109,17 @@ export const TitleBar: React.FC<TitleBarProps> = ({
       data-tauri-drag-region
       onMouseDown={handleStartDrag}
       sx={{
-        height: 40,
+        height: desktopMetrics.title,
         display: "flex",
         alignItems: "center",
         px: 0,
         justifyContent: "space-between",
         userSelect: "none",
         flexShrink: 0,
-        borderBottom: "none",
-        bgcolor: "transparent",
+        borderBottom: "1px solid var(--separator-strong)",
+        bgcolor: "var(--surface-titlebar)",
         position: 'relative',
-        pr: 1,
+        pr: 0,
         cursor: "default",
       }}
     >
@@ -127,7 +128,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
         sx={{ 
           display: "flex", 
           alignItems: "center", 
-          height: "100%", 
+          height: "100%",
           gap: 1.25, 
           minWidth: 0,
           pl: 2,
@@ -138,14 +139,14 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           title={title}
           variant="caption" 
           sx={{ 
-            fontWeight: 700, 
-            fontSize: 11, 
+            fontWeight: 600,
+            fontSize: 13,
             color: "text.primary", 
-            letterSpacing: "0.04em", lineHeight: 1.15, overflowWrap: "anywhere",
+            letterSpacing: 0, lineHeight: 1.15, overflowWrap: "anywhere",
             maxHeight: "100%", overflow: "auto",
           }}
         >
-          {title.toUpperCase()}
+          {title}
         </Typography>
       </Box>
 
@@ -153,7 +154,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
         sx={{ 
           display: 'flex', 
           alignItems: 'center', 
-          gap: 0.5,
+          gap: 0,
           flexShrink: 0,
           position: 'relative',
           height: '100%',
@@ -173,7 +174,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
               gap: 0.5,
               height: 26,
               px: 1.25,
-              cursor: 'pointer',
+              cursor: 'default',
               bgcolor: (t) => alpha(t.palette.primary.main, 0.15),
               color: 'primary.main',
               fontSize: 11,
@@ -197,8 +198,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             title="Minimize"
             size="small"
             sx={{
-              width: 28, 
-              height: 28, 
+              width: 40,
+              height: "100%",
               color: 'text.secondary',
               '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
               transition: 'var(--motion-interactive)',
@@ -207,15 +208,15 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             <MinimizeIcon sx={{ fontSize: 14 }} aria-hidden="true" />
           </IconButton>
         )}
-        
+
         {!isModal && showMaximize && (
           <IconButton
             onClick={handleMaximize}
             title={isMaximized ? "Restore" : "Maximize"}
             size="small"
             sx={{
-              width: 28, 
-              height: 28, 
+              width: 40,
+              height: "100%",
               color: 'text.secondary',
               '&:hover': { bgcolor: (t) => alpha(t.palette.text.primary, 0.08), color: 'text.primary' },
               transition: 'var(--motion-interactive)',
@@ -235,8 +236,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             title="Close"
             size="small"
             sx={{
-              width: 28, 
-              height: 28, 
+              width: 40,
+              height: "100%",
               color: 'text.secondary',
               '&:hover': { bgcolor: (theme) => alpha(theme.palette.error.main, 0.15), color: (theme) => theme.palette.error.main },
               transition: 'var(--motion-interactive)',

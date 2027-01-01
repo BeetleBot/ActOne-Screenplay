@@ -124,6 +124,9 @@ export const SHORTCUTS_REGISTRY: ShortcutItem[] = [
   { id: "prev-tab", label: "Previous Tab", category: "File & Document", keys: ["Ctrl", "Shift", "Tab"] },
 
   // ===== Navigation & View =====
+  { id: "cycle-panes", label: "Focus next pane (Shift for previous)", category: "Navigation & View", keys: ["F6"] },
+  { id: "rename-project-item", label: "Rename focused document in Project", category: "Navigation & View", keys: ["F2"] },
+  { id: "resize-pane", label: "Resize focused divider (Enter resets)", category: "Navigation & View", keys: ["← / →"] },
   { id: "toggle-preview", label: "Toggle Preview", category: "Navigation & View", keys: ["Alt", "P"] },
   { id: "pdf-preview-scroll-zoom", label: "Preview: zoom (Eye button)", category: "Navigation & View", keys: ["Ctrl", "Scroll"] },
   { id: "pdf-preview-fit-width", label: "Preview: fit width", category: "Navigation & View", keys: ["Ctrl", "2"] },

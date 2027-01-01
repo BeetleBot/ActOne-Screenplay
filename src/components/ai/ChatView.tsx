@@ -1,3 +1,4 @@
+import { PanelHeader } from "../ui/PanelHeader";
 import { Box, Button, IconButton, Tooltip, Typography } from "@mui/material";
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { useAIChat } from "../../hooks/useAIChat";
@@ -88,19 +89,7 @@ export function ChatView(props: ChatViewProps) {
         "& .MuiSvgIcon-root, & .MuiIconButton-root svg": { fontSize: 16, width: 16, height: 16 },
       }}
     >
-      <Box
-        sx={{
-          height: 40,
-          flexShrink: 0,
-          pl: 1.5,
-          pr: 5,
-          display: "flex",
-          alignItems: "center",
-          gap: 0.5,
-          borderBottom: 1,
-          borderColor: "divider",
-        }}
-      >
+      <PanelHeader sx={{ pr: 5, justifyContent: "flex-start" }}>
         {history && (
           <IconButton aria-label="Back" onClick={() => setHistory(false)}>
             <ArrowBackIcon />
@@ -154,7 +143,7 @@ export function ChatView(props: ChatViewProps) {
             </IconButton>
           </span>
         </Tooltip>
-      </Box>
+      </PanelHeader>
       {history ? (
         <ChatHistory {...actions} />
       ) : (

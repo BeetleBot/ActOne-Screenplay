@@ -2,7 +2,7 @@
 
 **Window:** `?modal=settings` (`src/components/SettingsWindow.tsx`)
 
-Settings is a standalone Tauri window with five **pill-segmented tabs** (General / Editor / Spellcheck / Snapshots / UrAI) — the tab bar is a soft inset track (`8px` radius) with the active tab shown as a paper pill with shadow. The transparent TitleBar uses minimal `28px` rounded window controls. All section cards are `8px` rounded. In browser dev mode it renders through the same URL param but native window behavior is unavailable.
+The 740 × 640 Settings window uses searchable category navigation with a scrolling content pane and a fixed Close action. Enter opens the first matching category. At narrow widths categories move above the controls. General, Editor, Spellcheck, Snapshots and UrAI share the same section and row components.
 
 ## General
 
@@ -12,7 +12,7 @@ Settings is a standalone Tauri window with five **pill-segmented tabs** (General
 | Paper Size | `letter` / `a4` | Default paper size used by the editor and export pipeline |
 | Auto-save | On or off | Automatically saves files with an existing path |
 | Auto-save interval | 30 seconds, 1 minute, 2 minutes, or 5 minutes | Interval used when auto-save is enabled |
-| Reset Settings | Action — pill outlined button (`6px` radius, error color) | Removes application settings and restores defaults |
+| Reset Settings | Action — outlined button (`6px` radius, error color) | Removes application settings and restores defaults |
 
 ## Editor
 
@@ -33,19 +33,19 @@ Settings is a standalone Tauri window with five **pill-segmented tabs** (General
 
 | Setting | Description |
 |---------|-------------|
-| Enable Spellcheck | Enables native Rust spellchecking; disabled by default (toggle in its own `8px` card) |
+| Enable Spellcheck | Enables native Rust spellchecking; disabled by default  |
 | Active Language | Dropdown of installed dictionaries (disabled until spellcheck is enabled) |
-| Download More Languages | Pill button (`6px`) that opens the download dialog |
-| Installed Languages | List of bundled (chip "Bundled") vs downloaded (chip + "Remove" button); rows are `6px` rounded with `action.hover` bg |
-| Personal Dictionary | Card showing word-count chip and **Clear Custom Words** pill button (replaces old "Custom Dictionary") |
+| Download More Languages | button  that opens the download dialog |
+| Installed Languages | List of bundled (chip "Bundled") vs downloaded (chip + "Remove" button) |
+| Personal Dictionary | Section showing word-count chip and **Clear Custom Words** button (replaces old "Custom Dictionary") |
 
 ## Snapshots
 
 | Setting | Description |
 |---------|-------------|
 | Enable Automated Snapshots | Master toggle (label updated from "Enable Snapshots") |
-| Save Location | Text field + **Browse…** folder picker (Tauri dialog) and **Reset to Default** pill button; field is `8px` rounded |
-| Snapshot Info | Note that snapshots live in the project's `.snapshots/` folder + **Open Snapshots Folder** pill button (`6px`) |
+| Save Location | Text field + **Browse…** folder picker (Tauri dialog) and **Reset to Default** button |
+| Snapshot Info | Note that snapshots live in the project's `.snapshots/` folder + **Open Snapshots Folder** button  |
 | Background | Periodic auto-snapshots and snapshot-on-save are configured separately; Max Retention (auto/on_save snapshots to keep) |
 
 ## UrAI
@@ -62,7 +62,7 @@ Settings is a standalone Tauri window with five **pill-segmented tabs** (General
 | Custom Instructions | General UrAI prompt, rephrase presets, and translation instructions |
 | Fountain Rules | Read-only display of rules added to writing prompts |
 
-The current chat composer is a pill input (`20px` radius) with a pill send button and streaming indicator. It does not provide `@write-scene`, `@q`, `@lookup`, or `@synonyms` command autocomplete. Users enter normal-language requests in UrAI chat.
+The current chat composer is a docked input with a send button and streaming indicator. It does not provide `@write-scene`, `@q`, `@lookup`, or `@synonyms` command autocomplete. Users enter normal-language requests in UrAI chat.
 
 ### OpenAI-compatible entries
 

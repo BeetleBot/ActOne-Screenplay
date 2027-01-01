@@ -101,7 +101,7 @@ Implementation details and expected behavior by subsystem.
 | [Error reporting](features/22-error-reporting.md) | Diagnostics and reporting |
 | [Editor](features/01-editor.md) | Core editing features, syntax highlighting, smart typing |
 | [Autocomplete](features/02-autocomplete.md) | Ghost text suggestions for characters, transitions, etc. |
-| [Sidebar Panels](features/03-sidebar.md) | 8 sidebar tabs (46px grouped dock, pill active) + Header pill tabs, Search/UrAI floating panes |
+| [Sidebar Panels](features/03-sidebar.md) | Docked tools, resizing, filters and Quick Settings |
 | [Export](features/05-export.md) | PDF, FDX, FadeIn, and Fountain export — pill nav + rounded modal |
 | [Multi-Script Bundles](features/06-scripts.md) | Managing multiple scripts in .actone bundles (rounded cards, pill search) |
 | [Parking](features/07-parking.md) | Temporary text storage (rounded cards) |

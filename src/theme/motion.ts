@@ -1,11 +1,11 @@
 // Numeric timings are required by MUI's transition lifecycle.
 export const motion = {
-  duration: { instant: 80, fast: 120, normal: 180, smooth: 260, cinematic: 360 },
+  duration: { instant: 40, fast: 60, normal: 80, smooth: 120, cinematic: 160 },
   easing: {
     glide: "cubic-bezier(0.22, 1, 0.36, 1)",
     flow: "cubic-bezier(0.65, 0, 0.35, 1)",
     release: "cubic-bezier(0.4, 0, 1, 1)",
-    tactile: "cubic-bezier(0.34, 1.25, 0.64, 1)",
+    tactile: "cubic-bezier(0.2, 0, 0, 1)",
   },
 } as const;
 

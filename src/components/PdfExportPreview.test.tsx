@@ -1,3 +1,4 @@
+import { motion } from "../theme/motion";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
@@ -31,14 +32,14 @@ it("defers embedded generation until the workspace entrance finishes and cancels
   try {
     const registerPreviewExit = () => () => {};
     const first = render(<PdfExportPreview argumentsJson="{}" isProse={false} registerPreviewExit={registerPreviewExit} />);
-    await act(async () => { await vi.advanceTimersByTimeAsync(259); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(motion.duration.smooth - 1); });
     expect(invoke).not.toHaveBeenCalled();
     first.unmount();
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     expect(invoke).not.toHaveBeenCalled();
 
     const second = render(<PdfExportPreview argumentsJson="{}" isProse={false} registerPreviewExit={registerPreviewExit} />);
-    await act(async () => { await vi.advanceTimersByTimeAsync(260); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(motion.duration.smooth); });
     expect(invoke).toHaveBeenCalledTimes(1);
     second.unmount();
   } finally {
@@ -180,7 +181,7 @@ it("defaults to fit page and keeps separate paper sheets fitted on resize", asyn
     document.body.append(options);
     render(<PdfExportPreview argumentsJson="{}" isProse={false} optionsContainer={options} />);
     await waitFor(() => expect(screen.queryByRole("status", { name: "Loading preview" })).toBeNull());
-    expect(screen.getByRole("heading", { name: "Overview" })).toHaveStyle({ fontSize: "11px", fontWeight: "700" });
+    expect(screen.getByRole("heading", { name: "Overview" })).toHaveStyle({ fontSize: "13px", fontWeight: "600" });
     const resize = (width: number, height: number) => act(() => {
       callbacks.forEach(callback => callback([{ contentRect: { width, height } } as ResizeObserverEntry], {} as ResizeObserver));
     });

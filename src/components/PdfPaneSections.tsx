@@ -7,26 +7,23 @@ export const pdfPaneBodySx = {
   minHeight: 0,
   overflowY: "auto",
   overscrollBehavior: "contain",
-  p: 2,
+  px: 1.5,
   display: "flex",
   flexDirection: "column",
-  gap: 1.5,
+  gap: 0,
   "& > *": { flexShrink: 0 },
 } as const;
 
 const sectionSx = {
   bgcolor: "background.paper",
-  border: "1px solid",
-  borderColor: "divider",
+  borderBottom: "1px solid var(--separator-subtle)",
   borderRadius: "var(--radius)",
 } as const;
 
 export const pdfPaneTitleSx = {
-  fontSize: 11,
-  fontWeight: 700,
-  letterSpacing: "0.06em",
-  textTransform: "uppercase",
-  color: "text.secondary",
+  fontSize: 13,
+  fontWeight: 600,
+  color: "text.primary",
 } as const;
 
 export const pdfPaneFieldLabelSx = {
@@ -61,7 +58,7 @@ interface PdfPaneSectionProps {
 
 export function PdfPaneSection({ title, children, action }: PdfPaneSectionProps) {
   return (
-    <Box sx={{ ...sectionSx, p: 1.75 }}>
+    <Box sx={{ ...sectionSx, py: 1.5 }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, minHeight: 16, mb: 1.25 }}>
         <Typography component="h3" sx={pdfPaneTitleSx}>{title}</Typography>
         {action}
@@ -86,14 +83,14 @@ export function PdfPaneAccordion({ title, summary, children }: PdfPaneAccordionP
     >
       <AccordionSummary
         expandIcon={<KeyboardArrowDownIcon sx={{ fontSize: 15, color: "text.secondary" }} />}
-        sx={{ px: 1.75, minHeight: 44, "& .MuiAccordionSummary-content": { my: 1 } }}
+        sx={{ px: 0, minHeight: 38, "& .MuiAccordionSummary-content": { my: 1 } }}
       >
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flex: 1, minWidth: 0, mr: 0.75 }}>
           <Typography component="span" sx={pdfPaneTitleSx}>{title}</Typography>
-          <Typography component="span" sx={{ fontSize: 11, color: "text.secondary", flexShrink: 0 }}>{summary}</Typography>
+          <Typography component="span" sx={{ fontSize: 12, color: "text.secondary", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary}</Typography>
         </Box>
       </AccordionSummary>
-      <AccordionDetails sx={{ px: 1.75, pt: 0, pb: 1.75 }}>
+      <AccordionDetails sx={{ px: 0, pt: 0, pb: 1.5 }}>
         <Divider sx={{ mb: 1 }} />
         {children}
       </AccordionDetails>

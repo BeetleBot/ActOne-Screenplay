@@ -66,6 +66,17 @@ describe("SettingsWindow", () => {
     resetPrefsEngine();
   });
 
+  it("finds the editor category by a setting and keeps the selection after clearing", () => {
+    render(<SettingsWindow />);
+    const search = screen.getByRole("searchbox", { name: "Find settings" });
+    fireEvent.change(search, { target: { value: "typewriter" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.getByText("Typewriter Mode")).toBeInTheDocument();
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(screen.getByText("General")).toBeInTheDocument();
+    expect(screen.getByText("Editor")).toHaveAttribute("aria-current", "page");
+  });
+
   it("changes and resets application scale independently of editor zoom", async () => {
     localStorage.setItem(STORAGE_KEYS.APP_SCALE, "125");
     localStorage.setItem(STORAGE_KEYS.ZOOM_LEVEL, "180");

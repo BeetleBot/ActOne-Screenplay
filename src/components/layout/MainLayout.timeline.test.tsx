@@ -85,3 +85,10 @@ it("hides timeline when Export PDF view is open", () => {
   expect(screen.queryByTestId("timeline")).toBeNull();
   expect(screen.getByTestId("status")).toBeInTheDocument();
 });
+
+it.each([true, false])("removes the outer spacer for preview or export (preview %s)", previewOpen => {
+  render(<MainLayout isSidebarOpen={false} setIsSidebarOpen={vi.fn()} onOpenSettingsModal={vi.fn()}
+    onOpenPalette={vi.fn()} previewOpen={previewOpen} previewExportOptionsOpen={!previewOpen} onTogglePreview={vi.fn()} />);
+  const pane = screen.getByTestId("workspace-frame").querySelector(".editor-container")!;
+  expect(pane.parentElement!.nextElementSibling).toHaveStyle({ width: "0px" });
+});

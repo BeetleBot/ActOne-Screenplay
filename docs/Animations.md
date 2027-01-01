@@ -8,11 +8,11 @@ Startup and application CSS share `public/motion.css`. MUI's numeric transition 
 
 | Token | Duration | Usage |
 |---|---:|---|
-| instant | 80ms | Press feedback |
-| fast | 120ms | Hover, focus, dismissal |
-| normal | 180ms | Menus, content fade, pane exit |
-| smooth | 260ms | Pane and dialog entrance |
-| cinematic | 360ms | Focus mode |
+| instant | 40ms | Press feedback |
+| fast | 60ms | Hover, focus, dismissal |
+| normal | 80ms | Menus, content fade, pane exit |
+| smooth | 120ms | Pane and dialog entrance |
+| cinematic | 160ms | Focus mode |
 | breathe | 1800ms | Indeterminate branded progress |
 | spin | 800ms | Compact activity indicator |
 | highlight | 3200ms | Temporary editor search highlight |
@@ -22,22 +22,22 @@ Startup and application CSS share `public/motion.css`. MUI's numeric transition 
 | Glide | cubic-bezier(0.22, 1, 0.36, 1) | Approach and settle |
 | Flow | cubic-bezier(0.65, 0, 0.35, 1) | Coordinated movement |
 | Release | cubic-bezier(0.4, 0, 1, 1) | Dismissal |
-| Tactile | cubic-bezier(0.34, 1.25, 0.64, 1) | Small press feedback |
+| Tactile | cubic-bezier(0.2, 0, 0, 1) | Small press feedback |
 
 ## Patterns
 
 | Pattern | Behavior |
 |---|---|
-| Fade | Opacity entrance, 180ms |
+| Fade | Opacity entrance, 80ms |
 | Rise | 6px vertical displacement plus fade |
-| Reveal | Width or height expansion with clipped contents, 260ms enter and 180ms exit |
-| Swap | Fade newly selected content |
+| Reveal | Width or height expansion with clipped contents, 120ms enter and 80ms exit |
+| Swap | Switch tools immediately and reserve fades for temporary surfaces |
 | Float | Dialog entrance with subtle depth |
-| Popover | MUI anchored menu entrance, 180ms |
+| Popover | MUI anchored menu entrance, 80ms |
 | Morph | Interpolate position/size of a shared visual surface where appropriate |
-| Press | Small scale change, 80ms |
+| Press | Immediate pressed fill without resizing |
 | Breathe | Logo scales 96–104% while opacity cycles 55–100% |
-| Focus | Coordinate workspace chrome dimensions over 360ms |
+| Focus | Coordinate workspace chrome dimensions over 160ms |
 
 ## Implementation
 
@@ -51,7 +51,7 @@ Use transform and opacity where possible. Layout changes are limited to surfaces
 - Rename Character shares Find and Replace's right-pane reveal and retained exit content. Match selection and scrolling remain direct, with shared control feedback for checkboxes and result rows.
 - Dialogs and menus inherit timing from the MUI theme. Control feedback uses shared property transitions.
 - Startup and document loading use one breathing ActOne mark, with 96px and 48px sizes respectively.
-- UrAI message entrances and progress indicators, translation progress, export preview and editor feedback use shared timings.
+- UrAI progress indicators, translation progress, export preview and editor feedback use shared timings.
 - Virtualized scene rows only transition visual feedback. Typing, selection and dragging remain direct.
 - Theme Manager uses Fade to switch between the library and recipe editor and between preview tabs. Selection indicators retain their space and transition opacity. Live Theme settings use Rise on entry and the integration guide uses Fade in both Theme Manager and Quick Guide. Incoming palette changes update the mounted preview directly without replaying entrance animations.
 - The welcome screen uses the shared popover timing for its theme picker. Pointer events from the picker and its backdrop must bypass native window dragging so mouse selection and outside dismissal work normally.
@@ -62,4 +62,4 @@ Run `npm run typecheck`, `npm test`, and `npm run lint`. Check rapid reversal, r
 
 During sidebar resizing, the Scene Navigator keeps its last measured row heights until the ResizeObserver delivers updated measurements. The closing sidebar clips full-width content and retains it past the width transition to avoid a blank final frame.
 
-PDF Preview starts its initial worker and generation after the 260ms workspace entrance when full motion is active; native PDF generation runs in the blocking worker pool. A fast close cancels the queued entrance work. Command Palette uses an opaque theme surface with a single fade. Escape immediately dismisses themed floating surfaces, while other dismissals retain their normal exit timing.
+PDF Preview starts its initial worker and generation after the 120ms workspace entrance when full motion is active; native PDF generation runs in the blocking worker pool. A fast close cancels the queued entrance work. Command Palette uses an opaque theme surface with a single fade. Escape immediately dismisses themed floating surfaces, while other dismissals retain their normal exit timing.

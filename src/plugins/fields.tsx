@@ -1,3 +1,4 @@
+import { DesktopSelect } from "../components/ui/DesktopSelect";
 import { useState } from "react";
 import {
   Alert,
@@ -336,6 +337,12 @@ export function PluginForm({
           {label} {(v as { name?: string })?.name}
         </Button>
       );
+    if (f.type === "select") {
+      return <DesktopSelect key={key} fullWidth caption={label} required={f.required}
+        value={String(v ?? "")} onChange={event => change(event.target.value)}>
+        {f.options?.map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
+      </DesktopSelect>;
+    }
     const numeric = ["slider", "number"].includes(f.type);
     return (
       <TextField
@@ -347,20 +354,11 @@ export function PluginForm({
         required={f.required}
         placeholder={f.placeholder}
         multiline={f.type === "textarea"}
-        select={f.type === "select"}
-        type={f.type === "slider" ? "range" : f.type === "select" ? "text" : f.type}
+        type={f.type === "slider" ? "range" : f.type}
         value={v ?? ""}
         slotProps={{ htmlInput: { min: f.min, max: f.max }, inputLabel: { shrink: true } }}
         onChange={(e) => change(numeric && e.target.value !== "" ? Number(e.target.value) : e.target.value)}
-      >
-        {f.type === "select"
-          ? f.options?.map((x) => (
-              <MenuItem key={x} value={x}>
-                {x}
-              </MenuItem>
-            ))
-          : undefined}
-      </TextField>
+      />
     );
   }
   async function submit() {

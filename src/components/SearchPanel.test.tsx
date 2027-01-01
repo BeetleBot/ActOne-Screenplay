@@ -176,7 +176,9 @@ it("replaces only dialogue when the same word appears in other elements", async 
   localStorage.setItem("actone-find-last-query", "room");
   mockEditorView = makeEditor("INT. ROOM - DAY\n\nA room.\n\nMAYA\n(in the room)\nWhat room?");
   render(<SearchPanel />);
-  fireEvent.change(screen.getByRole("combobox"), { target: { value: "Dialogue" } });
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "Search in" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Dialogue" }));
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   fireEvent.click(screen.getByLabelText("Show replace"));
   fireEvent.change(screen.getByPlaceholderText("Replace with..."), { target: { value: "house" } });
   mockConfirm.mockResolvedValue("ok");

@@ -1,5 +1,6 @@
+import { DesktopSelect } from "../ui/DesktopSelect";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Box, Button, ButtonBase, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Menu, MenuItem, Stack, TextField, Tooltip, Typography } from "@mui/material";
+import { Alert, Box, Button, ButtonBase, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Menu, MenuItem, Stack, Tooltip, Typography } from "@mui/material";
 import {
   ArrowDownwardIcon, ArrowUpwardIcon, ContentCopyIcon, CheckIcon, DescriptionIcon,
   FolderOpenIcon, HelpOutlinedIcon, KeyboardArrowDownIcon, NoteAddIcon, OpenInNewIcon, SwapDraftsIcon,
@@ -527,10 +528,10 @@ export function DiffViewer({ data, send }: Props) {
       <DialogContent>
         {review === "generate" && preview && plan ? <Stack sx={{ gap: 1.5 }}>
           <Typography>Mark changes in {modified?.name}</Typography>
-          <TextField select label="Revision pass" size="small" value={generation}
+          <DesktopSelect caption="Revision pass" size="small" value={generation}
             onChange={event => { setGeneration(Number(event.target.value)); confirm(false); }}>
             {data.passes.map(pass => <MenuItem key={pass.id} value={pass.id}><PassLabel pass={pass} /></MenuItem>)}
-          </TextField>
+          </DesktopSelect>
           <Typography>{preview.lines.length} affected lines / {plan.anchors.length} deletion anchors / {overlaps} overlapping marks</Typography>
           <Typography variant="body2" sx={{ maxHeight: 120, overflowY: "auto" }}>Lines {preview.lines.join(", ")}</Typography>
           {!!overlaps && <FormControlLabel label="Replace overlapping marks, including removal suggestions"

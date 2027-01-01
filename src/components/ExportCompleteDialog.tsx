@@ -1,6 +1,7 @@
+import { DialogFooter } from "./ui/DialogFooter";
 import { useState } from "react";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from "@mui/material";
+import { Alert, Box, Button, Dialog, DialogContent, DialogTitle, Typography } from "@mui/material";
 import { TitleBar } from "./TitleBar";
 
 interface ExportCompleteDialogProps {
@@ -32,11 +33,11 @@ export function ExportCompleteDialog({ path, onClose }: ExportCompleteDialogProp
           {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
         </Box>
       </DialogContent>
-      <DialogActions>
+      <DialogFooter>
         <Button onClick={onClose} color="inherit">Done</Button>
         <Button disabled={busy} onClick={() => void actOnFile("reveal")}>Show in folder</Button>
         <Button disabled={busy} variant="contained" onClick={() => void actOnFile("open")}>Open file</Button>
-      </DialogActions>
+      </DialogFooter>
     </Dialog>
   );
 }

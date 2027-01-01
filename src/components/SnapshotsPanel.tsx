@@ -1,5 +1,7 @@
+import { PanelHeader } from "./ui/PanelHeader";
+import { ListRow } from "./ui/ListRow";
 import React, { useState, useCallback } from "react";
-import { Box, Typography, IconButton, Button, TextField, List, ListItemButton, Tooltip } from "@mui/material";
+import { Box, Typography, IconButton, Button, TextField, List, Tooltip } from "@mui/material";
 import type { Theme } from "@mui/material/styles";
 import { useSnapshots, type SnapshotInfo } from "../context/SnapshotContext";
 import { useCustomModal } from "../context/CustomModalContext";
@@ -77,7 +79,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
       }}
     >
       {/* Header */}
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, height: 40, minHeight: 40, borderBottom: "1px solid", borderColor: "divider" }}>
+      <PanelHeader>
         <Typography variant="subtitle2" sx={{ fontWeight: 700, opacity: 0.8, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>
           Snapshots
         </Typography>
@@ -95,7 +97,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
             <SettingsIcon sx={{ fontSize: 16 }} />
           </IconButton>
         </Box>
-      </Box>
+      </PanelHeader>
 
       <Box sx={{ flex: 1, display: "flex", flexDirection: "column", p: 1.5, gap: 1.2, overflow: "hidden" }}>
         {settings.enabled && creationError && (
@@ -237,7 +239,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
                   return (
                     <Box key={info.id} sx={{ display: "flex", flexDirection: "column" }}>
                       {/* Top Tier: Header Card with Date & Time */}
-                      <ListItemButton
+                      <ListRow
                         dense
                         onClick={() => handleOpenAsFile(info)}
                         onContextMenu={(e) => {
@@ -297,7 +299,7 @@ export const SnapshotsPanel: React.FC<SnapshotsPanelProps> = () => {
                         >
                           <MoreVertIcon sx={{ fontSize: 14 }} />
                         </IconButton>
-                      </ListItemButton>
+                      </ListRow>
 
                       {/* Second Tier: Attached Sub-Card with Tags & Comment */}
                       <Box
