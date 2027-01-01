@@ -1,7 +1,7 @@
 use super::{
     cancellable,
     transform::{self, Element, TransformRequest},
-    types::{Context, ProviderConfig},
+    types::ProviderConfig,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -215,6 +215,7 @@ async fn run_job_inner(window: &tauri::WebviewWindow, request: JobRequest) -> Re
     let _pause_guard = PauseGuard(pause_key);
     let result: Result<Job, String> = async {
         let pending = pending(&job);
+        let caps = super::provider::discover(&config).await;
         // Small coherent batches keep output reliable on local models. Retry only original work ids.
         let mut offset = 0;
         while offset < pending.len() {
@@ -247,12 +248,10 @@ async fn run_job_inner(window: &tauri::WebviewWindow, request: JobRequest) -> Re
                 language: job.language.clone(),
                 instructions: job.instructions.clone(),
                 elements: batch.iter().map(|i| i.element.clone()).collect(),
-                context: Context::default(),
-                temperature: job.temperature.or(Some(0.1)),
             };
             let mut attempt = 0;
             let translated = loop {
-                let result = transform::run(&request).await;
+                let result = transform::run_with(&request, &caps).await;
                 if let Err(error) = &result {
                     if let Some(seconds) = error
                         .strip_prefix("RATE_LIMIT:")

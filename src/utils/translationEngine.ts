@@ -1,3 +1,4 @@
+import { nextLineId } from "../editor/lineIds";
 import { PromptConfig } from "../hooks/usePromptConfig";
 import { getLanguageDetails } from "../constants/languages";
 import { invoke } from "@tauri-apps/api/core";
@@ -434,7 +435,7 @@ async function executeTranslationJob(params: TranslationJobParams) {
         scene: chunk.sceneIndex,
         heading: chunk.heading,
         element: {
-          id: `line-${line}`,
+          id: nextLineId(),
           text: item.cleanText,
           kind: getLineContextLabel(line, parsed),
           speaker: getLineContextLabel(line, parsed),
@@ -446,7 +447,7 @@ async function executeTranslationJob(params: TranslationJobParams) {
   let job: NativeJob = {
     id,
     language: params.lang,
-    temperature: params.promptConfig.translateTemp,
+
     instructions: [
       params.promptConfig.translatePrompt,
       params.dynamicToneInstructions,

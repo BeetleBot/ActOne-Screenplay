@@ -58,7 +58,7 @@ describe("usePromptConfig Hook and Helpers", () => {
         setPromptConfigField("translateLanguages", ["Spanish", "French"]);
       });
 
-      expect(result.current.rephrasePresets).toEqual(customPresets);
+      expect(result.current.rephrasePresets).toEqual(expect.arrayContaining(customPresets));
       expect(result.current.translateLanguages).toEqual(["Spanish", "French"]);
       expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.PROMPT_REPHRASE_PRESETS) || "[]")).toEqual(customPresets);
       expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.PROMPT_TRANSLATE_LANGUAGES) || "[]")).toEqual(["Spanish", "French"]);

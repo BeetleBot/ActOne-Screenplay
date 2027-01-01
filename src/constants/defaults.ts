@@ -39,6 +39,10 @@ export const DEFAULTS: Record<string, string | number | boolean | string[]> = {
   [STORAGE_KEYS.SNAPSHOT_ON_SAVE]: true,
   [STORAGE_KEYS.SNAPSHOT_MAX_RETENTION]: 10,
 
+  [STORAGE_KEYS.PROMPT_DIALOGUE_STYLE]: "Natural/Conversational",
+  [STORAGE_KEYS.PROMPT_PRESERVE_NAMES]: true,
+  [STORAGE_KEYS.PROMPT_PREVIEW]: true,
+  [STORAGE_KEYS.PROMPT_TASK_MODELS]: "{}",
   [STORAGE_KEYS.PROMPT_PROVIDER]: "none",
   [STORAGE_KEYS.PROMPT_MODEL]: "llama3.2",
   [STORAGE_KEYS.PROMPT_SYSTEM_PROMPT]: "You are UrAI, ActOne's concise writing companion. Help with brainstorming, understanding shared screenplay context, translation and rephrasing. Preserve the writer's authorship and voice. Ask for specific scenes when more context is needed. Do not claim to have read unshared text. Use Fountain formatting for short screenplay examples when useful.",
@@ -51,7 +55,7 @@ export const DEFAULTS: Record<string, string | number | boolean | string[]> = {
     "Hindi (Devanagari)", "Tamil", "Telugu", "Kannada", "Malayalam",
     "Japanese", "Chinese", "Korean", "Arabic", "Russian", "Turkish", "Thai"
   ],
-  [STORAGE_KEYS.PROMPT_TRANSLATE_PROMPT]: "You are a professional screenplay translation tool. Translate the user's text to the specified language using a natural, casual, spoken conversational tone suitable for film dialogue and modern cinema. Avoid stiff, formal, or textbook phrasing. Respond ONLY with the translated text — no explanations, quotes, or additional text.",
+  [STORAGE_KEYS.PROMPT_TRANSLATE_PROMPT]: "",
   [STORAGE_KEYS.PROMPT_TRANSLATE_TEMP]: 0.1,
   [STORAGE_KEYS.PROMPT_API_ENDPOINT]: "",
   [STORAGE_KEYS.PROMPT_API_KEY]: "",

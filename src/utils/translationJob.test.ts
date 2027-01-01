@@ -57,12 +57,13 @@ describe("native translation job integration", () => {
     invoke.mockImplementation(async (name, args) => {
       expect(name).toBe("urai_run_job");
       const job = args.request.job;
-      expect(job.items.map((i: { element: { id: string } }) => i.element.id)).toEqual(["line-3"]);
-      expect(job.temperature).toBe(0.2);
+      expect(job.items.map((i: { element: { id: string } }) => i.element.id)).toEqual([expect.any(String)]);
+      expect(job.temperature).toBeUndefined();
+      expect(job.items[0].element.id).not.toBe("line-3");
       const result = {
         ...job,
         lines: [...job.lines.slice(0, 3), "வணக்கம்"],
-        completed: ["line-3"],
+        completed: [job.items[0].element.id],
         failed: [],
         status: "completed",
       };

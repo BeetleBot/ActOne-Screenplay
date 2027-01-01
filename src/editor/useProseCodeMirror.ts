@@ -1,3 +1,4 @@
+import { lineIdsField } from "./lineIds";
 import type { ProseImageRegistry } from "../utils/proseAssets";
 import { proseMedia, proseImagesField, setProseImages } from "./markdown/prose-media";
 import { useMemo, useRef, useEffect } from "react";
@@ -18,6 +19,7 @@ export function useProseCodeMirror({ containerRef, images }: ProseCodeMirrorProp
   imagesRef.current = images;
   const extraExtensions = useMemo(
     () => [
+      lineIdsField,
       markdown({ base: markdownLanguage }),
       keymap.of([{ key: "Mod-Enter", run: insertProsePageBreak }]),
       proseImagesField,

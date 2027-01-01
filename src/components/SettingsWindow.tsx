@@ -1,3 +1,5 @@
+import { UrAIWritingSettings } from "./ai/UrAIWritingSettings";
+import { translationInstructions, dialogueStyles, dialogueStyle, preserveNames, writingStyles } from "../lib/uraiPreferences";
 import { activateConfiguredApi, reportCredentialError } from "../hooks/usePromptConfig";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
@@ -31,7 +33,7 @@ import { resolveThemeConfig, type CustomTheme } from "../theme/themeUtils";
 import { interfaceSizes, normalizeScale } from "../constants/interfaceSizes";
 import { initThemeEngine, setThemeState as engineSetTheme, onThemeChanged } from "../theme/ThemeEngine";
 import { initPrefsEngine, setPrefs, onPrefsChanged } from "../theme/AppPrefsEngine";
-import { STORAGE_KEYS, FOUNTAIN_SYNTAX_RULES } from "../constants";
+import { STORAGE_KEYS } from "../constants";
 import type { ApiEntry } from "../constants";
 import { DEFAULTS } from "../constants/defaults";
 import { logger } from "../utils/logger";
@@ -176,18 +178,10 @@ export const SettingsWindow: React.FC = () => {
       const parsed: { name: string; prompt: string }[] = raw
         ? JSON.parse(raw)
         : JSON.parse(String(DEFAULTS[STORAGE_KEYS.PROMPT_REPHRASE_PRESETS]));
-      return parsed.filter((p) => p.name !== "Standard");
+      return parsed.filter((p) => typeof p?.name === "string" && typeof p.prompt === "string");
     } catch {
       return [];
     }
-  });
-  const [promptChatTemp, setPromptChatTemp] = useState(() => {
-    const raw = readLocal(STORAGE_KEYS.PROMPT_CHAT_TEMP, String(DEFAULTS[STORAGE_KEYS.PROMPT_CHAT_TEMP]));
-    return parseFloat(raw) || 0.7;
-  });
-  const [promptRephraseTemp, setPromptRephraseTemp] = useState(() => {
-    const raw = readLocal(STORAGE_KEYS.PROMPT_REPHRASE_TEMP, String(DEFAULTS[STORAGE_KEYS.PROMPT_REPHRASE_TEMP]));
-    return parseFloat(raw) || 0.1;
   });
   const [promptTranslateLangs, setPromptTranslateLangs] = useState<string[]>(() => {
     try {
@@ -197,13 +191,9 @@ export const SettingsWindow: React.FC = () => {
       return [...(DEFAULTS[STORAGE_KEYS.PROMPT_TRANSLATE_LANGUAGES] as unknown as string[])];
     }
   });
-  const [promptTranslatePrompt, setPromptTranslatePrompt] = useState(() =>
-    readLocal(STORAGE_KEYS.PROMPT_TRANSLATE_PROMPT, String(DEFAULTS[STORAGE_KEYS.PROMPT_TRANSLATE_PROMPT])),
-  );
-  const [promptTranslateTemp, setPromptTranslateTemp] = useState(() => {
-    const raw = readLocal(STORAGE_KEYS.PROMPT_TRANSLATE_TEMP, String(DEFAULTS[STORAGE_KEYS.PROMPT_TRANSLATE_TEMP]));
-    return parseFloat(raw) || 0.1;
-  });
+  const [dialogue, setDialogue] = useState(dialogueStyle);
+  const [keepNames, setKeepNames] = useState(preserveNames);
+  const [promptTranslatePrompt, setPromptTranslatePrompt] = useState(translationInstructions);
   const [showModelsPanel, setShowModelsPanel] = useState(false);
   const [apiList, setApiList] = useState<ApiEntry[]>(() => {
     try {
@@ -326,15 +316,11 @@ export const SettingsWindow: React.FC = () => {
       if (cancelled) return;
       setAvailableModels(models);
       setModelsLoading(false);
-      if (models.length > 0 && (!promptModel || !models.includes(promptModel))) {
-        setPromptModel(models[0]);
-        localStorage.setItem(STORAGE_KEYS.PROMPT_MODEL, models[0]);
-      }
     });
     return () => {
       cancelled = true;
     };
-  }, [promptProvider]);
+  }, [promptProvider, ollamaUrl]);
 
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const activeFilePathRef = useRef<string>("");
@@ -438,7 +424,7 @@ export const SettingsWindow: React.FC = () => {
   const [providerStatus, setProviderStatus] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (activeTab !== 4) return;
+    if (activeTab !== 4 || promptProvider !== "ollama") return;
     let isActive = true;
     const check = async () => {
       const status = await checkProviderAvailability();
@@ -452,7 +438,7 @@ export const SettingsWindow: React.FC = () => {
       isActive = false;
       clearInterval(int);
     };
-  }, [activeTab]);
+  }, [activeTab, promptProvider]);
   const handleResetSettings = () => {
     const settingKeys = Object.keys(DEFAULTS);
     settingKeys.forEach((key) => {
@@ -1712,7 +1698,7 @@ export const SettingsWindow: React.FC = () => {
             <Box>
               <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                  UrAI (AI Assistant)
+                  UrAI
                 </Typography>
                 {credentialError && (
                   <Typography role="alert" color="error">
@@ -1741,28 +1727,11 @@ export const SettingsWindow: React.FC = () => {
                 </Tooltip>
               </Box>
 
-              {promptProvider !== "none" &&
-              providerStatus !== null &&
-              !providerStatus &&
-              promptProvider !== "openai-compatible" ? (
-                <Box
-                  sx={{
-                    border: "1px solid",
-                    borderColor: "error.main",
-                    p: 2,
-                    mb: 1.5,
-                    bgcolor: "error.dark",
-                    color: "error.contrastText",
-                  }}
-                >
-                  <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
-                    No AI Providers Detected
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontSize: 12, opacity: 0.9 }}>
-                    Ollama is not currently running on your computer. Please install and start Ollama to configure UrAI.
-                  </Typography>
-                </Box>
-              ) : null}
+              {promptProvider === "ollama" && providerStatus === false && (
+                <Typography role="status" variant="body2" sx={{ mb: 1 }}>
+                  Ollama unavailable. Check the server address in Configure Providers.
+                </Typography>
+              )}
               <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography
                   variant="caption"
@@ -1786,6 +1755,7 @@ export const SettingsWindow: React.FC = () => {
                     if (val) {
                       setPromptProvider(val);
                       localStorage.setItem(STORAGE_KEYS.PROMPT_PROVIDER, val);
+                      notifyConfigChange();
                     }
                   }}
                 >
@@ -1811,131 +1781,14 @@ export const SettingsWindow: React.FC = () => {
                     </Button>
                   </Box>
                 )}
-                <Box
-                  sx={{
-                    mt: 1.25,
-                    p: 1.25,
-                    bgcolor: "action.hover",
-                    border: "1px solid",
-                    borderColor: "divider",
-                  }}
-                >
-                  <Typography
-                    variant="caption"
-                    sx={{ fontWeight: 700, fontSize: 10, display: "block", mb: 0.5, color: "text.primary" }}
-                  >
-                    Privacy & Data Handling Notice
+                {promptProvider !== "none" && (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1, overflowWrap: "anywhere" }}>
+                    {promptProvider === "ollama" ? "UrAI sends text to " + ollamaUrl + ". Only a local server running a local model keeps requests on this computer." :
+                      "UrAI sends selected text and questions to your configured API provider."}
                   </Typography>
-                  <Typography
-                    variant="caption"
-                    sx={{ fontSize: 10, color: "text.secondary", lineHeight: 1.45, display: "block", mb: 0.5 }}
-                  >
-                    • <strong>Local Models (Ollama):</strong> All screenplay text, scene context, and queries stay
-                    strictly on your local device. No data ever leaves your computer.
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    sx={{ fontSize: 10, color: "text.secondary", lineHeight: 1.45, display: "block" }}
-                  >
-                    • <strong>External APIs (OpenAI-compatible):</strong> Screenplay excerpts and questions are
-                    transmitted directly to your configured third-party API provider. ActOne does not proxy or store
-                    your text. Sending data to external providers is your direct choice and responsibility.
-                  </Typography>
-                </Box>
+                )}
               </Box>
-              <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
-                <Typography
-                  variant="caption"
-                  sx={{
-                    fontWeight: 700,
-                    fontSize: 10,
-                    color: "text.secondary",
-                    letterSpacing: 0.5,
-                    display: "block",
-                    mb: 1.5,
-                  }}
-                >
-                  CHAT CREATIVITY (TEMPERATURE: {promptChatTemp.toFixed(1)})
-                </Typography>
-                <Box sx={{ px: 1, display: "flex", alignItems: "center", gap: 2 }}>
-                  <Typography variant="caption" sx={{ fontSize: 9, color: "text.secondary" }}>
-                    More Precise
-                  </Typography>
-                  <Slider
-                    size="small"
-                    value={promptChatTemp}
-                    min={0.0}
-                    max={1.0}
-                    step={0.1}
-                    onChange={(_, val) => {
-                      const num = val as number;
-                      setPromptChatTemp(num);
-                      localStorage.setItem(STORAGE_KEYS.PROMPT_CHAT_TEMP, String(num));
-                    }}
-                    valueLabelDisplay="auto"
-                    sx={{ flexGrow: 1 }}
-                  />
-                  <Typography variant="caption" sx={{ fontSize: 9, color: "text.secondary" }}>
-                    More Creative
-                  </Typography>
-                </Box>
-                <Typography
-                  variant="caption"
-                  sx={{ fontWeight: 700, fontSize: 9, color: "text.secondary", display: "block", mt: 1.5, mb: 1 }}
-                >
-                  REPHRASE CREATIVITY (TEMPERATURE: {promptRephraseTemp.toFixed(1)})
-                </Typography>
-                <Box sx={{ px: 1, display: "flex", alignItems: "center", gap: 2, mb: 1 }}>
-                  <Typography variant="caption" sx={{ fontSize: 9, color: "text.secondary" }}>
-                    More Precise
-                  </Typography>
-                  <Slider
-                    size="small"
-                    value={promptRephraseTemp}
-                    min={0.0}
-                    max={1.0}
-                    step={0.1}
-                    onChange={(_, val) => {
-                      const num = val as number;
-                      setPromptRephraseTemp(num);
-                      localStorage.setItem(STORAGE_KEYS.PROMPT_REPHRASE_TEMP, String(num));
-                    }}
-                    valueLabelDisplay="auto"
-                    sx={{ flexGrow: 1 }}
-                  />
-                  <Typography variant="caption" sx={{ fontSize: 9, color: "text.secondary" }}>
-                    More Creative
-                  </Typography>
-                </Box>
-                <Typography
-                  variant="caption"
-                  sx={{ fontWeight: 700, fontSize: 9, color: "text.secondary", display: "block", mb: 1 }}
-                >
-                  TRANSLATE CREATIVITY (TEMPERATURE: {promptTranslateTemp.toFixed(1)})
-                </Typography>
-                <Box sx={{ px: 1, display: "flex", alignItems: "center", gap: 2 }}>
-                  <Typography variant="caption" sx={{ fontSize: 9, color: "text.secondary" }}>
-                    More Precise
-                  </Typography>
-                  <Slider
-                    size="small"
-                    value={promptTranslateTemp}
-                    min={0.0}
-                    max={1.0}
-                    step={0.1}
-                    onChange={(_, val) => {
-                      const num = val as number;
-                      setPromptTranslateTemp(num);
-                      localStorage.setItem(STORAGE_KEYS.PROMPT_TRANSLATE_TEMP, String(num));
-                    }}
-                    valueLabelDisplay="auto"
-                    sx={{ flexGrow: 1 }}
-                  />
-                  <Typography variant="caption" sx={{ fontSize: 9, color: "text.secondary" }}>
-                    More Creative
-                  </Typography>
-                </Box>
-              </Box>
+              <UrAIWritingSettings endpoint={ollamaUrl} provider={promptProvider} model={promptModel} models={availableModels} />
               <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Typography
                   variant="caption"
@@ -1948,10 +1801,10 @@ export const SettingsWindow: React.FC = () => {
                     display: "block",
                   }}
                 >
-                  TRANSLATE LANGUAGES
+                  TRANSLATION
                 </Typography>
                 <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary", display: "block", mb: 1 }}>
-                  Languages shown in the Translate context menu
+                  Languages shown in the Translate menu
                 </Typography>
                 <Select
                   multiple
@@ -1963,6 +1816,7 @@ export const SettingsWindow: React.FC = () => {
                     const next = typeof val === "string" ? val.split(",") : val;
                     setPromptTranslateLangs(next);
                     localStorage.setItem(STORAGE_KEYS.PROMPT_TRANSLATE_LANGUAGES, JSON.stringify(next));
+                    notifyConfigChange();
                   }}
                   renderValue={(selected) => (
                     <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.3 }}>
@@ -1982,6 +1836,7 @@ export const SettingsWindow: React.FC = () => {
                     "Greek",
                     "Hebrew",
                     "Hindi",
+                    "Hindi (Devanagari)",
                     "Italian",
                     "Japanese",
                     "Korean",
@@ -2003,6 +1858,21 @@ export const SettingsWindow: React.FC = () => {
                     </MenuItem>
                   ))}
                 </Select>
+                <Box sx={{ display: "grid", gridTemplateColumns: "100px minmax(0,1fr)", alignItems: "center", mt: 1 }}>
+                  <Typography variant="body2">Dialogue style</Typography>
+                  <Select size="small" inputProps={{ "aria-label": "Dialogue style" }} value={dialogue}
+                    onChange={({ target }) => {
+                      setDialogue(target.value);
+                      localStorage.setItem(STORAGE_KEYS.PROMPT_DIALOGUE_STYLE, target.value);
+                    }}>
+                    {dialogueStyles.map(style => <MenuItem key={style} value={style}>{style}</MenuItem>)}
+                  </Select>
+                </Box>
+                <FormControlLabel sx={{ mt: 0.5 }} label="Keep character names unchanged"
+                  control={<Switch size="small" checked={keepNames} onChange={(_, checked) => {
+                    setKeepNames(checked);
+                    localStorage.setItem(STORAGE_KEYS.PROMPT_PRESERVE_NAMES, String(checked));
+                  }} />} />
               </Box>
               <Box sx={{ border: "1px solid", borderColor: "divider", p: 1.5, mb: 1.5 }}>
                 <Button
@@ -2015,44 +1885,6 @@ export const SettingsWindow: React.FC = () => {
                   Custom Instructions
                 </Button>
               </Box>
-              <Box
-                sx={{
-                  border: "1px solid",
-                  borderColor: "divider",
-                  p: 1.5,
-                  mt: 1.5,
-                  bgcolor: "action.hover",
-                  maxHeight: 200,
-                  overflow: "auto",
-                }}
-              >
-                <Typography
-                  variant="caption"
-                  sx={{
-                    fontWeight: 700,
-                    fontSize: 10,
-                    color: "text.secondary",
-                    letterSpacing: 0.5,
-                    mb: 1,
-                    display: "block",
-                  }}
-                >
-                  FOUNTAIN RULES (AUTOMATICALLY ENFORCED)
-                </Typography>
-                <Typography
-                  sx={{
-                    m: 0,
-                    fontSize: 11,
-                    color: "text.secondary",
-                    lineHeight: 1.5,
-                    whiteSpace: "pre-wrap",
-                    fontFamily: "monospace",
-                  }}
-                >
-                  {FOUNTAIN_SYNTAX_RULES}
-                </Typography>
-              </Box>
-
               {/* Custom Instructions Dialog */}
               <Dialog
                 open={customInstructionsOpen}
@@ -2071,7 +1903,7 @@ export const SettingsWindow: React.FC = () => {
                       variant="caption"
                       sx={{ fontWeight: 700, fontSize: 10, color: "text.secondary", display: "block", mb: 0.5 }}
                     >
-                      GENERAL INSTRUCTIONS (PROMPT PANE)
+                      CHAT INSTRUCTIONS
                     </Typography>
                     <TextField
                       fullWidth
@@ -2084,6 +1916,7 @@ export const SettingsWindow: React.FC = () => {
                         const v = e.target.value;
                         setPromptSystemPrompt(v);
                         localStorage.setItem(STORAGE_KEYS.PROMPT_SYSTEM_PROMPT, v);
+                        notifyConfigChange();
                       }}
                       placeholder="Enter writing style, persona, or behavioral rules for the chat assistant..."
                       sx={{ "& textarea": { fontSize: 12 } }}
@@ -2094,7 +1927,10 @@ export const SettingsWindow: React.FC = () => {
                       variant="caption"
                       sx={{ fontWeight: 700, fontSize: 10, color: "text.secondary", display: "block", mb: 0.5 }}
                     >
-                      REPHRASE PRESETS
+                      CUSTOM REPHRASE STYLES
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Built-in styles include {writingStyles.map(style => style.name).join(", ")}.
                     </Typography>
                     {promptRephrasePresets.map((preset, i) => (
                       <Box key={i} sx={{ mb: 1.5, p: 1, bgcolor: "action.hover" }}>
@@ -2107,6 +1943,7 @@ export const SettingsWindow: React.FC = () => {
                               next[i] = { ...next[i], name: e.target.value };
                               setPromptRephrasePresets(next);
                               localStorage.setItem(STORAGE_KEYS.PROMPT_REPHRASE_PRESETS, JSON.stringify(next));
+                              notifyConfigChange();
                             }}
                             placeholder="Preset name"
                             sx={{ flex: 1, "& input": { fontSize: 12, fontWeight: 600 } }}
@@ -2117,6 +1954,7 @@ export const SettingsWindow: React.FC = () => {
                               const next = promptRephrasePresets.filter((_, idx) => idx !== i);
                               setPromptRephrasePresets(next);
                               localStorage.setItem(STORAGE_KEYS.PROMPT_REPHRASE_PRESETS, JSON.stringify(next));
+                              notifyConfigChange();
                             }}
                             disabled={preset.name === "Standard"}
                           >
@@ -2135,6 +1973,7 @@ export const SettingsWindow: React.FC = () => {
                             next[i] = { ...next[i], prompt: e.target.value };
                             setPromptRephrasePresets(next);
                             localStorage.setItem(STORAGE_KEYS.PROMPT_REPHRASE_PRESETS, JSON.stringify(next));
+                            notifyConfigChange();
                           }}
                           placeholder="Enter instructions on how the AI should rewrite your text..."
                           sx={{ "& textarea": { fontSize: 12 } }}
@@ -2148,10 +1987,11 @@ export const SettingsWindow: React.FC = () => {
                         const next = [...promptRephrasePresets, { name: "New Preset", prompt: "" }];
                         setPromptRephrasePresets(next);
                         localStorage.setItem(STORAGE_KEYS.PROMPT_REPHRASE_PRESETS, JSON.stringify(next));
+                        notifyConfigChange();
                       }}
                       sx={{ fontSize: 11}}
                     >
-                      Add Preset
+                      Add style
                     </Button>
                   </Box>
                   <Box>
@@ -2159,14 +1999,13 @@ export const SettingsWindow: React.FC = () => {
                       variant="caption"
                       sx={{ fontWeight: 700, fontSize: 10, color: "text.secondary", display: "block", mb: 0.5 }}
                     >
-                      TRANSLATE INSTRUCTIONS
+                      TRANSLATION PREFERENCES
                     </Typography>
                     <Typography
                       variant="caption"
                       sx={{ fontSize: 10, color: "text.secondary", display: "block", mb: 1, fontStyle: "italic" }}
                     >
-                      (Note: This configures in-editor selection translations. "Translate Whole Document" uses its own
-                      dynamic prompts configured in its dedicated window.)
+                      Describe your preferred tone or vocabulary for selections and whole documents. UrAI handles formatting.
                     </Typography>
                     <TextField
                       fullWidth
@@ -2179,6 +2018,7 @@ export const SettingsWindow: React.FC = () => {
                         const v = e.target.value;
                         setPromptTranslatePrompt(v);
                         localStorage.setItem(STORAGE_KEYS.PROMPT_TRANSLATE_PROMPT, v);
+                        notifyConfigChange();
                       }}
                       placeholder="Enter translation instructions..."
                       sx={{ "& textarea": { fontSize: 12 } }}
@@ -2241,6 +2081,7 @@ export const SettingsWindow: React.FC = () => {
                             const v = e.target.value;
                             setOllamaUrl(v);
                             localStorage.setItem(STORAGE_KEYS.PROMPT_OLLAMA_URL, v);
+                            notifyConfigChange();
                           }}
                           placeholder="http://localhost:11434"
                           sx={{ "& input": { fontSize: 12 }, mb: 0.5 }}
@@ -2278,6 +2119,7 @@ export const SettingsWindow: React.FC = () => {
                               const v = e.target.value as string;
                               setPromptModel(v);
                               localStorage.setItem(STORAGE_KEYS.PROMPT_MODEL, v);
+                              notifyConfigChange();
                             }}
                             sx={{ "& .MuiSelect-select": { fontSize: 12, py: 1, minHeight: 0 } }}
                           >

@@ -1,3 +1,4 @@
+import { writingConfig, dialogueStyles, dialogueStyle, preserveNames as defaultPreserveNames } from "../lib/uraiPreferences";
 import React, { useMemo, useState, useEffect } from "react";
 import {
   Box,
@@ -68,7 +69,7 @@ export const TranslateDocumentModal: React.FC = () => {
     getTranslationState,
   } = useUI();
   const { scripts, activeScriptIndex, setActiveScript, duplicateScript, activeFileId, updateFileScriptContent } = useFile();
-  const promptConfig = usePromptConfig();
+  const promptConfig = writingConfig(usePromptConfig(), "translate");
 
   // Mode determines what UI to show.
   // If translationSetupTarget is set, the user explicitly opened setup for a script.
@@ -85,7 +86,7 @@ export const TranslateDocumentModal: React.FC = () => {
   const [setupError, setSetupError] = useState<string | null>(null);
   const [targetLang, setTargetLang] = useState<string>(promptConfig.translateLanguages[0] || "Spanish");
   const [targetFileName, setTargetFileName] = useState<string>("");
-  const [preserveNames, setPreserveNames] = useState<boolean>(true);
+  const [preserveNames, setPreserveNames] = useState(defaultPreserveNames);
   const [rememberSettings, setRememberSettings] = useState<boolean>(false);
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
   const [selectedModelId, setSelectedModelId] = useState<string>("current");
@@ -145,7 +146,7 @@ export const TranslateDocumentModal: React.FC = () => {
   const [tones, setTones] = useState({
     heading: "Translate as it is (Literal)",
     action: "Translate as it is (Literal)",
-    dialogue: "Natural/Conversational",
+    dialogue: dialogueStyle(),
     parenthetical: "Natural/Conversational",
     transition: "Translate as it is (Literal)",
   });
@@ -344,7 +345,7 @@ export const TranslateDocumentModal: React.FC = () => {
 
   const statusMessage = job?.statusMessage || `Scene ${Math.min(completedScenes + 1, totalScenes)} of ${totalScenes}`;
 
-  const toneOptions = ["Natural/Conversational", "Translate as it is (Literal)", "Casual/Slang"];
+
 
   return (
     <Dialog
@@ -441,7 +442,7 @@ export const TranslateDocumentModal: React.FC = () => {
                           onChange={(e) => setTones({...tones, [key]: e.target.value})}
                           sx={{ fontSize: "0.8rem", height: 32 }}
                         >
-                          {toneOptions.map(opt => <MenuItem key={opt} value={opt} sx={{ fontSize: "0.8rem" }}>{opt}</MenuItem>)}
+                          {dialogueStyles.map(opt => <MenuItem key={opt} value={opt} sx={{ fontSize: "0.8rem" }}>{opt}</MenuItem>)}
                         </Select>
                       </FormControl>
                     )}

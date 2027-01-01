@@ -248,6 +248,15 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
           {tab === "quick-actions" && (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <Typography variant="body2">
+                <strong>UrAI</strong> · Choose a provider and model in Settings → UrAI, then use Test connection.
+                Select text and right-click to choose Rephrase or Translate. Review the suggestion, try again,
+                discard it or accept it as one edit. Undo restores the selection’s original wording.
+                Character cues, scene headings and lines with notes or links stay unchanged in the editor.
+                Turn off Preview changes before applying for immediate edits.
+                Under Translation, choose a dialogue style and whether to keep character names.
+                Saved whole-document preferences take precedence when you translate an entire script.
+              </Typography>
+              <Typography variant="body2">
                 If a project exceeds a save limit, keep it open. Use <strong>Export Script</strong> (Ctrl+Shift+P)
                 to save individual drafts. Open each exported copy and check it before removing the original from the project.
                 You can also remove unused images or replace large images with smaller copies. Try saving again.

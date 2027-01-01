@@ -34,7 +34,7 @@ export const ProseEditor = React.memo(() => {
   const containerRef = useRef<HTMLDivElement>(null);
   const { setActiveRightPane, setActiveTab } = useUI();
   const promptConfig = usePromptConfig();
-  const transform = useUrAITransform(promptConfig);
+  const transform = useUrAITransform(promptConfig, true);
 
   const rawText = useDocumentText();
   const { settings } = useParsedScreenplay();

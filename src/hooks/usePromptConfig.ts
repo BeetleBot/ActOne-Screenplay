@@ -1,3 +1,4 @@
+import { writingStyles, translationInstructions } from "../lib/uraiPreferences";
 import { useSyncExternalStore } from "react";
 import { STORAGE_KEYS } from "../constants";
 import { DEFAULTS } from "../constants/defaults";
@@ -127,14 +128,8 @@ function getConfig(): PromptConfig {
     } catch {
       rephrasePresets = [];
     }
-    const standardPreset = {
-      name: "Standard",
-      prompt:
-        "You are a professional screenwriting rephrasing tool. Rephrase the user's text. Never use dashes or hyphens (- or -- or —) unless part of a necessary compound word like 'co-working' or 'ten-year-old'. Use commas, full stops, or conjunctions (and, but, so) instead.",
-    };
-    if (!rephrasePresets.some((p) => p.name === "Standard")) {
-      rephrasePresets = [standardPreset, ...rephrasePresets];
-    }
+    if (!Array.isArray(rephrasePresets)) rephrasePresets = [];
+    rephrasePresets = [...writingStyles.filter(style => !rephrasePresets.some(p => p.name === style.name)), ...rephrasePresets];
     const storedKey =
       localStorage.getItem(STORAGE_KEYS.PROMPT_API_KEY) ?? String(DEFAULTS[STORAGE_KEYS.PROMPT_API_KEY]);
     syncDecryptApiKey(storedKey);
@@ -149,9 +144,7 @@ function getConfig(): PromptConfig {
       chatTemp: rawChat !== null ? parseFloat(rawChat) : Number(DEFAULTS[STORAGE_KEYS.PROMPT_CHAT_TEMP]),
       rephraseTemp: rawRep !== null ? parseFloat(rawRep) : Number(DEFAULTS[STORAGE_KEYS.PROMPT_REPHRASE_TEMP]),
       translateLanguages: translateLangs,
-      translatePrompt:
-        localStorage.getItem(STORAGE_KEYS.PROMPT_TRANSLATE_PROMPT) ??
-        String(DEFAULTS[STORAGE_KEYS.PROMPT_TRANSLATE_PROMPT]),
+      translatePrompt: translationInstructions(),
       translateTemp:
         rawTransTemp !== null ? parseFloat(rawTransTemp) : Number(DEFAULTS[STORAGE_KEYS.PROMPT_TRANSLATE_TEMP]),
       apiEndpoint:
@@ -206,7 +199,14 @@ const listeners = new Set<() => void>();
 
 function subscribeToConfig(cb: () => void) {
   listeners.add(cb);
-  return () => listeners.delete(cb);
+  const refresh = (event: StorageEvent) => {
+    if (event.key === null || event.key.startsWith("actone-prompt-")) cb();
+  };
+  window.addEventListener("storage", refresh);
+  return () => {
+    listeners.delete(cb);
+    window.removeEventListener("storage", refresh);
+  };
 }
 
 export function notifyConfigChange() {

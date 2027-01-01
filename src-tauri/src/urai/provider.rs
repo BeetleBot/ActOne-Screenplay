@@ -225,6 +225,92 @@ pub async fn complete(
     mut emit: impl FnMut(&str),
 ) -> Result<Completion, String> {
     let (url, body) = request_body(config, messages, temperature, output, schema)?;
+    send(config, url, body, &mut emit).await
+}
+
+#[derive(Default)]
+pub struct Capabilities {
+    pub thinking: bool,
+    pub context: Option<usize>,
+}
+
+fn capabilities(info: &Value) -> Capabilities {
+    let meta = &info["model_info"];
+    let context = meta["general.architecture"]
+        .as_str()
+        .and_then(|arch| meta[format!("{arch}.context_length")].as_u64())
+        .and_then(|n| usize::try_from(n).ok())
+        .filter(|n| *n >= 1024);
+    Capabilities {
+        thinking: info["capabilities"]
+            .as_array()
+            .is_some_and(|a| a.iter().any(|v| v == "thinking")),
+        context,
+    }
+}
+
+// Probe once per selection or document job. A missing metadata API is harmless.
+pub async fn discover(config: &ProviderConfig) -> Capabilities {
+    if config.provider != "ollama" || request_body(config, &[], None, 1, None).is_err() {
+        return Capabilities::default();
+    }
+    let url = format!("{}/api/show", config.endpoint.trim().trim_end_matches('/'));
+    let Ok(response) = CLIENT
+        .post(url)
+        .timeout(Duration::from_secs(3))
+        .json(&json!({"model":config.model}))
+        .send()
+        .await
+    else {
+        return Capabilities::default();
+    };
+    if !response.status().is_success() {
+        return Capabilities::default();
+    }
+    let mut stream = response.bytes_stream();
+    let mut bytes = Vec::new();
+    while let Some(Ok(chunk)) = stream.next().await {
+        if bytes.len() + chunk.len() > 2_000_000 {
+            return Capabilities::default();
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    serde_json::from_slice(&bytes)
+        .map(|info| capabilities(&info))
+        .unwrap_or_default()
+}
+
+pub async fn write_text(
+    config: &ProviderConfig,
+    messages: &[Message],
+    temperature: f64,
+    output: usize,
+    thinking: bool,
+) -> Result<Completion, String> {
+    let (url, mut body) = request_body(config, messages, Some(temperature), output, None)?;
+    if thinking && config.provider == "ollama" {
+        body["think"] = json!(false);
+    }
+    let result = send(config, url.clone(), body.clone(), &mut |_| {}).await;
+    if matches!(&result,Err(e) if e.starts_with("AI provider returned HTTP 400") || e.starts_with("AI provider returned HTTP 422"))
+    {
+        // Some compatible endpoints reject sampling options or boolean thinking.
+        if let Some(obj) = body.as_object_mut() {
+            let changed = obj.remove("think").is_some() || obj.remove("temperature").is_some();
+            if changed {
+                return send(config, url, body, &mut |_| {}).await;
+            }
+        }
+    }
+    result
+}
+
+async fn send(
+    config: &ProviderConfig,
+    url: String,
+    body: Value,
+    mut emit: &mut impl FnMut(&str),
+) -> Result<Completion, String> {
     let mut request = CLIENT.post(url).json(&body);
     if config.provider != "ollama" && !config.api_key.is_empty() {
         request = request.bearer_auth(&config.api_key);
@@ -268,6 +354,15 @@ pub async fn complete(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn metadata_is_optional() {
+        let caps = capabilities(
+            &json!({"capabilities":["thinking"],"model_info":{"general.architecture":"unknown","unknown.context_length":4096}}),
+        );
+        assert!(caps.thinking);
+        assert_eq!(caps.context, Some(4096));
+        assert!(!capabilities(&json!({})).thinking);
+    }
     #[test]
     fn split_utf8_and_usage() {
         let wire = "{\"message\":{\"content\":\"வணக்கம்\"}}\n{\"done\":true,\"done_reason\":\"stop\",\"eval_count\":7}\n";
@@ -319,40 +414,49 @@ mod transport_tests {
     use super::*;
     use std::io::{Read, Write};
     fn server(status: u16, body: &str) -> (ProviderConfig, std::thread::JoinHandle<String>) {
+        responses(status, vec![body.to_string()])
+    }
+    fn responses(
+        status: u16,
+        bodies: Vec<String>,
+    ) -> (ProviderConfig, std::thread::JoinHandle<String>) {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let endpoint = format!("http://{}", listener.local_addr().unwrap());
-        let body = body.to_string();
         let task = std::thread::spawn(move || {
-            let (mut socket, _) = listener.accept().unwrap();
-            socket
-                .set_read_timeout(Some(std::time::Duration::from_secs(3)))
-                .unwrap();
-            let mut bytes = Vec::new();
-            let mut chunk = [0u8; 4096];
-            loop {
-                let n = socket.read(&mut chunk).unwrap();
-                if n == 0 {
-                    break;
-                }
-                bytes.extend_from_slice(&chunk[..n]);
-                if let Some(pos) = bytes.windows(4).position(|w| w == b"\r\n\r\n") {
-                    let headers = String::from_utf8_lossy(&bytes[..pos]);
-                    let length = headers
-                        .lines()
-                        .find_map(|l| {
-                            l.to_lowercase()
-                                .strip_prefix("content-length:")
-                                .and_then(|v| v.trim().parse::<usize>().ok())
-                        })
-                        .unwrap_or(0);
-                    if bytes.len() >= pos + 4 + length {
+            let mut wire = String::new();
+            for body in bodies {
+                let (mut socket, _) = listener.accept().unwrap();
+                socket
+                    .set_read_timeout(Some(std::time::Duration::from_secs(3)))
+                    .unwrap();
+                let mut bytes = Vec::new();
+                let mut chunk = [0u8; 4096];
+                loop {
+                    let n = socket.read(&mut chunk).unwrap();
+                    if n == 0 {
                         break;
                     }
+                    bytes.extend_from_slice(&chunk[..n]);
+                    if let Some(pos) = bytes.windows(4).position(|w| w == b"\r\n\r\n") {
+                        let headers = String::from_utf8_lossy(&bytes[..pos]);
+                        let length = headers
+                            .lines()
+                            .find_map(|l| {
+                                l.to_lowercase()
+                                    .strip_prefix("content-length:")
+                                    .and_then(|v| v.trim().parse::<usize>().ok())
+                            })
+                            .unwrap_or(0);
+                        if bytes.len() >= pos + 4 + length {
+                            break;
+                        }
+                    }
                 }
+                write!(socket,"HTTP/1.1 {status} OK\r\nContent-Type: text/event-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",body.len()).unwrap();
+                socket.write_all(body.as_bytes()).unwrap();
+                wire.push_str(&String::from_utf8(bytes).unwrap());
             }
-            write!(socket,"HTTP/1.1 {status} OK\r\nContent-Type: text/event-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",body.len()).unwrap();
-            socket.write_all(body.as_bytes()).unwrap();
-            String::from_utf8(bytes).unwrap()
+            wire
         });
         (
             ProviderConfig {
@@ -364,6 +468,46 @@ mod transport_tests {
             },
             task,
         )
+    }
+    #[tokio::test]
+    async fn truncated_batch_retries_small_plain_requests_without_uids() {
+        use crate::urai::transform::{Element, TransformRequest, run};
+        let response = |text: &str, reason: &str| {
+            format!(
+                "{}\n",
+                json!({"message":{"content":text},"done":true,"done_reason":reason})
+            )
+        };
+        let (mut config,server)=responses(200,vec![
+            json!({"capabilities":["thinking"],"model_info":{"general.architecture":"new","new.context_length":4096}}).to_string(),
+            response("partial","length"),response("cut off","length"),response("She leaves.","stop"),response("He pauses.","stop")]);
+        config.provider = "ollama".into();
+        let req = TransformRequest {
+            request_id: "demo".into(),
+            config,
+            operation: "rephrase".into(),
+            language: String::new(),
+            instructions: String::new(),
+            elements: ["She goes.", "He waits."]
+                .iter()
+                .enumerate()
+                .map(|(i, t)| Element {
+                    id: format!("private-uid-{i}"),
+                    text: t.to_string(),
+                    kind: "action".into(),
+                    speaker: String::new(),
+                })
+                .collect(),
+        };
+        let result = run(&req).await.unwrap();
+        assert_eq!(result.replacements[0].id, "private-uid-0");
+        assert_eq!(result.replacements[0].text, "She leaves.");
+        assert_eq!(result.replacements[1].text, "He pauses.");
+        let wire = server.join().unwrap();
+        assert!(!wire.contains("private-uid"));
+        assert_eq!(wire.matches("\"think\":false").count(), 4);
+        assert!(wire.contains("\"num_ctx\":4096"));
+        assert!(wire.contains("\"num_predict\":2048"));
     }
     #[tokio::test]
     async fn real_http_stream_and_payload() {

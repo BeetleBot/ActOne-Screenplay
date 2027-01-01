@@ -147,6 +147,9 @@ describe("SettingsWindow", () => {
     // Click on UrAI tab
     const uraiTab = screen.getByRole("button", { name: /^urai$/i });
     fireEvent.click(uraiTab);
+    expect(screen.queryByText(/CREATIVITY/)).toBeNull();
+    fireEvent.click(screen.getByLabelText("Preview changes before applying"));
+    expect(localStorage.getItem(STORAGE_KEYS.PROMPT_PREVIEW)).toBe("false");
   });
 
   it("safely handles corrupted localStorage values without throwing", () => {

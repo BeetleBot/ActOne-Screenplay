@@ -1,3 +1,4 @@
+import { writingConfig } from "./uraiPreferences";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { PromptConfig } from "../hooks/usePromptConfig";
@@ -176,8 +177,8 @@ export async function nativeTransform(
   elements: UrAIElement[],
   options: {
     language?: string;
+    testConnection?: boolean;
     instructions?: string;
-    context?: UrAIContext;
     signal?: AbortSignal;
   } = {},
 ): Promise<UrAIReplacement[]> {
@@ -191,13 +192,11 @@ export async function nativeTransform(
     const result = await invoke<{ replacements: UrAIReplacement[] }>("urai_transform", {
       request: {
         requestId,
-        config: providerConfig(config),
+        config: providerConfig(options.testConnection ? config : writingConfig(config, operation)),
         operation,
         elements,
         language: options.language ?? "",
         instructions: options.instructions ?? "",
-        context: options.context ?? EMPTY_CONTEXT,
-        temperature: operation === "translate" ? config.translateTemp : config.rephraseTemp,
       },
     });
     if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");

@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "../constants";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { parseScreenplay } from "../parser";
 import { screenplayContext, estimateUrAITokens, loadNativeSessions, nativeChat, nativeTransform, resolveNativeSceneFocus, saveNativeSessions } from "./urai";
@@ -81,6 +82,22 @@ describe("UrAI boundary", () => {
     expect(listen).toHaveBeenCalledOnce();
     expect(listen).toHaveBeenCalledWith("urai-turn", expect.any(Function));
     expect(onTurn).toHaveBeenCalledWith(turn);
+  });
+  it("keeps task models scoped to their Ollama server and tests the default model", async () => {
+    localStorage.setItem(STORAGE_KEYS.PROMPT_TASK_MODELS, JSON.stringify({ endpoint: config.ollamaUrl, rephrase: "small" }));
+    try {
+      for (const [server, testConnection, expected] of [
+        [config.ollamaUrl, false, "small"], [config.ollamaUrl, true, "test"], ["http://other", false, "test"]
+      ] as const) {
+        invoke.mockResolvedValueOnce({ replacements: [] });
+        await nativeTransform({ ...config, ollamaUrl: server }, "rephrase", [], { testConnection });
+        const request = invoke.mock.lastCall?.[1].request;
+        expect(request.config.model).toBe(expected);
+        expect(request.temperature).toBeUndefined();
+      }
+    } finally {
+      localStorage.removeItem(STORAGE_KEYS.PROMPT_TASK_MODELS);
+    }
   });
   it("does not submit an already cancelled transformation", async () => {
     const controller = new AbortController();

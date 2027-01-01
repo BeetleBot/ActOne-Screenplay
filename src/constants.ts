@@ -35,6 +35,10 @@ export const STORAGE_KEYS = {
 
   APP_ICON: "actone-app-icon",
   ICON_STYLE: "actone-icon-style",
+  PROMPT_DIALOGUE_STYLE: "actone-prompt-dialogue-style",
+  PROMPT_PRESERVE_NAMES: "actone-prompt-preserve-names",
+  PROMPT_PREVIEW: "actone-prompt-preview",
+  PROMPT_TASK_MODELS: "actone-prompt-task-models",
   PROMPT_PROVIDER: "actone-prompt-provider",
   PROMPT_MODEL: "actone-prompt-model",
   PROMPT_SYSTEM_PROMPT: "actone-prompt-system-prompt",
