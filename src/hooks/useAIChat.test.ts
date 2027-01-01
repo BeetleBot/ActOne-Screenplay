@@ -119,6 +119,23 @@ describe("useAIChat (UrAI Chat Hook)", () => {
     expect(result.current.sessions[0].id).not.toBe(initialId);
   });
 
+  it("sends a General greeting without project instructions or sources", async () => {
+    const { result } = renderHook(() => useAIChat(null, "file-1"));
+    await act(async () => {});
+    await act(async () => result.current.send("hey", undefined, undefined, {
+      key: "General",
+      resolve: async () => ({ context: EMPTY_CONTEXT, records: [] }),
+    }));
+    expect(nativeChat).toHaveBeenCalledWith(
+      expect.anything(),
+      [{ role: "user", content: "hey" }],
+      expect.objectContaining({
+        instructions: "",
+        projectChat: expect.objectContaining({ passages: [], tools: false }),
+      }),
+    );
+  });
+
   it("sends message and appends turns", async () => {
     const { result } = renderHook(() => useAIChat(null, "file-1"));
 

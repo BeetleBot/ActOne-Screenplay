@@ -251,7 +251,8 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({
                 <strong>UrAI</strong> · Choose a provider and model in Settings → UrAI, then use Test connection.
                 Open Chat to brainstorm. Auto starts with the original script and relevant notes. Mention another
                 draft with @ to compare, or choose Entire project, Current script, Current scene, Selection or General.
-                General starts with separate conversation memory. Check the destination before sharing. Remote models
+                General lets you chat without project files and keeps its own conversation history.
+                You can refer to scenes by name without looking up IDs. Check the destination before sharing. Remote models
                 can receive your question, approved writing, earlier messages and pinned ideas. Open Reviewed sources
                 to check a passage. Use History to reopen a chat and Stop to interrupt a reply. Deep review can use
                 several requests and may cover only part of a long project. The context meter estimates how much fits.

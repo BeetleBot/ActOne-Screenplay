@@ -8,6 +8,8 @@ The project chat entry point is `UrAIChatPane`. It combines `ChatView`, `useAICh
 
 ## Architecture
 
+General uses the same native project chat route with no passages or selection. The hook sends coverage when available. Rust adds citation and analysis guidance only for turns with passages or a selection. Ask writers for scene names or excerpts when necessary. Source IDs are internal.
+
 - `src-tauri/src/urai/mod.rs`: window-scoped commands, cancellation registry, bounded read-tool loop.
 - `provider.rs`: shared HTTP client, Ollama NDJSON and compatible Chat Completions SSE, incremental UTF-8, terminal-state validation, provider usage and errors.
 - `types.rs`: document context contracts, explicit scope enforcement and conservative token estimates.
